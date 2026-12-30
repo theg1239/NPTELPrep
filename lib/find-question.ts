@@ -1,0 +1,113 @@
+import { clean } from './catalog';
+import type { CourseDocument } from './course-data';
+import { practiceWeek } from './quiz';
+import { record } from './validate';
+import { plain, short } from './seo';
+import {
+  INDEX_KEY,
+  allText,
+  most,
+  questionWords,
+  shardKey,
+  shardOf,
+  unpack,
+  type FoundQuestion,
+  type QuestionIndex,
+} from './question-index';
+
+type Store = {
+  /** A file of the index, or undefined when it is not there. */
+  read: (key: string) => Promise<unknown>;
+  course: (code: string) => Promise<CourseDocument | null>;
+};
+
+/** How many of the rarest words are looked up, and how many courses are opened to compare. */
+const lookups = 10,
+  opened = 5;
+
+function isIndex(value: unknown): value is QuestionIndex {
+  return (
+    record(value) &&
+    typeof value['version'] === 'string' &&
+    typeof value['questions'] === 'number' &&
+    Array.isArray(value['courses']) &&
+    record(value['common'])
+  );
+}
+
+/** The questions that hold most of what was typed or pasted, best first. */
+export async function findQuestions(query: string, store: Store): Promise<FoundQuestion[]> {
+  const index = await store.read(INDEX_KEY);
+  if (!isIndex(index)) return [];
+  const { version, questions, courses, common } = index;
+  const words = questionWords(query).slice(0, 120);
+  const held = (word: string) => (Object.hasOwn(common, word) ? (common[word] ?? 0) : 0);
+  const rare = words
+    .filter(word => held(word) <= most)
+    .sort((a, b) => held(a) - held(b) || b.length - a.length)
+    .slice(0, lookups);
+  const shards = new Map(
+    await Promise.all(
+      [...new Set(rare.map(shardOf))].map(
+        async n => [n, await store.read(shardKey(version, n))] as const
+      )
+    )
+  );
+  const scores = new Map<number, number>(),
+    unknown = new Set<string>();
+  for (const word of rare) {
+    const shard = shards.get(shardOf(word));
+    const steps = record(shard) && Object.hasOwn(shard, word) ? shard[word] : undefined;
+    if (!Array.isArray(steps)) {
+      unknown.add(word);
+      continue;
+    }
+    const worth = Math.log(questions / steps.length);
+    let place = 0;
+    for (const step of steps) {
+      place += Number(step);
+      scores.set(place, (scores.get(place) ?? 0) + worth);
+    }
+  }
+  // A word no question has is most likely a slip, so it counts for less.
+  const weight = (word: string) =>
+    Math.log(questions / Math.max(held(word), 20)) * (unknown.has(word) ? 0.4 : 1);
+  const total = (list: string[]) => list.reduce((sum, word) => sum + weight(word), 0);
+  const best = [...scores].sort((a, b) => b[1] - a[1]).slice(0, 40);
+  const codes = [...new Set(best.map(([place]) => courses[unpack(place).course] ?? ''))];
+  const documents = new Map(
+    await Promise.all(
+      codes.slice(0, opened).map(async code => [code, await store.course(code)] as const)
+    )
+  );
+  const asked = total(words),
+    typed = new Set(words);
+  return best
+    .flatMap(([place]) => {
+      const { course, week, number } = unpack(place);
+      const document = documents.get(courses[course] ?? '');
+      const question =
+        document && practiceWeek(document, String(week))?.questions.find(q => q.number === number);
+      if (!question) return [];
+      const has = new Set(questionWords(allText(question))),
+        own = questionWords(question.text),
+        shared = total(own.filter(word => typed.has(word)));
+      const matched = words.filter(word => has.has(word)),
+        share = total(matched) / asked;
+      // One word out of two is a different question. A long line may hold a slip or a stray label.
+      if (matched.length < words.length && (matched.length < 3 || share < 0.6)) return [];
+      return {
+        fit: share + (0.3 * shared) / asked + (0.3 * shared) / (total(own) || 1),
+        found: {
+          code: document.code,
+          course: clean(document.name),
+          week,
+          number,
+          text: short(plain(question.text), 160),
+        },
+      };
+    })
+    .sort((a, b) => b.fit - a.fit)
+    .slice(0, 5)
+    .map(({ found }) => found);
+}

@@ -4,6 +4,7 @@ import { publicLoad, publicRequest, canStore } from './cache';
 import { answersPath } from '@/lib/seo';
 import { subjectFrom, subjectOf, subjectPath } from '@/lib/subjects';
 import { serveFile } from './files';
+import { serveQuestions } from './questions';
 import { getCatalog, readCourse } from '@/lib/course-store';
 import handler from 'vinext/server/app-router-entry';
 import { lifetime, RequestLifetime } from './lifetime';
@@ -97,6 +98,8 @@ const worker = {
     // A script only gets here when this build does not have it, so it belongs to another one.
     if (/^\/(?:figures|_next\/static)\//.test(url.pathname))
       return serveFile(request, bindings.COURSE_DATA, ctx);
+    if (url.pathname === '/questions.json' && request.method === 'GET')
+      return serveQuestions(url, bindings.COURSE_DATA, ctx);
     // A tab opened before the weeks were added asks without them, and cannot read them.
     const weeks = url.search === '?weeks';
     if (

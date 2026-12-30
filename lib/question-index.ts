@@ -1,0 +1,111 @@
+import type { CourseDocument, Question } from './course-data';
+
+/**
+ * Finds a question from a line of it. `scripts/question-index.mjs` writes:
+ *
+ *   questions/index.json          QuestionIndex
+ *   questions/<version>/<n>.json  { word: places }, for the words whose `shardOf` is n
+ *
+ * A place is a question packed into one number. Each list of places holds the first and then the
+ * steps between them, which are shorter to write.
+ */
+export interface QuestionIndex {
+  version: string;
+  questions: number;
+  courses: string[];
+  /** How many questions hold each frequent word. A word held by more than `most` has no places. */
+  common: Record<string, number>;
+}
+
+export const INDEX_KEY = 'questions/index.json';
+export const SHARDS = 512;
+export const most = 3000;
+export const shardKey = (version: string, shard: number) => `questions/${version}/${shard}.json`;
+
+/** A question and its options, as they are copied together. */
+export function allText(question: Question) {
+  return question.kind === 'choice'
+    ? [question.text, ...question.options.map(o => o.text)].join('\n')
+    : question.text;
+}
+
+/** The words of a question, without the formula commands that a copied line does not have. */
+export function questionWords(text: string) {
+  return [
+    ...new Set(
+      text
+        .replace(/\\[a-zA-Z]+/g, ' ')
+        .replace(/<\/?(?:sub|sup|i)>/g, '')
+        .normalize('NFKC')
+        .toLowerCase()
+        .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu)
+    ),
+  ].filter(word => word.length > 1 && word.length < 40);
+}
+
+export function shardOf(word: string) {
+  let hash = 0;
+  for (let i = 0; i < word.length; i++) hash = (Math.imul(hash, 31) + word.charCodeAt(i)) >>> 0;
+  return hash % SHARDS;
+}
+
+export type Place = { course: number; week: number; number: number };
+
+export function pack({ course, week, number }: Place) {
+  return (course * 64 + week) * 256 + number;
+}
+
+export function unpack(place: number): Place {
+  const rest = Math.floor(place / 256);
+  return { course: Math.floor(rest / 64), week: rest % 64, number: place % 256 };
+}
+
+/** The contents of the index for the questions of these courses. The version is a name for exactly these contents. */
+export function indexQuestions(
+  documents: CourseDocument[],
+  versionOf: (contents: string) => string
+) {
+  const places = new Map<string, number[]>();
+  let questions = 0;
+  for (const [course, { weeks, assignments }] of documents.entries()) {
+    for (const { week, questions: listed } of assignments) {
+      if (!weeks.includes(week) || week >= 64) continue;
+      for (const question of listed) {
+        if (question.number >= 256) continue;
+        questions++;
+        const place = pack({ course, week, number: question.number });
+        for (const word of questionWords(allText(question))) {
+          const known = places.get(word);
+          if (known) known.push(place);
+          else places.set(word, [place]);
+        }
+      }
+    }
+  }
+  const shards = Array.from({ length: SHARDS }, (): [string, number[]][] => []);
+  const common: Record<string, number> = {};
+  for (const [word, list] of [...places].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    if (list.length >= 200) common[word] = list.length;
+    if (list.length > most) continue;
+    list.sort((a, b) => a - b);
+    shards[shardOf(word)]?.push([word, list.map((place, i) => place - (list[i - 1] ?? 0))]);
+  }
+  const courses = documents.map(c => c.code);
+  const files = shards.map(shard => JSON.stringify(Object.fromEntries(shard)));
+  const version = versionOf(courses.join() + files.join());
+  const index: QuestionIndex = { version, questions, courses, common };
+  return new Map([
+    ...files.map((file, n) => [shardKey(version, n), file] as const),
+    // Last, because the site reads it to find the others.
+    [INDEX_KEY, JSON.stringify(index)] as const,
+  ]);
+}
+
+export type FoundQuestion = {
+  code: string;
+  course: string;
+  week: number;
+  number: number;
+  /** The start of the question, as plain text. */
+  text: string;
+};

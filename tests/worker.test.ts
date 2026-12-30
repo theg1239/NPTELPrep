@@ -159,3 +159,11 @@ it('gives the weeks only to a page that asks for them', async () => {
   expect(await columns('/course-index.json')).toBe(8);
   expect(await columns('/course-index.json?weeks')).toBe(9);
 });
+
+it('answers a question search without an index, and says when storage is down', async () => {
+  const none = await ask('/questions.json?q=first+in+first+out');
+  expect(await none.json()).toEqual([]);
+  expect(none.headers.get('cache-control')).toBe('public, max-age=300');
+  storage.down = true;
+  expect((await ask('/questions.json?q=first+in+first+out')).status).toBe(503);
+});

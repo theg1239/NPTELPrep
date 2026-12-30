@@ -9,6 +9,9 @@ import {
   searchCatalog,
   weekRow,
 } from '@/lib/catalog';
+import { findQuestions } from '@/lib/find-question';
+import { INDEX_KEY, indexQuestions } from '@/lib/question-index';
+import { parseFound } from '@/components/use-questions';
 import { courses } from './fixtures';
 
 const file = (name: string) => readFileSync(new URL('./data/' + name, import.meta.url), 'utf8');
@@ -56,4 +59,42 @@ it('offers the closest courses when none holds every word', () => {
   expect(searchCatalog(listed, 'labor law')).toEqual([]);
   expect(closeCourses(listed, 'labor law')[0]?.name).toMatch(/labour/i);
   expect(closeCourses(listed, 'zzzzz')).toEqual([]);
+});
+
+const files = indexQuestions(courses, () => 'v1');
+const store = {
+  read: async (key: string): Promise<unknown> => {
+    const text = files.get(key);
+    return text === undefined ? undefined : JSON.parse(text);
+  },
+  course: async (code: string) => courses.find(c => c.code === code) ?? null,
+};
+
+it('finds a question from a line of it, with its options or with a slip', async () => {
+  const at = async (query: string) => {
+    const [first] = parseFound(await findQuestions(query, store));
+    return first && [first.code, first.week, first.number];
+  };
+  expect(await at('Which data structure uses first in, first out order?')).toEqual([
+    '106106126',
+    1,
+    1,
+  ]);
+  expect(await at('Q1. data structure uses first in first out a) Stack b) Queue')).toEqual([
+    '106106126',
+    1,
+    1,
+  ]);
+  expect(await at('which data structre uses first in first out order')).toEqual([
+    '106106126',
+    1,
+    1,
+  ]);
+  expect(await at('photosynthesis in green plants')).toBeUndefined();
+});
+
+it('finds no questions before the index is there', async () => {
+  const empty = { ...store, read: async () => undefined };
+  expect(files.has(INDEX_KEY)).toBe(true);
+  expect(await findQuestions('first in first out', empty)).toEqual([]);
 });

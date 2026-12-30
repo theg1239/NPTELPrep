@@ -101,7 +101,8 @@ export function answersPath(code: string, week: number) {
   return '/courses/' + code + '/week/' + week + '/answers';
 }
 
-function plain(text: string) {
+/** A question as plain text on one line. */
+export function plain(text: string) {
   return untagged(text)
     .replace(/\\\$/g, '$')
     .replace(/(?<![\w*)\]])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*])/g, '$1')
@@ -110,7 +111,7 @@ function plain(text: string) {
     .trim();
 }
 
-function short(text: string, length: number) {
+export function short(text: string, length: number) {
   if (text.length <= length) return text;
   return text.slice(0, text.lastIndexOf(' ', length) || length) + '…';
 }
