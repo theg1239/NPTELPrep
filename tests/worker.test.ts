@@ -1,10 +1,19 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { env } from 'cloudflare:workers';
 import worker from '@/worker';
-import { catalog } from './fixtures';
+import { catalog, courses } from './fixtures';
 
 vi.mock('cloudflare:workers', () => ({
-  env: { COURSE_DATA: { get: async () => ({ json: async () => catalog }) } },
+  env: {
+    COURSE_DATA: {
+      get: async (key: string) =>
+        key === 'courses/106106126.json'
+          ? { json: async () => courses[0] }
+          : key === 'catalog.json'
+            ? { json: async () => catalog }
+            : null,
+    },
+  },
 }));
 vi.mock('vinext/server/app-router-entry', () => ({
   default: {
@@ -53,4 +62,28 @@ it('never writes or replays a signed-in render through the Worker cache', async 
   expect((await visit(signed, '?fbclid=abc')).text).toBe(signed);
   expect(match.mock.calls).toEqual([['https://example.test/'], ['https://example.test/']]);
   expect(put).toHaveBeenCalledTimes(1);
+});
+
+it('redirects legacy subject slugs, leading-zero weekly links and timed week filters', async () => {
+  vi.stubGlobal('__WORKER_BUILD_ID__', 'test');
+  vi.stubGlobal('caches', { open: async () => ({ put: vi.fn(), match: async () => undefined }) });
+  const go = async (path: string) => {
+    const res = await worker.fetch(new Request('https://example.test' + path), env, {
+      waitUntil() {},
+      passThroughOnException() {},
+    });
+    return [res.status, res.headers.get('location')];
+  };
+  expect(await go('/courses?subject=computer-science&sort=questions')).toEqual([
+    308,
+    '/subjects/computer-science?sort=questions',
+  ]);
+  expect(await go('/courses/106106126/quiz/weekly?weeks=01')).toEqual([
+    308,
+    '/courses/106106126/week/1',
+  ]);
+  expect(await go('/courses/106106126/quiz/timed?weeks=1,2&count=20')).toEqual([
+    308,
+    '/courses/106106126/quiz?weeks=1%2C2&style=exam&count=20',
+  ]);
 });
