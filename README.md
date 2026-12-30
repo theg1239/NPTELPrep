@@ -40,58 +40,39 @@ NPTELPrep includes powerful learning tools to help you maximize your study sessi
 
 and so much more!
 
-## Technology Stack
+## Run the Worker locally
 
-NPTELPrep is built using modern web technologies:
+Use Node 24 or later and npm. The App Router runs through vinext and the Cloudflare Vite plugin. The preview uses local R2 and an in-memory PGlite database. No Google account or Cloudflare deployment is needed.
 
-- **Framework**: Next.js with TypeScript
-- **UI**: Tailwind CSS with a custom component library
-- **Authentication**: NextAuth.js
-- **Database**: Prisma ORM on Neon
-- **Deployment**: Vercel
-
-## Getting Started
-
-1. **Browse Courses**: Explore our catalog of NPTEL courses
-2. **Practice Questions**: Access 100,000+ practice questions
-3. **Track Progress**: Monitor your learning improvement
-4. **Join Discussions**: Engage with other learners
-5. **Prepare Effectively**: Get ready for your NPTEL certification exams
-
-## Local Development
-
-### Prerequisites
-
-- Node.js (v18+)
-- npm
-
-### Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/theg1239/nptel-quiz.git
-
-# Navigate to the project directory
-cd nptel-quiz
-
-# Install dependencies
-npm install
-
-# Set up environment variables
-cp .env.example .env.local
-
-# Run the development server
-npm run dev
+```sh
+npm ci
+npm run typecheck
+npm run lint
+npm test
+node scripts/seed-local.mjs
+node scripts/local-db.mjs
 ```
 
-### Scripts
+Leave the database running. In another terminal, start the built Worker.
 
-- `npm run dev` - Start the development server with Turbopack
-- `npm run build` - Build for production (includes Prisma generation)
-- `npm run start` - Start the production server
-- `npm run lint` - Run ESLint
-- `npm run format` - Format code with Prettier
-- `npm run format:check` - Check code formatting
+```sh
+export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://postgres:local@127.0.0.1:55439/postgres
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+Run `node scripts/check-worker.mjs` in a third terminal. It checks the fixture pages, private responses, missing courses and materials, and disabled authentication. Use `npm run dev` for Vite development after generating Prisma with `npm run typecheck`.
+
+## Cloudflare configuration
+
+- The Worker is named `nptelprep`. Bind `COURSE_DATA` to R2 bucket `nptelprep-data`. The objects are `catalog.json` and `courses/<code>.json` as defined in [the data contract](lib/course-data.ts). The Vite build provides `ASSETS`.
+- Bind `HYPERDRIVE` to the existing PostgreSQL database with query caching disabled. Set `HYPERDRIVE_ID` for the production build. The Worker obtains its connection string from Hyperdrive.
+- The old database has no migration history in this repository. Apply [the additive SQL](prisma/migrations/20261230000000_add_question_reports/migration.sql) once to the existing schema before enabling reports. The build and deploy scripts never migrate the database.
+- By default discussions are read-only and reports are anonymous. To enable sign-in, build with `ENABLE_GOOGLE_AUTH=true` and set Worker secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_URL` and `NEXTAUTH_SECRET`. Keep the existing authentication secret. Register the Google callback at `https://nptelprep.in/api/auth/callback/google`. Local preview reads secret values from ignored `.dev.vars`.
+- Set `ENABLE_ADMINS=true` alongside Google auth to require the comma-separated `ADMIN_EMAILS` secret. Set `REQUIRE_AUTH_FOR_REPORTING=true` at build time to restrict reports to signed-in users.
+- Public HTML, sitemap and robots responses are cached for one hour per build. Requests with cookies, authorization, query parameters or RSC headers bypass shared caching. Discussions and auth routes are always private.
+
+For an authorized release with existing resources and `HYPERDRIVE_ID` exported, run `npm run deploy:worker`. This runs `prisma generate && cf build --mode production && next typegen && cf deploy --mode production --prebuilt --no-provision`. Configure the custom domain separately.
 
 ## Project Structure
 
