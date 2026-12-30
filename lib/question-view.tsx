@@ -1,35 +1,15 @@
-import { createElement, type ReactNode } from 'react';
+import { createElement, Fragment, type ReactNode } from 'react';
 import { renderToString } from 'katex';
 import type { Figure, Question } from './course-data';
 import { answerText } from './quiz';
+import { formula, textBlocks } from './text-blocks';
+import { tidy } from './tidy-question';
 
 export type QuestionView = Question & {
   content: ReactNode;
   choices: ReactNode[];
   solution: ReactNode;
 };
-
-const formula = /\\\$|\$((?:\\.|[^$\\])+)\$/g;
-
-function splitOutsideMath(text: string, separator: RegExp) {
-  const parts: string[] = [];
-  let start = 0;
-  let plain = 0;
-  function splitUntil(end: number) {
-    for (const match of text.slice(plain, end).matchAll(separator)) {
-      const index = plain + match.index;
-      parts.push(text.slice(start, index));
-      start = index + match[0].length;
-    }
-  }
-  for (const match of text.matchAll(formula)) {
-    splitUntil(match.index);
-    plain = match.index + match[0].length;
-  }
-  splitUntil(text.length);
-  parts.push(text.slice(start));
-  return parts;
-}
 
 // Browsers space a minus as subtraction unless it starts a row. After an opening bracket, a
 // comma or a relation it is a sign.
@@ -40,14 +20,15 @@ function signs(math: string) {
   );
 }
 
-// A formula never wraps. Only one that may not fit gets a scroll box, since a box moves it off
-// the text's baseline and shows a scrollbar on some computers.
+// A formula never wraps, so one that may not fit gets a box to scroll in. The count is close to
+// twice the width in ems: a cell of a matrix and a sign such as = take more room than a letter.
 function width(math: string) {
-  const symbols = math
-    .replace(/<annotation[\s\S]*?<\/annotation>/g, '')
-    .replace(/<[^>]*>|\s/g, '')
-    .replace(/&[^;]+;/g, '.').length;
-  return symbols > 60 ? 'math wide' : symbols > 24 ? 'math long' : 'math';
+  const drawn = math.replace(/<annotation[\s\S]*?<\/annotation>/g, '');
+  const symbols = drawn.replace(/<[^>]*>|\s/g, '').replace(/&[^;]+;/g, '.').length;
+  const cells = drawn.match(/<mtd/g)?.length ?? 0;
+  const spaced = drawn.match(/<mo[^>]*>(?:[=+−×→↔⇒↦≤≥∈,]|&lt;|&gt;)<\/mo>|<mspace/g)?.length ?? 0;
+  const room = symbols + cells * 1.7 + spaced * 0.9;
+  return room > 29 ? 'math wide' : room > 15 ? 'math long' : 'math';
 }
 
 // The April 2025 questions write x₁ as x<sub>1</sub>, sometimes one inside another.
@@ -75,17 +56,34 @@ function marked(text: string): ReactNode {
   return start ? [...parts, text.slice(start)] : text;
 }
 
-function inline(text: string) {
+// Some questions carry Markdown. In f**2 + d**2 the stars are part of the question.
+function styled(text: string): ReactNode {
+  const parts: ReactNode[] = [];
+  let start = 0;
+  for (const match of text.matchAll(
+    /(?<![\w*)\]])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*])|(?<=^|[\s(])`([^`\n]+)`(?![\w`])/g
+  )) {
+    const [whole, bold, code] = match;
+    parts.push(
+      marked(text.slice(start, match.index)),
+      createElement(bold ? 'b' : 'code', { key: 'm' + match.index }, bold ? marked(bold) : code)
+    );
+    start = match.index + whole.length;
+  }
+  return start ? [...parts, marked(text.slice(start))] : marked(text);
+}
+
+function inline(text: string, plain = styled) {
   const parts: ReactNode[] = [];
   let start = 0;
   for (const match of text.matchAll(formula)) {
-    parts.push(marked(text.slice(start, match.index)));
+    parts.push(plain(text.slice(start, match.index)));
     const source = match[1];
     if (!source) parts.push('$');
     else {
       try {
         const math = signs(
-          renderToString(source, {
+          renderToString(source.replace(/<sup>([^<]*)<\/sup>/g, '^{$1}'), {
             output: 'mathml',
             trust: false,
             throwOnError: true,
@@ -109,65 +107,42 @@ function inline(text: string) {
     }
     start = match.index + match[0].length;
   }
-  if (!start) return marked(text);
-  parts.push(marked(text.slice(start)));
+  if (!start) return plain(text);
+  parts.push(plain(text.slice(start)));
   return parts;
 }
 
-function cells(line: string) {
-  return splitOutsideMath(line.trim().replace(/^\||(?<!\\)\|$/g, ''), /(?<!\\)\|/g).map(cell =>
-    cell.trim().replaceAll('\\|', '|')
-  );
+function cells(row: string[], tag: 'td' | 'th') {
+  return row.map((cell, i) => createElement(tag, { key: i }, inline(cell)));
 }
 
 export function courseText(text: string): ReactNode {
   if (!/[\r\n]/.test(text)) return inline(text);
-  const lines = splitOutsideMath(text, /\r?\n/g);
-  const blocks: ReactNode[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i] ?? '';
-    const separator = lines[i + 1];
-    if (i) blocks.push(<br key={'br' + i} />);
-    if (line.includes('|') && separator?.includes('|')) {
-      const header = cells(line);
-      const rule = cells(separator);
-      if (rule.length === header.length && rule.every(cell => /^:?-+:?$/.test(cell))) {
-        const rows: string[][] = [];
-        i++;
-        while (lines[i + 1]?.includes('|')) {
-          const row = cells(lines[i + 1] ?? '');
-          if (row.length !== header.length) break;
-          rows.push(row);
-          i++;
-        }
-        blocks.push(
-          <div className="overflow-x-auto" key={i}>
-            <table>
+  return textBlocks(text).map((block, i) => (
+    <Fragment key={i}>
+      {i > 0 && <br />}
+      {block.type === 'line' ? (
+        inline(block.text)
+      ) : block.type === 'code' ? (
+        <pre>{inline(block.text, marked)}</pre>
+      ) : (
+        <div className="overflow-x-auto">
+          <table>
+            {block.header && (
               <thead>
-                <tr>
-                  {header.map((cell, j) => (
-                    <th key={j}>{inline(cell)}</th>
-                  ))}
-                </tr>
+                <tr>{cells(block.header, 'th')}</tr>
               </thead>
-              <tbody>
-                {rows.map((row, k) => (
-                  <tr key={k}>
-                    {row.map((cell, j) => (
-                      <td key={j}>{inline(cell)}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        );
-        continue;
-      }
-    }
-    blocks.push(inline(line));
-  }
-  return blocks;
+            )}
+            <tbody>
+              {block.rows.map((row, j) => (
+                <tr key={j}>{cells(row, 'td')}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Fragment>
+  ));
 }
 
 function image(figure: Figure) {
@@ -183,22 +158,8 @@ function image(figure: Figure) {
   );
 }
 
-function questionPrompt(question: Question) {
-  if (question.kind !== 'choice') return question.text;
-  // Some scans repeat the entire choice list at the end of the prompt.
-  const lines = question.text.trimEnd().split(/\r?\n/);
-  const start = lines.length - question.options.length;
-  if (
-    start > 0 &&
-    question.options.every((o, i) => o.text.trim() && lines[start + i]?.trim() === o.text.trim())
-  ) {
-    return lines.slice(0, start).join('\n').trimEnd() || question.text;
-  }
-  return question.text;
-}
-
 export function presentQuestion(input: Question): QuestionView {
-  const question = { ...input, text: questionPrompt(input) };
+  const question = tidy(input);
   const prompt = courseText(question.text);
   const content = question.figures?.length ? (
     <>

@@ -542,18 +542,24 @@ input::-webkit-search-cancel-button {
 .ask p + p {
   margin-top: 0.6em;
 }
-.ask pre {
+pre,
+code {
   font:
     0.8824rem/1.55 ui-monospace,
     Menlo,
     Consolas,
     monospace;
   letter-spacing: 0;
-  margin-top: 14px;
+}
+pre {
+  margin-block: 6px;
   padding: 16px;
   border-radius: 12px;
   background: var(--soft);
-  overflow-x: auto;
+}
+.opt pre {
+  margin: 0;
+  padding: 10px 12px;
 }
 .fig {
   display: block;
@@ -2025,28 +2031,28 @@ main {
   flex: 1 0 auto;
 }
 
-/* Formulas sit in the line. Only a long one gets a box to scroll in. */
+/* A long formula scrolls in its own box. As a flex box it stays on the baseline of the text. */
 .math.wide {
-  display: inline-block;
+  display: inline-flex;
   max-width: 100%;
   padding-block: 0.2em;
   overflow: auto hidden;
-  vertical-align: middle;
   scrollbar-width: thin;
 }
 @media (max-width: 600px) {
   .math.long {
-    display: inline-block;
+    display: inline-flex;
     max-width: 100%;
     padding-block: 0.2em;
     overflow: auto hidden;
-    vertical-align: middle;
     scrollbar-width: none;
   }
 }
 /* The cut edge fades while there is more to scroll to. */
 @supports (animation-timeline: scroll()) {
-  .math:is(.wide, .long) {
+  .math:is(.wide, .long),
+  .overflow-x-auto,
+  pre {
     animation: more linear both;
     animation-timeline: scroll(self inline);
   }

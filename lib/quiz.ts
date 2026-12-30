@@ -8,9 +8,12 @@ function normalize(text: string) {
   return text.trim().replaceAll('−', '-').replace(/\s+/g, ' ').toLowerCase();
 }
 
-/** Lists such as [2, 1, 0] mean the same without the spaces. */
+/** Lists such as [2, 1, 0] mean the same without the spaces or the outer brackets. */
 function unspaced(text: string) {
-  return normalize(text).replace(/ ?([,[\]]) ?/g, '$1');
+  return normalize(text)
+    .replace(/ ?([,[\]]) ?/g, '$1')
+    .replace(/^\[([^[\]]*)\]$/, '$1')
+    .replace(/(\w)\.$/, '$1');
 }
 
 function decimals(value: string) {
@@ -18,35 +21,85 @@ function decimals(value: string) {
   return Math.max(0, (mantissa.split('.')[1]?.length ?? 0) - Number(exponent));
 }
 
-function accepts(answer: TypedAnswer, input: string) {
-  if (answer.type === 'text') return unspaced(answer.value) === unspaced(input);
-  const numeric = input.replace(/^([+-]) /, '$1').replaceAll(' ', ',');
-  if (
-    !/^[+-]?(?:(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/.test(
-      numeric
-    )
-  )
-    return false;
-  const raw = numeric.replaceAll(',', '');
-  const number = Number(raw);
-  if (answer.type === 'range') return answer.min <= number && number <= answer.max;
-  if (Number.isInteger(answer.value)) return number === answer.value;
-  const precision = decimals(String(answer.value));
-  if (decimals(raw) < precision) return false;
-  if (number === answer.value) return true;
+const digits =
+  '(?:\\d+|\\d{1,3}(?:[, ]\\d{3})+|\\d{1,2}(?:[, ]\\d{2})+[, ]\\d{3})(?:\\.\\d*)?|\\.\\d+';
+const quantity = new RegExp(
+  `^([+-]?) ?(${digits})(?:e([+-]?\\d+)| ?[x*] ?10 ?\\^? ?([+-]?\\d+)| ?/ ?(${digits}))?` +
+    `(?: ?([a-zμω°%][^ ]*(?: [a-zμω°][^ ]*)?))?$`
+);
+
+/** Reads 1,200 N, 3/4, 2.5 x 10^-3 and 72° as numbers. A fraction has no last decimal place. */
+function readNumber(text: string) {
+  const input = normalize(text.normalize('NFKC').replaceAll('×', 'x')).replace(/^[=≈~] ?/, '');
+  const match = quantity.exec(input);
+  if (!match) return null;
+  const [, sign = '', whole = '', e, power, below, unit = ''] = match;
+  const raw = sign + whole.replace(/[, ]/g, '') + 'e' + (e ?? power ?? '0');
+  const divisor = below === undefined ? 1 : Number(below.replace(/[, ]/g, ''));
+  if (!divisor) return null;
+  return {
+    value: Number(raw) / divisor,
+    places: below === undefined ? decimals(raw) : Infinity,
+    unit: unitName(unit),
+  };
+}
+
+function unitName(unit: string) {
+  return unit
+    .replace(/\.$/, '')
+    .replace(/^(?:degrees?|deg)\b/, '°')
+    .replace(/^per ?cent$/, '%')
+    .replace(/[ ^{}]/g, '');
+}
+
+/** True when the question asks for its answer in this unit, as in "(in kN)" or "____ mm". */
+function asksFor(question: string, unit: string) {
+  const text = question
+    .replace(/\\mu\b/g, 'μ')
+    .replace(/\\Omega\b/g, 'ω')
+    .replace(/\\(?:text|mathrm)\b|[$\\{}^]/g, '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/\bdegrees?\b/g, '°');
+  if (unit === '%') return /%|\bper ?cent/.test(text);
+  const name = unit.replace(/[.*+?()[\]|/]/g, '\\$&');
+  return new RegExp(`(?:\\bin(?: the)?|_{2,}|\\.{3,}|…) *\\(? *${name}(?![a-zμω])`).test(text);
+}
+
+function matchesNumber(answer: number, typed: { value: number; places: number }) {
+  if (Number.isInteger(answer)) return typed.value === answer;
+  const precision = decimals(String(answer));
+  if (typed.places < precision) return false;
+  if (typed.value === answer) return true;
   if (precision > 100) return false;
   const rounded = new Intl.NumberFormat('en-IN', {
     useGrouping: false,
     maximumFractionDigits: precision,
-  }).format(number);
-  return Number(rounded) === answer.value;
+  }).format(typed.value);
+  return Number(rounded) === answer;
+}
+
+function accepts(answer: TypedAnswer, input: string, question: string) {
+  const known = answer.type === 'text' ? readNumber(answer.value) : null;
+  if (answer.type === 'text' && !known) {
+    const right = unspaced(answer.value);
+    const given = unspaced(input);
+    return (
+      given === right || (/^(?:true|false|yes|no)$/.test(right) && given === right.slice(0, 1))
+    );
+  }
+  const typed = readNumber(input);
+  if (!typed || (typed.unit && typed.unit !== known?.unit && !asksFor(question, typed.unit)))
+    return false;
+  if (answer.type === 'range') return answer.min <= typed.value && typed.value <= answer.max;
+  return matchesNumber(answer.type === 'number' ? answer.value : (known?.value ?? NaN), typed);
 }
 
 export function grade(question: Question, answer: { selectedOptions: number[]; text: string }) {
   if (!gradable(question)) return false;
   if (question.kind === 'text') {
     const input = normalize(answer.text);
-    return input.length > 0 && question.answers.some(value => accepts(value, input));
+    return input.length > 0 && question.answers.some(value => accepts(value, input, question.text));
   }
   const selected = new Set(answer.selectedOptions.map(i => question.options[i]?.label));
   return (

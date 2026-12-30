@@ -22,6 +22,7 @@ it('draws subscripts and superscripts, and leaves other tags as written', () => 
   expect(html('e<sup>-x<sup>2</sup></sup> + <i>L</i><sub>a</sub>')).toBe(
     'e<sup>-x<sup>2</sup></sup> + <i>L</i><sub>a</sub>'
   );
+  expect(html('$\\nabla<sup>2</sup>U$')).toContain('<msup>');
   expect(html('The <sub> tag, a <b>b and <sup onclick=x>1</sup>')).toBe(
     'The &lt;sub&gt; tag, a &lt;b&gt;b and &lt;sup onclick=x&gt;1&lt;/sup&gt;'
   );
@@ -93,6 +94,78 @@ it('spaces a leading minus as a sign and boxes only a formula that may not fit',
   expect(html('$x \\in -b$')).toContain('form="prefix"');
   expect(html('$a - b$')).not.toContain('form="prefix"');
   expect(html('$x_1 = 0$')).toContain('class="math"');
-  expect(html('$F(x) = (v_1, v_2) \\mid v_1 = 0, v_2 \\in [-b_1 - b_2]$')).toContain('math long');
+  expect(html('$x_1 + x_2 + x_3 \\le b_1 + b_2$')).toContain('math long');
+  expect(
+    html('$\\begin{bmatrix} -6 & 1 & 0 & 0 & 0 & -20 & 0 & -10 & 0 & 0 \\end{bmatrix}$')
+  ).toContain('math wide');
   expect(html('$' + 'a + '.repeat(40) + 'b$')).toContain('math wide');
+});
+
+it('keeps the indentation and line breaks of a program', () => {
+  const html = renderToStaticMarkup(
+    <>
+      {courseText(
+        'What does this print?\n\ndef f(x):\n    if x > 1: # Line 2\n        return **x\n    return 0\n\nPick one.'
+      )}
+    </>
+  );
+  expect(html).toContain(
+    '<pre>def f(x):\n    if x &gt; 1: # Line 2\n        return **x\n    return 0</pre>'
+  );
+  expect(html).toContain('Pick one.');
+  const sets = 'Let\nL1 = {w | w is even}\nL2 = {w | w is odd}\nWhich is regular?';
+  expect(renderToStaticMarkup(<>{courseText(sets)}</>)).not.toContain('<pre>');
+});
+
+it('draws rows that are split by tabs, and a table whose rule is short', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  expect(html('Data:\nArea 1\tArea 2\nBase\t500\t600\nLoad\t1\t2\nFind x.')).toContain(
+    '<tr><td></td><td>Area 1</td><td>Area 2</td></tr><tr><td>Base</td>'
+  );
+  expect(html('| x | 1 | 2 |\n|---|---| \n| y | 3 | 4 |')).toContain('<td>4</td>');
+  expect(html('one\ttwo\nthree')).not.toContain('<table>');
+});
+
+it('draws Markdown bold and code but leaves powers and shell quotes', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  expect(html('Use **x[ (x > 1) ]** in `df` now')).toBe(
+    'Use <b>x[ (x &gt; 1) ]</b> in <code>df</code> now'
+  );
+  for (const text of ['f**2 + d**2', 'i=`expr i + 1`', '**kwargs, **args'])
+    expect(html(text)).toBe(text);
+});
+
+it('drops labels and choices that the scan printed twice', () => {
+  const view = (text: string, options: string[], labels = ['a.', 'b.', 'c.']) =>
+    presentQuestion({
+      kind: 'choice',
+      number: 1,
+      text,
+      multiple: false,
+      answers: [labels[1] ?? ''],
+      options: options.map((option, i) => ({ label: labels[i] ?? '', text: option })),
+    });
+  const q = view('Pick\na) x\nb) y\nc) z', ['a) x', 'b) y', 'c) z']);
+  if (q.kind !== 'choice') throw new Error('Expected choices');
+  expect(q.text).toBe('Pick');
+  expect(q.options.map(o => o.label + o.text)).toEqual(['ax', 'by', 'cz']);
+  expect(q.answers).toEqual(['b']);
+  const pairs = ['a. and b.', 'b. and c.', 'c. and a.'];
+  for (const options of [pairs, ['A. Zewail', 'Porter', 'Evans']]) {
+    const kept = view('Pick', options);
+    expect(kept.kind === 'choice' && kept.options.map(o => o.text)).toEqual(options);
+  }
+});
+
+it('breaks the rows of a matrix but not a program that prints \\n', () => {
+  const text = (value: string) =>
+    presentQuestion({
+      kind: 'text',
+      number: 1,
+      text: value,
+      answers: [{ type: 'number', value: 1 }],
+    }).text;
+  expect(text('A = [5 3]\\n[-3 1]')).toBe('A = [5 3]\n[-3 1]');
+  expect(text('printf("%d\\n", 1)')).toBe('printf("%d\\n", 1)');
+  expect(text('$\\nabla f \\neq 0$')).toBe('$\\nabla f \\neq 0$');
 });
