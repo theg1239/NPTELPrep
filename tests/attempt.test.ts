@@ -233,3 +233,20 @@ it('keeps checked answers and a running exam in the current tab when storage is 
   expect(restoreAttempt('one', start(questions, 'exam', 20))).toEqual(answered);
   expect(restoreAttempt('two', exam)).toBeUndefined();
 });
+
+it('keeps the last edit when WebKit limits repeated history writes', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('sessionStorage', {
+    getItem: saved.get.bind(saved),
+    setItem: saved.set.bind(saved),
+  });
+  const history = tabHistory();
+  const week = start(questions.slice(2, 3), 'week', 0);
+  saveAttempt(undefined, advance(week, { type: 'type', value: 'e' }, 1));
+  history.replaceState = () => {
+    throw new DOMException('Too many calls', 'SecurityError');
+  };
+  const latest = advance(week, { type: 'type', value: 'eight' }, 2);
+  saveAttempt(undefined, latest);
+  expect(restoreAttempt(undefined, week)).toEqual(latest);
+});

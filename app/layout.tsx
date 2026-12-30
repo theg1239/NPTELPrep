@@ -20,9 +20,19 @@ export const viewport: Viewport = {
     { media: '(prefers-color-scheme: dark)', color: '#14161a' },
   ],
 };
-// Runs before the first paint. Saved progress lives only in the browser, so the served page
-// cannot know about it. This keeps room for what is about to appear.
-const saved = `try{let d=document.documentElement.dataset;if(history.state?.quizAttempt)d.saved='';let s=localStorage,c=/^\\/courses\\/(\\d{9})/.exec(location.pathname);if(s.recentWeek&&JSON.parse(s.recentWeek).last)d.resume='';if(c&&(s['answers_'+c[1]]||s.quizAttempts))d.saved=''}catch{}`;
+// Restore a draft saved after WebKit limited history writes, before the router
+// replaces the navigation entry state. Reserve room for saved progress before paint.
+const saved = `try{
+  const draft=window.navigation?.currentEntry?.getState()?.quizAttempt;
+  if(draft)history.replaceState({...history.state,quizAttempt:draft},'')
+}catch{}
+try{
+  const d=document.documentElement.dataset;
+  if(history.state?.quizAttempt)d.saved='';
+  const s=localStorage,c=/^\\/courses\\/(\\d{9})/.exec(location.pathname);
+  if(s.recentWeek&&JSON.parse(s.recentWeek).last)d.resume='';
+  if(c&&(s['answers_'+c[1]]||s.quizAttempts))d.saved=''
+}catch{}`;
 // A failed entry script cannot reach the React error boundary.
 const retry = `addEventListener('error',e=>{
   if(e.target instanceof HTMLScriptElement && e.target.src.startsWith(location.origin+'/_next/static/')){

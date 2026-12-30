@@ -13,20 +13,36 @@ function snapshots(): Record<string, unknown>[] {
 export function saveAttempt(key: string | undefined, state: Attempt<QuizQuestion>) {
   const { phase, answers, mode, at, questions } = state;
   const snapshot = { key, phase, answers, mode, at, ids: questions.map(questionId) };
-  let page: typeof snapshot | undefined = snapshot;
+  const current: unknown = globalThis.history?.state?.quizAttempt;
+  let page: string | typeof snapshot | undefined = snapshot;
   if (key) {
     const others = snapshots()
       .filter(s => s['key'] !== key)
       .slice(0, 4);
     if (saveStorage(storageKey, [snapshot, ...others])) {
-      if (!globalThis.history?.state?.quizAttempt) return;
+      if (!current) return;
       page = undefined;
+    }
+  }
+  if (page) {
+    // WebKit limits replaceState calls. Only write the tab storage key to history once.
+    const id = typeof current === 'string' ? current : crypto.randomUUID();
+    if (saveStorage('quiz_' + id, snapshot, 'sessionStorage')) {
+      if (current === id) return;
+      page = id;
     }
   }
   try {
     history.replaceState({ ...history.state, quizAttempt: page }, '');
   } catch {
-    // A history write can also fail when the browser limits storage.
+    try {
+      const state: unknown = globalThis.navigation?.currentEntry?.getState();
+      globalThis.navigation?.updateCurrentEntry({
+        state: { ...(record(state) ? state : {}), quizAttempt: snapshot },
+      });
+    } catch {
+      // Keep the open quiz usable even if the browser refuses all writes.
+    }
   }
 }
 
@@ -34,7 +50,9 @@ export function restoreAttempt<Q extends QuizQuestion>(
   key: string | undefined,
   initial: Attempt<Q>
 ): Attempt<Q> | undefined {
-  const page: unknown = globalThis.history?.state?.quizAttempt;
+  const current: unknown = globalThis.history?.state?.quizAttempt;
+  const page =
+    typeof current === 'string' ? readStorage('quiz_' + current, 'sessionStorage') : current;
   const saved =
     record(page) && page['key'] === key ? page : key && snapshots().find(s => s['key'] === key);
   if (!saved) return;

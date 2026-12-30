@@ -2,18 +2,24 @@ import type { Material } from './course-data';
 import { videoId } from './materials';
 import { record, count, isCourseCode } from './validate';
 
-export function readStorage(key: string): unknown {
+type Area = 'localStorage' | 'sessionStorage';
+
+export function readStorage(key: string, area: Area = 'localStorage'): unknown {
   try {
-    const value = localStorage.getItem(key);
+    const value = globalThis[area].getItem(key);
     return value === null ? null : JSON.parse(value);
   } catch {
     return null;
   }
 }
 
-export function saveStorage(key: string, value: Record<string, unknown> | unknown[]) {
+export function saveStorage(
+  key: string,
+  value: Record<string, unknown> | unknown[],
+  area: Area = 'localStorage'
+) {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    globalThis[area].setItem(key, JSON.stringify(value));
     return true;
   } catch {
     // Blocked storage or a full quota must not interrupt a quiz.
