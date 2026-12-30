@@ -1,6 +1,6 @@
 ---
 title: How NPTEL's best 8 of 12 assignment rule works
-description: NPTEL drops your lowest weekly assignments automatically. See how many weeks you can miss, what each week is worth, and how resubmissions work.
+description: NPTEL counts your best 8 assignments in a 12-week course and drops the lowest 4. Check what each week is worth and what happens if you miss one.
 updated: 2026-12-30
 sources:
   - title: NPTEL Recommendations for Credit Transfer (Pass Criteria)

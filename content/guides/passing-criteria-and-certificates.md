@@ -1,6 +1,6 @@
 ---
 title: NPTEL passing marks and certificate types
-description: To pass NPTEL you need 10/25 in assignments and 30/75 in the exam. See the Elite, Silver, Gold, and Topper rules, plus Domains and NPTEL Stars.
+description: You need 10/25 in assignments and 30/75 in the exam to get an NPTEL certificate. Here's how Elite, Silver, Gold, Topper, and Domain awards work.
 updated: 2026-12-30
 sources:
   - title: NPTEL FAQ
@@ -55,8 +55,6 @@ You download it through Candidate Login once results are out. See [checking resu
 
 ## Domains and NPTEL Stars
 
-If you take several NPTEL courses during your degree, there are two awards beyond single certificates.
-
 NPTEL Domain Certification covers 65 domains across 16 disciplines on [nptel.ac.in/domains](https://nptel.ac.in/domains). You finish the required core and elective courses in one domain, score at least 55 in each one, average at least 60 across them, and hit the domain's required total weeks. NPTEL recommends finishing within 3 years.
 
-NPTEL STARS recognises students who keep up strong scores across semesters, with categories like Domain Scholars, Discipline Stars, Believers, Superstars, Champions, and Megastars. For Discipline Stars, you need more than 50 weeks in one discipline with at least 55 in every course.
+NPTEL STARS recognises students and faculty who pass multiple courses in a term or across semesters. For a Discipline Star, you need more than 50 weeks in one discipline with at least 55 in every course.

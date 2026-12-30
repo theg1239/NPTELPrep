@@ -1,6 +1,6 @@
 ---
 title: Can you transfer NPTEL credits to your degree?
-description: UGC's 2021 rules let colleges count up to 40% of a semester's courses through SWAYAM. Check credit weights, approval steps, and which semesters to avoid.
+description: UGC's 2021 rules let universities count up to 40% of a semester's courses through SWAYAM. Here's how to get your NPTEL course approved for credit.
 updated: 2026-12-30
 sources:
   - title: UGC (Credit Framework for Online Learning Courses through SWAYAM) Regulations, 2021 (Gazette PDF)
@@ -33,7 +33,7 @@ Your university has the final say on how many credits a course gets, which cours
 
 ## How to get credits approved
 
-1. Ask your Head of Department, academic advisor, or NPTEL Local Chapter SPOC for the approved list of open electives, discipline electives, or honours courses before you enrol.
+1. Ask your department or NPTEL Local Chapter SPOC for the approved course list before you enrol.
 2. Join on SWAYAM with one email ID and check if your college needs your university roll number or Academic Bank of Credits ID on the registration form.
 3. Pass the paid proctored exam. Watching lectures alone earns zero credits. The cutoffs are in [passing marks and certificate types](/guides/passing-criteria-and-certificates).
 4. Download your QR-verifiable PDF once results come out and submit it to your department or exam cell before your college deadline. At Local Chapter colleges, your SPOC also gets student marks and certificates through the SPOC login.
@@ -42,6 +42,6 @@ Your university has the final say on how many credits a course gets, which cours
 
 In its credit transfer recommendations on [nptel.ac.in/localchapter](https://nptel.ac.in/localchapter), NPTEL warns about taking credit courses in your first or final semester.
 
-In your final semester, objective results take 2 to 3 weeks and subjective papers take 5 to 6 weeks, which can arrive after your university's graduation cutoff. NPTEL doesn't hold supplementary exams, so failing a required paper can delay your degree.
+In your final semester, [results take 2 to 3 weeks for objective exams and 5 to 6 weeks for written papers](/guides/results-and-certificates), which can arrive after your university's graduation cutoff. NPTEL doesn't hold supplementary exams, so failing a required paper can delay your degree.
 
-In your first semester, sorting out university rules, weekly SWAYAM deadlines, and credit paperwork all at once is a lot to handle. Taking a credit course in your second or third year is safer. Ask if your department approves a course like [Introduction to Database Systems](/courses/106106220) or [Principles of Management](/courses/110107150).
+In your first semester, juggling college routines and weekly SWAYAM deadlines makes it easy to fall behind. Taking a credit course in your second or third year is safer. Ask if your department approves a course like [Introduction to Database Systems](/courses/106106220) or [Principles of Management](/courses/110107150).
