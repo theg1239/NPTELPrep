@@ -2710,11 +2710,17 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     padding-inline: 6px;
   }
 }
-@media (min-width: 640px) {
+/* Two columns only when the shelves have room beside the sidebar or on their own. */
+@media (min-width: 720px) and (max-width: 999px), (min-width: 1180px) {
   .shelves {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 48px;
+  }
+}
+@media (min-width: 1000px) and (max-width: 1179px) {
+  :is(.home, .hasnav) .list {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (min-width: 600px) and (max-width: 999px) {
