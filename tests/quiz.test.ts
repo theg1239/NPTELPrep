@@ -315,6 +315,38 @@ it('takes an answer in any usual form of the unit or power of ten', () => {
   expect(check('What is the error (%)?', 0.1, '10%')).toBe(false);
   expect(check('Which grippers are these?', 'chopstick', 'Chopsticks')).toBe(true);
   expect(check('What is its role?', 'Amplifier', 'an amplifier')).toBe(true);
+  for (const typed of ['2.5 x 10^(-3)', '2.5 * 10^(-3)', '−2.5 × 10^(-3)'])
+    expect(check('Find x.', typed.startsWith('−') ? -0.0025 : 0.0025, typed)).toBe(true);
+  expect(check('Find x.', 1e-4, '10^(-4)')).toBe(true);
+  for (const typed of ['260 K', '260K', '260 kelvin'])
+    expect(check('Provide any one temperature value (in Kelvin).', 260, typed)).toBe(true);
+  for (const typed of ['25 °C', '25°C', '25 deg C', '25 C'])
+    expect(check('Find temperature (in $^\\circ\\text{C}$).', 25, typed)).toBe(true);
+  expect(check('Find temperature (in degree Celsius).', 25, '25 °C')).toBe(true);
+  expect(check('Find temperature (in Kelvin).', 260, '260 °C')).toBe(false);
+  for (const typed of ['9.8 m/s^2', '9.8 m s^-2', '9.8 m/s2'])
+    expect(check('Find acceleration (in $\\mathrm{m\\,s^{-2}}$).', 9.8, typed)).toBe(true);
+  expect(check('Find torque (in $\\text{kN}\\cdot\\text{m}$).', 60, '60 kN-m')).toBe(true);
+  for (const typed of ['808.64 hrs', '808.64 h'])
+    expect(check('Calculate the mean lifetime (in hours).', 808.64, typed)).toBe(true);
+  expect(check('The strain (in $\\mu\\varepsilon$) is:', 300, '300 με')).toBe(true);
+  expect(check('Find mass (in kg).', 50, '50 kilograms')).toBe(true);
+  const elongation = 'Change in length of side $AD$ (in $\\times 10^{-3}$ mm) due to distortion';
+  for (const typed of [
+    '14',
+    '14 mm',
+    '14 x 10^-3',
+    '14 x 10^(-3)',
+    '14 x 10^-3 mm',
+    '0.014',
+    '0.014 mm',
+  ])
+    expect(check(elongation, 14, typed)).toBe(true);
+  expect(check(elongation, 14, '14 cm')).toBe(false);
+  for (const typed of ['25', '25e-6', '25 x 10^-6', '0.000025'])
+    expect(check('What is the curvature in $10^{-6}$/mm?', 25, typed)).toBe(true);
+  for (const typed of ['7 rad', '0.07', '0.07 rad', '7 x 10^-2 rad'])
+    expect(check('Average shear strain (in $\\times 10^{-2}$ rads).', 7, typed)).toBe(true);
 });
 
 it('knows a question that leans on another one from a question that quotes itself', () => {

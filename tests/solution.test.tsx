@@ -1,9 +1,21 @@
 import { expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Solution } from '@/components/question';
+import { optionGrid } from '@/components/quiz';
 import { presentQuestion } from '@/lib/question-view';
 
 vi.mock('@/lib/actions/reports', () => ({}));
+
+it('stacks wide picture options so diagrams stay readable', () => {
+  expect(optionGrid([{}, {}])).toBe('opts');
+  expect(optionGrid([{ figure: { width: 120 } }, { figure: { width: 160 } }])).toBe('opts pics');
+  expect(optionGrid([{ figure: { width: 180 } }, { figure: { width: 220 } }])).toBe(
+    'opts pics mid'
+  );
+  expect(optionGrid([{ figure: { width: 120 } }, { figure: { width: 280 } }])).toBe(
+    'opts pics stack'
+  );
+});
 
 it('shows each right, missed and wrong choice once when reviewing a partial answer', () => {
   const q = presentQuestion({

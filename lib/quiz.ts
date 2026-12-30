@@ -45,7 +45,7 @@ const digits =
   '(?:\\d+|\\d{1,3}(?:[, ]\\d{3})+|\\d{1,2}(?:[, ]\\d{2})+[, ]\\d{3})(?:\\.\\d*)?|\\.\\d+';
 const quantity = new RegExp(
   `^([+-]?) ?(${digits})(?:e([+-]?\\d+)| ?[x*·] ?10 ?\\^? ?([+-]?\\d+)| ?\\^ ?([+-]?\\d+)| ?/ ?(${digits}))?` +
-    `(?: ?([a-zμω°%][^ ]*(?: [a-zμω°][^ ]*)?))?$`
+    `(?: ?([a-zμωε°%][^ ]*(?: [a-zμωε°][^ ]*)?))?$`
 );
 
 /** Reads 1,200 N, 3/4, 2.5 x 10^-3, 10³ and 72° as numbers. 3/4 and 10³ have no last decimal place. */
@@ -55,7 +55,9 @@ function readNumber(text: string) {
       .replace(/[⁺⁻]?[⁰¹²³⁴-⁹]+/g, '^$&')
       .normalize('NFKC')
       .replaceAll('×', 'x')
-  ).replace(/^(?:[a-zμω]\w{0,3} ?)?[=≈~] ?/, '');
+  )
+    .replace(/^(?:[a-zμω]\w{0,3} ?)?[=≈~] ?/, '')
+    .replace(/(\^ ?)\(([+-]?\d+)\)/g, '$1$2');
   const match = quantity.exec(input);
   if (!match) return null;
   const [, sign = '', whole = '', e, scale, power, below, unit = ''] = match;
@@ -68,7 +70,7 @@ function readNumber(text: string) {
     places: below === undefined && power === undefined ? decimals(raw) : Infinity,
     unit: units(unit)
       .replace(/\.$/, '')
-      .replace(/[ ^{}]|[-.·*](?=[a-zμω])/g, ''),
+      .replace(/[ ^{}]|[-.·*](?=[a-zμωε])/g, ''),
   };
 }
 
@@ -87,8 +89,12 @@ const symbols: Record<string, string> = {
   newton: 'n',
   hertz: 'hz',
   joule: 'j',
+  pascal: 'pa',
+  gram: 'g',
   meter: 'm',
   metre: 'm',
+  liter: 'l',
+  litre: 'l',
   second: 's',
   sec: 's',
   radian: 'rad',
@@ -98,12 +104,17 @@ const symbols: Record<string, string> = {
 /** Writes the names of units as their symbols: kilo newton as kn, degrees as °. */
 function units(text: string) {
   return text
+    .replace(/\b(?:deg(?:ree)?s? ?)?celsius\b/g, '°c')
     .replace(/\bdeg(?:ree)?s?\b/g, '°')
     .replace(/\bper ?cent(?:age)?\b/g, '%')
     .replace(/\bmicrons?\b/g, 'μm')
-    .replace(/\bu(?=(?:[mhfasvw]|sec)\b)/g, 'μ')
+    .replace(/\bkelvins?\b/g, 'k')
+    .replace(/\b(?:hours?|hrs?)\b/g, 'h')
+    .replace(/\b(?:minutes?|mins?)\b/g, 'min')
+    .replace(/\brads?\b/g, 'rad')
+    .replace(/\bu(?=(?:[mhfasvwε]|sec)\b)/g, 'μ')
     .replace(
-      /(^|[^a-z])(kilo|mega|milli|micro|nano|pico)?([kmnpμ]?)[ -]?(volt|ampere|amp|watt|ohm|newton|hertz|joule|meter|metre|second|sec|radian|decibel)s?(?![a-z])/g,
+      /(^|[^a-z])(kilo|mega|milli|micro|nano|pico)?([kmnpμ]?)[ -]?(volt|ampere|amp|watt|ohm|newton|hertz|joule|pascal|gram|meter|metre|liter|litre|second|sec|radian|decibel)s?(?![a-z])/g,
       (_, before: string, prefix: string | undefined, letter: string, name: string) =>
         before + (prefix ? symbols[prefix] : letter) + (symbols[name] ?? name)
     );
@@ -114,7 +125,20 @@ const anyUnit = '(?:[kmgμnp]?(?:n[ .·*-]?m|pa|n|v|a|w|hz|m|s|g|j|f|h|ω|ev|var
 
 /** Finds what comes right after "in", after a blank or alone in brackets, as in "(in kN)", "R (Ω)" or "____ mm". */
 function asked(name: string) {
-  return new RegExp(`(?:(?:\\bin(?: the)?|${blank}) *\\(? *${name}|\\( *${name} *\\))(?![a-zμω])`);
+  return new RegExp(`(?:(?:\\bin(?: the)?|${blank}) *\\(? *${name}|\\( *${name} *\\))(?![a-zμωε])`);
+}
+
+function unitForms(unit: string) {
+  const forms = [unit];
+  const reciprocal = unit.includes('/')
+    ? unit.replace(/\/([a-zμωε]+)(\d+)?$/, (_, u: string, n?: string) => u + '-' + (n ?? '1'))
+    : unit.replace(
+        /([a-zμωε]+)-(\d+)$/,
+        (_, u: string, n: string) => '/' + u + (n === '1' ? '' : n)
+      );
+  if (reciprocal !== unit) forms.push(reciprocal);
+  if (unit === 'c') forms.push('°c');
+  return forms;
 }
 
 /** True when the answer may carry this unit: the question asks for it, or only gives quantities in it. */
@@ -124,16 +148,23 @@ function allows(question: string, unit: string) {
       .replace(/\bin an? /g, ' ')
       .replace(/\\mu\b/g, 'μ')
       .replace(/\\Omega\b/g, 'ω')
-      .replace(/\\(?:text|mathrm)\b|[$\\{}^]/g, '')
+      .replace(/\\(?:var)?epsilon\b/g, 'ε')
+      .replace(/\\(?:circ|degree)\b/g, '°')
+      .replace(/\\cdot\b/g, '·')
+      .replace(/\\times\b/g, '×')
+      .replace(/\\[,;! ]/g, ' ')
+      .replace(/\\(?:text|mathrm|mathbf)\b|[$\\{}^]/g, '')
       .normalize('NFKC')
       .toLowerCase()
-  );
+  ).replace(new RegExp(`(\\bin|${blank}) *\\(? *(?:[x×] *)?10[+-]?\\d+ *`, 'g'), '$1 ');
   if (unit === '%') return text.includes('%');
-  const name = Array.from(unit, c => c.replace(/[\\^$.*+?()[\]{}|/]/, '\\$&')).join('[ .·*-]?');
-  return (
-    asked(name).test(text) ||
-    (!asked(anyUnit).test(text) && new RegExp(`\\d *${name}(?![a-zμω])`).test(text))
-  );
+  return unitForms(unit).some(form => {
+    const name = Array.from(form, c => c.replace(/[\\^$.*+?()[\]{}|/]/, '\\$&')).join('[ .·*-]?');
+    return (
+      asked(name).test(text) ||
+      (!asked(anyUnit).test(text) && new RegExp(`\\d *${name}(?![a-zμωε])`).test(text))
+    );
+  });
 }
 
 function matchesNumber(answer: number, typed: { value: number; places: number }) {
@@ -149,12 +180,14 @@ function matchesNumber(answer: number, typed: { value: number; places: number })
   return Number(rounded) === answer;
 }
 
-/** The power of ten the question prints after its blank, as in "____ × 10^12". */
+/** The power of ten the question prints after its blank or "in", as in "____ × 10^12" or "(in × 10^-3 mm)". */
 function printedPower(question: string) {
-  const match = /_{2,}[\s$]*(?:\\times|\\mathrm\{x\}|[x×])\s*10\s*\^\s*\{?([+-]?\d+)/.exec(
-    question
-  );
-  return match ? Number(match[1]) : 0;
+  const match =
+    /(?:_{2,}[\s$]*(?:\\times|\\mathrm\{x\}|[x×])|\bin\s*\$?\s*(?:\\times|\\mathrm\{x\}|[x×])?)\s*10\s*(?:\^\s*\{?([+-]?\d+)\}?|<sup>([+-]?\d+)<\/sup>|([⁻⁺]?[⁰¹²³⁴-⁹]+))/.exec(
+      question
+    );
+  const raw = match?.[1] ?? match?.[2] ?? match?.[3];
+  return raw ? Number(raw.normalize('NFKC').replaceAll('−', '-')) : 0;
 }
 
 function accepts(answer: TypedAnswer, input: string, question: string) {
