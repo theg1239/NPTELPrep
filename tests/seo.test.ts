@@ -88,6 +88,14 @@ it('distinguishes different courses with identical names and credits in search r
   }
 });
 
+it('calls a lectures page a course book only when there is one', () => {
+  const links = [{ language: '', url: 'https://example.org/book.pdf' }];
+  const book: CourseDocument = { ...course, transcriptCount: 0, materials: [] };
+  expect(lecturesPage(book).title).toMatchObject({ absolute: expect.stringMatching(/lectures/) });
+  book.materials = [{ id: 'book-1', type: 'book', title: 'Book', links }];
+  expect(lecturesPage(book).title).toMatchObject({ absolute: expect.stringMatching(/book/) });
+});
+
 it('only promises study materials that a course or institute offers', () => {
   const empty = { ...course, weeks: [], questionCount: 0, videoCount: 3 };
   expect(courseNode(empty)).toMatchObject({

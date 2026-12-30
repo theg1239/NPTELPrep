@@ -69,7 +69,12 @@ export function lecturesPage(course: CourseDocument) {
     counts = [videos && many(videos, 'video'), transcripts && many(transcripts, 'transcript')];
   return page(
     '/courses/' + course.code + '/lectures',
-    coded(name + ': NPTEL ' + (kinds ? 'lecture ' + kinds : 'course book'), course),
+    coded(
+      name +
+        ': NPTEL ' +
+        (kinds ? 'lecture ' + kinds : course.materials.length ? 'course book' : 'lectures'),
+      course
+    ),
     'NPTEL lectures for ' +
       coded(name, course) +
       by(course) +
