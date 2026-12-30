@@ -9,7 +9,14 @@ import {
   useState,
 } from 'react';
 import { loadBookmarks, saveBookmarks, watchStorage } from '@/lib/storage';
-import { lectures, lectureMaterial, taskSources, videoEmbed, videoId } from '@/lib/materials';
+import {
+  languageLabel,
+  lectures,
+  lectureMaterial,
+  taskSources,
+  videoEmbed,
+  videoId,
+} from '@/lib/materials';
 import type { Material } from '@/lib/course-data';
 import { Icon } from '@/components/icon';
 import { Search, Segments, Action } from '@/components/controls';
@@ -46,11 +53,18 @@ function Player({ code, row, item }: { code: string; row: Row; item: Material })
       {doc && (
         <p className="languages">
           {item.type === 'video' && doc.links.length > 1 && <span>Transcript</span>}
-          {doc.links.map(({ url, language }, i) => (
-            <a key={url + i} href={url} target="_blank" rel="noopener">
-              {doc.links.length > 1 ? language || kinds[doc.type] + ' ' + (i + 1) : kinds[doc.type]}
-            </a>
-          ))}
+          {doc.links.map(({ url, language }, i) => {
+            const label = languageLabel(language);
+            return (
+              <a key={url + i} href={url} target="_blank" rel="noopener">
+                {doc.links.length > 1
+                  ? label || kinds[doc.type] + ' ' + (i + 1)
+                  : label && !/^English\b/.test(label)
+                    ? kinds[doc.type] + ' (' + label + ')'
+                    : kinds[doc.type]}
+              </a>
+            );
+          })}
         </p>
       )}
     </div>
@@ -78,6 +92,22 @@ const LectureRow = memo(function LectureRow({
   const { item, title, number, transcript } = row;
   const video = doc.type === 'video',
     book = doc.type === 'book';
+  const file = !video && doc.links.length === 1 ? doc.links[0] : undefined;
+  const fileLanguage = file ? languageLabel(file.language) : '';
+  const extraLanguage = fileLanguage && !/^English\b/.test(fileLanguage) ? fileLanguage : '';
+  const transcriptLink = video && transcript?.links.length === 1 ? transcript.links[0] : undefined;
+  const transcriptLanguage = transcriptLink ? languageLabel(transcriptLink.language) : '';
+  const subtitle = book
+    ? 'All transcripts in one file'
+    : number
+      ? 'Lecture ' +
+        number +
+        (doc.type === 'transcript' ? ' transcript' : doc.type === 'audio' ? ' audio' : '')
+      : doc.type === 'transcript'
+        ? 'Transcript'
+        : doc.type === 'audio'
+          ? 'Audio'
+          : '';
   const text = (
     <>
       <Icon
@@ -86,25 +116,12 @@ const LectureRow = memo(function LectureRow({
       />
       <span className="t">
         <b>{title}</b>
-        <small>
-          {book
-            ? 'All transcripts in one file'
-            : number
-              ? 'Lecture ' +
-                number +
-                (doc.type === 'transcript' ? ' transcript' : doc.type === 'audio' ? ' audio' : '')
-              : doc.type === 'transcript'
-                ? 'Transcript'
-                : doc.type === 'audio'
-                  ? 'Audio'
-                  : ''}
-        </small>
+        <small>{extraLanguage ? subtitle + ' · ' + extraLanguage : subtitle}</small>
       </span>
     </>
   );
-  const file = !video && doc.links.length === 1 ? doc.links[0] : undefined;
   return (
-    <li>
+    <li data-active={active || undefined}>
       <div className="row">
         {file ? (
           <a href={file.url} target="_blank" rel="noopener">
@@ -117,12 +134,18 @@ const LectureRow = memo(function LectureRow({
         )}
         {video &&
           transcript?.links[0] &&
-          (transcript.links.length === 1 ? (
-            <a className="mini" href={transcript.links[0].url} target="_blank" rel="noopener">
-              Transcript
+          (transcriptLink ? (
+            <a className="mini" href={transcriptLink.url} target="_blank" rel="noopener">
+              {transcriptLanguage && !/^English\b/.test(transcriptLanguage)
+                ? 'Transcript (' + transcriptLanguage + ')'
+                : 'Transcript'}
             </a>
           ) : (
-            <button className="mini" onClick={e => onOpen(row, e.currentTarget)}>
+            <button
+              className="mini"
+              aria-expanded={active}
+              onClick={e => onOpen(row, e.currentTarget)}
+            >
               Transcript
             </button>
           ))}
@@ -176,7 +199,7 @@ export function Lectures({
   }, [current]);
   // A link to one lecture opens it, wherever it is in the list.
   useLayoutEffect(() => {
-    if (target) list.current?.querySelector('[aria-expanded=true]')?.scrollIntoView();
+    if (target) list.current?.querySelector('[data-active],[aria-expanded=true]')?.scrollIntoView();
   }, [target]);
   const active = useMemo(
     () => rows.find(r => r.item.id === current || r.transcript?.id === current),

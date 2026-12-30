@@ -10,9 +10,10 @@ vi.mock('@/lib/course-store', () => ({
   getCatalog: async () => ({
     generatedAt: '2026-12-01T00:00:00Z',
     playableWeeks: true,
-    totals: { courses: 2, assignments: 0, questions: 0, materials: 1 },
+    totals: { courses: 3, assignments: 0, questions: 0, materials: 1 },
     courses: [
       { ...courses[0], code: '106106126', questionCount: 4 },
+      { ...courses[1], code: '106106127', questionCount: 0, videoCount: 12 },
       {
         ...courses[1],
         code: '116102001',
@@ -196,10 +197,92 @@ it('treats data saver and slow connections as saving data', () => {
   expect(check({ saveData: false, effectiveType: '3g', downlink: 1.5, rtt: 300 })).toBe(false);
 });
 
-it('shows lectures-only courses and keeps the selected subject on zero-question subject pages', async () => {
-  const html = renderToStaticMarkup(await Courses({ id: '116', query: {} }));
-  expect(html).toContain('<h1>Textile Engineering</h1>');
-  expect(html).toContain('1 course');
-  expect(html).toContain('Textile Fibres');
-  expect(html).toContain('value="/subjects/textile-engineering" selected=""');
+it('shows lectures-only courses and zero-question subjects across subject pages', async () => {
+  const textile = renderToStaticMarkup(await Courses({ id: '116', query: {} }));
+  expect(textile).toContain('<h1>Textile Engineering</h1>');
+  expect(textile).toContain('1 course');
+  expect(textile).toContain('Textile Fibres');
+  expect(textile).toContain('value="/subjects/textile-engineering" selected=""');
+
+  const cs = renderToStaticMarkup(await Courses({ id: '106', query: {} }));
+  expect(cs).toContain('2 courses');
+  expect(cs).toContain('Programming and Data Structures');
+  expect(cs).toContain('Introduction to Algorithms');
+  expect(cs).toContain('value="/subjects/textile-engineering"');
+});
+
+it('shows non-English single-file languages, cleans multi-language labels and marks deep-linked files', () => {
+  const html = renderToStaticMarkup(
+    <Lectures
+      code="106106126"
+      weeks={[]}
+      target="course-book"
+      materials={[
+        {
+          id: 'course-book',
+          type: 'book',
+          title: 'Course Book',
+          links: [{ language: 'Punjabi', url: 'https://example.org/book-pa.pdf' }],
+        },
+        {
+          id: 'lecture-1',
+          type: 'video',
+          title: 'Lecture 1: Basics',
+          url: 'https://example.org/lec1.mp4',
+        },
+        {
+          id: 'transcript-1',
+          type: 'transcript',
+          title: 'Lecture 1: Basics',
+          links: [{ language: 'Tamil', url: 'https://example.org/lec1-ta.pdf' }],
+        },
+        {
+          id: 'lecture-2',
+          type: 'video',
+          title: 'Lecture 2: More',
+          url: 'https://example.org/lec2.mp4',
+        },
+        {
+          id: 'transcript-2',
+          type: 'transcript',
+          title: 'Lecture 2: More',
+          links: [
+            { language: 'english-Verified', url: 'https://example.org/lec2-en.pdf' },
+            { language: 'Hindi', url: 'https://example.org/lec2-hi.pdf' },
+          ],
+        },
+      ]}
+    />
+  );
+  expect(html).toContain('data-active="true"');
+  expect(html).toContain('All transcripts in one file · Punjabi');
+  expect(html).toContain('>Transcript (Tamil)<');
+  expect(html).toContain('class="mini" aria-expanded="false">Transcript<');
+
+  const openMulti = renderToStaticMarkup(
+    <Lectures
+      code="106106126"
+      weeks={[]}
+      target="lecture-2"
+      materials={[
+        {
+          id: 'lecture-2',
+          type: 'video',
+          title: 'Lecture 2: More',
+          url: 'https://example.org/lec2.mp4',
+        },
+        {
+          id: 'transcript-2',
+          type: 'transcript',
+          title: 'Lecture 2: More',
+          links: [
+            { language: 'english-Verified', url: 'https://example.org/lec2-en.pdf' },
+            { language: 'Hindi', url: 'https://example.org/lec2-hi.pdf' },
+          ],
+        },
+      ]}
+    />
+  );
+  expect(openMulti).toContain('>English<');
+  expect(openMulti).not.toContain('english-Verified');
 });

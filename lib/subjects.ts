@@ -46,11 +46,11 @@ export function subjectFrom(slug: string) {
     .filter(known)
     .find(id => subjectPath(id) === '/subjects/' + slug);
 }
-export function subjectCounts(courses: { code: string; questionCount: number }[]) {
+export function subjectCounts(courses: { code: string }[]) {
   const counts = new Map<Subject, number>();
   for (const c of courses) {
     const key = subjectOf(c.code);
-    if (key && c.questionCount) counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return [...counts].sort((a, b) => b[1] - a[1]);
 }

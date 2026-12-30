@@ -5,12 +5,13 @@ import {
   courseList,
   courseNode,
   coursePage,
+  courseTrail,
   graph,
   institutePage,
   lecturesPage,
   answersNode,
 } from '@/lib/seo';
-import { subjectFrom, subjectPath, subjects } from '@/lib/subjects';
+import { subjectCounts, subjectFrom, subjectPath, subjects } from '@/lib/subjects';
 
 const course: CourseDocument = {
   code: '106106126',
@@ -65,6 +66,21 @@ it('gives every subject its own address', () => {
   expect(subjectPath('106')).toBe('/subjects/computer-science');
   expect(subjectFrom('computer-science')).toBe('106');
   expect(subjectFrom('no-such-subject')).toBeUndefined();
+  expect(subjectCounts([course, { ...course, code: '116102001', questionCount: 0 }])).toEqual([
+    ['106', 1],
+    ['116', 1],
+  ]);
+  expect(courseTrail({ ...course, questionCount: 0 })).toMatchObject({
+    itemListElement: [
+      { position: 1, name: 'NPTELPrep' },
+      {
+        position: 2,
+        name: 'Computer Science',
+        item: 'https://nptelprep.in/subjects/computer-science',
+      },
+      { position: 3, name: 'Data Structures' },
+    ],
+  });
 });
 
 it('credits each teacher separately', () => {

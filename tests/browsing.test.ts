@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
 import { filterCourses, searchCatalog, parseIndex, indexRow, teacherCredit } from '@/lib/catalog';
-import { filterMaterials, lectures, lectureMaterial } from '@/lib/materials';
+import { filterMaterials, languageLabel, lectures, lectureMaterial } from '@/lib/materials';
 import { loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
 
 it('finds materials-only courses and sorts catalog without mutating it', () => {
@@ -249,4 +249,64 @@ it('handles multi-word short forms, plurals, query noise, teacher initials and i
   expect(first('IITKGP iot')).toBe('106105166');
   expect(first('IIT BHU')).toBe('109104183');
   expect(teacherCredit('Prof. Prof. R. Nagarajan')).toBe('Prof. R. Nagarajan');
+});
+
+it('keeps weekly lecture order and pairs matching transcripts when titles restart at Lecture 1', () => {
+  const video = (id: string, title: string) => ({
+    id,
+    title,
+    type: 'video' as const,
+    url: 'https://example.org/' + id + '.mp4',
+  });
+  const transcript = (id: string, title: string) => ({
+    id,
+    title,
+    type: 'transcript' as const,
+    links: [{ language: 'English-Verified', url: 'https://example.org/' + id + '.pdf' }],
+  });
+  const rows = lectures([
+    video('lecture-1', 'Lecture 1: Rules of Probability'),
+    video('lecture-2', 'Lecture 2: Discrete Distributions'),
+    video('lecture-3', 'Lecture 1: Vector Operations'),
+    video('lecture-4', 'Lecture 2: Matrix Operations'),
+    transcript('transcript-1', 'Lecture 1: Rules of Probability'),
+    transcript('transcript-2', 'Lecture 2: Discrete Distributions'),
+    transcript('transcript-3', 'Lecture 1: Vector Operations'),
+    transcript('transcript-4', 'Lecture 2: Matrix Operations'),
+  ]);
+  expect(rows.map(r => [r.number, r.item.id, r.title, r.transcript?.id])).toEqual([
+    ['1', 'lecture-1', 'Rules of Probability', 'transcript-1'],
+    ['2', 'lecture-2', 'Discrete Distributions', 'transcript-2'],
+    ['3', 'lecture-3', 'Vector Operations', 'transcript-3'],
+    ['4', 'lecture-4', 'Matrix Operations', 'transcript-4'],
+  ]);
+});
+
+it('strips redundant lecture prefixes without mangling bare or range titles', () => {
+  const video = (id: string, title: string) => ({
+    id,
+    title,
+    type: 'video' as const,
+    url: 'https://example.org/' + id + '.mp4',
+  });
+  const rows = lectures([
+    video('lecture-1', 'Lecture 01 - Introduction'),
+    video('lecture-2', 'L2-Early development of flights'),
+    video('lecture-3', 'Lecture 3 Types of Mooring Masts'),
+    video('lecture-4', 'Lecture-04-05'),
+  ]);
+  expect(rows.map(r => r.title)).toEqual([
+    'Introduction',
+    'Early development of flights',
+    'Types of Mooring Masts',
+    'Lecture-04-05',
+  ]);
+});
+
+it('formats pipeline transcript language labels for display', () => {
+  expect(languageLabel('english-Verified')).toBe('English');
+  expect(languageLabel('English-Verified')).toBe('English');
+  expect(languageLabel('english-Unverified')).toBe('English (unverified)');
+  expect(languageLabel('punjabi')).toBe('Punjabi');
+  expect(languageLabel('')).toBe('');
 });

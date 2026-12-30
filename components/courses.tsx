@@ -9,7 +9,7 @@ import { courseList, graph, trail } from '@/lib/seo';
 import { filterCourses, many } from '@/lib/catalog';
 import { subjects, subjectCounts, subjectOf, subjectPath, type Subject } from '@/lib/subjects';
 
-/** Every course, or all the courses of one subject that have questions. */
+/** Every course, or all the courses of one subject. */
 export async function Courses({
   id,
   query,
@@ -22,8 +22,11 @@ export async function Courses({
     n = query['show'],
     limit = typeof n === 'string' && /^\d{1,5}$/.test(n) ? Math.max(40, Number(n)) : 40;
   const matched = id ? courses.filter(c => subjectOf(c.code) === id) : courses;
-  const withQuestions = id ? matched.filter(c => c.questionCount) : matched;
-  const rows = filterCourses(withQuestions.length ? withQuestions : matched, '', sort),
+  const sorted = filterCourses(matched, '', sort);
+  // Most people come for the questions, so courses with lectures only go last.
+  const rows = id
+      ? sorted.sort((a, b) => Number(!a.questionCount) - Number(!b.questionCount))
+      : sorted,
     visible = id ? rows : rows.slice(0, limit);
   const options = subjectCounts(courses).map(([key]) => key);
   if (id && !options.includes(id)) options.push(id);
