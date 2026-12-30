@@ -134,8 +134,15 @@ export function Reader({
             className={'card ' + (flipped ? 'back2' : '')}
             onClick={() => flip(!flipped)}
             onTouchStart={e => {
+              const scroller =
+                e.target instanceof Element ? e.target.closest('.katex,.overflow-x-auto') : null;
               const p = e.touches[0];
-              touch.current = p ? { x: p.clientX, y: p.clientY } : null;
+              touch.current =
+                p &&
+                e.touches.length === 1 &&
+                !(scroller && scroller.scrollWidth > scroller.clientWidth)
+                  ? { x: p.clientX, y: p.clientY }
+                  : null;
             }}
             onTouchEnd={e => {
               const p = e.changedTouches[0],

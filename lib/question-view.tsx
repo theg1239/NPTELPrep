@@ -48,7 +48,14 @@ function inline(text: string) {
           maxExpand: 500,
           maxSize: 20,
         });
-        parts.push(<span key={match.index} dangerouslySetInnerHTML={{ __html: math }} />);
+        parts.push(
+          <span
+            key={match.index}
+            role="math"
+            aria-label={source}
+            dangerouslySetInnerHTML={{ __html: math }}
+          />
+        );
       } catch {
         parts.push(match[0]);
       }

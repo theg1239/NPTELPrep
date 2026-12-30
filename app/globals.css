@@ -1371,7 +1371,7 @@ dialog .none {
   line-height: 1.4;
 }
 .ct {
-  display: grid;
+  display: block;
   align-content: center;
   flex: 1;
   padding: 20px 0;

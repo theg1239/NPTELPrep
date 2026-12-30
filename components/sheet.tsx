@@ -24,6 +24,7 @@ export function Sheet({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const opener = document.activeElement;
     el.showModal();
     const marker = crypto.randomUUID();
     history.pushState({ ...history.state, sheet: marker }, '');
@@ -35,6 +36,8 @@ export function Sheet({
     return () => {
       window.removeEventListener('popstate', back);
       el.close();
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true });
       if (history.state?.sheet === marker) history.back();
     };
   }, []);
