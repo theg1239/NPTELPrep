@@ -2668,6 +2668,7 @@ main {
   }
   .seg [aria-pressed='true'],
   .tabs [aria-current],
+  .hasnav .tabs [aria-current],
   .wks [aria-pressed='true'],
   .weeks .now,
   .opt.on,
@@ -2677,6 +2678,9 @@ main {
     background: SelectedItem !important;
     border-color: SelectedItem !important;
     color: SelectedItemText !important;
+  }
+  .hasnav .tabs [aria-current] .ic {
+    color: SelectedItemText;
   }
   .tick.on svg {
     forced-color-adjust: none;
