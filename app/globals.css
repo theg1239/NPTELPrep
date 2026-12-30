@@ -2682,6 +2682,19 @@ main {
   }
 }
 
+@media (prefers-contrast: more) {
+  :root {
+    --dim: #3b414b;
+    --line: #6b7280;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --dim: #d0d5dc;
+    --line: #9aa3b0;
+  }
+}
+
 @media (forced-colors: active) {
   .search:focus-within,
   .typed:focus,
