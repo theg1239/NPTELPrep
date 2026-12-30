@@ -1,6 +1,43 @@
 const publicPage =
   /^\/(?:about|courses(?:\/\d{9}(?:\/(?:practice|flashcards|lectures|study-planner|week\/\d{1,9}))?)?|sitemap\.xml|robots\.txt)?$/;
 
+// What vinext varies an in-app page load on. The key carries them, so one page's answer can never
+// serve another layout state.
+const varying = [
+  'x-vinext-rsc-state-fingerprint',
+  'x-vinext-mounted-layouts',
+  'x-vinext-mounted-slots',
+  'x-vinext-interception-context',
+  'x-vinext-interception-id',
+  'x-vinext-rsc-render-mode',
+  'next-url',
+];
+
+/** An in-app page load that is the same for every signed-out visitor, with its cache key. */
+export function publicLoad(request: Request) {
+  const url = new URL(request.url);
+  const { headers: given } = request;
+  if (request.method !== 'GET' || !publicPage.test(url.pathname) || given.get('rsc') !== '1')
+    return null;
+  if ([...url.searchParams.keys()].join() !== '_rsc') return null;
+  if (
+    [
+      'authorization',
+      'next-action',
+      'next-router-prefetch',
+      'next-router-segment-prefetch',
+      'next-router-state-tree',
+    ].some(key => given.has(key)) ||
+    hasSessionCookie(given)
+  )
+    return null;
+  const headers = new Headers(given);
+  headers.delete('cookie');
+  const key = new URL(url);
+  for (const name of varying) key.searchParams.set(name, given.get(name) ?? '');
+  return { key: key.href, request: new Request(url, { headers, signal: request.signal }) };
+}
+
 const tracking =
   /^(?:utm_.+|gclid|dclid|fbclid|msclkid|twclid|ttclid|gbraid|wbraid|mc_cid|mc_eid)$/i;
 
@@ -37,7 +74,7 @@ export function canStore(response: Response) {
   return (
     response.status === 200 &&
     !response.headers.has('set-cookie') &&
-    /^(text\/html|application\/xml|text\/xml|text\/plain)(?:;|$)/i.test(
+    /^(text\/html|text\/x-component|application\/xml|text\/xml|text\/plain)(?:;|$)/i.test(
       response.headers.get('content-type') ?? ''
     )
   );

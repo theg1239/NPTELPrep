@@ -1,17 +1,17 @@
 'use client';
-import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { reportQuestion } from '@/lib/actions/reports';
 import type { QuestionView } from '@/lib/question-view';
+import { Go } from './go';
 import { Mark } from './icon';
 import { Action, Field } from './controls';
 import { Sheet, value, Toast } from './sheet';
 export function Back({ code, name }: { code: string; name: string }) {
   return (
-    <Link prefetch={false} className="back" href={'/courses/' + code}>
+    <Go className="back" href={'/courses/' + code}>
       <Mark name="back" />
       <span>{name}</span>
-    </Link>
+    </Go>
   );
 }
 export function Report({ code, week, number }: { code: string; week: number; number: number }) {

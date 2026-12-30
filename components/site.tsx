@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Go } from './go';
 import type { ReactNode } from 'react';
 import { Icon, Mark, Tile } from './icon';
 import { clean, people, type Listing } from '@/lib/catalog';
@@ -17,24 +17,22 @@ export function Page({
   return (
     <>
       <header className="bar">
-        <Link className="logo" href="/" prefetch={false}>
+        <Go className="logo" href="/">
           <svg className="n" width="29" height="24" viewBox="0 0 34 28" aria-hidden="true">
             <path d="M0 26 7 2h7l7 13 4-13h8l-7 24h-7l-7-13-4 13z" />
           </svg>
           NPTELPrep
-        </Link>
+        </Go>
         {!home && (
-          <Link prefetch={false} className="find" href="/#search">
+          <Go className="find" href="/#search">
             <Mark name="find" />
             <span>Find a course</span>
-          </Link>
+          </Go>
         )}
       </header>
       <main className={'wrap ' + (home ? 'home' : course ? 'hasnav' : '')}>{children}</main>
       <footer className="wrap site">
-        <Link prefetch={false} href="/about">
-          About
-        </Link>
+        <Go href="/about">About</Go>
         <a href={github} target="_blank" rel="noopener">
           GitHub
         </a>
@@ -70,27 +68,29 @@ export function CoursePage({
   const path = '/courses/' + course.code;
   return (
     <Page course>
-      <div className="title">
-        <Tile id={subjectOf(course.code)} />
-        <div>
-          <h1>{clean(course.name)}</h1>
-          {people(course) && <p>{people(course)}</p>}
+      <div className="about">
+        <div className="title">
+          <Tile id={subjectOf(course.code)} />
+          <div>
+            <h1>{clean(course.name)}</h1>
+            {people(course) && <p>{people(course)}</p>}
+          </div>
         </div>
+        <nav className="tabs" aria-label="Course">
+          {tabs.map(([slug, label, icon]) => (
+            <Go
+              key={slug}
+              soon={section !== slug}
+              href={path + (slug ? '/' + slug : '')}
+              aria-current={section === slug ? 'page' : undefined}
+            >
+              <Icon name={icon} />
+              {label}
+            </Go>
+          ))}
+        </nav>
       </div>
-      <nav className="tabs" aria-label="Course">
-        {tabs.map(([slug, label, icon]) => (
-          <Link
-            prefetch={false}
-            key={slug}
-            href={path + (slug ? '/' + slug : '')}
-            aria-current={section === slug ? 'page' : undefined}
-          >
-            <Icon name={icon} />
-            {label}
-          </Link>
-        ))}
-      </nav>
-      {children}
+      <div className="part">{children}</div>
     </Page>
   );
 }

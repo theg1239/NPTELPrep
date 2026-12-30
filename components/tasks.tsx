@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Action, Field, Segments } from './controls';
 import { Sheet, Toast, value } from './sheet';
 import { Mark } from './icon';
@@ -80,11 +80,12 @@ export function TaskSheet({
   );
 }
 export function Planner({ code, items }: { code: string; items: TaskSource[] }) {
-  const [tasks, set] = useState<StudyTask[]>([]),
+  const [loaded, set] = useState<StudyTask[]>(),
     [filter, choose] = useState<'todo' | 'done'>('todo'),
     [edit, open] = useState<StudyTask | 'add'>(),
     [message, say] = useState('');
-  useEffect(() => set(loadTasks(code)), [code]);
+  useLayoutEffect(() => set(loadTasks(code)), [code]);
+  const tasks = loaded ?? [];
   function update(list: StudyTask[], text: string) {
     saveTasks(code, list);
     set(list);
@@ -160,11 +161,13 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
           })}
         </ul>
       ) : (
-        <p className="none">
-          {filter === 'done'
-            ? 'Finished tasks show up here.'
-            : 'Nothing planned. Add a lecture or a week you want to finish.'}
-        </p>
+        loaded && (
+          <p className="none">
+            {filter === 'done'
+              ? 'Finished tasks show up here.'
+              : 'Nothing planned. Add a lecture or a week you want to finish.'}
+          </p>
+        )
       )}
       {edit && (
         <TaskSheet

@@ -4,6 +4,34 @@
   font-weight: 200 900;
   font-display: swap;
 }
+/* Same width and line box as Source, so nothing moves when it arrives. */
+@font-face {
+  font-family: Stand-in;
+  src: local('Arial');
+  font-weight: 200 500;
+  size-adjust: 92.3%;
+  ascent-override: 110.9%;
+  descent-override: 43.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: Stand-in;
+  src: local('Arial Bold');
+  font-weight: 501 900;
+  size-adjust: 90%;
+  ascent-override: 113.8%;
+  descent-override: 44.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: Stand-in Android;
+  src: local('Roboto');
+  font-weight: 200 900;
+  size-adjust: 102%;
+  ascent-override: 100.4%;
+  descent-override: 39.2%;
+  line-gap-override: 0%;
+}
 :root {
   color-scheme: light dark;
   --bg: #fff;
@@ -65,6 +93,8 @@ html {
   color: var(--fg);
   font:
     17px/1.45 Source,
+    Stand-in,
+    'Stand-in Android',
     system-ui,
     sans-serif;
   -webkit-text-size-adjust: 100%;
@@ -124,9 +154,10 @@ h1:focus {
 }
 .bar,
 .wrap {
-  max-width: 1000px;
+  width: 100%;
+  max-width: 1376px;
   margin: 0 auto;
-  padding-inline: 24px;
+  padding-inline: clamp(24px, 3vw, 48px);
 }
 .bar {
   display: flex;
@@ -156,10 +187,6 @@ h1:focus {
   border-radius: 12px;
   background: var(--soft);
   color: var(--dim);
-}
-.find:hover {
-  background: var(--hover);
-  color: var(--fg);
 }
 .wrap {
   padding-bottom: 80px;
@@ -224,9 +251,6 @@ input::-webkit-search-cancel-button {
   background: var(--hi);
   color: var(--on);
 }
-.resume:hover {
-  background: var(--hi2);
-}
 .resume b {
   display: block;
   font-size: 21px;
@@ -282,10 +306,6 @@ input::-webkit-search-cancel-button {
   height: 100%;
   padding: 12px;
   border-radius: 14px;
-}
-.subs :is(button, a):hover,
-.rows a:hover {
-  background: var(--soft);
 }
 .subs b,
 .rows b {
@@ -378,9 +398,6 @@ input::-webkit-search-cancel-button {
   border-radius: 16px;
   background: var(--card);
 }
-.weeks a:hover {
-  border-color: var(--hi);
-}
 .weeks b {
   display: block;
   font-size: 19px;
@@ -400,9 +417,6 @@ input::-webkit-search-cancel-button {
   border-color: var(--hi);
   color: var(--on);
 }
-.weeks .now:hover {
-  background: var(--hi2);
-}
 .weeks .now span {
   color: inherit;
 }
@@ -421,26 +435,15 @@ input::-webkit-search-cancel-button {
   font-weight: 600;
   text-align: center;
 }
-.btn:hover {
-  background: var(--hi2);
-}
 .btn.quiet {
   background: var(--soft);
   color: var(--fg);
 }
-.btn.quiet:hover {
-  background: var(--hover);
-}
-.btn:active,
-.opt:not([disabled]):active,
-.resume:active,
-.weeks a:active {
-  transform: scale(0.985);
-}
 .quiz {
-  max-width: 720px;
+  width: 100%;
+  max-width: 1376px;
   margin: 0 auto;
-  padding: 0 24px 40px;
+  padding: 0 clamp(24px, 3vw, 48px) 40px;
 }
 .qhead {
   display: flex;
@@ -457,9 +460,6 @@ input::-webkit-search-cancel-button {
   min-height: 44px;
   margin-left: -4px;
   color: var(--dim);
-}
-.back:hover {
-  color: var(--fg);
 }
 .back span {
   overflow: hidden;
@@ -491,9 +491,6 @@ input::-webkit-search-cancel-button {
   color: var(--dim);
   font-size: 15px;
   font-weight: 600;
-}
-.strip button:hover {
-  background: var(--hover);
 }
 .strip svg {
   width: 17px;
@@ -581,9 +578,6 @@ img {
   border-radius: 16px;
   background: var(--card);
   font-size: 18px;
-}
-.opt:not([disabled]):hover {
-  border-color: var(--hi);
 }
 .opt[disabled] {
   cursor: default;
@@ -800,14 +794,6 @@ sub {
     flex-direction: column;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .btn,
-  .opt,
-  .resume,
-  .weeks a {
-    transition: transform 0.12s ease-out;
-  }
-}
 .wrongs {
   margin-top: 40px;
   border-top: 2px solid var(--line);
@@ -950,9 +936,6 @@ textarea:focus-visible,
   padding: 2px 4px 2px 0;
   border-radius: 14px;
 }
-.rows .row:hover {
-  background: var(--soft);
-}
 .row > a:first-child,
 .row > button:first-child:not(.tick) {
   display: flex;
@@ -961,9 +944,6 @@ textarea:focus-visible,
   flex: 1;
   min-width: 0;
   padding: 10px 12px;
-}
-.rows .row a:hover {
-  background: none;
 }
 .row .ic {
   width: 30px;
@@ -984,9 +964,6 @@ textarea:focus-visible,
   font-weight: 600;
   font-size: 15px;
 }
-.mini:hover {
-  text-decoration: underline;
-}
 .ib {
   flex: none;
   display: grid;
@@ -995,10 +972,6 @@ textarea:focus-visible,
   height: 44px;
   border-radius: 12px;
   color: var(--dim);
-}
-.ib:hover {
-  background: var(--hover);
-  color: var(--fg);
 }
 .ib.on {
   color: var(--hi);
@@ -1090,9 +1063,6 @@ textarea:focus-visible,
   color: var(--dim);
   font-weight: 600;
 }
-.pb:hover {
-  background: var(--soft);
-}
 .pb.on {
   color: var(--hi);
 }
@@ -1137,10 +1107,6 @@ textarea:focus-visible,
   align-items: center;
   min-height: 44px;
   font-weight: 600;
-}
-.site a:hover,
-.site button:hover {
-  color: var(--fg);
 }
 .solo {
   margin: 28px 0 16px;
@@ -1231,7 +1197,7 @@ dialog .none {
   position: fixed;
   left: 50%;
   bottom: 28px;
-  translate: -50% 20px;
+  translate: -50% 0;
   padding: 12px 20px;
   border-radius: 14px;
   background: var(--fg);
@@ -1245,7 +1211,6 @@ dialog .none {
 #toast.up {
   opacity: 1;
   visibility: visible;
-  translate: -50% 0;
 }
 .qhead .back {
   flex: 1;
@@ -1321,6 +1286,7 @@ dialog .none {
 }
 .ro {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin-top: 12px;
 }
@@ -1360,9 +1326,6 @@ dialog .none {
   font-size: 23px;
   font-weight: 600;
   line-height: 1.35;
-}
-.card:hover {
-  border-color: var(--hi);
 }
 .side,
 .hintc {
@@ -1454,11 +1417,6 @@ dialog .none {
   }
   .end .foot {
     position: static;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  #toast {
-    transition: 0.18s ease-out;
   }
 }
 .ro li,
@@ -1577,10 +1535,6 @@ dialog .none {
   color: var(--dim);
   font-weight: 600;
 }
-.endq:hover {
-  background: var(--soft);
-  color: var(--fg);
-}
 .wks {
   grid-template-columns: repeat(6, 1fr);
 }
@@ -1607,16 +1561,6 @@ a {
 }
 button {
   touch-action: manipulation;
-}
-.opt:active:not(:disabled),
-.weeks a:active,
-.subs :is(button, a):active,
-.rows .row:active {
-  background: var(--hover);
-}
-.weeks .now:active,
-.btn:not(.quiet):active {
-  filter: brightness(0.92);
 }
 @media (max-width: 600px) {
   .hasnav {
@@ -1704,7 +1648,6 @@ button {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.katex,
 .overflow-x-auto,
 pre {
   display: inline-block;
@@ -1732,8 +1675,15 @@ th {
 html {
   scroll-padding-bottom: 94px;
 }
+body {
+  background: var(--bg);
+}
 body:has(dialog[open]) {
   overflow: hidden;
+}
+/* The backdrop stops short of the room kept for a scrollbar, so shade that too. */
+html:has(dialog[open]) {
+  background: color-mix(in srgb, var(--bg) 40%, #000);
 }
 dialog {
   overscroll-behavior: contain;
@@ -1919,14 +1869,6 @@ textarea {
     background: var(--bg);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .btn:active,
-  .opt:not([disabled]):active,
-  .resume:active,
-  .weeks a:active {
-    transform: none;
-  }
-}
 @media (max-width: 600px) and (max-height: 680px) {
   .ask {
     margin-block: 16px;
@@ -1937,5 +1879,332 @@ textarea {
   .opt {
     min-height: 54px;
     padding-block: 8px;
+  }
+}
+
+/* A tap must not leave a hover behind on a phone. */
+@media (hover: hover) and (pointer: fine) {
+  .find:hover {
+    background: var(--hover);
+    color: var(--fg);
+  }
+  .resume:hover {
+    background: var(--hi2);
+  }
+  .subs :is(button, a):hover,
+  .rows a:hover {
+    background: var(--soft);
+  }
+  .weeks a:hover {
+    border-color: var(--hi);
+  }
+  .weeks .now:hover {
+    background: var(--hi2);
+  }
+  .btn:hover {
+    background: var(--hi2);
+  }
+  .btn.quiet:hover {
+    background: var(--hover);
+  }
+  .back:hover {
+    color: var(--fg);
+  }
+  .strip button:hover {
+    background: var(--hover);
+  }
+  .opt:not([disabled]):hover {
+    border-color: var(--hi);
+  }
+  .rows .row:hover {
+    background: var(--soft);
+  }
+  .rows .row a:hover {
+    background: none;
+  }
+  .mini:hover {
+    text-decoration: underline;
+  }
+  .ib:hover {
+    background: var(--hover);
+    color: var(--fg);
+  }
+  .pb:hover {
+    background: var(--soft);
+  }
+  .site a:hover,
+  .site button:hover {
+    color: var(--fg);
+  }
+  .card:hover {
+    border-color: var(--hi);
+  }
+  .endq:hover {
+    background: var(--soft);
+    color: var(--fg);
+  }
+}
+
+/* A press answers at once, on the way down. Nothing here moves or fades. */
+button,
+a,
+select {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.prose a {
+  -webkit-user-select: text;
+  user-select: text;
+}
+:is(.opt:not(:disabled), .strip button:not(:disabled), .wks button, .card, .weeks a):active,
+:is(.subs, .rows, .tabs, .seg) :is(a, button):active,
+:is(.find, .ib, .pb, .endq, .btn.quiet):active,
+a:has(.going):not(.now, .btn, .resume, .back, .logo, .mini) {
+  background: var(--hover);
+  color: var(--fg);
+}
+.opt:not(:disabled):active,
+.weeks a:active {
+  border-color: var(--hi);
+}
+:is(.btn:not(.quiet), .resume, .weeks .now):is(:active, :has(.going)) {
+  background: var(--hi2);
+  color: var(--on);
+}
+:is(.back, .logo, .mini, .site a):is(:active, :has(.going)) {
+  color: var(--hi);
+}
+
+/* Every page keeps the same edges, with or without a scrollbar or an open sheet. */
+html {
+  scrollbar-gutter: stable;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+main {
+  flex: 1 0 auto;
+}
+
+/* Formulas sit in the line. Only a long one gets a box to scroll in. */
+.math.wide {
+  display: inline-block;
+  max-width: 100%;
+  padding-block: 0.2em;
+  overflow: auto hidden;
+  vertical-align: middle;
+  scrollbar-width: thin;
+}
+@media (max-width: 600px) {
+  .math.long {
+    display: inline-block;
+    max-width: 100%;
+    padding-block: 0.2em;
+    overflow: auto hidden;
+    vertical-align: middle;
+    scrollbar-width: none;
+  }
+}
+/* The cut edge fades while there is more to scroll to. */
+@supports (animation-timeline: scroll()) {
+  .math:is(.wide, .long) {
+    animation: more linear both;
+    animation-timeline: scroll(self inline);
+  }
+  @keyframes more {
+    from {
+      mask-image: linear-gradient(90deg, #000 calc(100% - 36px), #0000);
+    }
+    99%,
+    to {
+      mask-image: none;
+    }
+  }
+}
+
+/* Room for what this browser has saved, held before the first paint. */
+.held {
+  display: none;
+}
+[data-resume] .held {
+  display: block;
+  min-height: 96px;
+  margin-top: 16px;
+}
+.held .resume {
+  height: 100%;
+  min-height: 96px;
+  margin: 0;
+}
+.held .t b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+[data-saved] .play:not([data-ready]) > :not(.qhead) {
+  visibility: hidden;
+}
+.prog {
+  min-height: 1.45em;
+}
+.talk {
+  min-width: 100px;
+}
+
+@media (min-width: 601px) {
+  .quiz {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    /* On a tall screen the buttons stay near the answers. */
+    min-height: min(100dvh, 800px);
+  }
+  .play > .foot,
+  .cards > .foot {
+    margin-top: auto;
+  }
+}
+
+/* Wide screens: the course stays on the left, and answers sit beside their question. */
+@media (min-width: 1000px) {
+  .hasnav {
+    display: grid;
+    grid-template-columns: 272px minmax(0, 1fr);
+    gap: 0 clamp(40px, 5vw, 72px);
+    align-content: start;
+    padding-top: 28px;
+  }
+  .about {
+    position: sticky;
+    top: 28px;
+    align-self: start;
+  }
+  .hasnav .title {
+    flex-direction: column;
+    gap: 16px;
+    margin: 0 0 24px;
+  }
+  .hasnav h1 {
+    font-size: 27px;
+    line-height: 1.2;
+  }
+  .hasnav .tabs {
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    margin: 0 0 0 -14px;
+    padding: 0;
+    background: none;
+  }
+  .hasnav .tabs a {
+    justify-content: flex-start;
+    gap: 14px;
+    min-height: 48px;
+    padding: 0 14px;
+    border-radius: 12px;
+    box-shadow: none;
+  }
+  .hasnav .tabs .ic {
+    display: block;
+  }
+  .hasnav .tabs [aria-current] {
+    background: var(--soft) !important;
+  }
+  .hasnav .tabs [aria-current] .ic {
+    color: var(--hi);
+  }
+  .part {
+    min-width: 0;
+  }
+  .part .weeks {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  }
+
+  [data-resume] .top {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: auto auto;
+    column-gap: 24px;
+  }
+  .top h1 {
+    grid-column: 1;
+  }
+  .top .search {
+    align-self: end;
+  }
+  [data-resume] .held {
+    grid-area: 1 / 2 / 3 / 3;
+    margin-top: 28px;
+  }
+  .home .subs {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  }
+  .home:has(.acts button) .subs li:nth-child(n + 13) {
+    display: block;
+  }
+  .home .acts button {
+    display: none;
+  }
+  .list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 24px;
+  }
+
+  .pair,
+  .read .wrongs > li,
+  .end .wrongs > li,
+  .card .ct:has(.co) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(40px, 5vw, 72px);
+    align-items: start;
+  }
+  .pair {
+    margin: 40px 0 24px;
+  }
+  .pair .ask {
+    margin: 0;
+  }
+  .pair :is(.hint, .context) {
+    margin: 16px 0 0;
+  }
+  .read .ro {
+    margin-top: 0;
+  }
+  .card .ct {
+    align-content: center;
+  }
+  .card .co {
+    margin-top: 0;
+  }
+  .cards .card {
+    flex: 1;
+    max-height: 620px;
+    margin-bottom: 24px;
+  }
+}
+
+/* On a phone the answers sit above the buttons, so they stay under the thumb from one question
+   to the next however long the question is. */
+@media (max-width: 600px) {
+  .pair {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    padding-bottom: 12px;
+  }
+  .pair > :last-child {
+    margin-top: auto;
+  }
+  .pair .typed {
+    margin-top: 0;
+  }
+  .play > .foot {
+    margin-top: 0;
   }
 }

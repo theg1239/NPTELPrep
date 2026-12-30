@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { publicRequest, canStore } from '@/worker/cache';
+import { publicLoad, publicRequest, canStore } from '@/worker/cache';
 import { isFigureKey } from '@/lib/validate';
 
 const page = 'https://example.test/courses/106106126';
@@ -53,4 +53,25 @@ it('accepts only the exact content-addressed WebP path', () => {
     key.replace('a', 'g'),
   ])
     expect(isFigureKey(invalid)).toBe(false);
+});
+
+it('shares an in-app page load between signed-out visitors in the same layout state', () => {
+  const load = (path: string, headers: Record<string, string> = {}) =>
+    publicLoad(new Request(page + path, { headers: { rsc: '1', ...headers } }));
+  const plain = load('/lectures?_rsc=abc', { cookie: '_ga=1' });
+  expect(plain?.request.headers.get('cookie')).toBeNull();
+  expect(plain?.key).not.toBe(publicRequest(new Request(page + '/lectures'))?.url);
+  for (const name of ['x-vinext-rsc-state-fingerprint', 'x-vinext-mounted-layouts'])
+    expect(load('/lectures?_rsc=abc', { [name]: 'other' })?.key).not.toBe(plain?.key);
+  for (const path of [
+    '/lectures',
+    '/lectures?_rsc=abc&x=1',
+    '/discussions?_rsc=abc',
+    '/quiz?_rsc=abc',
+  ])
+    expect(load(path), path).toBeNull();
+  for (const name of ['authorization', 'next-action', 'next-router-prefetch'])
+    expect(load('/lectures?_rsc=abc', { [name]: '1' }), name).toBeNull();
+  expect(load('/lectures?_rsc=abc', { cookie: 'next-auth.session-token=signed' })).toBeNull();
+  expect(publicLoad(new Request(page + '/lectures?_rsc=abc'))).toBeNull();
 });

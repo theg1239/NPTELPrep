@@ -1,12 +1,24 @@
+import { Suspense } from 'react';
 import { CoursePage, courseMetadata, type CourseParams } from '@/components/site';
 import { getCourse } from '@/lib/course-store';
+import type { Listing } from '@/lib/catalog';
 import { getPosts } from '@/lib/posts';
 import { googleEnabled, session } from '@/lib/auth';
 import { Forum } from './forum';
 export const generateMetadata = courseMetadata('Discussion');
+type Course = Listing & { weeks: number[] };
 export default async function Discussion({ params }: CourseParams) {
-  const code = (await params).course_code,
-    course = await getCourse(code);
+  const course = await getCourse((await params).course_code);
+  return (
+    <CoursePage course={course} section="discussions">
+      <Suspense fallback={<p className="none">Loading posts…</p>}>
+        <Posts course={course} />
+      </Suspense>
+    </CoursePage>
+  );
+}
+async function Posts({ course }: { course: Course }) {
+  const { code } = course;
   const user = (await session())?.user,
     { posts, now } = await getPosts(code);
   function details(item: (typeof posts)[number] | (typeof posts)[number]['replies'][number]) {
@@ -31,14 +43,12 @@ export default async function Discussion({ params }: CourseParams) {
     replies: p.replies.map(details),
   }));
   return (
-    <CoursePage course={course} section="discussions">
-      <Forum
-        code={code}
-        weeks={course.weeks}
-        posts={entries}
-        signed={!!user}
-        enabled={googleEnabled()}
-      />
-    </CoursePage>
+    <Forum
+      code={code}
+      weeks={course.weeks}
+      posts={entries}
+      signed={!!user}
+      enabled={googleEnabled()}
+    />
   );
 }

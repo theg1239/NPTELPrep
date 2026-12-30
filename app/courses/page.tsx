@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Go } from '@/components/go';
 import { Page, type Query } from '@/components/site';
 import { getCatalog } from '@/lib/course-store';
 import { subjects, subjectCounts, subjectOf } from '@/lib/subjects';
@@ -34,9 +34,9 @@ export default async function Courses({ searchParams }: { searchParams: Query })
       <BrowserTools options={counts.map(([key]) => key)} subject={id ?? ''} sort={sort} />
       <Listings courses={rows.slice(0, limit)} plain={!!id} />
       {rows.length > limit && (
-        <Link prefetch={false} scroll={false} href={'/courses?' + query} className="btn quiet">
+        <Go scroll={false} href={'/courses?' + query} className="btn quiet">
           Show more
-        </Link>
+        </Go>
       )}
     </Page>
   );

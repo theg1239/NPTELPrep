@@ -19,10 +19,14 @@ export const viewport: Viewport = {
     { media: '(prefers-color-scheme: dark)', color: '#14161a' },
   ],
 };
+// Runs before the first paint. Saved progress lives only in the browser, so the served page
+// cannot know about it. This keeps room for what is about to appear.
+const saved = `try{let d=document.documentElement.dataset,s=localStorage,c=/^\\/courses\\/(\\d{9})/.exec(location.pathname);if(s.recentWeek&&JSON.parse(s.recentWeek).last)d.resume='';if(c&&(s['answers_'+c[1]]||s.quizAttempts))d.saved=''}catch{}`;
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: saved }} />
         <link
           rel="preload"
           href="/source.woff2"

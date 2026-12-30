@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useLayoutEffect, useMemo } from 'react';
 import { loadBookmarks, saveBookmarks } from '@/lib/storage';
 import { lectures, taskSources, videoEmbed, videoId } from '@/lib/materials';
 import type { Material } from '@/lib/course-data';
@@ -61,7 +61,7 @@ export function Lectures({
   const [saved, set] = useState<string[]>([]),
     [task, add] = useState<TaskSource>(),
     [message, say] = useState('');
-  useEffect(() => set(loadBookmarks(code, materials)), [code, materials]);
+  useLayoutEffect(() => set(loadBookmarks(code, materials)), [code, materials]);
   const active = rows.find(r => r.item.id === current || r.transcript?.id === current);
   function bookmark(row: Row) {
     return saved.includes(row.item.id) || (!!row.transcript && saved.includes(row.transcript.id));

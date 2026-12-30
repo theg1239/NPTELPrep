@@ -1,6 +1,6 @@
 import { indexRow } from '@/lib/catalog';
 import { attemptSeed, practiceWeek } from '@/lib/quiz';
-import { publicRequest, canStore } from './cache';
+import { publicLoad, publicRequest, canStore } from './cache';
 import { serveFigure } from './figures';
 import { getCatalog, readCourse } from '@/lib/course-store';
 import handler from 'vinext/server/app-router-entry';
@@ -82,10 +82,12 @@ const worker = {
         return new Response(null, { status: 503, headers: { 'cache-control': 'no-store' } });
       }
     }
-    const anonymous = publicRequest(request);
-    const edge = anonymous ? await caches.open('pages-' + __WORKER_BUILD_ID__) : null;
-    if (edge && anonymous) {
-      const hit = await edge.match(anonymous.url);
+    const load = publicLoad(request);
+    const anonymous = load?.request ?? publicRequest(request);
+    const key = load?.key ?? anonymous?.url;
+    const edge = key ? await caches.open('pages-' + __WORKER_BUILD_ID__) : null;
+    if (edge && key) {
+      const hit = await edge.match(key);
       if (hit) return hit;
     }
     const scope = new RequestLifetime(
@@ -146,7 +148,7 @@ const worker = {
         const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
         sent = response.body.pipeTo(writable);
         const result = new Response(readable, init);
-        if (shared && edge) ctx.waitUntil(edge.put(anonymous.url, result.clone()));
+        if (shared && edge && key) ctx.waitUntil(edge.put(key, result.clone()));
         return result;
       } finally {
         const finish = () => scope.finish();

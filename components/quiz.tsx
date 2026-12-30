@@ -1,11 +1,11 @@
 'use client';
-import Link from 'next/link';
-import { useEffect, useEffectEvent, useState, useRef } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
 import { advance, filled, marked, start, type Attempt, type Event } from '@/lib/attempt';
 import { answerText, needsContext, questionId } from '@/lib/quiz';
 import { saveAttempt, restoreAttempt } from '@/lib/saved-attempt';
 import { persist, loadMarks, rememberWeek } from '@/lib/progress';
 import type { QuestionView } from '@/lib/question-view';
+import { Go } from './go';
 import { Mark } from './icon';
 import { Segments } from './controls';
 import { Back, Report, Solution, AnswerLine } from './question';
@@ -80,9 +80,9 @@ function Result({
       </p>
       <div className="acts">
         {next !== undefined && (
-          <Link prefetch={false} className="btn" href={'/courses/' + code + '/week/' + next}>
+          <Go soon className="btn" href={'/courses/' + code + '/week/' + next}>
             Start week {next}
-          </Link>
+          </Go>
         )}
         {wrong.length > 0 && (
           <button
@@ -114,18 +114,20 @@ function Result({
               a = state.answers[id];
             return (
               <li key={id}>
-                {q.content}
-                {a?.correct === false &&
-                  (q.kind === 'text' ? (
-                    <AnswerLine bad>{a.text}</AnswerLine>
-                  ) : (
-                    a.selectedOptions.map(i => (
-                      <AnswerLine key={i} bad>
-                        {q.choices[i]}
-                      </AnswerLine>
-                    ))
-                  ))}
-                <Solution q={q} />
+                <div className="t">{q.content}</div>
+                <div className="t">
+                  {a?.correct === false &&
+                    (q.kind === 'text' ? (
+                      <AnswerLine bad>{a.text}</AnswerLine>
+                    ) : (
+                      a.selectedOptions.map(i => (
+                        <AnswerLine key={i} bad>
+                          {q.choices[i]}
+                        </AnswerLine>
+                      ))
+                    ))}
+                  <Solution q={q} />
+                </div>
               </li>
             );
           })}
@@ -163,7 +165,8 @@ function Timer({ ends, duration, expire }: { ends: number; duration: number; exp
   );
 }
 export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
-  const [state, update] = useState(() => start(questions, mode, Date.now()));
+  const [state, update] = useState(() => start(questions, mode, Date.now())),
+    [ready, settle] = useState(false);
   const main = useRef<HTMLElement>(null),
     button = useRef<HTMLButtonElement>(null);
   const { at, answers, phase } = state,
@@ -188,7 +191,10 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       update(resumed);
     }
   });
-  useEffect(() => initialize(), []);
+  useLayoutEffect(() => {
+    initialize();
+    settle(true);
+  }, []);
   function send(event: Event) {
     const next = advance(state, event, Date.now());
     if (next === state) return;
@@ -272,7 +278,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
           : 'Quiz';
   const needCheck = phase.kind === 'practice' && !checked && filled(current);
   return (
-    <main className={ended ? 'quiz end' : 'quiz'} ref={main}>
+    <main className={ended ? 'quiz end' : 'quiz play'} data-ready={ready || undefined} ref={main}>
       <header className="qhead">
         <Back code={code} name={name} />
         <b>{title}</b>
@@ -302,70 +308,74 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
               </button>
             </div>
           )}
-          <h1 className={q.text.length > 170 ? 'ask long' : 'ask'} tabIndex={-1}>
-            {q.content}
-          </h1>
-          {state.mode === 'mistakes' && needsContext(q.text) && (
-            <a
-              className="context"
-              href={'/courses/' + code + '/practice?week=' + q.week + '#q' + q.number}
-            >
-              See question {q.number} in week {q.week}
-            </a>
-          )}
-          {q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text) && (
-            <p className="hint">Pick every right answer.</p>
-          )}
-          {q.kind === 'choice' ? (
-            <div className={q.options.some(o => o.figure) ? 'opts pics' : 'opts'}>
-              {q.options.map((o, i) => {
-                const selected = !!current?.selectedOptions.includes(i);
-                const s = checked
-                  ? q.answers.includes(o.label)
-                    ? 'ok'
-                    : selected
-                      ? 'no'
-                      : 'rest'
-                  : selected
-                    ? 'on'
-                    : '';
-                return (
-                  <button
-                    key={o.label}
-                    className={'opt ' + s}
-                    aria-pressed={selected}
-                    disabled={checked}
-                    onClick={() => send({ type: 'pick', index: i })}
-                  >
-                    <span className="l">
-                      {s === 'ok' || s === 'no' ? (
-                        <Mark name={s === 'ok' ? 'yes' : 'no'} />
-                      ) : (
-                        o.label
-                      )}
-                    </span>
-                    <span className="t">{q.choices[i]}</span>
-                    {(s === 'ok' || s === 'no') && (
-                      <span className="sr">
-                        {s === 'ok' ? 'Right answer' : 'Your answer, wrong'}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+          <div className="pair">
+            <div className="t">
+              <h1 className={q.text.length > 170 ? 'ask long' : 'ask'} tabIndex={-1}>
+                {q.content}
+              </h1>
+              {state.mode === 'mistakes' && needsContext(q.text) && (
+                <a
+                  className="context"
+                  href={'/courses/' + code + '/practice?week=' + q.week + '#q' + q.number}
+                >
+                  See question {q.number} in week {q.week}
+                </a>
+              )}
+              {q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text) && (
+                <p className="hint">Pick every right answer.</p>
+              )}
             </div>
-          ) : (
-            <input
-              className={'typed ' + (checked ? (current.correct ? 'ok' : 'no') : '')}
-              aria-label="Your answer"
-              placeholder="Type your answer"
-              enterKeyHint="done"
-              autoComplete="off"
-              disabled={checked}
-              value={current?.text ?? ''}
-              onChange={e => send({ type: 'type', value: e.target.value })}
-            />
-          )}
+            {q.kind === 'choice' ? (
+              <div className={q.options.some(o => o.figure) ? 'opts pics' : 'opts'}>
+                {q.options.map((o, i) => {
+                  const selected = !!current?.selectedOptions.includes(i);
+                  const s = checked
+                    ? q.answers.includes(o.label)
+                      ? 'ok'
+                      : selected
+                        ? 'no'
+                        : 'rest'
+                    : selected
+                      ? 'on'
+                      : '';
+                  return (
+                    <button
+                      key={o.label}
+                      className={'opt ' + s}
+                      aria-pressed={selected}
+                      disabled={checked}
+                      onClick={() => send({ type: 'pick', index: i })}
+                    >
+                      <span className="l">
+                        {s === 'ok' || s === 'no' ? (
+                          <Mark name={s === 'ok' ? 'yes' : 'no'} />
+                        ) : (
+                          o.label
+                        )}
+                      </span>
+                      <span className="t">{q.choices[i]}</span>
+                      {(s === 'ok' || s === 'no') && (
+                        <span className="sr">
+                          {s === 'ok' ? 'Right answer' : 'Your answer, wrong'}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <input
+                className={'typed ' + (checked ? (current.correct ? 'ok' : 'no') : '')}
+                aria-label="Your answer"
+                placeholder="Type your answer"
+                enterKeyHint="done"
+                autoComplete="off"
+                disabled={checked}
+                value={current?.text ?? ''}
+                onChange={e => send({ type: 'type', value: e.target.value })}
+              />
+            )}
+          </div>
           <footer className="foot">
             <p
               role="status"

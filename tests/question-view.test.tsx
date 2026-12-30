@@ -76,3 +76,13 @@ it('removes a repeated option list from scans without deleting part of a questio
   expect(presentQuestion({ ...common, text: 'Continue?\nYes\nNo' }).text).toBe('Continue?');
   expect(presentQuestion({ ...common, text: 'Continue?\nNo' }).text).toBe('Continue?\nNo');
 });
+
+it('spaces a leading minus as a sign and boxes only a formula that may not fit', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  expect(html('$[-b, a - b]$').match(/form="prefix"/g)).toHaveLength(1);
+  expect(html('$x \\in -b$')).toContain('form="prefix"');
+  expect(html('$a - b$')).not.toContain('form="prefix"');
+  expect(html('$x_1 = 0$')).toContain('class="math"');
+  expect(html('$F(x) = (v_1, v_2) \\mid v_1 = 0, v_2 \\in [-b_1 - b_2]$')).toContain('math long');
+  expect(html('$' + 'a + '.repeat(40) + 'b$')).toContain('math wide');
+});

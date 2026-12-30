@@ -31,6 +31,25 @@ function splitOutsideMath(text: string, separator: RegExp) {
   return parts;
 }
 
+// Browsers space a minus as subtraction unless it starts a row. After an opening bracket, a
+// comma or a relation it is a sign.
+function signs(math: string) {
+  return math.replace(
+    /(<mo[^>]*>(?:[[({=,|<>≤≥≠≈∈⊂⊆∪∩→⇒:]|&lt;|&gt;)<\/mo>(?:<mspace[^>]*>(?:<\/mspace>)?)?)<mo>([−+±])<\/mo>/g,
+    '$1<mo form="prefix">$2</mo>'
+  );
+}
+
+// A formula never wraps. Only one that may not fit gets a scroll box, since a box moves it off
+// the text's baseline and shows a scrollbar on some computers.
+function width(math: string) {
+  const symbols = math
+    .replace(/<annotation[\s\S]*?<\/annotation>/g, '')
+    .replace(/<[^>]*>|\s/g, '')
+    .replace(/&[^;]+;/g, '.').length;
+  return symbols > 60 ? 'math wide' : symbols > 24 ? 'math long' : 'math';
+}
+
 function inline(text: string) {
   const parts: ReactNode[] = [];
   let start = 0;
@@ -40,17 +59,20 @@ function inline(text: string) {
     if (!source) parts.push('$');
     else {
       try {
-        const math = renderToString(source, {
-          output: 'mathml',
-          trust: false,
-          throwOnError: true,
-          strict: 'error',
-          maxExpand: 500,
-          maxSize: 20,
-        });
+        const math = signs(
+          renderToString(source, {
+            output: 'mathml',
+            trust: false,
+            throwOnError: true,
+            strict: 'error',
+            maxExpand: 500,
+            maxSize: 20,
+          })
+        );
         parts.push(
           <span
             key={match.index}
+            className={width(math)}
             role="math"
             aria-label={source}
             dangerouslySetInnerHTML={{ __html: math }}

@@ -1,11 +1,11 @@
 'use client';
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { recent, misses, loadMarks, type Week } from '@/lib/progress';
 import { reviewIds, quizProgress, courseProgress } from '@/lib/storage';
 import { reviewIndex } from '@/lib/actions/review';
 import { many } from '@/lib/catalog';
+import { Go } from '@/components/go';
 import { Icon, type IconName } from '@/components/icon';
 import { Sheet } from '@/components/sheet';
 import { Segments } from '@/components/controls';
@@ -113,27 +113,17 @@ function Way({
       </span>
     </>
   );
-  return (
-    <li>
-      {href ? (
-        <Link prefetch={false} href={href}>
-          {label}
-        </Link>
-      ) : (
-        <button onClick={open}>{label}</button>
-      )}
-    </li>
-  );
+  return <li>{href ? <Go href={href}>{label}</Go> : <button onClick={open}>{label}</button>}</li>;
 }
 export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
   const [marks, set] = useState<Marks>({}),
     [legacy, load] = useState<string[]>([]),
     [summary, old] = useState('');
-  const [week, select] = useState(weeks[0]?.week),
+  const [week, select] = useState<number>(),
     [making, make] = useState(false);
   const path = '/courses/' + code;
-  useEffect(() => {
-    let live = true;
+  // Saved progress must be in place before the first frame the browser paints here.
+  useLayoutEffect(() => {
     function refresh() {
       set(loadMarks(code));
       const last = recent(code)?.week;
@@ -147,6 +137,15 @@ export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
             ? 'Previous progress: ' + best + '%'
             : ''
       );
+    }
+    refresh();
+    window.addEventListener('pageshow', refresh);
+    return () => window.removeEventListener('pageshow', refresh);
+  }, [code, weeks]);
+  // This may ask the server, which only works once the router has mounted.
+  useEffect(() => {
+    let live = true;
+    function refresh() {
       void reviewIds(code, reviewIndex)
         .then(ids => {
           if (live) load(ids);
@@ -161,14 +160,14 @@ export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
       live = false;
       window.removeEventListener('pageshow', refresh);
     };
-  }, [code, weeks]);
+  }, [code]);
   if (!weeks.length)
     return (
       <p className="none">
         No questions yet.{' '}
-        <Link className="mini" prefetch={false} href={path + '/lectures'}>
+        <Go className="mini" href={path + '/lectures'}>
           Lectures
-        </Link>
+        </Go>
       </p>
     );
   const all = new Set(weeks.flatMap(w => w.ids)),
@@ -176,16 +175,18 @@ export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
   const done = [...all].filter(id => marks[id]);
   return (
     <>
-      {done.length ? (
-        <p className="prog">
-          <b>
-            {done.length} of {all.size}
-          </b>{' '}
-          done, {done.filter(id => marks[id]?.correct).length} right
-        </p>
-      ) : summary ? (
-        <p className="prog">{summary}</p>
-      ) : null}
+      <p className="prog">
+        {done.length ? (
+          <>
+            <b>
+              {done.length} of {all.size}
+            </b>{' '}
+            done, {done.filter(id => marks[id]?.correct).length} right
+          </>
+        ) : (
+          summary || many(all.size, 'question') + ' in ' + many(weeks.length, 'week')
+        )}
+      </p>
       <ul className="weeks">
         {weeks.map(({ week: w, ids }) => {
           const n = ids.length,
@@ -193,9 +194,9 @@ export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
             correct = ids.filter(id => marks[id]?.correct).length;
           return (
             <li key={w}>
-              <Link
+              <Go
                 href={path + '/week/' + w}
-                prefetch={false}
+                soon={w === week}
                 className={w === week ? 'now' : seen === n ? 'full' : ''}
               >
                 <b>Week {w}</b>
@@ -208,7 +209,7 @@ export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
                       ? correct + ' of ' + n + ' right'
                       : seen + ' of ' + n + ' done'}
                 </span>
-              </Link>
+              </Go>
             </li>
           );
         })}
@@ -216,6 +217,20 @@ export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
       <h2>More ways to practise</h2>
       <ul className="subs ways">
         <Way icon="list" color="h0" title="Make a quiz" detail="You pick" open={() => make(true)} />
+        <Way
+          icon="cards"
+          color="h5"
+          title="Flashcards"
+          detail="Tap to flip"
+          href={path + '/flashcards?week=' + (week ?? weeks[0]?.week)}
+        />
+        <Way
+          icon="read"
+          color="h2"
+          title="Read through"
+          detail="With answers"
+          href={path + '/practice?week=' + (week ?? weeks[0]?.week)}
+        />
         {missed.length > 0 && (
           <Way
             icon="redo"
@@ -225,20 +240,6 @@ export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
             href={path + '/quiz?review=' + missed.join(',')}
           />
         )}
-        <Way
-          icon="cards"
-          color="h5"
-          title="Flashcards"
-          detail="Tap to flip"
-          href={path + '/flashcards?week=' + week}
-        />
-        <Way
-          icon="read"
-          color="h2"
-          title="Read through"
-          detail="With answers"
-          href={path + '/practice?week=' + week}
-        />
       </ul>
       {making && <Make path={path} weeks={weeks} close={() => make(false)} />}
     </>

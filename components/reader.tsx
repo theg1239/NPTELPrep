@@ -1,11 +1,11 @@
 'use client';
 import { useRef, useState, useEffect, useEffectEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import type { QuestionView } from '@/lib/question-view';
 import { answerText } from '@/lib/quiz';
 import { recordStudy } from '@/lib/storage';
 import { Toast } from './sheet';
+import { Go } from './go';
 import { Icon, Mark } from './icon';
 import { Back, Report, Solution } from './question';
 export function Reader({
@@ -111,7 +111,10 @@ export function Reader({
             ))}
           </select>
         </label>
-        <button className="btn quiet" onClick={() => (speaking ? stop() : speak(cards ? at : 0))}>
+        <button
+          className="btn quiet talk"
+          onClick={() => (speaking ? stop() : speak(cards ? at : 0))}
+        >
           <Icon name="speak" />
           {speaking ? (
             'Stop'
@@ -123,9 +126,9 @@ export function Reader({
         </button>
         <span className="gap" />
         {next !== undefined && (
-          <Link prefetch={false} className="btn quiet" href={path + next}>
+          <Go className="btn quiet" href={path + next}>
             Next week
-          </Link>
+          </Go>
         )}
       </div>
       {cards ? (
@@ -160,7 +163,7 @@ export function Reader({
                 <Solution q={q} />
               ) : (
                 <>
-                  {q.content}
+                  <span className="t">{q.content}</span>
                   {q.kind === 'choice' && (
                     <span className="co">
                       {q.options.map((o, i) => (
@@ -218,7 +221,9 @@ export function Reader({
                   })}
                 </ul>
               ) : (
-                <Solution q={item} />
+                <div className="ro">
+                  <Solution q={item} />
+                </div>
               )}
             </li>
           ))}
