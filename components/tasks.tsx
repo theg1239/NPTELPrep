@@ -1,5 +1,5 @@
 'use client';
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Action, Field, Segments } from './controls';
 import { Sheet, Toast, value } from './sheet';
 import { watchStorage } from '@/lib/storage';
@@ -88,12 +88,26 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
     [filter, choose] = useState<'todo' | 'done'>('todo'),
     [edit, open] = useState<StudyTask | 'add'>(),
     [message, say] = useState('');
+  const listRef = useRef<HTMLUListElement>(null),
+    addRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => watchStorage('studyPlan_' + code, () => set(loadTasks(code))), [code]);
   const tasks = loaded ?? [];
+  function restoreFocus(index: number, selector: string) {
+    requestAnimationFrame(() => {
+      const rows = listRef.current?.querySelectorAll('li');
+      const row = rows?.[Math.min(index, rows.length - 1)];
+      const next = row?.querySelector<HTMLElement>(selector);
+      (next ?? addRef.current)?.focus({ preventScroll: true });
+    });
+  }
   function update(list: StudyTask[], text: string) {
-    if (!saveTasks(code, list)) return say('Could not save the change on this device.');
+    if (!saveTasks(code, list)) {
+      say('Could not save the change on this device.');
+      return false;
+    }
     set(list);
     say(text);
+    return true;
   }
   const done = tasks.filter(t => t.completed).length,
     show = tasks
@@ -111,13 +125,13 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
           value={filter}
           choose={choose}
         />
-        <button className="btn" onClick={() => open('add')}>
+        <button ref={addRef} className="btn" onClick={() => open('add')}>
           Add a task
         </button>
       </div>
       {show.length ? (
-        <ul className="rows tasks">
-          {show.map(t => {
+        <ul className="rows tasks" ref={listRef}>
+          {show.map((t, index) => {
             const date = calendarDate(t.dueDate);
             const late = !t.completed && date && date < day(0);
             return (
@@ -127,14 +141,17 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
                   role="checkbox"
                   aria-checked={t.completed}
                   aria-label={'Done: ' + t.title}
-                  onClick={() =>
-                    update(
-                      loadTasks(code).map(x =>
-                        x.id === t.id ? { ...x, completed: !t.completed } : x
-                      ),
-                      t.completed ? 'Back on your list' : 'Done'
+                  onClick={() => {
+                    if (
+                      update(
+                        loadTasks(code).map(x =>
+                          x.id === t.id ? { ...x, completed: !t.completed } : x
+                        ),
+                        t.completed ? 'Back on your list' : 'Done'
+                      )
                     )
-                  }
+                      restoreFocus(index, '.tick');
+                  }}
                 >
                   {t.completed && <Mark name="yes" />}
                 </button>
@@ -155,12 +172,15 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
                 <Action
                   name="bin"
                   label={'Delete ' + t.title}
-                  click={() =>
-                    update(
-                      loadTasks(code).filter(x => x.id !== t.id),
-                      'Task deleted'
+                  click={() => {
+                    if (
+                      update(
+                        loadTasks(code).filter(x => x.id !== t.id),
+                        'Task deleted'
+                      )
                     )
-                  }
+                      restoreFocus(index, 'button:last-child');
+                  }}
                 />
               </li>
             );
