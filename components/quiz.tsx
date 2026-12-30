@@ -415,6 +415,17 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey, short }: 
         )}
         {!ended && <Report key={questionId(q)} code={code} week={q.week} number={q.number} />}
       </header>
+      <noscript>
+        <p className="none">
+          This quiz needs JavaScript.
+          {mode === 'week' && (
+            <>
+              {' '}
+              You can still <a href={answersPage}>read the answers</a>.
+            </>
+          )}
+        </p>
+      </noscript>
       <Strip ready={ready} state={state} send={send} />
       {ended ? (
         <Result state={state} weeks={weeks} code={code} send={send} />

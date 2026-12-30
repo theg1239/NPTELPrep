@@ -2272,6 +2272,17 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   display: none;
 }
 /* Only a slow start says so. A normal one would just flicker. */
+.none a {
+  text-decoration: underline;
+}
+.play noscript .none {
+  margin: 0 0 16px;
+}
+@media (scripting: none) {
+  .play .foot {
+    display: none;
+  }
+}
 .late {
   color: var(--dim);
   visibility: hidden;
