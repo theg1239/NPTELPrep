@@ -70,16 +70,16 @@ export function persist(
   code: string,
   totalWeeks: number,
   state: Attempt<QuizQuestion>,
-  reset = false
+  previous: Attempt<QuizQuestion>
 ) {
   const marks = loadMarks(code);
   let score = 0;
   for (const q of state.questions) {
     const id = questionId(q),
       entry = state.answers[id];
-    if (reset) delete marks[id];
+    if (previous.phase.kind === 'result' && state.mode === 'week') delete marks[id];
     if (marked(entry)) {
-      marks[id] = entry;
+      if (!marked(previous.answers[id])) marks[id] = entry;
       if (entry.correct) score++;
     }
   }

@@ -58,11 +58,12 @@ it('resumes a week with checked answers and keeps unrelated migrated misses and 
   const qs = questions.slice(0, 2);
   rememberWeek(code, 'Course', { week: 1, ids: ['1-1', '1-2'] });
   expect(recent()?.course).toBe(code);
-  const state = advance(start(qs, 'week', 0), { type: 'pick', index: 1 }, 1);
-  persist(code, 2, state);
+  const initial = start(qs, 'week', 0);
+  const state = advance(initial, { type: 'pick', index: 1 }, 1);
+  persist(code, 2, state, initial);
   expect(start(qs, 'week', 10, loadMarks(code)).at).toBe(1);
   expect(misses(loadMarks(code), await reviewIds(code, async () => []))).toEqual(['2-1']);
-  persist(code, 2, advance(state, { type: 'finish' }, 3));
+  persist(code, 2, advance(state, { type: 'finish' }, 3), state);
   expect(courseProgress()[code]).toBe(84);
   expect(await reviewIds(code, async () => [])).toEqual(['2-1']);
 });
@@ -93,4 +94,25 @@ it('resumes answers and marks at the same position and expires an exam only once
   expect(restoreAttempt('a', exam)).toBeUndefined();
   expect(restoreAttempt('new19', exam)).toEqual(exam);
   expect(saved.size).toBe(1);
+});
+
+it('keeps a correction from another tab when checking or finishing an older week', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const week = start(questions.slice(0, 2), 'week', 0);
+  const older = advance(week, { type: 'pick', index: 0 }, 1);
+  persist(code, 2, older, week);
+  const retry = start(questions.slice(0, 1), 'mistakes', 2);
+  persist(code, 2, advance(retry, { type: 'pick', index: 1 }, 3), retry);
+  let state = advance(older, { type: 'go', at: 1 }, 4);
+  state = advance(state, { type: 'pick', index: 0 }, 5);
+  const checked = advance(state, { type: 'check' }, 6);
+  persist(code, 2, checked, state);
+  expect(loadMarks(code)['1-1']?.correct).toBe(true);
+  expect(loadMarks(code)['1-2']?.correct).toBe(false);
+  const result = advance(checked, { type: 'finish' }, 7);
+  persist(code, 2, result, checked);
+  expect(loadMarks(code)['1-1']?.correct).toBe(true);
+  persist(code, 2, advance(result, { type: 'restart' }, 8), result);
+  expect(loadMarks(code)).toEqual({});
 });

@@ -176,7 +176,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       const initial = start(questions, mode, now);
       const saved = restoreAttempt(attemptKey, initial) ?? initial;
       const resumed = advance(saved, { type: 'tick' }, now);
-      if (resumed !== saved) persist(code, weeks.length, resumed);
+      if (resumed !== saved) persist(code, weeks.length, resumed, saved);
       saveAttempt(attemptKey, resumed);
       update(resumed);
     }
@@ -192,8 +192,12 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     update(next);
     const entry = q ? next.answers[questionId(q)] : undefined;
     const grading = marked(entry) && !checked;
-    if (grading || next.phase.kind === 'result' || (event.type === 'restart' && mode === 'week'))
-      persist(code, weeks.length, next, event.type === 'restart');
+    if (
+      grading ||
+      next.phase.kind === 'result' ||
+      (event.type === 'restart' && next.mode === 'week')
+    )
+      persist(code, weeks.length, next, state);
     if (next.at !== at || ended || next.phase.kind === 'result') {
       requestAnimationFrame(() => {
         main.current?.querySelector('h1')?.focus({ preventScroll: true });
