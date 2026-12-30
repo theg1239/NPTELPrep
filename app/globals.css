@@ -1871,8 +1871,18 @@ textarea {
   border: 0;
   border-radius: 16px;
 }
-.player audio {
-  width: 100%;
+.player .unplayable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #fff;
+}
+.unplayable a {
+  padding: 12px;
+  font-weight: 600;
+  text-decoration: underline;
 }
 .ph {
   flex-wrap: wrap;

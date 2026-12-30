@@ -30,10 +30,6 @@ function Player({ row, item }: { row: Row; item: Material }) {
         ) : (
           <video controls preload="metadata" src={item.url} />
         ))}
-      {item.type === 'audio' &&
-        item.links.map(link => (
-          <audio key={link.url} aria-label={link.language} controls preload="none" src={link.url} />
-        ))}
       {doc && (
         <p className="languages">
           {item.type === 'video' && doc.links.length > 1 && <span>Transcript</span>}
@@ -91,7 +87,7 @@ const LectureRow = memo(function LectureRow({
       </span>
     </>
   );
-  const file = !video && doc.type !== 'audio' && doc.links.length === 1 ? doc.links[0] : undefined;
+  const file = !video && doc.links.length === 1 ? doc.links[0] : undefined;
   return (
     <li>
       <div className="row">
