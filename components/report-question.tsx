@@ -30,7 +30,7 @@ const REQUIRE_AUTH_FOR_REPORTING = process.env['NEXT_PUBLIC_REQUIRE_AUTH_FOR_REP
 interface ReportQuestionProps {
   week: number;
   questionNumber: number;
-  questionText: string;
+  questionText: React.ReactNode;
   variant?: 'practice' | 'quiz';
   requireAuth?: boolean; // override per-component
   courseCode: string;
@@ -161,7 +161,7 @@ export default function ReportQuestion({
 
         <div className="grid gap-4 py-4">
           <div className="rounded-md border border-gray-700 bg-gray-800/50 p-3">
-            <p className="text-sm text-gray-300">{questionText}</p>
+            <div className="text-sm text-gray-300">{questionText}</div>
           </div>
 
           <div className="grid gap-2">

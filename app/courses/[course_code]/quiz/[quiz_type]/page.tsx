@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { presentQuestion } from '@/lib/question-view';
 import { getCourse } from '@/lib/course-store';
 import InteractiveQuiz from '@/components/interactive-quiz';
 import { quizTypes, selectQuiz } from '@/lib/quiz';
@@ -32,7 +33,7 @@ export default async function QuizPage({ params, searchParams }: Props) {
     );
   return (
     <InteractiveQuiz
-      questions={questions}
+      questions={questions.map(q => ({ ...presentQuestion(q), week: q.week }))}
       courseCode={course.code}
       quizType={quizType}
       quizTime={minutes}

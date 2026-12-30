@@ -1,4 +1,5 @@
 import type { Metadata, ResolvingMetadata } from 'next';
+import { presentQuestion } from '@/lib/question-view';
 import { getCourse } from '@/lib/course-store';
 import PracticeClient from './practice-client';
 
@@ -83,7 +84,7 @@ export default async function Practice({
       courseCode={course.code}
       weeks={course.weeks}
       selectedWeek={selected}
-      questions={questions}
+      questions={questions.map(presentQuestion)}
     />
   );
 }

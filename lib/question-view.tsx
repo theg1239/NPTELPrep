@@ -1,0 +1,143 @@
+import type { ReactNode } from 'react';
+import { renderToString } from 'katex';
+import type { Figure, Question } from './course-data';
+import { answerText } from './quiz';
+
+export type QuestionView = Question & {
+  content: ReactNode;
+  choices: ReactNode[];
+  solution: ReactNode;
+};
+
+function inline(text: string) {
+  const parts: ReactNode[] = [];
+  let start = 0;
+  for (const match of text.matchAll(/\\\$|\$((?:\\.|[^$\\])+)\$/g)) {
+    parts.push(text.slice(start, match.index));
+    const source = match[1];
+    if (!source) parts.push('$');
+    else {
+      try {
+        const math = renderToString(source, {
+          output: 'mathml',
+          trust: false,
+          throwOnError: true,
+          strict: 'error',
+          maxExpand: 500,
+          maxSize: 20,
+        });
+        parts.push(<span key={match.index} dangerouslySetInnerHTML={{ __html: math }} />);
+      } catch {
+        parts.push(match[0]);
+      }
+    }
+    start = match.index + match[0].length;
+  }
+  if (!start) return text;
+  parts.push(text.slice(start));
+  return parts;
+}
+
+function cells(line: string) {
+  return line
+    .trim()
+    .replace(/^\||\|$/g, '')
+    .split(/(?<!\\)\|/)
+    .map(cell => cell.trim().replaceAll('\\|', '|'));
+}
+
+export function courseText(text: string): ReactNode {
+  if (!/[\r\n]/.test(text)) return inline(text);
+  const lines = text.split(/\r?\n/);
+  const blocks: ReactNode[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? '';
+    const separator = lines[i + 1];
+    if (i) blocks.push(<br key={'br' + i} />);
+    if (line.includes('|') && separator?.includes('|')) {
+      const header = cells(line);
+      const rule = cells(separator);
+      if (rule.length === header.length && rule.every(cell => /^:?-+:?$/.test(cell))) {
+        const rows: string[][] = [];
+        i++;
+        while (lines[i + 1]?.includes('|')) {
+          const row = cells(lines[i + 1] ?? '');
+          if (row.length !== header.length) break;
+          rows.push(row);
+          i++;
+        }
+        blocks.push(
+          <div className="overflow-x-auto" key={i}>
+            <table>
+              <thead>
+                <tr>
+                  {header.map((cell, j) => (
+                    <th key={j}>{inline(cell)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, k) => (
+                  <tr key={k}>
+                    {row.map((cell, j) => (
+                      <td key={j}>{inline(cell)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+        continue;
+      }
+    }
+    blocks.push(inline(line));
+  }
+  return blocks;
+}
+
+function image(figure: Figure) {
+  return (
+    <img
+      key={figure.key}
+      src={'/' + figure.key}
+      width={figure.width}
+      height={figure.height}
+      alt={figure.alt}
+      loading="lazy"
+      className="h-auto max-w-full"
+    />
+  );
+}
+
+export function presentQuestion(question: Question): QuestionView {
+  const prompt = courseText(question.text);
+  const content = question.figures?.length ? (
+    <>
+      {prompt}
+      {question.figures.map(image)}
+    </>
+  ) : (
+    prompt
+  );
+  if (question.kind === 'text')
+    return { ...question, content, choices: [], solution: courseText(answerText(question)) };
+  const choices = question.options.map(option =>
+    option.figure ? (
+      <>
+        {courseText(option.text)}
+        {image(option.figure)}
+      </>
+    ) : (
+      courseText(option.text)
+    )
+  );
+  const solution = question.options.map((option, i) =>
+    question.answers.includes(option.label) ? (
+      <div key={option.label}>
+        {option.label}. {choices[i]}
+      </div>
+    ) : null
+  );
+  return { ...question, content, choices, solution };
+}

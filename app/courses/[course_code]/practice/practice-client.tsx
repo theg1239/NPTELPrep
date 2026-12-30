@@ -22,14 +22,14 @@ import { Progress } from '@/components/ui/progress';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import ReportQuestion from '@/components/report-question';
 
-import type { Question } from '@/lib/course-data';
+import type { QuestionView } from '@/lib/question-view';
 import { answerText } from '@/lib/quiz';
 
 interface Props {
   courseCode: string;
   weeks: number[];
   selectedWeek: number;
-  questions: Question[];
+  questions: QuestionView[];
 }
 
 export default function PracticeClient({ courseCode, weeks, selectedWeek, questions }: Props) {
@@ -250,9 +250,9 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
                               <h3 className="mb-3 text-center text-lg font-medium text-indigo-100 sm:mb-4 sm:text-xl">
                                 Question
                               </h3>
-                              <p className="max-h-[150px] overflow-y-auto px-2 text-center text-base break-words text-gray-200 sm:max-h-[250px] sm:text-lg md:max-h-[300px]">
-                                {flashcard.text}
-                              </p>
+                              <div className="max-h-[150px] overflow-y-auto px-2 text-center text-base break-words text-gray-200 sm:max-h-[250px] sm:text-lg md:max-h-[300px]">
+                                {flashcard.content}
+                              </div>
                             </div>
                           </motion.div>
 
@@ -273,9 +273,9 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
                               <h3 className="mb-3 text-center text-lg font-medium text-green-100 sm:mb-4 sm:text-xl">
                                 Answer
                               </h3>
-                              <p className="max-h-[150px] overflow-y-auto px-2 text-center text-base break-words text-gray-200 sm:max-h-[250px] sm:text-lg md:max-h-[300px]">
-                                {answerText(flashcard)}
-                              </p>
+                              <div className="max-h-[150px] overflow-y-auto px-2 text-center text-base break-words text-gray-200 sm:max-h-[250px] sm:text-lg md:max-h-[300px]">
+                                {flashcard.solution}
+                              </div>
                             </div>
                           </motion.div>
                         </motion.div>
@@ -365,36 +365,36 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
                           {question.kind === 'text' ? (
                             <>
                               <h3 className="mb-2 text-lg font-semibold break-words text-gray-100 md:text-xl">
-                                {index + 1}. {question.text}
+                                {index + 1}. {question.content}
                                 <ReportQuestion
                                   courseCode={courseCode}
                                   week={selectedWeek}
                                   questionNumber={question.number}
-                                  questionText={question.text}
+                                  questionText={question.content}
                                   variant="practice"
                                 />
                               </h3>
                               <div className="bg-opacity-30 rounded-md border border-gray-700 bg-gray-800 p-4 text-gray-300">
-                                <p className="break-words whitespace-pre-line">
-                                  {answerText(question)}
-                                </p>
+                                <div className="break-words whitespace-pre-line">
+                                  {question.solution}
+                                </div>
                               </div>
                             </>
                           ) : (
                             <>
                               <h3 className="mb-3 text-lg font-semibold break-words text-gray-100 md:text-xl">
-                                {index + 1}. {question.text}
+                                {index + 1}. {question.content}
                                 <ReportQuestion
                                   courseCode={courseCode}
                                   week={selectedWeek}
                                   questionNumber={question.number}
-                                  questionText={question.text}
+                                  questionText={question.content}
                                   variant="practice"
                                 />
                               </h3>
                               <ul className="space-y-3">
                                 {question.options.map((option, optionIndex: number) => {
-                                  const { label, text: optionText } = option;
+                                  const { label } = option;
                                   const isCorrect = question.answers.includes(label);
 
                                   return (
@@ -413,7 +413,7 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
                                         <span
                                           className={`${isCorrect ? 'text-green-300' : 'text-gray-300'} break-words`}
                                         >
-                                          {`${label}. ${optionText}`}
+                                          {label}. {question.choices[optionIndex]}
                                         </span>
                                       </div>
                                     </li>

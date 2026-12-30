@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { grade, questionId, type Answer, type QuizQuestion, type QuizType } from '@/lib/quiz';
+import type { QuestionView } from '@/lib/question-view';
+import { grade, questionId, type Answer, type QuizType } from '@/lib/quiz';
 
+export type QuizView = QuestionView & { week: number };
 export interface QuizProps {
   quizType: QuizType;
   courseCode: string;
-  questions: QuizQuestion[];
+  questions: QuizView[];
   quizTime: number;
   totalWeeks: number;
 }

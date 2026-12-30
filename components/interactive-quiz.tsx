@@ -28,8 +28,8 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { answerText, questionId, toggleOption, type Answer, type QuizQuestion } from '@/lib/quiz';
-import { useQuiz, type QuizProps } from './use-quiz';
+import { questionId, toggleOption, type Answer } from '@/lib/quiz';
+import { useQuiz, type QuizProps, type QuizView } from './use-quiz';
 import ReportQuestion from '@/components/report-question';
 const PowerUp = ({
   icon: Icon,
@@ -231,12 +231,12 @@ const QuizContent = ({
               <CardTitle
                 className={`${questionTextClass} relative flex-1 font-bold break-words text-blue-300`}
               >
-                {currentQuestionIndex + 1}. {cleanedQuestion}
+                {currentQuestionIndex + 1}. {currentQuestion.content}
                 <ReportQuestion
                   courseCode={courseCode}
                   week={currentQuestion.week}
                   questionNumber={currentQuestion.number}
-                  questionText={cleanedQuestion}
+                  questionText={currentQuestion.content}
                   variant="quiz"
                 />
               </CardTitle>
@@ -311,7 +311,7 @@ const QuizContent = ({
                     const showCorrect =
                       (feedback && quizType === 'practice' && isCorrect) ||
                       (feedback && !feedback.correct && isCorrect);
-                    const cleanedOptionText = option.text;
+                    const cleanedOptionText = option.text || option.figure?.alt || '';
                     const optionTextClass =
                       cleanedOptionText.length > 80 ? 'text-xs sm:text-sm' : 'text-sm sm:text-base';
                     const optionId = `option-${currentQuestionIndex}-${index}`;
@@ -356,7 +356,7 @@ const QuizContent = ({
                               {option.label}.
                             </span>
                             <span className={`${optionTextClass} flex-grow break-words`}>
-                              {cleanedOptionText}
+                              {currentQuestion.choices[index]}
                             </span>
                             {isAnswerLocked && (
                               <span className="ml-2 flex-shrink-0">
@@ -549,8 +549,9 @@ function Quiz(props: QuizProps) {
                   <XCircle className="h-5 w-5" />
                   <span>
                     Incorrect!{' '}
-                    {currentQuestion.kind === 'text' &&
-                      'Accepted answer: ' + answerText(currentQuestion)}
+                    {currentQuestion.kind === 'text' && (
+                      <>Accepted answer: {currentQuestion.solution}</>
+                    )}
                   </span>
                 </motion.div>
               )}
@@ -574,7 +575,7 @@ const ResultScreen = ({
   totalQuestions: number;
   onRestart: () => void;
   courseCode: string;
-  questions: QuizQuestion[];
+  questions: QuizView[];
   userAnswers: Answer[];
 }) => {
   const router = useRouter();
@@ -664,9 +665,9 @@ const ResultScreen = ({
                       >
                         <div className="flex flex-col space-y-2">
                           <div className="flex items-start justify-between">
-                            <p className="text-left text-sm font-medium text-gray-200">
-                              {idx + 1}. {question.text}
-                            </p>
+                            <div className="text-left text-sm font-medium text-gray-200">
+                              {idx + 1}. {question.content}
+                            </div>
 
                             {userAnswers[idx]?.correct ? (
                               <CheckCircle className="ml-2 h-5 w-5 flex-shrink-0 text-green-500" />
@@ -677,19 +678,17 @@ const ResultScreen = ({
 
                           {!userAnswers[idx]?.correct && (
                             <div className="text-sm">
-                              <p className="text-red-400">
+                              <div className="text-red-400">
                                 Your answer:{' '}
                                 {question.kind === 'text'
                                   ? userAnswers[idx]?.text
-                                  : userAnswers[idx]?.selectedOptions
-                                      .map(
-                                        i => question.options[i]?.text || question.options[i]?.label
-                                      )
-                                      .join(', ')}
-                              </p>
-                              <p className="text-green-400">
-                                Correct answer: {answerText(question)}
-                              </p>
+                                  : userAnswers[idx]?.selectedOptions.map(i => (
+                                      <div key={i}>{question.choices[i]}</div>
+                                    ))}
+                              </div>
+                              <div className="text-green-400">
+                                Correct answer: {question.solution}
+                              </div>
                             </div>
                           )}
                         </div>
