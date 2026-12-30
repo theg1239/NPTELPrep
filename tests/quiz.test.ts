@@ -178,7 +178,7 @@ it('reads units, fractions and powers of ten, and rejects a unit the question di
   const number = { type: 'number' as const, value: 8.5 };
   for (const typed of ['8.5', '8.5 mm', '8.5mm', '17/2', '0.85 x 10^1', '85×10⁻¹', '= 8.50'])
     expect(check(load, number, typed)).toBe(true);
-  for (const typed of ['8.5 m', '8.5 to 9', '8.5 8.5', '17/0', '8'])
+  for (const typed of ['8.5 m', '8.5 to 9', '8.5 8.5', '17/0', '8', '8.5 mm\\', '8.5 m$'])
     expect(check(load, number, typed)).toBe(false);
   const range = { type: 'range' as const, min: 70, max: 75 };
   expect(check('The phase shift (in degrees) is', range, '72°')).toBe(true);

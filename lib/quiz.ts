@@ -62,7 +62,7 @@ function asksFor(question: string, unit: string) {
     .toLowerCase()
     .replace(/\bdegrees?\b/g, '°');
   if (unit === '%') return /%|\bper ?cent/.test(text);
-  const name = unit.replace(/[.*+?()[\]|/]/g, '\\$&');
+  const name = unit.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
   return new RegExp(`(?:\\bin(?: the)?|_{2,}|\\.{3,}|…) *\\(? *${name}(?![a-zμω])`).test(text);
 }
 
