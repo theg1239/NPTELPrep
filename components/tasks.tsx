@@ -21,12 +21,12 @@ export function TaskSheet({
 }: {
   code: string;
   items: TaskSource[];
-  source?: TaskSource;
+  source?: string;
   task?: StudyTask | undefined;
   close: () => void;
   saved: () => void;
 }) {
-  const [title, set] = useState(task?.title ?? source?.title ?? '');
+  const [title, set] = useState(task?.title ?? items.find(i => i.id === source)?.title ?? '');
   return (
     <Sheet
       title={task ? 'Edit task' : 'Add a task'}
@@ -55,7 +55,7 @@ export function TaskSheet({
         <Field label="Lecture or week">
           <select
             name="from"
-            defaultValue={source?.id ?? ''}
+            defaultValue={source ?? ''}
             onChange={e => set(items.find(i => i.id === e.target.value)?.title ?? '')}
           >
             <option value="">Something else</option>

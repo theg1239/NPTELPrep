@@ -167,9 +167,17 @@ export function lectureMaterial(
   if (fields.join(' ').toLowerCase().includes(query.trim().toLowerCase())) return item;
 }
 
+/** Some courses give many lectures the same title, so those also get their number. */
 export function taskSources(weeks: number[], materials: Material[]) {
+  const rows = lectures(materials),
+    seen = new Set<string>(),
+    repeated = new Set<string>();
+  for (const { title } of rows) (seen.has(title) ? repeated : seen).add(title);
   return [
     ...weeks.map(week => ({ id: 'week-' + week, title: 'Week ' + week + ' questions' })),
-    ...lectures(materials).map(row => ({ id: row.item.id, title: row.title })),
+    ...rows.map(({ item, title, number }) => ({
+      id: item.id,
+      title: number && repeated.has(title) ? 'Lecture ' + number + ': ' + title : title,
+    })),
   ];
 }

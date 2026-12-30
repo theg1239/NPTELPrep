@@ -1,7 +1,13 @@
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
 import { filterCourses, searchCatalog, parseIndex, indexRow, teacherCredit } from '@/lib/catalog';
-import { filterMaterials, languageLabel, lectures, lectureMaterial } from '@/lib/materials';
+import {
+  filterMaterials,
+  languageLabel,
+  lectures,
+  lectureMaterial,
+  taskSources,
+} from '@/lib/materials';
 import { loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
 
 it('finds materials-only courses and sorts catalog without mutating it', () => {
@@ -71,6 +77,19 @@ it('keeps unreadable task dates through edits and uses the local date of ISO tim
   );
   expect(loadTasks('a').map(t => t.dueDate)).toEqual(['2026-12-20', 'unknown', '2026-02-30', '']);
   vi.unstubAllGlobals();
+});
+
+it('tells apart lectures with the same title in the planner', () => {
+  const [video] = courses[0].materials;
+  if (!video) throw new Error('No lecture');
+  const named = (n: number, title: string) => ({ ...video, id: 'lecture-' + n, title });
+  const items = [named(1, 'Footings'), named(2, 'Beams (Contd.)'), named(3, 'Beams (Contd.)')];
+  expect(taskSources([1], items).map(s => s.title)).toEqual([
+    'Week 1 questions',
+    'Footings',
+    'Lecture 2: Beams (Contd.)',
+    'Lecture 3: Beams (Contd.)',
+  ]);
 });
 
 it('round-trips compact listings and matches unordered terms across fields', () => {
