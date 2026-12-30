@@ -1,7 +1,7 @@
 import type { CourseSummary } from './course-data';
 import { count, isCourseCode } from './validate';
 
-export type Listing = Omit<CourseSummary, 'weeks'>;
+export type Listing = Omit<CourseSummary, 'weeks'> & { weeks?: number[] };
 
 export function coursePath(course: Listing) {
   return '/courses/' + course.code + (course.questionCount ? '' : '/lectures');
@@ -30,10 +30,29 @@ export function indexRow(course: Listing) {
   ] as const;
 }
 
+/** The same row with its weeks as one number, whose bit n is set for week n. */
+export function weekRow(course: Listing) {
+  const weeks = (course.weeks ?? []).filter(week => week < 32);
+  return [...indexRow(course), weeks.reduce((bits, week) => bits + 2 ** week, 0)] as const;
+}
+
 export function parseIndex(input: unknown): Listing[] {
+  // Most courses have weeks 1 to 8 or 1 to 12, so few lists differ.
+  const lists = new Map<number, number[]>();
+  function weeksOf(bits: number) {
+    let weeks = lists.get(bits);
+    if (!weeks) {
+      weeks = Array.from({ length: 32 }, (_, week) => week).filter(
+        week => Math.floor(bits / 2 ** week) % 2
+      );
+      lists.set(bits, weeks);
+    }
+    return weeks;
+  }
   if (!Array.isArray(input)) throw new Error('Invalid search index');
   return input.map((row: unknown) => {
-    if (!Array.isArray(row) || row.length !== 8) throw new Error('Invalid course row');
+    if (!Array.isArray(row) || row.length < 8 || row.length > 9)
+      throw new Error('Invalid course row');
     const [
       code,
       name,
@@ -43,6 +62,7 @@ export function parseIndex(input: unknown): Listing[] {
       videoCount,
       transcriptCount,
       popularity,
+      bits = 0,
     ]: unknown[] = row;
     if (
       !isCourseCode(code) ||
@@ -52,7 +72,8 @@ export function parseIndex(input: unknown): Listing[] {
       !count(questionCount) ||
       !count(videoCount) ||
       !count(transcriptCount) ||
-      !count(popularity)
+      !count(popularity) ||
+      !count(bits)
     )
       throw new Error('Invalid course listing');
     return {
@@ -64,6 +85,7 @@ export function parseIndex(input: unknown): Listing[] {
       videoCount,
       transcriptCount,
       popularity,
+      weeks: weeksOf(bits),
     };
   });
 }
@@ -162,19 +184,25 @@ function editDistance(a: string, b: string, limit: number) {
   }
   return prev[bl] ?? limit + 1;
 }
-function fuzzyTokenMatch(p: string, w: string) {
-  if (w.startsWith(p)) return true;
-  if (p.length < 4 || w.length < 4) return false;
-  const limit = p.length >= 7 && w.length >= 7 ? 2 : 1;
-  if (Math.abs(p.length - w.length) <= limit && editDistance(p, w, limit) <= limit) return true;
-  return (
+function sameLetters(a: string, b: string) {
+  return [...a].sort().join('') === [...b].sort().join('');
+}
+/** How many slips turn p into w or into its start, or undefined when they are different words. */
+function slips(p: string, w: string) {
+  if (w.startsWith(p)) return 0;
+  if (p.length < 4 || w.length < 4) return undefined;
+  const limit = p.length >= 7 && w.length >= 7 ? 2 : 1,
+    found = editDistance(p, w, 2);
+  // "phyton" has every letter of Python.
+  if (found <= limit || (found === 2 && p.length > 5 && sameLetters(p, w))) return found;
+  const start =
     w.length > p.length &&
     (p.charCodeAt(0) === w.charCodeAt(0) ||
       p.charCodeAt(1) === w.charCodeAt(0) ||
       p.charCodeAt(0) === w.charCodeAt(1)) &&
     (editDistance(p, w.slice(0, p.length), 1) <= 1 ||
-      editDistance(p, w.slice(0, p.length + 1), 1) <= 1)
-  );
+      editDistance(p, w.slice(0, p.length + 1), 1) <= 1);
+  return start ? 1.5 : undefined;
 }
 /** Short forms students type, which no course name spells out. */
 const shortForms = new Map([
@@ -196,6 +224,25 @@ const shortForms = new Map([
   ['som', 'strength of material'],
   ['evs', 'environmental science'],
   ['intro', 'introduction'],
+  ['cpp', 'c++'],
+  ['dsp', 'digital signal processing'],
+  ['pde', 'partial differential equation'],
+  ['wsn', 'wireless sensor network'],
+  ['mpmc', 'microprocessor microcontroller'],
+  ['scm', 'supply chain management'],
+  ['ipr', 'intellectual property'],
+  ['ann', 'neural network'],
+  ['genai', 'generative ai'],
+  ['maths', 'mathematics'],
+  // Hindi names of subjects, typed in Latin letters.
+  ['ganit', 'mathematics'],
+  ['bhautiki', 'physics'],
+  ['rasayan', 'chemistry'],
+  ['manovigyan', 'psychology'],
+  ['itihas', 'history'],
+  ['arthashastra', 'economics'],
+  ['prabandhan', 'management'],
+  ['vittiya', 'financial'],
   ['हिंदी', 'hindi'],
   ['தமிழ்', 'tamil'],
   ['तमिल', 'tamil'],
@@ -206,14 +253,28 @@ const smallWords = /^(?:and|of|to|the|in|for|a|an|on|with|its|their|using|throug
 /** Words about studying that students add to a course name. */
 const studyWords = (
   'nptel swayam noc courses answers solutions solved keys assignments assessments quiz quizzes ' +
-  'mcqs exams questions papers notes lectures videos weeks pdf download free mein me jan january july'
+  'best beginners mcqs exams questions papers notes lectures videos weeks pdf download free jan january july ' +
+  'https http www ac in onlinecourses nptelprep mein me ka ki ke ko kya hai kaise sikhe jawab uttar'
 ).split(' ');
 function isStudyWord(term: string) {
   return (
     studyWords.includes(term) ||
     studyWords.includes(term + 's') ||
-    /^(?:(?:week|assignment)\d{1,2}|20[12]\d)$/.test(term)
+    /^(?:(?:week|wk|w|assignment)\d{1,2}|wk|\d{1,2}(?:st|nd|rd|th)|20[12]\d)$/.test(term)
   );
+}
+/** The week in "iot week 3", "assignment 3 iot", "3rd week" or a pasted address. */
+export function askedWeek(query: string) {
+  const [, after, before] =
+    /(?:^| )(?:(?:weeks?|wk|w|assignments?|quiz) ?(?:no )?0?(\d{1,2})|(\d{1,2})(?:st|nd|rd|th) (?:week|assignment))(?= |$)/.exec(
+      words(query)
+    ) ?? [];
+  const week = after ?? before;
+  return week === undefined ? undefined : Number(week);
+}
+/** True for "iot week 3 answers", which wants the answers and not the quiz. */
+export function asksForAnswers(query: string) {
+  return /\b(?:answers?|solutions?|solved|keys?|jawab|uttar)\b/i.test(query);
 }
 /** True for a search such as "week 3 answers", which names no course. */
 export function namesNoCourse(query: string) {
@@ -234,14 +295,42 @@ function singular(word: string) {
     return word.slice(0, -1);
   return word;
 }
+const stems = new Map<string, string>();
 /** One spelling for plurals and for British and American forms. */
 function stem(word: string) {
-  return singular(word).replace('isat', 'izat').replace('aviour', 'avior');
+  let known = stems.get(word);
+  if (known === undefined) {
+    known = singular(word)
+      .replace('isat', 'izat')
+      .replace(/(?<=[a-z]{3})our$/, 'or')
+      .replace(/(?<=[bt])re$/, 'er')
+      .replace(/lling$/, 'ling');
+    stems.set(word, known);
+  }
+  return known;
 }
 function stemText(text: string) {
   return text ? text.split(' ').map(stem).join(' ') : '';
 }
-function instituteText(text: string) {
+const otherNames = [
+  ['bombay', 'mumbai'],
+  ['madras', 'chennai'],
+  ['bangalore', 'bengaluru'],
+  ['kolkata', 'calcutta'],
+  ['guwahati', 'gauhati'],
+  ['varanasi', 'banaras benares'],
+] as const;
+const instituteTexts = new Map<string, string>();
+/** Thousands of courses come from about a hundred institutes. */
+function instituteText(credit: string) {
+  let known = instituteTexts.get(credit);
+  if (known === undefined) {
+    known = instituteNames(words(credit));
+    instituteTexts.set(credit, known);
+  }
+  return known;
+}
+function instituteNames(text: string) {
   if (!text) return '';
   const tags: string[] = [];
   for (const [, kind, place] of text.matchAll(/(?:^| )(i{2,3}t|iiser|nit) ([a-z]+)/g)) {
@@ -250,16 +339,30 @@ function instituteText(text: string) {
     else if (place.length <= 3) tags.push(kind + place);
     else tags.push(kind + place[0]);
   }
+  const parts = text.split(' ');
+  if (!tags.length && parts.length > 2) tags.push(parts.map(w => w[0]).join(''));
+  for (const [place, others] of otherNames) if (parts.includes(place)) tags.push(others);
   return tags.length ? text + ' ' + tags.join(' ') : text;
 }
-function teacherText(text: string) {
-  if (!text) return '';
-  const plain = text
-    .split(' ')
-    .filter(w => !honorifics.test(w))
-    .join(' ');
-  const collapsed = plain.replace(/\b([a-z]) (?=[a-z]\b)/g, '$1');
-  return collapsed === plain ? plain : plain + ' ' + collapsed;
+function teacherText(credit: string) {
+  if (!credit) return '';
+  const people = credit.split(',').map(person =>
+    words(person)
+      .split(' ')
+      .filter(w => !honorifics.test(w))
+  );
+  const plain = people.flat().join(' '),
+    collapsed = plain.replace(/\b([a-z]) (?=[a-z]\b)/g, '$1');
+  // "PP Das" for Partha Pratim Das.
+  const initials = people.flatMap(names =>
+    names.length > 2 && names.some((w, i) => i < names.length - 1 && w.length > 1)
+      ? names
+          .slice(0, -1)
+          .map(w => w[0])
+          .join('')
+      : []
+  );
+  return [plain, ...(collapsed === plain ? [] : [collapsed]), ...initials].join(' ');
 }
 function withoutStudyWords(terms: string[]) {
   return terms.filter(
@@ -273,6 +376,12 @@ function contentKey(terms: string[]) {
     .sort()
     .join(' ');
 }
+const parts = new Map([
+  ['i', '1'],
+  ['ii', '2'],
+  ['iii', '3'],
+  ['iv', '4'],
+]);
 type SearchText = {
   name: string;
   core: string;
@@ -283,20 +392,24 @@ type SearchText = {
   institute: string;
   every: string;
   views: number;
-  tokens?: string[];
+  /** Places in `vocabulary` of the words a misspelling is compared with. */
+  tokens?: number[];
 };
 const searchTexts = new WeakMap<Listing, SearchText>();
 function searchText(c: Listing): SearchText {
   const known = searchTexts.get(c);
   if (known) return known;
   const title = clean(c.name).replace(instituteTag, ''),
-    name = stemText(words(title)),
+    named = stemText(words(title)),
+    part = parts.get(/ (i{1,3}|iv)$/.exec(named)?.[1] ?? ''),
+    name = part ? named + ' ' + part : named,
     core =
       (title.includes('(') ? stemText(words(title.replace(/\([^)]*\)/g, ' '))) : name)
         .replace(opening, '')
+        .replace(partNumber, '')
         .replace(partNumber, '') || name,
-    teacher = teacherText(words(c.professor ?? '')),
-    institute = instituteText(words(c.institute ?? '')),
+    teacher = teacherText(c.professor ?? ''),
+    institute = instituteText(c.institute ?? ''),
     text: SearchText = {
       name: ' ' + name + ' ',
       core: ' ' + core + ' ',
@@ -314,28 +427,33 @@ function searchText(c: Listing): SearchText {
   searchTexts.set(c, text);
   return text;
 }
-/** Whether the name holds these letters from the start of a word, whatever its spaces. */
+/** The score of a name that holds these letters from the start of a word, whatever its spaces. */
 function holdsJoined(text: SearchText, joined: string) {
-  if (joined.length < 4) return false;
+  if (joined.length < 4) return 0;
   const at = text.joined.indexOf(joined);
-  if (at < 0) return false;
+  if (at < 0) return 0;
+  // "database" is the first words of "Data Base Management System".
+  let first = '';
+  for (const word of text.core.trim().split(' ')) if ((first += word) === joined) return 3.1;
   let letters = 0;
   for (const word of text.name.trim().split(' ')) {
-    if (letters === at) return true;
+    if (letters === at) return 2.85;
     letters += word.length;
   }
-  return false;
+  return 0;
 }
 /** How well a course fits, from 0 for not at all. */
 type Score = (c: Listing, text: SearchText) => number;
-function scorer(terms: string[]): Score {
+/** `initials` scores less for a known short form: "Scientific Computing using Matlab" is SCM by chance. */
+function scorer(terms: string[], initials = 3.1): Score {
   const stemmed = terms.map(stem),
     phrase = stemmed.join(' '),
     letters = terms.join(' '),
     joined = stemmed.join(''),
     key = contentKey(stemmed),
-    starts = stemmed.map(p => ' ' + p),
-    whole = starts.map(p => p + ' '),
+    // A lone 1 is a part of a course, not the start of its code.
+    starts = stemmed.map(p => ' ' + p + (/^\d\d?$/.test(p) ? ' ' : '')),
+    whole = stemmed.map(p => ' ' + p + ' '),
     teacherStarts = terms.map(p => ' ' + p),
     teacherWhole = teacherStarts.map(p => p + ' '),
     code = terms.join(''),
@@ -359,16 +477,19 @@ function scorer(terms: string[]): Score {
     // Most courses hold none of the words, so rule them out before the finer checks.
     if (!hasAll(text.every, stemmed)) {
       if (letters.length > 1 && text.initials.startsWith(letters))
-        return text.initials === letters ? 3.1 : 2.2;
-      if (holdsJoined(text, joined)) return 2.85;
+        return text.initials === letters ? initials : 2.2;
+      const held = holdsJoined(text, joined);
+      if (held) return held;
+      if (letters.length > 2 && text.initials.includes(letters)) return 2;
       return initialsAndRest(text) ? 1.7 : 0;
     }
     if (key && (text.key ??= contentKey(text.core.trim().split(' '))) === key) return 3.3;
     if (text.core.startsWith(' ' + phrase + ' ') || text.name.startsWith(' ' + phrase + ' '))
       return 3.1;
-    if (letters.length > 1 && text.initials === letters) return 3.1;
+    if (letters.length > 1 && text.initials === letters) return initials;
     if (hasAll(text.name, whole)) return 2.85;
-    if (holdsJoined(text, joined)) return 2.85;
+    const held = holdsJoined(text, joined);
+    if (held) return held;
     if (text.core.startsWith(' ' + phrase) || text.name.startsWith(' ' + phrase)) return 2.6;
     if (hasAll(text.institute, whole)) return 2.3;
     if (long && hasAll(text.teacher, teacherWhole)) return 2.3;
@@ -402,10 +523,10 @@ export function prepareSearch(courses: Listing[], from = 0) {
   }
   if (next < courses.length) setTimeout(() => prepareSearch(courses, next));
 }
-export function searchCatalog(courses: Listing[], query: string) {
+function ranker(courses: Listing[]) {
   let most = 1;
   for (const c of courses) most = Math.max(most, searchText(c).views);
-  function rank(score: Score) {
+  return function rank(score: Score) {
     const hits: { c: Listing; rank: number }[] = [];
     for (const c of courses) {
       const text = searchText(c),
@@ -418,21 +539,34 @@ export function searchCatalog(courses: Listing[], query: string) {
         });
     }
     return hits.sort((a, b) => b.rank - a.rank).map(hit => hit.c);
-  }
+  };
+}
+function spellOut(terms: string[]) {
+  return terms.flatMap(p => shortForms.get(p)?.split(' ') ?? [p]);
+}
+export function searchCatalog(courses: Listing[], query: string) {
+  const code = /(?<!\d)\d{9}(?!\d)/.exec(query)?.[0],
+    coded = code && courses.find(c => c.code === code);
+  if (coded) return [coded];
+  const rank = ranker(courses);
   function exact(terms: string[]) {
-    const typed = scorer(terms);
-    if (!terms.some(p => shortForms.has(p))) return rank(typed);
-    const spelled = scorer(terms.flatMap(p => shortForms.get(p)?.split(' ') ?? [p]));
+    const spelledOut = spellOut(terms);
+    if (spelledOut.join() === terms.join()) return rank(scorer(terms));
+    const typed = scorer(terms, 2.6),
+      spelled = scorer(spelledOut);
     return rank((c, text) => Math.max(typed(c, text), spelled(c, text)));
   }
   const terms = words(query).split(' ').filter(Boolean);
-  if (!terms.length) return [];
+  // No course name is this long, so it is a pasted question.
+  if (!terms.length || terms.length > 30) return [];
   const named = terms.filter(p => !honorifics.test(p));
   if (!named.length) return exact(terms);
   const tries = [named],
     kept = withoutStudyWords(named),
     last = kept.at(-1) ?? '';
-  if (kept.length < named.length) tries.push(kept);
+  // "best course for machine learning" needs no course with "for" in its name.
+  const meaning = kept.filter(p => !smallWords.test(p));
+  if (meaning.length < named.length) tries.push(meaning.length ? meaning : kept);
   // Someone still typing "iot week 3" is at "iot we", which should keep showing the course.
   if (kept.length > 1 && (/^20\d?$/.test(last) || studyWords.some(w => w.startsWith(last))))
     tries.push(kept.slice(0, -1));
@@ -442,34 +576,82 @@ export function searchCatalog(courses: Listing[], query: string) {
   }
   return guess(kept.map(stem), rank);
 }
+const vocabulary: string[] = [];
+const places = new Map<string, number>();
+function placeOf(word: string) {
+  let place = places.get(word);
+  if (place === undefined) {
+    place = vocabulary.push(word) - 1;
+    places.set(word, place);
+  }
+  return place;
+}
 /** "database" is two words in some names, so neighbours in the name count as one word too. */
 function guessable(text: SearchText) {
   const name = text.name.trim().split(' ');
   return text.every
     .trim()
     .split(' ')
-    .concat(name.slice(1).map((word, i) => (name[i] ?? '') + word));
+    .concat(name.slice(1).map((word, i) => (name[i] ?? '') + word))
+    .map(placeOf);
 }
 /** Reads each word as the nearest one the course has. Only for when nothing matches as typed. */
 function guess(terms: string[], rank: (score: Score) => Listing[]) {
   if (!terms.some(p => p.length >= 4)) return [];
-  const seen = terms.map(() => new Map<string, boolean>()),
+  const seen = terms.map((): (number | undefined)[] => []),
     scorers = new Map<string, Score>();
   return rank((c, text) => {
     const tokens = (text.tokens ??= guessable(text)),
       read: string[] = [];
+    let wrong = 0;
     for (const [i, p] of terms.entries()) {
-      const word = tokens.find(w => {
-        let near = seen[i]?.get(w);
-        if (near === undefined) seen[i]?.set(w, (near = fuzzyTokenMatch(p, w)));
-        return near;
-      });
-      if (!word) return 0;
-      read.push(word);
+      const known = seen[i] ?? [];
+      let nearest = '',
+        fewest = Infinity;
+      for (const place of tokens) {
+        const word = vocabulary[place] ?? '',
+          found = (known[place] ??= slips(p, word) ?? Infinity);
+        if (found < fewest) {
+          nearest = word;
+          fewest = found;
+          if (!found) break;
+        }
+      }
+      if (!nearest) return 0;
+      read.push(nearest);
+      wrong += fewest;
     }
     const phrase = read.join(' ');
     let score = scorers.get(phrase);
     if (!score) scorers.set(phrase, (score = scorer(read)));
-    return score(c, text);
+    const found = score(c, text);
+    return found && Math.max(0.1, found - 0.15 * wrong);
   });
+}
+/** Courses that hold some of the words, the rarest counting most. For when none holds them all. */
+export function closeCourses(courses: Listing[], query: string) {
+  const terms = [
+    ...new Set(
+      spellOut(withoutStudyWords(words(query).split(' ')))
+        .filter(p => p && !smallWords.test(p) && !honorifics.test(p))
+        .map(stem)
+    ),
+  ].slice(0, 12);
+  const holding = (needle: string) =>
+    courses.filter(c => searchText(c).every.includes(needle)).length;
+  const needles = terms.map(p => {
+    const whole = ' ' + p + ' ';
+    return p.length < 4 || holding(whole) ? whole : ' ' + p;
+  });
+  const weights = needles.map(needle => {
+    const n = holding(needle);
+    return n && Math.log(1 + courses.length / n);
+  });
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  if (!total) return [];
+  return ranker(courses)(
+    (_, { every }) =>
+      (6 * weights.reduce((sum, w, i) => sum + (every.includes(needles[i] ?? '') ? w : 0), 0)) /
+      total
+  );
 }

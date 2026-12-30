@@ -8,7 +8,7 @@ export function useCourseIndex() {
   const load = useCallback(() => {
     if (!pending.current) {
       setFailed(false);
-      pending.current = fetch('/course-index.json', { credentials: 'omit' })
+      pending.current = fetch('/course-index.json?weeks', { credentials: 'omit' })
         .then(async response => {
           if (!response.ok) throw new Error('Course index unavailable');
           const index = parseIndex(await response.json());

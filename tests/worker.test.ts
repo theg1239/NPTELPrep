@@ -74,13 +74,17 @@ it('never writes or replays a signed-in render through the Worker cache', async 
   expect(put).toHaveBeenCalledTimes(1);
 });
 
-async function go(path: string) {
+async function ask(path: string) {
   vi.stubGlobal('__WORKER_BUILD_ID__', 'test');
   vi.stubGlobal('caches', { open: async () => ({ put: vi.fn(), match: async () => undefined }) });
   const res = await worker.fetch(new Request('https://example.test' + path), env, {
     waitUntil() {},
     passThroughOnException() {},
   });
+  return res;
+}
+async function go(path: string) {
+  const res = await ask(path);
   return [res.status, res.headers.get('location')];
 }
 
@@ -145,4 +149,13 @@ it('lets the browser keep a quiz to go back to, but never a missing page', async
   expect(await policy(quiz)).toBe('private, max-age=0');
   expect(await policy(quiz, { rsc: '1' })).toBe('private, no-store');
   expect(await policy(quiz.replace('106106126', '999999999'))).toBe('private, no-store');
+});
+
+it('gives the weeks only to a page that asks for them', async () => {
+  const columns = async (path: string) => {
+    const rows: unknown = await (await ask(path)).json();
+    return Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0].length : 0;
+  };
+  expect(await columns('/course-index.json')).toBe(8);
+  expect(await columns('/course-index.json?weeks')).toBe(9);
 });

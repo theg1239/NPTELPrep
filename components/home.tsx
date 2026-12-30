@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useCourseIndex } from './use-course-index';
-import { searchCatalog, namesNoCourse, many } from '@/lib/catalog';
+import { askedWeek, asksForAnswers, searchCatalog, namesNoCourse, many } from '@/lib/catalog';
 import { weekIndex } from '@/lib/actions/review';
 import { watchStorage } from '@/lib/storage';
 import { recent, loadMarks, currentMarks, continuation } from '@/lib/progress';
@@ -207,7 +207,15 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
               history.replaceState({ ...history.state, courseSearch: query }, '');
           }}
         >
-          {hits.length ? <Listings courses={hits.slice(0, 20)} /> : <p className="none">{note}</p>}
+          {hits.length ? (
+            <Listings
+              courses={hits.slice(0, 20)}
+              week={askedWeek(deferredQuery)}
+              answers={asksForAnswers(deferredQuery)}
+            />
+          ) : (
+            <p className="none">{note}</p>
+          )}
         </div>
       )}
       <div className="browse" data-searching={!!typed || undefined}>
