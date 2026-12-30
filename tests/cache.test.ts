@@ -1,0 +1,40 @@
+import { it, expect } from 'vitest';
+import { publicRequest, canStore } from '@/worker/cache';
+import { isFigureKey } from '@/lib/validate';
+
+const page = 'https://example.test/courses/106106126';
+it('renders shared pages without cookies, and rejects a response that starts a session', () => {
+  const request = new Request(page, { headers: { cookie: '_ga=abc; preference=123' } });
+  expect(publicRequest(request)?.headers.get('cookie')).toBeNull();
+  expect(canStore(new Response('public', { headers: { 'Content-Type': 'text/html' } }))).toBe(true);
+  expect(
+    canStore(new Response('private', { headers: { 'Set-Cookie': 'next-auth.session-token=123' } }))
+  ).toBe(false);
+});
+it.each([
+  'next-auth.session-token=signed',
+  '_ga=x; __Secure-next-auth.session-token.0=signed',
+  'next-auth.session-token.1=signed',
+])('excludes signed session %s from cache reads and writes', cookie => {
+  const request = new Request(page, { headers: { cookie } });
+  expect(publicRequest(request)).toBeNull();
+});
+it.each(['/quiz/quick', '/quiz/timed', '/discussions', '/practice?week=1'])(
+  'never caches %s',
+  path => {
+    expect(publicRequest(new Request(page + path))).toBeNull();
+  }
+);
+it('accepts only the exact content-addressed WebP path', () => {
+  const key = 'figures/' + 'a'.repeat(64) + '.webp';
+  expect(isFigureKey(key)).toBe(true);
+  for (const invalid of [
+    key.slice(1),
+    key + '/',
+    key.toUpperCase(),
+    key.replace('a', '%2f'),
+    key.replace('a', ''),
+    key.replace('a', 'g'),
+  ])
+    expect(isFigureKey(invalid)).toBe(false);
+});

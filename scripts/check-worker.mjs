@@ -38,6 +38,8 @@ await Promise.all(
     const cache = response.headers.get('cache-control');
     const expectedPrivate =
       path.includes('?') ||
+      path.endsWith('/quick') ||
+      path.endsWith('/timed') ||
       path.includes('discussions') ||
       path.startsWith('/api/') ||
       status !== 200;
@@ -50,9 +52,17 @@ await Promise.all(
       errors.push(path);
   })
 );
-for (const headers of [{ cookie: 'session=example' }, { authorization: 'example' }, { RSC: '1' }]) {
+for (const headers of [
+  { cookie: '__Secure-next-auth.session-token=example' },
+  { authorization: 'example' },
+  { RSC: '1' },
+]) {
   const response = await fetch(origin + course, { headers });
   assert.match(response.headers.get('cache-control') ?? '', /no-store/);
   await response.text();
 }
 assert.deepEqual(errors, []);
+
+const returning = await fetch(origin + course, { headers: { cookie: '_ga=analytics' } });
+assert.match(returning.headers.get('cache-control') ?? '', /public/);
+await returning.text();

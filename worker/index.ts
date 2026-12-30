@@ -1,11 +1,10 @@
+import { publicRequest, canStore } from './cache';
+import { serveFigure } from './figures';
 import { getCatalog, readCourse } from '@/lib/course-store';
 import handler from 'vinext/server/app-router-entry';
 import { lifetime, RequestLifetime } from './lifetime';
 
 declare const __WORKER_BUILD_ID__: string;
-
-const publicPage =
-  /^\/(?:about|courses(?:\/\d{9}(?:\/(?:practice|materials(?:\/[\w-]+)?|videos|study-planner|quiz\/(?:quick|timed|progress|practice|weekly)))?)?|sitemap\.xml|robots\.txt)?$/;
 
 // Resolve R2 before vinext flushes its loading boundary and commits the HTTP status.
 async function checkPage(url: URL) {
@@ -35,19 +34,10 @@ function errorPage(status: number, message: string) {
 const worker = {
   async fetch(request: Request, bindings: Cloudflare.Env, ctx: ExecutionContext) {
     const url = new URL(request.url);
-    const cacheable =
-      request.method === 'GET' &&
-      publicPage.test(url.pathname) &&
-      !url.search &&
-      ![
-        'cookie',
-        'authorization',
-        'rsc',
-        'next-router-state-tree',
-        'next-action',
-        'next-router-prefetch',
-      ].some(key => request.headers.has(key));
-    const edge = cacheable ? await caches.open('pages-' + __WORKER_BUILD_ID__) : null;
+    if (url.pathname.startsWith('/figures/'))
+      return serveFigure(request, bindings.COURSE_DATA, ctx);
+    const anonymous = publicRequest(request);
+    const edge = anonymous ? await caches.open('pages-' + __WORKER_BUILD_ID__) : null;
     if (edge) {
       const hit = await edge.match(request.url);
       if (hit) return hit;
@@ -68,18 +58,12 @@ const worker = {
             return errorPage(503, 'Course data is temporarily unavailable');
           }
         }
-        const response = await handler.fetch(request, bindings, {
+        const response = await handler.fetch(anonymous ?? request, bindings, {
           waitUntil: scope.waitUntil,
           passThroughOnException: () => ctx.passThroughOnException(),
         });
         const headers = new Headers(response.headers);
-        const shared =
-          cacheable &&
-          response.status === 200 &&
-          !headers.has('set-cookie') &&
-          /^(text\/html|application\/xml|text\/xml|text\/plain)/.test(
-            headers.get('content-type') ?? ''
-          );
+        const shared = anonymous && canStore(response);
         headers.set(
           'Cache-Control',
           shared ? 'public, max-age=0, s-maxage=3600' : 'private, no-store'
