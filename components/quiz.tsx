@@ -5,7 +5,7 @@ import { answerText, needsContext, questionId } from '@/lib/quiz';
 import { saveAttempt, restoreAttempt, watchAttempt } from '@/lib/saved-attempt';
 import { persist, rememberWeek, resumeWeek } from '@/lib/progress';
 import type { QuestionView } from '@/lib/question-view';
-import { Go } from './go';
+import { Go, savingData } from './go';
 import { Mark } from './icon';
 import { Segments } from './controls';
 import { Toast } from './sheet';
@@ -260,6 +260,19 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
   }, []);
+  // Later pictures must still show if the connection drops during the quiz.
+  useEffect(() => {
+    if (savingData()) return;
+    for (const { figures = [], ...later } of state.questions.slice(at + 1, at + 21)) {
+      const options = later.kind === 'choice' ? later.options : [];
+      for (const figure of [...figures, ...options.map(o => o.figure)]) {
+        if (!figure) continue;
+        const image = new Image();
+        image.fetchPriority = 'low';
+        image.src = '/' + figure.key;
+      }
+    }
+  }, [state.questions, at]);
   useEffect(() => {
     const viewport = window.visualViewport;
     function keepVisible() {
