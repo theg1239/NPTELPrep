@@ -1,4 +1,5 @@
 import { subjects, type Subject } from '@/lib/subjects';
+declare const __ICONS__: string;
 export type IconName =
   | 'weeks'
   | 'list'
@@ -18,14 +19,14 @@ export type IconName =
 export function Icon({ name, color = '' }: { name: IconName; color?: string }) {
   return (
     <svg aria-hidden="true" className={'ic ' + color} viewBox="0 0 48 48">
-      <use href={'/icons.svg#' + name} />
+      <use href={__ICONS__ + '#' + name} />
     </svg>
   );
 }
 export function Tile({ id }: { id: Subject | undefined }) {
   return id ? (
     <svg aria-hidden="true" className={'tile ' + subjects[id].color} viewBox="0 0 48 48">
-      <use href={'/icons.svg#s' + id} />
+      <use href={__ICONS__ + '#s' + id} />
     </svg>
   ) : null;
 }

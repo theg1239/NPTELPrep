@@ -54,7 +54,10 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     results = useRef<HTMLDivElement>(null),
     submitted = useRef(false);
   const [query, set] = useState('');
-  const deferredQuery = useDeferredValue(query);
+  // A search brought back by Back is shown at once. Typing must not wait for its results.
+  const [restored, restore] = useState('');
+  const later = useDeferredValue(query),
+    deferredQuery = restored === query ? query : later;
   const { load, courses, failed } = useCourseIndex();
   const [resume, update] = useState<ReturnType<typeof weekCard>>();
   useEffect(() => {
@@ -66,6 +69,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       const saved: unknown = input.current?.value || history.state?.courseSearch;
       if (typeof saved === 'string' && saved) {
         set(saved);
+        restore(saved);
         void load();
       }
       const { quiz, week: item } = latest();
@@ -120,18 +124,21 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     [courses, deferredQuery]
   );
   const first = hits[0]?.code,
-    typed = query.trim();
+    typed = query.trim(),
+    searched = deferredQuery.trim();
   const note = hits.length
     ? many(hits.length, 'course')
     : failed
       ? 'Could not load courses. Try again.'
-      : !courses
+      : !courses || !searched
         ? 'Loading…'
-        : namesNoCourse(query)
+        : namesNoCourse(searched)
           ? 'Type a course name, such as “cloud computing”.'
           : 'No courses match “' +
-            typed +
-            (/^noc\d/i.test(typed) ? '”. Try the course name instead of the SWAYAM code.' : '”.');
+            searched +
+            (/^noc\d/i.test(searched)
+              ? '”. Try the course name instead of the SWAYAM code.'
+              : '”.');
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
     if (!first || !viewport) return;

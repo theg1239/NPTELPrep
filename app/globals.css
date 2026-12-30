@@ -2095,6 +2095,7 @@ select {
 :is(.opt:not(:disabled), .strip button:not(:disabled), .wks button, .card, .weeks a):active,
 :is(.subs, .rows, .tabs, .seg) :is(a, button):active,
 :is(.find, .ib, .pb, .endq, .btn.quiet):active,
+:is(button, select)[data-held],
 .btn.quiet:has(.going),
 .sel:has(.going) select,
 a:has(.going):not(.now, .btn, .resume, .back, .logo, .mini) {
@@ -2105,7 +2106,7 @@ a:has(.going):not(.now, .btn, .resume, .back, .logo, .mini) {
 .weeks a:active {
   border-color: var(--hi);
 }
-:is(.btn:not(.quiet), .resume, .weeks .now):is(:active, :has(.going)) {
+:is(.btn:not(.quiet), .resume, .weeks .now):is(:active, :has(.going), [data-held]) {
   background: var(--hi2);
   color: var(--on);
 }
