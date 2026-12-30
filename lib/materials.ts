@@ -68,6 +68,18 @@ export function lectures(materials: Material[]) {
         Number(a.number ?? Infinity) - Number(b.number ?? Infinity)
     );
 }
+export function lectureMaterial(
+  row: ReturnType<typeof lectures>[number],
+  query: string,
+  documents: boolean
+) {
+  const item = documents && row.transcript ? row.transcript : row.item;
+  if (documents && item.type !== 'book' && item.type !== 'transcript') return;
+  const label = row.number ? 'Lecture ' + row.number : '';
+  const fields = [row.title, label, item.type, row.transcript?.type];
+  if (fields.join(' ').toLowerCase().includes(query.trim().toLowerCase())) return item;
+}
+
 export function taskSources(weeks: number[], materials: Material[]) {
   return [
     ...weeks.map(week => ({ id: 'week-' + week, title: 'Week ' + week + ' questions' })),
