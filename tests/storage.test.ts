@@ -41,8 +41,10 @@ it('isolates corrupt records and ignores malformed JSON or blocked storage', () 
   expect(quizProgress()).toEqual({});
 });
 
-it('refreshes a planner when another tab changes it or clears storage', () => {
+it('refreshes a page when another tab changes its data and when it is shown again', () => {
   const tab = new EventTarget();
+  const page = { visibilityState: 'visible' };
+  vi.stubGlobal('document', page);
   vi.stubGlobal('window', tab);
   const refresh = vi.fn();
   const stop = watchStorage('studyPlan_a', refresh);
@@ -54,9 +56,16 @@ it('refreshes a planner when another tab changes it or clears storage', () => {
   change('studyPlan_a');
   change(null);
   expect(refresh).toHaveBeenCalledTimes(3);
+  tab.dispatchEvent(new Event('visibilitychange'));
+  expect(refresh).toHaveBeenCalledTimes(4);
+  page.visibilityState = 'hidden';
+  tab.dispatchEvent(new Event('visibilitychange'));
+  expect(refresh).toHaveBeenCalledTimes(4);
   stop();
   change('studyPlan_a');
-  expect(refresh).toHaveBeenCalledTimes(3);
+  page.visibilityState = 'visible';
+  tab.dispatchEvent(new Event('visibilitychange'));
+  expect(refresh).toHaveBeenCalledTimes(4);
 });
 
 it('keeps the best percentage and migrates old missed text once, across weeks and courses', async () => {
