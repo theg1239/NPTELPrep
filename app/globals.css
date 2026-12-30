@@ -1046,7 +1046,7 @@ textarea:focus-visible,
   color: var(--dim);
   font-size: 0.8824rem;
 }
-.due.late {
+.due.overdue {
   color: var(--no);
   font-weight: 600;
 }

@@ -158,7 +158,7 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
                 <span className="t">
                   <b>{t.title}</b>
                   {t.notes && <small>{t.notes}</small>}
-                  <span className={'due ' + (late ? 'late' : '')}>
+                  <span className={'due ' + (late ? 'overdue' : '')}>
                     {late ? 'Overdue, ' : ''}
                     {date
                       ? new Date(date + 'T12:00').toLocaleDateString('en-IN', {
