@@ -24,7 +24,10 @@ export async function reportQuestion(
 
   const key = lifetime.getStore()?.clientIp ?? 'unknown';
   if (!(await env.REPORT_LIMIT.limit({ key })).success)
-    return { success: false, message: 'Too many reports. Try again in a minute.' };
+    return {
+      success: false,
+      message: 'Too many reports from this network. Try again in a minute.',
+    };
 
   const reporter = (await session())?.user.email;
   if (process.env['NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING'] === 'true' && !reporter)
