@@ -5,6 +5,16 @@ import { early } from '@/lib/early';
 import { stay } from '@/lib/stay';
 import { Ready } from '@/components/ready';
 import './globals.css';
+// What the layout imports comes with the first page. A page's own code would only be asked for once
+// its data has arrived, which is a second wait after a tap on a slow connection.
+import '@/app/courses/[course_code]/lectures/lectures';
+import '@/app/courses/[course_code]/practice-grid';
+import '@/components/course-tools';
+import '@/components/home';
+import '@/components/question';
+import '@/components/quiz';
+import '@/components/reader';
+import '@/components/tasks';
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
