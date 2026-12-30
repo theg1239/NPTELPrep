@@ -9,7 +9,11 @@ dist/
 
 # Cache
 .cache/
-.vercel/
+.wrangler/
+.cf/
+.cloudflare/
+.local/
+prisma/generated/
 
 # Misc
 .DS_Store

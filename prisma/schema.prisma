@@ -1,10 +1,11 @@
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  runtime = "workerd"
+  output = "./generated"
 }
 
 model Account {
@@ -103,4 +104,16 @@ model ReplyLike {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([replyId, userId])
+}
+
+model QuestionReport {
+  id           String @id @default(cuid())
+  courseCode   String
+  questionText String @db.Text
+  questionHash String
+  reason       String
+  reportedBy   String
+  createdAt    DateTime @default(now())
+
+  @@unique([courseCode, questionHash, reportedBy])
 }

@@ -9,7 +9,7 @@ const SpaceLoader = ({ size = 100 }) => {
       transition: {
         duration: 8,
         repeat: Infinity,
-        ease: 'linear',
+        ease: 'linear' as const,
       },
     },
   };
@@ -20,7 +20,7 @@ const SpaceLoader = ({ size = 100 }) => {
       transition: {
         duration: 2,
         repeat: Infinity,
-        ease: 'easeInOut',
+        ease: 'easeInOut' as const,
       },
     },
   };
@@ -32,7 +32,7 @@ const SpaceLoader = ({ size = 100 }) => {
       transition: {
         duration: 3,
         repeat: Infinity,
-        ease: 'easeInOut',
+        ease: 'easeInOut' as const,
       },
     },
   };
@@ -99,7 +99,7 @@ const SpaceLoader = ({ size = 100 }) => {
         transition={{
           duration: 2,
           repeat: Infinity,
-          ease: 'easeInOut',
+          ease: 'easeInOut' as const,
         }}
       />
     </div>

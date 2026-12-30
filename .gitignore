@@ -32,8 +32,14 @@ yarn-error.log*
 # env files (can opt-in for commiting if needed)
 .env*
 
-# vercel
-.vercel
+# Worker preview
+.wrangler/
+.cf/
+.cloudflare/
+dist/
+.dev.vars*
+prisma/generated/
+.local/
 
 # typescript
 *.tsbuildinfo
