@@ -349,6 +349,9 @@ input::-webkit-search-cancel-button {
   color: var(--dim);
   font-size: 0.8824rem;
 }
+.rows .kind {
+  display: none;
+}
 .rows .num {
   width: 28px;
   color: var(--dim);
@@ -766,6 +769,9 @@ sub {
   }
   .rows .q {
     display: none;
+  }
+  .rows .kind {
+    display: inline;
   }
   .weeks {
     gap: 10px;
