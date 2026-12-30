@@ -153,7 +153,8 @@ export function lectures(materials: Material[]) {
     .sort(
       (a, b) =>
         Number(b.item.type === 'book') - Number(a.item.type === 'book') ||
-        Number(a.number ?? Infinity) - Number(b.number ?? Infinity)
+        Number(a.number ?? Infinity) - Number(b.number ?? Infinity) ||
+        Number(a.item.type === 'audio') - Number(b.item.type === 'audio')
     );
 }
 type LectureRow = ReturnType<typeof lectures>[number];
@@ -231,9 +232,19 @@ export function taskSources(weeks: number[], materials: Material[]) {
   for (const { title } of rows) (seen.has(title) ? repeated : seen).add(title);
   return [
     ...weeks.map(week => ({ id: 'week-' + week, title: 'Week ' + week + ' questions' })),
-    ...rows.map(({ item, title, number }) => ({
-      id: item.id,
-      title: number && repeated.has(title) ? 'Lecture ' + number + ': ' + title : title,
-    })),
+    ...rows.map(({ item, title, number }) => {
+      const audio = item.type === 'audio';
+      return {
+        id: item.id,
+        title:
+          audio && number
+            ? 'Lecture ' + number + ' audio: ' + title
+            : audio
+              ? title + ' (audio)'
+              : number && repeated.has(title)
+                ? 'Lecture ' + number + ': ' + title
+                : title,
+      };
+    }),
   ];
 }

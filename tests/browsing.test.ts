@@ -104,6 +104,20 @@ it('tells apart lectures with the same title in the planner', () => {
     'Lecture 2: Beams (Contd.)',
     'Lecture 3: Beams (Contd.)',
   ]);
+  const audioFirst = [
+    {
+      id: 'audio-1',
+      type: 'audio' as const,
+      title: 'Lecture 1 Intro',
+      links: [{ language: 'English', url: 'https://example.org/a1.mp3' }],
+    },
+    named(1, 'Lecture 1 Intro'),
+  ];
+  expect(lectures(audioFirst).map(r => r.item.id)).toEqual(['lecture-1', 'audio-1']);
+  expect(taskSources([], audioFirst)).toEqual([
+    { id: 'lecture-1', title: 'Lecture 1: Intro' },
+    { id: 'audio-1', title: 'Lecture 1 audio: Intro' },
+  ]);
 });
 
 it('round-trips compact listings and matches unordered terms across fields', () => {
