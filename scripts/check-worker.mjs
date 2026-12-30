@@ -30,7 +30,8 @@ const checks = [
   [course + '/practice?week=99', '', 404],
   ['/courses/999999999', '', 404],
   ['/courses/invalid', '', 404],
-  [course + '/materials/no-such-material', '', 404],
+  ['/no-such-page', 'Page not found', 404],
+  ['/courses/999999999/materials/no-such-material', '', 404],
   ['/api/auth/session', '{}'],
   ['/api/auth/providers', '{}'],
 ];
@@ -38,6 +39,8 @@ const errors = [];
 for (const [old, target] of [
   ['/materials', '/lectures'],
   ['/videos', '/lectures'],
+  ['/materials/no-such-material', '/lectures'],
+  ['/materials/old%20file.pdf', '/lectures'],
   ['/materials/transcript-1', '/lectures?material=transcript-1'],
   ['/quiz/practice', '/quiz?count=all'],
   ['/quiz/timed', '/quiz?style=exam&count=50'],
@@ -57,6 +60,10 @@ await Promise.all(
     const response = await fetch(origin + path);
     const body = await response.text();
     const cache = response.headers.get('cache-control');
+    if (status === 404) {
+      assert.match(body, /name="viewport"/);
+      assert.match(body, /href="\/"/);
+    }
     if (path === course + '/week/1') assert.ok(!body.includes('How many bits'));
     if (path === '/sitemap.xml') {
       assert.doesNotMatch(body, /\/(materials|videos)</);

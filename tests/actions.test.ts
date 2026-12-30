@@ -122,6 +122,26 @@ it('enforces authentication, course membership of targets, ownership and moderat
     expect(await database().replyLike.count()).toBe(0);
   }));
 
+it('shares a posting limit across posts and replies by signed-in user', () =>
+  lifetime.run(request, async () => {
+    const input = { courseCode, title: 'One', content: 'Hello', tags: [], weekNumber: null };
+    state.user = owner;
+    const { id: postId } = await mutations.createPost(input);
+    limit.mockResolvedValueOnce({ success: false });
+    await expect(mutations.createPost(input)).rejects.toThrow('Too many');
+    expect(limit).toHaveBeenLastCalledWith({ key: 'discussion:owner' });
+    limit.mockResolvedValueOnce({ success: false });
+    await expect(mutations.createReply({ ...input, postId })).rejects.toThrow('Too many');
+    expect(limit).toHaveBeenLastCalledWith({ key: 'discussion:owner' });
+    expect(await database().post.count()).toBe(1);
+    expect(await database().reply.count()).toBe(0);
+    state.user = other;
+    await mutations.createReply({ ...input, postId });
+    expect(limit).toHaveBeenLastCalledWith({ key: 'discussion:other' });
+    state.user = owner;
+    await mutations.deletePost(postId, courseCode);
+  }));
+
 it('disables posting without a Google client ID', async () => {
   vi.stubEnv('GOOGLE_CLIENT_ID', '');
   state.user = owner;

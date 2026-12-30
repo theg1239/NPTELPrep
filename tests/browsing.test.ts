@@ -38,6 +38,31 @@ it('persists tasks per course and separates completed tasks', () => {
   vi.unstubAllGlobals();
 });
 
+it('keeps unreadable task dates through edits and uses the local date of ISO timestamps', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const tasks = ['2026-12-20T23:30:00-08:00', 'unknown', '2026-02-30'].map((dueDate, i) => ({
+    id: String(i),
+    title: 'Read',
+    materialId: 'x',
+    completed: false,
+    dueDate,
+    notes: '',
+  }));
+  saved.set(
+    'studyPlan_a',
+    JSON.stringify({ tasks: [...tasks, { ...tasks[0], id: '4', dueDate: null }] })
+  );
+  const loaded = loadTasks('a');
+  expect(loaded.map(t => t.dueDate)).toEqual(['2026-12-20', 'unknown', '2026-02-30', '']);
+  saveTasks(
+    'a',
+    loaded.map(t => ({ ...t, completed: true }))
+  );
+  expect(loadTasks('a').map(t => t.dueDate)).toEqual(['2026-12-20', 'unknown', '2026-02-30', '']);
+  vi.unstubAllGlobals();
+});
+
 it('round-trips compact listings and matches unordered terms across fields', () => {
   const [course] = courses;
   const listings = parseIndex([indexRow({ ...course, professor: 'Ada Lovelace' })]);
