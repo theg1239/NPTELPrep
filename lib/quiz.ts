@@ -11,16 +11,29 @@ function normalize(text: string) {
 /** Lists such as [2, 1, 0] mean the same without the spaces or the outer brackets. */
 function unspaced(text: string) {
   return normalize(text)
-    .replace(/ ?([,[\]]) ?/g, '$1')
+    .replace(/ ?([,=[\]]) ?/g, '$1')
     .replace(/^\[([^[\]]*)\]$/, '$1')
     .replace(/(\w)\.$/, '$1');
 }
 
-/** An answer in words, without its article or plural ending. */
+/** An answer in words, without its article, plural ending, accents or hyphens. */
 function word(text: string) {
   return unspaced(text)
+    .normalize('NFD')
+    .replace(/(?<=[a-z])\p{M}+/gu, '')
+    .replace(/(?<=[a-z])-(?=[a-z])/g, ' ')
     .replace(/^(?:an?|the) (?=.)/, '')
     .replace(/([a-z]{3})s$/, '$1');
+}
+
+/** Writes b), (B) and T, F, T or 1 2 3 the way the answer does: B, TFT and 1,2,3. */
+function likeAnswer(input: string, answer: string) {
+  if (/^[A-L]$/i.test(answer.trim())) return input.trim().replace(/^\(?([a-l])\)$/i, '$1');
+  if (/^(?:[A-L]{2,}|[TF]{2,})$/.test(answer) && /^[a-z](?:[\s,;]+[a-z])+$/i.test(input.trim()))
+    return input.replace(/[\s,;]+/g, '');
+  if (/^[^\s,]+(?:, ?[^\s,]+)+$/.test(answer) && !input.includes(','))
+    return input.trim().replace(/\s+/g, ',');
+  return input;
 }
 
 function decimals(value: string) {
@@ -148,7 +161,7 @@ function accepts(answer: TypedAnswer, input: string, question: string) {
   const known = answer.type === 'text' ? readNumber(answer.value) : null;
   if (answer.type === 'text' && !known) {
     const right = word(answer.value);
-    const given = word(input);
+    const given = word(likeAnswer(input, answer.value));
     return (
       given === right || (/^(?:true|false|yes|no)$/.test(right) && given === right.slice(0, 1))
     );
