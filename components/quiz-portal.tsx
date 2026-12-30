@@ -12,12 +12,8 @@ import {
   Award,
   ChevronLeft,
   Film,
-  Users,
   Calendar,
-  ConstructionIcon,
   X,
-  Lightbulb,
-  GroupIcon,
   UsersRound,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -29,171 +25,39 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Checkbox } from '@/components/ui/checkbox';
 import FeatureAnnounce from '@/components/feature-announce';
 
-interface Course {
-  title?: string;
-  course_name?: string;
-  request_count: string | number;
-  weeks: {
-    name: string;
-    questions: {
-      question: string;
-      options: string[];
-      answer: string[];
-    }[];
-  }[];
+import type { QuizType } from '@/lib/quiz';
+interface PortalProps {
+  name: string;
+  courseCode: string;
+  questionCount: number;
+  assignments: { week: number; count: number }[];
 }
 
-interface QuizPortalProps {
-  course: Course;
-  course_code: string;
-}
-
-type QuizOptionType = 'practice' | 'timed' | 'quick' | 'progress' | 'weekly';
-
-const VALID_QUIZ_TYPES = ['practice', 'timed', 'quick', 'progress', 'weekly'];
-
-export default function Component(
-  { course, course_code }: QuizPortalProps = {
-    course: { title: 'Sample Course', request_count: '0', weeks: [] },
-    course_code: 'SAMPLE101',
-  }
-) {
-  const router = useRouter();
-  const [selectedQuiz, setSelectedQuiz] = useState<QuizOptionType | null>(null);
-  const [questionCount, setQuestionCount] = useState<number>(10);
-  const [quizTime, setQuizTime] = useState<number>(30);
-  const [progress, setProgress] = useState<number>(0);
-  const [weekSelections, setWeekSelections] = useState<Record<string, boolean>>({});
-  const [showWeekSelector, setShowWeekSelector] = useState<boolean>(false);
-  const [showAnnouncement, setShowAnnouncement] = useState<boolean>(true);
-
-  const totalQuestions = (course?.weeks || []).reduce(
-    (acc, week) => acc + week.questions.length,
-    0
-  );
-
-  useEffect(() => {
-    const storedProgress = JSON.parse(localStorage.getItem('courseProgress') || '{}');
-    const progressPercentage = storedProgress[course_code] || 0;
-    setProgress(progressPercentage);
-  }, [course_code, totalQuestions]);
-
-  useEffect(() => {
-    if (course?.weeks) {
-      const initialSelections: Record<string, boolean> = {};
-      course.weeks.forEach(week => {
-        initialSelections[week.name] = false;
-      });
-      setWeekSelections(initialSelections);
-    }
-  }, [course]);
-
-  useEffect(() => {
-    if (course?.weeks?.length > 0) {
-      console.log(`Course has ${course.weeks.length} weeks available for selection`);
-    }
-  }, [course]);
-
-  const handleStartQuiz = () => {
-    if (totalQuestions === 0) {
-      alert('No questions available for this course.');
-      return;
-    }
-    if (!VALID_QUIZ_TYPES.includes(selectedQuiz || '')) {
-      console.error('Invalid quiz type selected.');
-      return;
-    }
-
-    let finalQuestionCount = questionCount;
-    let finalQuizTime = quizTime;
-
-    if (selectedQuiz === 'quick') {
-      finalQuestionCount = 10;
-      finalQuizTime = 5;
-    } else if (selectedQuiz === 'practice') {
-      finalQuestionCount = totalQuestions;
-      finalQuizTime = 0;
-    } else if (selectedQuiz === 'progress') {
-      finalQuestionCount = Math.min(20, totalQuestions);
-      finalQuizTime = finalQuestionCount * 1;
-    }
-
-    const quizSettings = {
-      questionCount: finalQuestionCount,
-      quizTime: finalQuizTime,
-    };
-    localStorage.setItem('quizSettings', JSON.stringify(quizSettings));
-
-    const quizPath = `/courses/${course_code}/quiz/${selectedQuiz}`;
-    router.push(quizPath);
-  };
-
-  const handleStartPracticeMode = () => {
-    router.push(`/courses/${course_code}/practice`);
-  };
-
-  const toggleWeekSelection = (weekName: string) => {
-    setWeekSelections(prev => ({
-      ...prev,
-      [weekName]: !prev[weekName],
-    }));
-  };
-
-  const getSelectedWeeksCount = () => {
-    return Object.values(weekSelections).filter(Boolean).length;
-  };
-
-  const handleStartWeeklyQuiz = () => {
-    if (totalQuestions === 0) {
-      alert('No questions available for this course.');
-      return;
-    }
-
-    const selectedWeeks = course.weeks.filter(week => weekSelections[week.name]);
-
-    if (selectedWeeks.length === 0) {
-      alert('Please select at least one week to start the quiz.');
-      return;
-    }
-
-    const selectedWeeksQuestions = selectedWeeks.reduce(
-      (acc, week) => [
-        ...acc,
-        ...week.questions.map(question => ({
-          ...question,
-          week_name: week.name,
-          options: question.options || [],
-          answer: question.answer || [],
-          content_type: 'mcq',
-        })),
-      ],
-      [] as (Course['weeks'][0]['questions'][0] & { week_name: string })[]
-    );
-
-    if (selectedWeeksQuestions.length === 0) {
-      alert('No questions found in the selected weeks. Please select different weeks.');
-      return;
-    }
-
-    localStorage.setItem(`weekSelections_${course_code}`, JSON.stringify(weekSelections));
-
-    const timeLimit = selectedWeeksQuestions.length;
-
-    const quizSettings = {
-      questionCount: selectedWeeksQuestions.length,
-      quizTime: timeLimit,
-      weekSelections,
-      selectedWeeksQuestions,
-      enableTimer: true,
-      timerSeconds: timeLimit * 60,
-    };
-
-    localStorage.setItem('quizSettings', JSON.stringify(quizSettings));
-
-    const quizPath = `/courses/${course_code}/quiz/weekly`;
-    router.push(quizPath);
-  };
-
+export default function QuizPortal({
+  name,
+  courseCode,
+  questionCount: practiceCount,
+  assignments,
+}: PortalProps) {
+  const {
+    router,
+    handleStartQuiz,
+    handleStartPracticeMode,
+    toggleWeekSelection,
+    getSelectedWeeksCount,
+    selectedQuiz,
+    setSelectedQuiz,
+    questionCount,
+    setQuestionCount,
+    quizTime,
+    setQuizTime,
+    progress,
+    weekSelections,
+    showWeekSelector,
+    setShowWeekSelector,
+    totalQuestions,
+    handleStartWeeklyQuiz,
+  } = useQuizPortal({ courseCode, assignments });
   const quizOptions = [
     {
       icon: Book,
@@ -229,25 +93,25 @@ export default function Component(
       icon: BookOpen,
       title: 'Study Materials',
       description: 'Access lecture notes and supplementary content',
-      onClick: () => router.push(`/courses/${course_code}/materials`),
+      onClick: () => router.push(`/courses/${courseCode}/materials`),
     },
     {
       icon: Film,
       title: 'Video Lectures',
       description: 'Watch video explanations of key concepts',
-      onClick: () => router.push(`/courses/${course_code}/videos`),
+      onClick: () => router.push(`/courses/${courseCode}/videos`),
     },
     {
       icon: Calendar,
       title: 'Study Planner',
       description: 'Create personalized study schedules',
-      onClick: () => router.push(`/courses/${course_code}/study-planner`),
+      onClick: () => router.push(`/courses/${courseCode}/study-planner`),
     },
     {
       icon: UsersRound,
       title: 'Discussions',
       description: 'Ask doubts and course feedback',
-      onClick: () => router.push(`/courses/${course_code}/discussions`),
+      onClick: () => router.push(`/courses/${courseCode}/discussions`),
     },
   ];
 
@@ -260,7 +124,6 @@ export default function Component(
         buttonText="Try it now"
         icon={<UsersRound className="h-9 w-9 text-purple-200" />}
         maxViews={2}
-        onClose={() => setShowAnnouncement(false)}
       />
 
       <div className="mb-6 flex w-full max-w-6xl items-center justify-between">
@@ -274,7 +137,7 @@ export default function Component(
 
         <div className="flex-1 text-center">
           <h1 className="bg-gradient-to-r from-pink-400 to-violet-400 bg-clip-text py-2 text-3xl font-bold text-transparent md:text-3xl">
-            {course.title || course.course_name}
+            {name}
           </h1>
           <p className="text-lg text-violet-300 md:text-xl">Interactive Learning Portal</p>
         </div>
@@ -312,7 +175,7 @@ export default function Component(
               <Button
                 className="flex w-full items-center justify-center bg-emerald-600 text-sm hover:bg-emerald-700"
                 onClick={handleStartPracticeMode}
-                disabled={totalQuestions === 0}
+                disabled={practiceCount === 0}
               >
                 Start Practice <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
@@ -342,6 +205,7 @@ export default function Component(
                               : ''
                           }`}
                           onClick={option.onClick}
+                          disabled={totalQuestions === 0}
                         >
                           <option.icon className="mb-2 h-6 w-6 text-violet-300" />
                           <div className="text-sm font-semibold text-violet-200">
@@ -430,23 +294,23 @@ export default function Component(
 
                 <div className="custom-scrollbar max-h-[60vh] overflow-y-auto p-4">
                   <div className="mb-4 grid grid-cols-1 gap-2">
-                    {course?.weeks && course.weeks.length > 0 ? (
-                      course.weeks.map(week => (
+                    {assignments.length > 0 ? (
+                      assignments.map(week => (
                         <div
-                          key={week.name}
+                          key={week.week}
                           className="flex items-center space-x-3 rounded-lg bg-violet-800/50 p-3 transition-colors hover:bg-violet-800/70"
                         >
                           <Checkbox
-                            id={`week-${week.name}`}
-                            checked={weekSelections[week.name] || false}
-                            onCheckedChange={() => toggleWeekSelection(week.name)}
+                            id={`week-${week.week}`}
+                            checked={weekSelections[week.week] || false}
+                            onCheckedChange={() => toggleWeekSelection(week.week)}
                             className="data-[state=checked]:bg-violet-500"
                           />
                           <label
-                            htmlFor={`week-${week.name}`}
+                            htmlFor={`week-${week.week}`}
                             className="flex-1 cursor-pointer text-sm font-medium text-violet-200"
                           >
-                            {week.name} ({week.questions?.length || 0} questions)
+                            Week {week.week} ({week.count} questions)
                           </label>
                         </div>
                       ))
@@ -579,4 +443,71 @@ export default function Component(
       </main>
     </div>
   );
+}
+
+function useQuizPortal({
+  courseCode,
+  assignments,
+}: Pick<PortalProps, 'courseCode' | 'assignments'>) {
+  const router = useRouter();
+  const [selectedQuiz, setSelectedQuiz] = useState<QuizType | null>(null);
+  const totalQuestions = assignments.reduce((n, a) => n + a.count, 0);
+  const [questionCount, setQuestionCount] = useState(Math.min(10, totalQuestions));
+  const [quizTime, setQuizTime] = useState<number>(30);
+  const [progress, setProgress] = useState<number>(0);
+  const [weekSelections, setWeekSelections] = useState<Record<string, boolean>>({});
+  const [showWeekSelector, setShowWeekSelector] = useState<boolean>(false);
+
+  useEffect(() => {
+    const storedProgress = JSON.parse(localStorage.getItem('courseProgress') || '{}');
+    const progressPercentage = storedProgress[courseCode] || 0;
+    setProgress(progressPercentage);
+  }, [courseCode, totalQuestions]);
+
+  const handleStartQuiz = () => {
+    if (!selectedQuiz || !totalQuestions) return;
+    const settings =
+      selectedQuiz === 'timed' ? '?count=' + questionCount + '&minutes=' + quizTime : '';
+    router.push('/courses/' + courseCode + '/quiz/' + selectedQuiz + settings);
+  };
+  const handleStartPracticeMode = () => {
+    router.push(`/courses/${courseCode}/practice`);
+  };
+
+  const toggleWeekSelection = (weekName: number) => {
+    setWeekSelections(prev => ({
+      ...prev,
+      [weekName]: !prev[weekName],
+    }));
+  };
+
+  const getSelectedWeeksCount = () => {
+    return Object.values(weekSelections).filter(Boolean).length;
+  };
+
+  const handleStartWeeklyQuiz = () => {
+    const weeks = assignments.filter(a => weekSelections[a.week]).map(a => a.week);
+    if (weeks.length)
+      router.push('/courses/' + courseCode + '/quiz/weekly?weeks=' + weeks.join(','));
+  };
+
+  return {
+    router,
+    handleStartQuiz,
+    handleStartPracticeMode,
+    toggleWeekSelection,
+    getSelectedWeeksCount,
+    selectedQuiz,
+    setSelectedQuiz,
+    questionCount,
+    setQuestionCount,
+    quizTime,
+    setQuizTime,
+    progress,
+    weekSelections,
+    showWeekSelector,
+    setShowWeekSelector,
+    totalQuestions,
+    handleStartWeeklyQuiz,
+  };
 }

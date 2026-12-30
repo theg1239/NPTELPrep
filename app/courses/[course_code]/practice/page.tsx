@@ -1,112 +1,87 @@
 import { Metadata, ResolvingMetadata } from 'next';
-import { getCourse } from '@/lib/actions/actions';
+import { getCourse } from '@/lib/course-store';
 import PracticeClient from './practice-client';
 
-// Revalidate every 12 hours to reduce ISR writes
-export const revalidate = 43200;
-
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
 type Params = { params: Promise<{ course_code: string }> };
 
 export async function generateMetadata(
   { params }: Params,
   parent: ResolvingMetadata
 ): Promise<Metadata> {
-  try {
-    const { course_code } = await params;
-    const course = await getCourse(course_code);
-
-    const sortedWeeks = [...course.weeks].sort((a, b) => {
-      const aIndex = typeof a.name === 'number' ? a.name : Number(a.name);
-      const bIndex = typeof b.name === 'number' ? b.name : Number(b.name);
-      return aIndex - bIndex;
-    });
-
-    const totalQuestions = sortedWeeks.reduce(
-      (sum, week) => sum + (week.questions?.length || 0),
-      0
-    );
-
-    const title = `Practice ${course.title || course.course_name} NPTEL Questions & Quiz`;
-    const description = `💡 Access ${totalQuestions}+ practice questions for ${course.title || course.course_name}. Interactive weekly quizzes, instant feedback, and personalized progress tracking. Master your NPTEL course with our comprehensive practice platform.`;
-
-    return {
-      title,
-      description,
-      keywords: [
-        course.course_name,
-        `${course.title} practice`,
-        `${course.course_name} quiz`,
-        `${course.course_code} practice questions`,
-        `NPTEL ${course.course_name} quiz`,
-        'NPTEL practice questions',
-        'NPTEL exam preparation',
-        'NPTEL mock test',
-        'NPTEL weekly quiz',
-        'NPTEL interactive practice',
-        'free NPTEL quiz',
-      ],
-      alternates: {
-        canonical: `https://nptelprep.in/courses/${course_code}/practice`,
-      },
-      openGraph: {
-        title: `Practice ${course.title || course.course_name} - Interactive NPTEL Quiz Portal`,
-        description: `📚 Master ${course.title || course.course_name} with ${totalQuestions}+ practice questions. Personalized feedback, progress tracking, and comprehensive explanations. Start practicing now!`,
-        type: 'article',
-        url: `https://nptelprep.in/courses/${course_code}/practice`,
-        images: [
-          {
-            url: '/og-image.png',
-            width: 1200,
-            height: 630,
-            alt: `Practice ${course.title || course.course_name} NPTEL Quiz`,
-          },
-        ],
-      },
-      twitter: {
-        card: 'summary_large_image',
-        title: `Practice ${course.title || course.course_name} NPTEL Quiz`,
-        description: `✨ Interactive practice mode with ${totalQuestions}+ questions. Master your NPTEL course with our comprehensive quiz platform.`,
-      },
-    };
-  } catch (error) {
-    return {
-      title: 'NPTEL Practice Questions | NPTELPrep',
-      description:
-        'Practice NPTEL course questions in an interactive, week-by-week format. Get instant feedback and track your progress. Prepare effectively for your NPTEL exams.',
-    };
-  }
-}
-
-export default async function PracticePage({ params }: Params) {
   const { course_code } = await params;
   const course = await getCourse(course_code);
 
-  const sortedWeeks = [...course.weeks].sort((a, b) => {
-    const aIndex = typeof a.name === 'number' ? a.name : Number(a.name);
-    const bIndex = typeof b.name === 'number' ? b.name : Number(b.name);
-    return aIndex - bIndex;
-  });
+  const totalQuestions = course.questionCount;
+  const title = `Practice ${course.name} NPTEL Questions & Quiz`;
+  const description = `💡 Access ${totalQuestions}+ practice questions for ${course.name}. Interactive weekly quizzes, instant feedback, and personalized progress tracking. Master your NPTEL course with our comprehensive practice platform.`;
 
-  const totalQuestions = sortedWeeks.reduce((sum, week) => sum + (week.questions?.length || 0), 0);
+  return {
+    title,
+    description,
+    keywords: [
+      course.name,
+      `${course.name} practice`,
+      `${course.name} quiz`,
+      `${course.code} practice questions`,
+      `NPTEL ${course.name} quiz`,
+      'NPTEL practice questions',
+      'NPTEL exam preparation',
+      'NPTEL mock test',
+      'NPTEL weekly quiz',
+      'NPTEL interactive practice',
+      'free NPTEL quiz',
+    ],
+    alternates: {
+      canonical: `https://nptelprep.in/courses/${course_code}/practice`,
+    },
+    openGraph: {
+      title: `Practice ${course.name} - Interactive NPTEL Quiz Portal`,
+      description: `📚 Master ${course.name} with ${totalQuestions}+ practice questions. Personalized feedback, progress tracking, and comprehensive explanations. Start practicing now!`,
+      type: 'article',
+      url: `https://nptelprep.in/courses/${course_code}/practice`,
+      images: [
+        {
+          url: '/og-image.png',
+          width: 1200,
+          height: 630,
+          alt: `Practice ${course.name} NPTEL Quiz`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `Practice ${course.name} NPTEL Quiz`,
+      description: `✨ Interactive practice mode with ${totalQuestions}+ questions. Master your NPTEL course with our comprehensive quiz platform.`,
+    },
+  };
+}
 
-  if (totalQuestions === 0) {
+export default async function Practice({
+  params,
+  searchParams,
+}: Params & { searchParams: Promise<{ week?: string }> }) {
+  const course = await getCourse((await params).course_code);
+  const { week } = await searchParams;
+  if (!course.weeks.length)
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800">
-        <div className="rounded-lg bg-gray-800 bg-opacity-50 p-8 text-center backdrop-blur-md">
-          <h1 className="mb-4 text-2xl font-bold text-indigo-300">No Questions Available</h1>
-          <p className="mb-6 text-gray-300">
-            This course does not have any practice questions yet.
-          </p>
-          <a
-            href={`/courses/${course_code}`}
-            className="inline-block rounded-lg bg-indigo-600 px-6 py-2 text-white transition-colors hover:bg-indigo-700"
-          >
-            Return to Course
-          </a>
-        </div>
-      </div>
+      <main className="grid min-h-screen place-content-center gap-4 bg-gray-900 text-white">
+        <p>No practice questions available.</p>
+        <Link href={'/courses/' + course.code + '/materials'}>Study Materials</Link>
+      </main>
     );
-  }
-
-  return <PracticeClient courseCode={course_code} />;
+  const selected = week === undefined ? course.weeks[0] : Number(week);
+  const questions = course.assignments
+    .filter(item => item.week === selected)
+    .flatMap(item => item.questions);
+  if (!questions.length) notFound();
+  return (
+    <PracticeClient
+      courseCode={course.code}
+      weeks={course.weeks}
+      selectedWeek={selected}
+      questions={questions}
+    />
+  );
 }
