@@ -110,30 +110,72 @@ export function instructors(credit: string | null) {
     );
 }
 
+/** The names and the initials of a person: "GK Rao", "G K Rao" and "Rao G K" are one. */
+function nameParts(name: string) {
+  const parts = name.split(' ').flatMap(w => (/^[A-Z]{2,3}$/.test(w) ? [...w] : [w]));
+  const names = parts.filter(w => w.length > 1);
+  return {
+    // "Raghu Nandan" is also written Raghunandan.
+    names: names.join('').toLowerCase(),
+    initials: parts
+      .filter(w => w.length === 1)
+      .sort()
+      .join('')
+      .toLowerCase(),
+    full: names.length > 1,
+  };
+}
+
+/** One key for each teacher of an institute, however their name is written. */
+function teacherKeys(courses: Listing[]) {
+  const middles = new Map<string, Set<string>>();
+  for (const name of courses.flatMap(c => instructors(c.professor))) {
+    const { names, initials, full } = nameParts(name);
+    if (!full || !initials) continue;
+    const known = middles.get(names);
+    if (known) known.add(initials);
+    else middles.set(names, new Set([initials]));
+  }
+  // Aditya Jagannatham is Aditya K Jagannatham, unless there is an Aditya R as well.
+  return (name: string) => {
+    const { names, initials, full } = nameParts(name);
+    return full && (middles.get(names)?.size ?? 0) < 2 ? names : names + ' ' + initials;
+  };
+}
+
 export function professors(groups: Map<string, Institute>) {
   const pages = new Map<string, Professor>();
   const conflicts = new Set<string>();
   for (const [instituteSlug, institute] of groups) {
+    const keyOf = teacherKeys(institute.courses);
+    const teachers = new Map<string, { names: string[]; courses: Listing[]; repeated: boolean }>();
     for (const course of institute.courses) {
       for (const name of instructors(course.professor)) {
-        const slug = slugify(name) + '-' + instituteSlug;
-        const group = pages.get(slug);
-        if (!group)
-          pages.set(slug, { name, institute, path: '/professors/' + slug, courses: [course] });
-        else if (
-          group.name.toLowerCase() !== name.toLowerCase() ||
-          group.institute !== institute ||
-          group.courses.at(-1)?.code === course.code
-        )
-          conflicts.add(slug);
-        else group.courses.push(course);
+        const key = keyOf(name),
+          teacher = teachers.get(key);
+        if (!teacher) teachers.set(key, { names: [name], courses: [course], repeated: false });
+        else if (teacher.courses.at(-1)?.code === course.code) teacher.repeated = true;
+        else {
+          teacher.names.push(name);
+          teacher.courses.push(course);
+        }
       }
     }
+    for (const { names, courses, repeated } of teachers.values()) {
+      if (courses.length < enough || repeated) continue;
+      const times = (name: string) => names.filter(n => n === name).length;
+      const [name = ''] = names.toSorted((a, b) => times(b) - times(a) || b.length - a.length);
+      const slug = slugify(name) + '-' + instituteSlug;
+      if (pages.has(slug)) conflicts.add(slug);
+      pages.set(slug, {
+        name,
+        institute,
+        path: '/professors/' + slug,
+        courses: courses.sort(byQuestionsAndPopularity),
+      });
+    }
   }
-  for (const [slug, group] of pages) {
-    if (group.courses.length < enough || conflicts.has(slug)) pages.delete(slug);
-    else group.courses.sort(byQuestionsAndPopularity);
-  }
+  for (const slug of conflicts) pages.delete(slug);
   return pages;
 }
 
