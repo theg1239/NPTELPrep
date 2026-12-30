@@ -116,7 +116,7 @@ export function textBlocks(text: string): Block[] {
     if (line.includes('|') && next.includes('|') && /^[\s|:-]*-[\s|:-]*$/.test(next)) {
       const header = pipeCells(line);
       const rows = rowsFrom(lines, i + 2, header.length, pipeCells);
-      blocks.push({ type: 'table', header, rows });
+      blocks.push({ type: 'table', header: header.some(Boolean) ? header : null, rows });
       i += 2 + rows.length;
       continue;
     }

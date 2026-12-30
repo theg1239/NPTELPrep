@@ -212,6 +212,13 @@ it('drops choices that the scan ran together after the prompt', () => {
   expect(text('Which loop ends?\ns = 1;\ns = 2;', 's = 1;', 's = 2;')).toBe('Which loop ends?');
 });
 
+it('draws no heading row for a table whose headings are blank', () => {
+  const html = renderToStaticMarkup(
+    <>{courseText('Match\n|  |  |\n| --- | --- |\n| a) Diode | i) Voltage |')}</>
+  );
+  expect(html).not.toContain('<thead>');
+  expect(html).toContain('<tbody><tr><td>a) Diode</td><td>i) Voltage</td></tr></tbody>');
+});
 it('draws a table that has bars but no rule, and leaves grammars and |x| alone', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('S No | Item | X\n1 | Cash | 8000\n2 | Debtors | 16000\nFind X.')).toContain(
