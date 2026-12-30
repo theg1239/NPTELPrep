@@ -16,6 +16,16 @@ it('escapes course HTML, preserves literal dollars, line breaks and bad formulas
     renderToStaticMarkup(<div>{courseText('$\\href{javascript:foo}{evil}$')}</div>)
   ).not.toContain('href="');
 });
+it('draws subscripts and superscripts, and leaves other tags as written', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  expect(html('x<sub>1</sub> is $y$')).toContain('x<sub>1</sub> is <span');
+  expect(html('e<sup>-x<sup>2</sup></sup> + <i>L</i><sub>a</sub>')).toBe(
+    'e<sup>-x<sup>2</sup></sup> + <i>L</i><sub>a</sub>'
+  );
+  expect(html('The <sub> tag, a <b>b and <sup onclick=x>1</sup>')).toBe(
+    'The &lt;sub&gt; tag, a &lt;b&gt;b and &lt;sup onclick=x&gt;1&lt;/sup&gt;'
+  );
+});
 it('renders tables with MathML, text and figure-only choices', () => {
   const q = presentQuestion({
     kind: 'choice',

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { clean, many, people, type Listing } from './catalog';
 import type { CourseDocument, Question } from './course-data';
-import { answerText } from './quiz';
+import { answerText, untagged } from './quiz';
 import { subjectOf, subjects, subjectPath } from './subjects';
 
 export const site = 'https://nptelprep.in';
@@ -76,7 +76,7 @@ export function answersPath(code: string, week: number) {
 }
 
 function plain(text: string) {
-  return text
+  return untagged(text)
     .replace(/\\\$/g, '$')
     .replace(/\s*\n\s*/g, ' ')
     .trim();

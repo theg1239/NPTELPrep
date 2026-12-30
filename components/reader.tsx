@@ -2,7 +2,7 @@
 import { useRef, useState, useEffect, useEffectEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import type { QuestionView } from '@/lib/question-view';
-import { answerText } from '@/lib/quiz';
+import { answerText, untagged } from '@/lib/quiz';
 import { recordStudy } from '@/lib/storage';
 import { Toast } from './sheet';
 import { Go } from './go';
@@ -62,7 +62,7 @@ export function Reader({
       flip(false);
     } else document.getElementById('q' + item.number)?.scrollIntoView({ block: 'center' });
     const u = new SpeechSynthesisUtterance(
-      (item.text + '. Answer: ' + answerText(item))
+      untagged(item.text + '. Answer: ' + answerText(item))
         .replace(/\\times/g, ' times ')
         .replace(/[$\\]/g, '')
     );

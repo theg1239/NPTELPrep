@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createElement, type ReactNode } from 'react';
 import { renderToString } from 'katex';
 import type { Figure, Question } from './course-data';
 import { answerText } from './quiz';
@@ -50,11 +50,36 @@ function width(math: string) {
   return symbols > 60 ? 'math wide' : symbols > 24 ? 'math long' : 'math';
 }
 
+// The April 2025 questions write x₁ as x<sub>1</sub>, sometimes one inside another.
+// Any other tag, or one that is never closed, is part of the question and shows as written.
+function marked(text: string): ReactNode {
+  const parts: ReactNode[] = [];
+  let start = 0;
+  for (const open of text.matchAll(/<(sub|sup|i)>/g)) {
+    const name = open[1];
+    if (!name || open.index < start) continue;
+    const from = open.index + open[0].length;
+    let depth = 1;
+    for (const tag of text.slice(from).matchAll(new RegExp(`<(/?)${name}>`, 'g'))) {
+      depth += tag[1] ? -1 : 1;
+      if (depth) continue;
+      const to = from + tag.index;
+      parts.push(
+        text.slice(start, open.index),
+        createElement(name, { key: open.index }, marked(text.slice(from, to)))
+      );
+      start = to + tag[0].length;
+      break;
+    }
+  }
+  return start ? [...parts, text.slice(start)] : text;
+}
+
 function inline(text: string) {
   const parts: ReactNode[] = [];
   let start = 0;
   for (const match of text.matchAll(formula)) {
-    parts.push(text.slice(start, match.index));
+    parts.push(marked(text.slice(start, match.index)));
     const source = match[1];
     if (!source) parts.push('$');
     else {
@@ -84,8 +109,8 @@ function inline(text: string) {
     }
     start = match.index + match[0].length;
   }
-  if (!start) return text;
-  parts.push(text.slice(start));
+  if (!start) return marked(text);
+  parts.push(marked(text.slice(start)));
   return parts;
 }
 
