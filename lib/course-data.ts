@@ -4,6 +4,10 @@
  * Bucket layout:
  *   catalog.json          Catalog
  *   courses/<code>.json   CourseDocument
+ *   figures/<sha256>.webp Images cropped from the printed assignments
+ *
+ * Question and option text is plain text with LaTeX between single dollar signs. A literal dollar
+ * sign is written \$. Line breaks are kept. Tables use Markdown pipe rows.
  */
 
 export interface CourseSummary {
@@ -28,21 +32,47 @@ export interface Catalog {
   courses: CourseSummary[];
 }
 
+/** A drawing, graph, circuit, photo or structure that the text cannot carry. */
+export interface Figure {
+  key: string;
+  width: number;
+  height: number;
+  /** Says what kind of picture it is without giving the answer away. */
+  alt: string;
+}
+
+export interface Option {
+  label: string;
+  /** Empty only when `figure` is set. */
+  text: string;
+  figure?: Figure;
+}
+
 export interface ChoiceQuestion {
   kind: 'choice';
   number: number;
+  /** Empty only when `figures` is not. */
   text: string;
-  options: { label: string; text: string }[];
+  /** Shown after the text, in order. */
+  figures?: Figure[];
+  options: Option[];
   /** Labels of the correct options. Never empty, and each one exists in `options`. */
   answers: string[];
 }
+
+/** One accepted typed answer. NPTEL prints these as "(Type: Numeric) 250" and similar. */
+export type TypedAnswer =
+  | { type: 'number'; value: number }
+  | { type: 'range'; min: number; max: number }
+  | { type: 'text'; value: string };
 
 export interface TextQuestion {
   kind: 'text';
   number: number;
   text: string;
-  /** Accepted answers as printed by NPTEL. Empty when the source has none. */
-  answers: string[];
+  figures?: Figure[];
+  /** Any one of these is right. Never empty. */
+  answers: TypedAnswer[];
 }
 
 export type Question = ChoiceQuestion | TextQuestion;
@@ -75,3 +105,4 @@ export interface CourseDocument extends CourseSummary {
 
 export const CATALOG_KEY = 'catalog.json';
 export const courseKey = (code: string) => `courses/${code}.json`;
+export const figureKey = (sha256: string) => `figures/${sha256}.webp`;
