@@ -15,7 +15,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
   const [resume, update] = useState<{
     course: string;
     name: string;
-    /** Missing when every week is done. */
+    done?: string;
     next?: { week: number; at: number; total: number } | undefined;
   }>();
   useEffect(() => {
@@ -43,8 +43,10 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       const { course, name, week } = item,
         marks = loadMarks(course);
       if (continuation([item], week, marks)) return;
-      const next = continuation(await weekIndex(course).catch(() => []), week, marks);
-      if (active) update({ course, name, next });
+      const weeks = await weekIndex(course).catch(() => undefined);
+      const next = weeks && continuation(weeks, week, marks);
+      const done = weeks?.length ? 'Every week done' : 'Week ' + week + ' done';
+      if (active) update({ course, name, next, done });
     }
     void refresh();
     window.addEventListener('pageshow', refresh);
@@ -92,7 +94,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
                 <span>
                   {resume.next
                     ? `Week ${resume.next.week}, question ${resume.next.at + 1} of ${resume.next.total}`
-                    : 'Every week done'}
+                    : resume.done}
                 </span>
               </span>
               <span className="cont">{resume.next ? 'Continue' : 'Open'}</span>
