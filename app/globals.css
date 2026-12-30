@@ -1102,6 +1102,7 @@ textarea:focus-visible,
   margin: 0 0 14px;
 }
 .post {
+  max-width: 720px;
   padding: 20px;
   border: 2px solid var(--line);
   border-radius: 16px;
