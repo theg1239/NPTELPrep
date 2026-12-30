@@ -143,6 +143,15 @@ it('keeps a template line and a line to fill in inside the program', () => {
   expect(html).toContain('};</pre><br/>Which?');
 });
 
+it('keeps a Python program whole from its first line to its last', () => {
+  const pre = (program: string) =>
+    expect(
+      renderToStaticMarkup(<>{courseText('What does it print?\n' + program + '\nPick one.')}</>)
+    ).toBe('What does it print?<br/><pre>' + program + '</pre><br/>Pick one.');
+  pre('with open(name) as f:\n    f.write(x);\nf.close()\n\nwith open(name) as f:\n    y=f.read()');
+  pre('import random\n\n\ndef play():\n  return 1\n\n\ns=0\nprint(s)');
+});
+
 it('keeps a minus on the same line as what it belongs to', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('{P(a), -Q(a)}')).toBe('{P(a), -\u2060Q(a)}');

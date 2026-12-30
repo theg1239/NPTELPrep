@@ -32,7 +32,7 @@ const program = [
   /^\s*(?:unsigned |const )?(?:int|void|char|float|double|long|short|bool|boolean|String|auto)\b[\w\s*&<>[\]]*(?:[=(;,]|$)/,
   /^\s*(?:for|while|if|switch|printf|scanf|cout|cin)\s*(?:\(|<<|>>).*[;{)]/,
   /^\s*(?:for|while)\s+[\w=,\s]+\{\s*$/,
-  /^\s*(?:def \w+\(|class \w+(?:\([^)]*\))?:|(?:for|while|if|elif) .*:\s*(?:#.*)?$)/,
+  /^\s*(?:def \w+\(|class \w+(?:\([^)]*\))?:|(?:for|while|if|elif) .*:\s*(?:#.*)?$|with .+ as \w+:\s*(?:#.*)?$)/,
   /^\s*(?:using namespace \w|import [\w.*]+(?: as \w+)?;?\s*$|from [\w.]+ import |module \w+\s*\(|library\(\w+\)\s*$)/,
   /^\s*print\s*\(/,
   /^\s*[\w.]+\s*<-\s*(?!.*\?\s*$)(?!.*\band\s*$)\S/,
@@ -100,6 +100,11 @@ function codeEnd(lines: string[], from: number) {
   const inside = (i: number) =>
     sure(i) || indented.test(line(i)) || statement.some(p => p.test(line(i)));
   if (!inside(from) || (indented.test(line(from)) && !sure(from))) return from;
+  // Programs often have more than one empty line between their parts.
+  const resumes = (i: number) => {
+    const next = lines.findIndex((l, j) => j > i && l.trim());
+    return next > i && inside(next);
+  };
   let end = from;
   let known = false;
   let count = 0;
@@ -108,7 +113,7 @@ function codeEnd(lines: string[], from: number) {
       known ||= sure(i);
       count++;
       end = i + 1;
-    } else if (i > end || !inside(i + 1)) break;
+    } else if (line(i).trim() ? i > end || !inside(i + 1) : !resumes(i)) break;
   }
   return known && count > 1 ? end : from;
 }
