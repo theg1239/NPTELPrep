@@ -100,6 +100,11 @@ it('spaces a leading minus as a sign and boxes only a formula that may not fit',
   expect(
     html('$\\begin{bmatrix} -6 & 1 & 0 & 0 & 0 & -20 & 0 & -10 & 0 & 0 \\end{bmatrix}$')
   ).toContain('math wide');
+  expect(
+    html(
+      '$\\mathrm{A \\otimes B = \\{X \\cap Y \\mid \\forall\\ X \\in A, Y \\in B, X \\cap Y \\neq \\phi\\}}$'
+    )
+  ).toContain('math wide');
   expect(html('$' + 'a + '.repeat(40) + 'b$')).toContain('math wide');
 });
 

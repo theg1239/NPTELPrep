@@ -35,7 +35,9 @@ function width(math: string) {
     text.replace(/\s/g, '').replace(/&[^;]+;/g, '.')
   ).join('').length;
   const cells = drawn.match(/<mtd/g)?.length ?? 0;
-  const spaced = drawn.match(/<mo[^>]*>(?:[=+−×→↔⇒↦≤≥∈,]|&lt;|&gt;)<\/mo>|<mspace/g)?.length ?? 0;
+  const spaced =
+    drawn.match(/<mo[^>]*>(?:[=+−×±∓⋅⊗⊕→↔⇒⇔↦⇌≤≥≠≈≡∈∉⊂⊆⊃⊇∩∪∣∖,]|&lt;|&gt;)<\/mo>|<mspace/g)
+      ?.length ?? 0;
   const room = symbols + cells * 1.7 + spaced * 0.9;
   return room > 29 ? 'math wide' : room > 15 ? 'math long' : 'math';
 }
