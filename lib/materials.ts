@@ -1,3 +1,4 @@
+import { fuzzyTokenMatch, words } from './catalog';
 import type { Material } from './course-data';
 
 export function videoId(url: string) {
@@ -155,16 +156,71 @@ export function lectures(materials: Material[]) {
         Number(a.number ?? Infinity) - Number(b.number ?? Infinity)
     );
 }
-export function lectureMaterial(
-  row: ReturnType<typeof lectures>[number],
-  query: string,
-  documents: boolean
-) {
+type LectureRow = ReturnType<typeof lectures>[number];
+
+function queryTerms(query: string) {
+  return words(query)
+    .split(' ')
+    .flatMap(term => {
+      const short = term.match(/^(?:lec|l)0*(\d+)$/);
+      if (short?.[1]) return ['lecture', short[1]];
+      return term ? [term] : [];
+    });
+}
+
+function rowTokens(row: LectureRow, item: Material, documents: boolean) {
+  const label = row.number ? 'Lecture ' + row.number : '';
+  const links = documents
+    ? item.type === 'video'
+      ? []
+      : item.links
+    : [...(item.type === 'video' ? [] : item.links), ...(row.transcript?.links ?? [])];
+  const languages = links.map(link => languageLabel(link.language));
+  const raw = [
+    row.title,
+    label,
+    item.type,
+    documents ? '' : (row.transcript?.type ?? ''),
+    ...languages,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const plain = words(raw);
+  const joined = /['’]/.test(row.title) ? words(row.title.replace(/['’]/g, '')) : '';
+  const tokens = (joined ? plain + ' ' + joined : plain).split(' ').filter(Boolean);
+  return { raw: raw.toLowerCase(), tokens };
+}
+
+function termMatches(term: string, tokens: string[], number: string | undefined, fuzzy: boolean) {
+  if (/^\d+$/.test(term)) {
+    const stripped = term.replace(/^0+(?=\d)/, '');
+    if (stripped !== term) return number === stripped || tokens.includes(stripped);
+    return number === term || tokens.some(t => t.startsWith(term));
+  }
+  if (tokens.some(t => t.includes(term))) return true;
+  if (!fuzzy || term.length < 4) return false;
+  return tokens.some(t => fuzzyTokenMatch(term, t));
+}
+
+export function lectureMaterial(row: LectureRow, query: string, documents: boolean, fuzzy = false) {
   const item = documents && row.transcript ? row.transcript : row.item;
   if (documents && item.type !== 'book' && item.type !== 'transcript') return;
-  const label = row.number ? 'Lecture ' + row.number : '';
-  const fields = [row.title, label, item.type, row.transcript?.type];
-  if (fields.join(' ').toLowerCase().includes(query.trim().toLowerCase())) return item;
+  const trimmed = query.trim();
+  if (!trimmed) return item;
+  const terms = queryTerms(trimmed);
+  const { raw, tokens } = rowTokens(row, item, documents);
+  if (!terms.length) return raw.includes(trimmed.toLowerCase()) ? item : undefined;
+  if (terms.every(term => termMatches(term, tokens, row.number, fuzzy))) return item;
+}
+
+export function searchLectures(rows: LectureRow[], query: string, documents: boolean) {
+  const pick = (fuzzy: boolean) =>
+    rows.flatMap(row => {
+      const doc = lectureMaterial(row, query, documents, fuzzy);
+      return doc ? [{ row, doc }] : [];
+    });
+  const exact = pick(false);
+  return exact.length || !query.trim() ? exact : pick(true);
 }
 
 /** Some courses give many lectures the same title, so those also get their number. */

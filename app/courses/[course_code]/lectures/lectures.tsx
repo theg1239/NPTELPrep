@@ -13,7 +13,7 @@ import { loadBookmarks, saveBookmarks, watchStorage } from '@/lib/storage';
 import {
   languageLabel,
   lectures,
-  lectureMaterial,
+  searchLectures,
   taskSources,
   videoEmbed,
   videoId,
@@ -279,20 +279,16 @@ export function Lectures({
     },
     [code, materials]
   );
-  const show = useMemo(
-    () =>
-      rows.flatMap(row => {
-        if (
-          deferredFilter === 'saved' &&
-          !savedSet.has(row.item.id) &&
-          !(row.transcript && savedSet.has(row.transcript.id))
-        )
-          return [];
-        const doc = lectureMaterial(row, deferredQuery, deferredFilter === 'docs');
-        return doc ? [{ row, doc }] : [];
-      }),
-    [rows, deferredFilter, deferredQuery, savedSet]
-  );
+  const show = useMemo(() => {
+    const pool =
+      deferredFilter === 'saved'
+        ? rows.filter(
+            row =>
+              savedSet.has(row.item.id) || (!!row.transcript && savedSet.has(row.transcript.id))
+          )
+        : rows;
+    return searchLectures(pool, deferredQuery, deferredFilter === 'docs');
+  }, [rows, deferredFilter, deferredQuery, savedSet]);
   const empty =
     !deferredQuery && deferredFilter === 'saved'
       ? 'Nothing saved yet. Use the bookmark beside a lecture.'

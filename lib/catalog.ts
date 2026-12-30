@@ -109,7 +109,7 @@ export function many(n: number, word: string) {
 const ascii = /^[\x00-\x7f]*$/;
 const asciiWord = /[a-z0-9]+(?:\+\+|#)?/g;
 const unicodeWord = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\+\+|#)?/gu;
-function words(text: string) {
+export function words(text: string) {
   const plain = ascii.test(text);
   // Hindi writes the same nasal sound two ways, as in हिन्दी and हिंदी.
   const lower = (plain ? text : text.normalize('NFC').replace(/[नम]्(?=[क-भ])/g, 'ं')).toLowerCase();
@@ -162,7 +162,7 @@ function editDistance(a: string, b: string, limit: number) {
   }
   return prev[bl] ?? limit + 1;
 }
-function fuzzyTokenMatch(p: string, w: string) {
+export function fuzzyTokenMatch(p: string, w: string) {
   if (w.startsWith(p)) return true;
   if (p.length < 4 || w.length < 4) return false;
   const limit = p.length >= 7 && w.length >= 7 ? 2 : 1;
