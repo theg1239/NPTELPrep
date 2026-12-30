@@ -4,6 +4,15 @@ import { presentQuestion, spoken } from '@/lib/question-view';
 import { courses } from './fixtures';
 
 vi.mock('@/lib/actions/review', () => ({ reviewIndex: vi.fn() }));
+vi.mock('@/lib/actions/discussions', () => ({
+  createPost: vi.fn(),
+  createReply: vi.fn(),
+  togglePostLike: vi.fn(),
+  toggleReplyLike: vi.fn(),
+  deletePost: vi.fn(),
+  deleteReply: vi.fn(),
+  updatePost: vi.fn(),
+}));
 vi.mock('@/lib/course-store', () => ({
   getCatalog: async () => ({
     generatedAt: '2026-12-01T00:00:00Z',
@@ -54,6 +63,7 @@ import { Quiz } from '@/components/quiz';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
 import { Lectures } from '@/app/courses/[course_code]/lectures/lectures';
+import { Forum } from '@/app/courses/[course_code]/discussions/forum';
 import { Practice } from '@/app/courses/[course_code]/practice-grid';
 import { CoursePage } from '@/components/site';
 
@@ -356,4 +366,48 @@ it('tells a screen reader which question it is on and how many answers it takes'
   expect(html).toContain('Question 1 of ' + multiple.length + '.');
   expect(html).toContain('aria-describedby="hint"');
   expect(html).toContain('id="hint">Pick every right answer.');
+});
+
+it('hides discussion search and filters when there are no posts or no weeks', () => {
+  const emptyReadOnly = renderToStaticMarkup(
+    <Forum code="106106126" weeks={[1, 2]} posts={[]} signed={false} enabled={false} />
+  );
+  expect(emptyReadOnly).toContain('No posts yet.');
+  expect(emptyReadOnly).not.toContain('Search posts');
+  expect(emptyReadOnly).not.toContain('<select');
+
+  const emptySignedIn = renderToStaticMarkup(
+    <Forum code="106106126" weeks={[1, 2]} posts={[]} signed enabled />
+  );
+  expect(emptySignedIn).toContain('New post');
+  expect(emptySignedIn).not.toContain('Search posts');
+  expect(emptySignedIn).not.toContain('<select');
+
+  const withPostNoWeeks = renderToStaticMarkup(
+    <Forum
+      code="106106127"
+      weeks={[]}
+      posts={[
+        {
+          id: 'p1',
+          by: 'Student',
+          own: false,
+          edit: false,
+          when: 'yesterday',
+          title: 'Book link',
+          content: 'Where is the PDF?',
+          tags: [],
+          week: null,
+          likes: 0,
+          liked: false,
+          replies: [],
+        },
+      ]}
+      signed={false}
+      enabled={false}
+    />
+  );
+  expect(withPostNoWeeks).toContain('Search posts');
+  expect(withPostNoWeeks).toContain('Newest');
+  expect(withPostNoWeeks).not.toContain('Every week');
 });
