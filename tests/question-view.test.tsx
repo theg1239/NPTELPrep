@@ -158,9 +158,20 @@ it('keeps a template line and a line to fill in inside the program', () => {
   expect(html).toContain('};</pre><br/>Which?');
 });
 
+it('keeps a Python program whole from its first line to its last', () => {
+  const pre = (program: string) =>
+    expect(
+      renderToStaticMarkup(<>{courseText('What does it print?\n' + program + '\nPick one.')}</>)
+    ).toBe('What does it print?<br/><pre>' + program + '</pre><br/>Pick one.');
+  pre('with open(name) as f:\n    f.write(x);\nf.close()\n\nwith open(name) as f:\n    y=f.read()');
+  pre('import random\n\n\ndef play():\n  return 1\n\n\ns=0\nprint(s)');
+});
+
 it('keeps a minus on the same line as what it belongs to', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
-  expect(html('{P(a), -Q(a)}')).toBe('{P(a), -\u2060Q(a)}');
+  expect(html('{P(a), -Q(a)}')).toBe('{P(a), <span class="m">-Q</span>(a)}');
+  // A copied command has to run.
+  expect(html('tar -xzf a.tar').replace(/<[^>]+>/g, '')).toBe('tar -xzf a.tar');
   expect(html('A-1, k-means, a - b, -5')).toBe('A-1, k-means, a - b, -5');
   expect(html('int main() {\n  x = -y;\n}')).toContain('x = -y;');
 });
@@ -275,6 +286,7 @@ it('breaks the rows of a matrix but not a program that prints \\n', () => {
     }).text;
   expect(text('A = [5 3]\\n[-3 1]')).toBe('A = [5 3]\n[-3 1]');
   expect(text('printf("%d\\n", 1)')).toBe('printf("%d\\n", 1)');
+  expect(text("print a,'\\t',b,'\\n',c")).toBe("print a,'\\t',b,'\\n',c");
   expect(text('$\\nabla f \\neq 0$')).toBe('$\\nabla f \\neq 0$');
 });
 

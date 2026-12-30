@@ -73,7 +73,7 @@ function broken(text: string) {
 export function tidy(question: Question): Question {
   const options = question.kind === 'choice' ? question.options : [];
   const all = [question.text, ...options.map(o => o.text)];
-  const breaks = all.some(text => /["“”`]|printf|print\s*\(/.test(text))
+  const breaks = all.some(text => /["“”`]|'\\n|printf|print\s*\(/.test(text))
     ? (text: string) => text
     : broken;
   if (question.kind === 'text') return { ...question, text: breaks(question.text) };
