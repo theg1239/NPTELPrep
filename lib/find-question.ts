@@ -18,7 +18,8 @@ import {
 type Store = {
   /** A file of the index, or undefined when it is not there. */
   read: (key: string) => Promise<unknown>;
-  course: (code: string) => Promise<CourseDocument | null>;
+  /** A course as it was when the index of this version was in use, or later. */
+  course: (code: string, version: string) => Promise<CourseDocument | null>;
 };
 
 /** How many of the rarest words are looked up, and how many courses are opened to compare. */
@@ -82,7 +83,7 @@ export async function findQuestions(query: string, store: Store): Promise<FoundQ
   const codes = [...new Set(best.map(([place]) => courses[unpack(place).course] ?? ''))];
   const documents = new Map(
     await Promise.all(
-      codes.slice(0, opened).map(async code => [code, await store.course(code)] as const)
+      codes.slice(0, opened).map(async code => [code, await store.course(code, version)] as const)
     )
   );
   const asked = total(words),
