@@ -29,7 +29,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const sectionRoutes: MetadataRoute.Sitemap = courses.flatMap(course =>
-    ['practice', 'discussions', 'materials', 'videos', 'study-planner'].map(section => ({
+    [
+      'discussions',
+      'lectures',
+      'study-planner',
+      ...(course.weeks.length
+        ? ['practice', 'flashcards', ...course.weeks.map(w => 'week/' + w)]
+        : []),
+    ].map(section => ({
       url: `${baseUrl}/courses/${course.code}/${section}`,
       lastModified: generatedAt,
       changeFrequency: 'weekly' as const,
@@ -37,5 +44,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }))
   );
 
-  return [...staticRoutes, ...courseRoutes, ...sectionRoutes];
+  return [{ url: baseUrl + '/about' }, ...staticRoutes, ...courseRoutes, ...sectionRoutes];
 }

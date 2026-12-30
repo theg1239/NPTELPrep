@@ -1,5 +1,5 @@
 const publicPage =
-  /^\/(?:about|courses(?:\/\d{9}(?:\/(?:practice|materials(?:\/[\w-]+)?|videos|study-planner|quiz\/(?:progress|practice|weekly)))?)?|sitemap\.xml|robots\.txt)?$/;
+  /^\/(?:about|courses(?:\/\d{9}(?:\/(?:practice|flashcards|lectures|study-planner|week\/\d{1,9}))?)?|sitemap\.xml|robots\.txt)?$/;
 
 const tracking =
   /^(?:utm_.+|gclid|dclid|fbclid|msclkid|twclid|ttclid|gbraid|wbraid|mc_cid|mc_eid)$/i;

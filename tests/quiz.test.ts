@@ -17,21 +17,17 @@ it('replaces a radio choice, toggles checkboxes and grades exact sets only', () 
   expect(grade(multiple, { selectedOptions: [0, 1, 2], text: '' })).toBe(false);
 });
 it('grades typed alternatives and omits single-option questions', () => {
-  const quiz = selectQuiz(assignments, 'weekly', { weeks: '2' });
+  const quiz = selectQuiz(assignments, { weeks: '2' });
   expect(quiz.questions).toHaveLength(1);
   if (!quiz.questions[0]) throw new Error('Missing typed question');
   expect(grade(quiz.questions[0], { selectedOptions: [], text: ' Eight ' })).toBe(true);
   expect(grade(quiz.questions[0], { selectedOptions: [], text: '7' })).toBe(false);
-  expect(selectQuiz(assignments, 'timed', { count: '1', minutes: '4' })).toMatchObject({
-    minutes: 4,
-    questions: [expect.anything()],
-  });
 });
 
 it('plays the same questions in Practice and weekly quizzes and rejects empty weeks', () => {
   const course = courses[0];
   expect(practiceWeek(course, '2')?.questions.map(q => q.number)).toEqual(
-    selectQuiz(assignments, 'weekly', { weeks: '2' }).questions.map(q => q.number)
+    selectQuiz(assignments, { weeks: '2' }).questions.map(q => q.number)
   );
   const empty = { ...course, weeks: [3] };
   expect(practiceWeek(empty, undefined)).toBeNull();
@@ -39,7 +35,7 @@ it('plays the same questions in Practice and weekly quizzes and rejects empty we
   expect(practiceWeek(empty, '1')).toBeNull();
 });
 
-it('sends at most twenty progress questions and can target previous misses', () => {
+it('selects only requested mistakes and limits custom quizzes', () => {
   const many = [
     {
       week: 1,
@@ -47,8 +43,10 @@ it('sends at most twenty progress questions and can target previous misses', () 
       questions: Array.from({ length: 40 }, (_, i) => ({ ...single, number: i + 1 })),
     },
   ];
-  expect(selectQuiz(many, 'progress', {}).questions).toHaveLength(20);
-  const { questions } = selectQuiz(many, 'progress', { review: '1-33' });
+  expect(selectQuiz(many, { count: '20' }).questions).toHaveLength(20);
+  expect(selectQuiz(many, { review: 'bad' }).questions).toHaveLength(0);
+  expect(selectQuiz(many, { count: 'all' }).questions).toHaveLength(40);
+  const { questions } = selectQuiz(many, { review: '1-33' });
   expect(questions.map(q => q.number)).toEqual([33]);
 });
 
@@ -86,9 +84,9 @@ it('accepts decimal equivalents, closed ranges and case-insensitive words', () =
   expect(answerText(q)).toContain('-1 to 0 (inclusive)');
 });
 it('rejects duplicate, partial and non-decimal query values', () => {
-  expect(selectQuiz(assignments, 'weekly', { weeks: ['1', '2'] }).questions).toEqual([]);
-  expect(selectQuiz(assignments, 'weekly', { weeks: '1,bad' }).questions).toEqual([]);
-  expect(selectQuiz(assignments, 'timed', { minutes: '0x20', count: '1.3' }).minutes).toBe(30);
+  expect(selectQuiz(assignments, { weeks: ['1', '2'] }).questions).toEqual([]);
+  expect(selectQuiz(assignments, { weeks: '1,bad' }).questions).toEqual([]);
+  expect(selectQuiz(assignments, { count: '1.3' }).questions).toEqual([]);
 });
 
 it('grades grouped decimals, Unicode signs and text with variable whitespace', () => {

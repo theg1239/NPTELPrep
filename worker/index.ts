@@ -1,5 +1,5 @@
 import { indexRow } from '@/lib/catalog';
-import { practiceWeek, quizTypes } from '@/lib/quiz';
+import { practiceWeek } from '@/lib/quiz';
 import { publicRequest, canStore } from './cache';
 import { serveFigure } from './figures';
 import { getCatalog, readCourse } from '@/lib/course-store';
@@ -17,8 +17,11 @@ async function checkPage(url: URL) {
     const course = await readCourse(code);
     if (!course) return false;
     if (section === 'materials' && resource) return course.materials.some(m => m.id === resource);
-    if (section === 'quiz') return quizTypes.some(type => type === resource);
-    if (section === 'practice') {
+    if (section === 'quiz' && resource)
+      return ['practice', 'quick', 'weekly', 'timed', 'progress'].includes(resource);
+    if (section === 'week')
+      return resource !== undefined && practiceWeek(course, resource) !== null;
+    if (section === 'practice' || section === 'flashcards') {
       const weeks = url.searchParams.getAll('week');
       if (!course.weeks.length && !weeks.length) return true;
       return weeks.length <= 1 && practiceWeek(course, weeks[0]) !== null;
@@ -81,6 +84,12 @@ const worker = {
         ) {
           try {
             if (!(await checkPage(url))) return errorPage(404, 'Page not found');
+            const redirect = legacyRoute(url);
+            if (redirect)
+              return new Response(null, {
+                status: 308,
+                headers: { location: redirect, 'cache-control': 'private, no-store' },
+              });
           } catch (error) {
             console.error('Course storage unavailable', error);
             return errorPage(503, 'Course data is temporarily unavailable');
@@ -112,3 +121,33 @@ const worker = {
 };
 
 export default worker;
+
+function legacyRoute(url: URL) {
+  const match = url.pathname.match(
+    /^\/courses\/(\d{9})\/(materials|videos|quiz)(?:\/([\w-]+))?\/?$/
+  );
+  if (!match) return;
+  const [, code, section, id] = match;
+  const path = '/courses/' + code;
+  if (section !== 'quiz') return path + '/lectures' + (id ? '?material=' + id : '');
+  if (!id) return;
+  const query = new URLSearchParams();
+  const weeks = url.searchParams.get('weeks'),
+    review = url.searchParams.get('review');
+  if (id === 'progress') return review ? path + '/quiz?review=' + encodeURIComponent(review) : path;
+  if (id === 'weekly' && weeks && /^\d{1,9}$/.test(weeks)) return path + '/week/' + weeks;
+  if (id === 'weekly' && weeks) query.set('weeks', weeks);
+  if (id === 'quick' || id === 'timed') query.set('style', 'exam');
+  const count = url.searchParams.get('count');
+  query.set(
+    'count',
+    id === 'timed'
+      ? count && ['10', '20', '50', 'all'].includes(count)
+        ? count
+        : '50'
+      : id === 'quick'
+        ? '10'
+        : 'all'
+  );
+  return path + '/quiz?' + query;
+}

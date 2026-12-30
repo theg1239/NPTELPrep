@@ -1,10 +1,6 @@
 import type { Assignment, CourseDocument, Question, TypedAnswer } from './course-data';
 
-export const quizTypes = ['practice', 'timed', 'quick', 'progress', 'weekly'] as const;
-export type QuizType = (typeof quizTypes)[number];
 export type QuizQuestion = Question & { week: number };
-export type Answer = { selectedOptions: number[]; text: string; correct: boolean; locked: boolean };
-
 function normalize(text: string) {
   return text.trim().replaceAll('−', '-').replace(/\s+/g, ' ').toLowerCase();
 }
@@ -38,7 +34,7 @@ function accepts(answer: TypedAnswer, input: string) {
   return Number(rounded) === answer.value;
 }
 
-export function grade(question: Question, answer: Pick<Answer, 'selectedOptions' | 'text'>) {
+export function grade(question: Question, answer: { selectedOptions: number[]; text: string }) {
   if (!gradable(question)) return false;
   if (question.kind === 'text') {
     const input = normalize(answer.text);
@@ -92,49 +88,38 @@ export function practiceWeek(course: CourseDocument, requested: unknown) {
   return questions.length ? { week, questions } : null;
 }
 
-function positive(value: unknown, fallback: number) {
-  return weekNumber(value) || fallback;
-}
-
 export function selectQuiz(
   assignments: Assignment[],
-  type: QuizType,
   params: Record<string, string | string[] | undefined>
 ) {
-  const rawWeeks = params['weeks'];
-  const weeks =
-    typeof rawWeeks === 'string' && rawWeeks.length <= 500
-      ? rawWeeks.split(',').map(weekNumber)
-      : [];
+  const raw = params['weeks'],
+    review = params['review'],
+    count = params['count'] ?? '10';
+  const weeks = typeof raw === 'string' && raw.length <= 500 ? raw.split(',').map(weekNumber) : [];
   const questions = assignments
-    .filter(
-      a =>
-        type !== 'weekly' ||
-        rawWeeks === undefined ||
-        (!weeks.includes(undefined) && weeks.includes(a.week))
-    )
+    .filter(a => raw === undefined || (!weeks.includes(undefined) && weeks.includes(a.week)))
     .flatMap(a => a.questions.filter(gradable).map(q => ({ ...q, week: a.week })));
-  if (type === 'progress') {
-    const review = params['review'];
+  if (review !== undefined) {
     const ids = new Set(
-      typeof review === 'string' && /^\d{1,9}-\d{1,9}(,\d{1,9}-\d{1,9}){0,19}$/.test(review)
+      typeof review === 'string' &&
+        review.length <= 16000 &&
+        /^\d{1,9}-\d{1,9}(,\d{1,9}-\d{1,9})*$/.test(review)
         ? review.split(',')
         : []
     );
-    const missed = questions.filter(q => ids.has(questionId(q)));
-    return { questions: (missed.length ? missed : questions).slice(0, 20), minutes: 0 };
+    return { mode: 'mistakes' as const, questions: questions.filter(q => ids.has(questionId(q))) };
   }
-  if (type === 'quick' || type === 'timed') {
-    const count = type === 'quick' ? 10 : positive(params['count'], 50);
-    const selected: QuizQuestion[] = [];
-    while (questions.length && selected.length < count) {
-      const [question] = questions.splice(Math.floor(Math.random() * questions.length), 1);
-      if (question) selected.push(question);
-    }
-    return {
-      questions: selected,
-      minutes: type === 'quick' ? 5 : Math.min(180, positive(params['minutes'], 30)),
-    };
+  const mode = params['style'] === 'exam' ? ('exam' as const) : ('practice' as const);
+  if (typeof count !== 'string' || !['10', '20', '50', 'all'].includes(count))
+    return { mode, questions: [] };
+  const limit = count === 'all' ? questions.length : Number(count);
+  const selected: QuizQuestion[] = [];
+  while (questions.length && selected.length < limit) {
+    const index = Math.floor(Math.random() * questions.length),
+      picked = questions[index],
+      last = questions.pop();
+    if (picked) selected.push(picked);
+    if (last && index < questions.length) questions[index] = last;
   }
-  return { questions, minutes: type === 'weekly' ? questions.length : 0 };
+  return { mode, questions: selected };
 }

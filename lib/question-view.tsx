@@ -92,9 +92,7 @@ export function courseText(text: string): ReactNode {
               <thead>
                 <tr>
                   {header.map((cell, j) => (
-                    <th className="border px-2 py-1" key={j}>
-                      {inline(cell)}
-                    </th>
+                    <th key={j}>{inline(cell)}</th>
                   ))}
                 </tr>
               </thead>
@@ -102,9 +100,7 @@ export function courseText(text: string): ReactNode {
                 {rows.map((row, k) => (
                   <tr key={k}>
                     {row.map((cell, j) => (
-                      <td className="border px-2 py-1" key={j}>
-                        {inline(cell)}
-                      </td>
+                      <td key={j}>{inline(cell)}</td>
                     ))}
                   </tr>
                 ))}
@@ -129,7 +125,6 @@ function image(figure: Figure) {
       height={figure.height}
       alt={figure.alt}
       loading="lazy"
-      className="h-auto max-w-full"
     />
   );
 }

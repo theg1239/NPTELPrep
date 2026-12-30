@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
       },
       {
         userAgent: 'GPTBot',
-        allow: ['/courses/', '/courses/*/materials', '/courses/*/videos'],
+        allow: ['/courses/', '/courses/*/lectures'],
         disallow: ['/api/'],
       },
     ],
