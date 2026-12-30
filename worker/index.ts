@@ -2,7 +2,7 @@ import { indexRow } from '@/lib/catalog';
 import { attemptSeed, practiceWeek } from '@/lib/quiz';
 import { publicLoad, publicRequest, canStore } from './cache';
 import { answersPath } from '@/lib/seo';
-import { subjectOf, subjectPath } from '@/lib/subjects';
+import { subjectFrom, subjectOf, subjectPath } from '@/lib/subjects';
 import { serveFile } from './files';
 import { getCatalog, readCourse } from '@/lib/course-store';
 import handler from 'vinext/server/app-router-entry';
@@ -189,7 +189,8 @@ const worker = {
 export default worker;
 
 function legacyRoute(url: URL) {
-  const subject = subjectOf(url.searchParams.get('subject') ?? '');
+  const rawSubject = url.searchParams.get('subject') ?? '';
+  const subject = subjectOf(rawSubject) ?? subjectFrom(rawSubject.toLowerCase());
   if (url.pathname === '/courses' && subject)
     return (
       subjectPath(subject) + (url.searchParams.get('sort') === 'questions' ? '?sort=questions' : '')
@@ -206,8 +207,9 @@ function legacyRoute(url: URL) {
   const weeks = url.searchParams.get('weeks'),
     review = url.searchParams.get('review');
   if (id === 'progress') return review ? path + '/quiz?review=' + encodeURIComponent(review) : path;
-  if (id === 'weekly' && weeks && /^\d{1,9}$/.test(weeks)) return path + '/week/' + weeks;
-  if (id === 'weekly' && weeks) query.set('weeks', weeks);
+  if (id === 'weekly' && weeks && /^\d{1,9}$/.test(weeks))
+    return path + '/week/' + String(Number(weeks));
+  if (weeks) query.set('weeks', weeks);
   if (id === 'quick' || id === 'timed') query.set('style', 'exam');
   const count = url.searchParams.get('count');
   query.set(

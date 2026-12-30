@@ -39,7 +39,7 @@ Fit all your formulas, units, constants, and key diagrams onto two sheets of pap
 
 ## Day 6
 
-Take a timed mixed quiz across all weeks using past assignments from [the course catalog](/courses), such as the [Introduction to Internet of Things quiz](/courses/106105166/quiz) or the [Data Science for Engineers quiz](/courses/106106179/quiz).
+Take a timed mixed quiz across all weeks using past assignments from [the course catalog](/courses), such as the [Introduction to Internet of Things quiz](/courses/106105166/quiz?style=exam&count=50) or the [Data Science for Engineers quiz](/courses/106106179/quiz?style=exam&count=50).
 
 Turn every wrong answer from that run into your revision list for the evening. Leave new reference textbooks alone and stick to course material and your mistake sheet.
 

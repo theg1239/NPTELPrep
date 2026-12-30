@@ -6,6 +6,23 @@ import { courses } from './fixtures';
 
 vi.mock('@/lib/actions/reports', () => ({ reportQuestion: vi.fn() }));
 vi.mock('@/lib/actions/review', () => ({ reviewIndex: vi.fn() }));
+vi.mock('@/lib/course-store', () => ({
+  getCatalog: async () => ({
+    generatedAt: '2026-12-01T00:00:00Z',
+    playableWeeks: true,
+    totals: { courses: 2, assignments: 0, questions: 0, materials: 1 },
+    courses: [
+      { ...courses[0], code: '106106126', questionCount: 4 },
+      {
+        ...courses[1],
+        code: '116102001',
+        name: 'Textile Fibres',
+        questionCount: 0,
+        videoCount: 20,
+      },
+    ],
+  }),
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
@@ -31,6 +48,7 @@ vi.mock('next/link', () => ({
   useLinkStatus: () => ({ pending: false }),
 }));
 
+import { Courses } from '@/components/courses';
 import { Listings } from '@/components/listings';
 import { savingData } from '@/components/go';
 import { Quiz } from '@/components/quiz';
@@ -97,6 +115,18 @@ it('opens lectures directly when a listed course has no practice weeks', () => {
   const html = renderToStaticMarkup(<Listings courses={courses} />);
   expect(html).toContain('href="/courses/106106126"');
   expect(html).toContain('href="/courses/106106127/lectures"');
+  expect(html).toContain('Course book');
+});
+
+it('shows course codes when two listed courses share the same name and credit', () => {
+  const first = { ...courses[0], code: '105104167', professor: 'Prof. Javed N. Malik' };
+  const second = { ...first, code: '105104177' };
+  const lecturesOnly = { ...courses[1], code: '108106083', videoCount: 40 };
+  const html = renderToStaticMarkup(<Listings courses={[first, second, lecturesOnly]} />);
+  expect(html).toContain('Prof. Javed N. Malik, IIT Madras · 105104167');
+  expect(html).toContain('Prof. Javed N. Malik, IIT Madras · 105104177');
+  expect(html).toContain('Lectures only');
+  expect(html).not.toContain('108106083</small>');
 });
 
 it('keeps quiz answers unavailable while saved progress is loading', () => {
@@ -164,4 +194,12 @@ it('treats data saver and slow connections as saving data', () => {
   expect(check({ saveData: false, effectiveType: '2g' })).toBe(true);
   // Most phones on mobile data look like this, and tabs must still open at once.
   expect(check({ saveData: false, effectiveType: '3g', downlink: 1.5, rtt: 300 })).toBe(false);
+});
+
+it('shows lectures-only courses and keeps the selected subject on zero-question subject pages', async () => {
+  const html = renderToStaticMarkup(await Courses({ id: '116', query: {} }));
+  expect(html).toContain('<h1>Textile Engineering</h1>');
+  expect(html).toContain('1 course');
+  expect(html).toContain('Textile Fibres');
+  expect(html).toContain('value="/subjects/textile-engineering" selected=""');
 });

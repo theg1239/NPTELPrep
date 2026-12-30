@@ -21,12 +21,12 @@ export async function Courses({
     sort = query['sort'] === 'questions' ? 'questions' : 'popular',
     n = query['show'],
     limit = typeof n === 'string' && /^\d{1,5}$/.test(n) ? Math.max(40, Number(n)) : 40;
-  const rows = filterCourses(
-      id ? courses.filter(c => subjectOf(c.code) === id && c.questionCount) : courses,
-      '',
-      sort
-    ),
+  const matched = id ? courses.filter(c => subjectOf(c.code) === id) : courses;
+  const withQuestions = id ? matched.filter(c => c.questionCount) : matched;
+  const rows = filterCourses(withQuestions.length ? withQuestions : matched, '', sort),
     visible = id ? rows : rows.slice(0, limit);
+  const options = subjectCounts(courses).map(([key]) => key);
+  if (id && !options.includes(id)) options.push(id);
   return (
     <Page>
       <Data
@@ -43,12 +43,12 @@ export async function Courses({
           <p>{many(rows.length, 'course')}</p>
         </div>
       </div>
-      <CourseTools
-        options={subjectCounts(courses).map(([key]) => key)}
-        subject={id ?? ''}
-        sort={sort}
-      />
-      <Listings courses={visible} plain={!!id} />
+      <CourseTools options={options} subject={id ?? ''} sort={sort} />
+      {visible.length ? (
+        <Listings courses={visible} plain={!!id} />
+      ) : (
+        <p className="none">No courses yet.</p>
+      )}
       {!id && rows.length > limit && (
         <Go
           scroll={false}

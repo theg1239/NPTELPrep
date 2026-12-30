@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
-import { filterCourses, searchCatalog, parseIndex, indexRow } from '@/lib/catalog';
+import { filterCourses, searchCatalog, parseIndex, indexRow, teacherCredit } from '@/lib/catalog';
 import { filterMaterials, lectures, lectureMaterial } from '@/lib/materials';
 import { loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
 
@@ -180,4 +180,73 @@ it('finds courses by short forms and by words joined or split differently', () =
   expect(first('iot')).toBe('106105166');
   expect(first('cybersecurity')).toBe('106106129');
   expect(first('air')).toBe('103107084');
+});
+
+it('handles multi-word short forms, plurals, query noise, teacher initials and institute codes', () => {
+  const row = (
+    code: string,
+    name: string,
+    professor: string | null,
+    institute: string | null,
+    popularity = 10,
+    questionCount = 50
+  ) => ({
+    ...courses[0],
+    code,
+    name,
+    professor,
+    institute,
+    popularity,
+    questionCount,
+  });
+  const rows = [
+    row('106105166', 'Introduction to Internet of Things', 'Prof. Sudip Misra', 'IIT Kharagpur'),
+    row('106105175', 'Data Base Management System', 'Prof. Partha Pratim Das', 'IIT Kharagpur'),
+    row('106102132', 'Operating System', 'Prof. Sorav Bansal', 'IIT Delhi', 11),
+    row(
+      '106106144',
+      'Introduction To Operating Systems',
+      'Prof. Chester Rebeiro',
+      'IIT Madras',
+      0,
+      0
+    ),
+    row('106105190', 'Compiler Design', 'Prof. Santanu Chattopadhyay', 'IIT Kharagpur', 11),
+    row('106106166', 'Computer Organization and Architecture', 'Prof. Kamakoti', 'IIT Madras', 16),
+    row('114106032', 'Coastal Engineering', 'Prof. V. Sundar', 'IIT Madras', 1, 0),
+    row(
+      '106106701',
+      'Human Computer Interaction (In Hindi)',
+      'Prof. Rajiv Ratn Shah',
+      'IIIT Delhi'
+    ),
+    row('101104069', 'Aircraft Design', 'Prof. A.K. Ghosh', 'IIT Kanpur', 16),
+    row('112107079', 'Computational Fluid Dynamics', 'Dr. K. M. Singh', 'IIT Roorkee', 1, 0),
+    row('109104183', 'Literature and Coping Skills', 'Prof. Ajit K Mishra', 'IIT(BHU) Varanasi', 8),
+    row('108103192', 'Machine Learning', 'Prof. M. K. Bhuyan', 'IIT Guwahati', 16),
+    row('111105111', 'Matrix Solver', 'Prof. Somnath Roy', 'IIT Kharagpur'),
+    row('106106182', 'The Joy of Computing using Python', 'Prof. Sudarshan Iyengar', 'IIT Ropar'),
+  ];
+  const first = (q: string) => searchCatalog(rows, q)[0]?.code;
+  expect(first('iot kharagpur')).toBe('106105166');
+  expect(first('dbms kharagpur')).toBe('106105175');
+  expect(first('hci hindi')).toBe('106106701');
+  expect(first('coa')).toBe('106106166');
+  expect(first('operating systems')).toBe('106102132');
+  expect(first('compilers')).toBe('106105190');
+  expect(first('matrices')).toBe('111105111');
+  expect(first('joy of computing week 3 answers')).toBe('106106182');
+  expect(first('iot assignment answers')).toBe('106105166');
+  expect(searchCatalog(rows, 'week 3 answers')).toEqual([]);
+  expect(searchCatalog(rows, 'nptel assignment')).toEqual([]);
+  expect(searchCatalog(rows, 'noc25-cs52')).toEqual([]);
+  expect(first('Dr. Sudarshan Iyengar')).toBe('106106182');
+  expect(first('Prof. K. M. Singh')).toBe('112107079');
+  expect(first('KM Singh')).toBe('112107079');
+  expect(first('AK Ghosh')).toBe('101104069');
+  expect(first('IITD')).toBe('106102132');
+  expect(first('IITKGP')).toBe('106105190');
+  expect(first('IITKGP iot')).toBe('106105166');
+  expect(first('IIT BHU')).toBe('109104183');
+  expect(teacherCredit('Prof. Prof. R. Nagarajan')).toBe('Prof. R. Nagarajan');
 });
