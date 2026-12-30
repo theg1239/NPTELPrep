@@ -37,7 +37,7 @@ export function Go({
       timer = setTimeout(() => {
         seen.disconnect();
         router.prefetch(href, { kind: 'full' });
-      }, 300);
+      }, 120);
     });
     seen.observe(link.current);
     return () => {

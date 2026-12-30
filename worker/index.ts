@@ -1,7 +1,7 @@
 import { indexRow } from '@/lib/catalog';
 import { attemptSeed, practiceWeek } from '@/lib/quiz';
 import { publicLoad, publicRequest, canStore } from './cache';
-import { serveFigure } from './figures';
+import { serveFile } from './files';
 import { getCatalog, readCourse } from '@/lib/course-store';
 import handler from 'vinext/server/app-router-entry';
 import { lifetime, RequestLifetime } from './lifetime';
@@ -65,8 +65,9 @@ const worker = {
     ctx: Pick<ExecutionContext, 'waitUntil' | 'passThroughOnException'>
   ) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/figures/'))
-      return serveFigure(request, bindings.COURSE_DATA, ctx);
+    // A script only gets here when this build does not have it, so it belongs to another one.
+    if (/^\/(?:figures|_next\/static)\//.test(url.pathname))
+      return serveFile(request, bindings.COURSE_DATA, ctx);
     if (url.pathname === '/course-index.json' && request.method === 'GET' && !url.search) {
       const cache = await caches.open('index-' + __WORKER_BUILD_ID__);
       const hit = await cache.match(request.url);
