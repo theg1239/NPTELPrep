@@ -1,0 +1,107 @@
+import { runInNewContext } from 'node:vm';
+import { expect, it, vi } from 'vitest';
+import { stay } from '@/lib/stay';
+
+const here = 'https://nptelprep.in/courses/106106126';
+function page(onLine: boolean, connected = onLine, modern = true) {
+  const navigation = new EventTarget(),
+    listeners = new EventTarget();
+  const shown = new Set<string>();
+  const box = {
+    textContent: '',
+    classList: { add: shown.add.bind(shown), remove: shown.delete.bind(shown) },
+  };
+  const location = {
+    origin: 'https://nptelprep.in',
+    href: here,
+    pathname: '/courses/106106126',
+    assign: vi.fn(),
+    replace: vi.fn(),
+    reload: vi.fn(),
+  };
+  const back = vi.fn();
+  runInNewContext(stay, {
+    window: modern ? { navigation } : {},
+    navigation,
+    navigator: { onLine },
+    location,
+    document: { getElementById: () => box },
+    addEventListener: listeners.addEventListener.bind(listeners),
+    dispatchEvent: back,
+    PageTransitionEvent: Event,
+    AbortSignal,
+    URL,
+    setTimeout,
+    clearTimeout,
+    fetch: async () => {
+      if (!connected) throw new TypeError('Failed to fetch');
+    },
+  });
+  function leave(url: string, options: object = {}) {
+    const event = Object.assign(new Event('navigate', { cancelable: true }), {
+      navigationType: 'push',
+      userInitiated: false,
+      downloadRequest: null,
+      destination: { url, sameDocument: false },
+      ...options,
+    });
+    return navigation.dispatchEvent(event);
+  }
+  function click(link: object) {
+    const event = new Event('click', { cancelable: true });
+    Object.defineProperty(event, 'target', { value: { closest: () => link } });
+    return listeners.dispatchEvent(event);
+  }
+  return { leave, click, location, box, shown, back };
+}
+
+it('keeps the page and says so when there is no connection', async () => {
+  const { leave, box, shown, back } = page(false);
+  expect(leave(here + '/week/2')).toBe(false);
+  expect(box.textContent).toMatch(/offline/);
+  expect(shown).toContain('up');
+  await vi.waitFor(() => expect(back).toHaveBeenCalledOnce());
+  const saving = { navigationType: 'replace', destination: { url: here, sameDocument: true } };
+  leave(here, saving);
+  expect(shown).toContain('up');
+  leave(here + '/week/1', { destination: { url: here + '/week/1', sameDocument: true } });
+  expect(shown).not.toContain('up');
+});
+
+it('keeps the page when the phone thinks it is connected but nothing arrives', async () => {
+  const { leave, location, box } = page(true, false);
+  expect(leave(here + '/week/2')).toBe(false);
+  await vi.waitFor(() => expect(box.textContent).toMatch(/Could not connect/));
+  expect(location.assign).not.toHaveBeenCalled();
+});
+
+it('goes on to the page once the connection is known to work', async () => {
+  const { leave, location, box } = page(true);
+  expect(leave(here + '/week/2')).toBe(false);
+  await vi.waitFor(() => expect(location.assign).toHaveBeenCalledWith(here + '/week/2'));
+  expect(leave(here + '/week/2')).toBe(true);
+  expect(leave(here, { navigationType: 'reload' })).toBe(false);
+  await vi.waitFor(() => expect(location.reload).toHaveBeenCalledOnce());
+  expect(box.textContent).toBe('');
+});
+
+it('does not hold up a link the reader opened, or go to a page they have since left', async () => {
+  const { leave, location } = page(true);
+  expect(leave(here + '/week/2', { userInitiated: true })).toBe(true);
+  expect(leave('https://accounts.google.com/')).toBe(true);
+  leave(here + '/week/2');
+  leave(here + '/week/1', { destination: { url: here + '/week/1', sameDocument: true } });
+  await new Promise(resolve => setTimeout(resolve, 10));
+  expect(location.assign).not.toHaveBeenCalled();
+});
+
+it('stops links in older browsers, and links that open a new tab, only while offline', () => {
+  const link = { target: '', hash: '', pathname: '/about' };
+  expect(page(false, false, false).click(link)).toBe(false);
+  expect(page(true, true, false).click(link)).toBe(true);
+  expect(page(false).click({ ...link, target: '_blank' })).toBe(false);
+  // The router may still have this page, so it gets to try.
+  expect(page(false).click(link)).toBe(true);
+  const below = { target: '', hash: '#q2', pathname: '/courses/106106126' };
+  expect(page(false, false, false).click(below)).toBe(true);
+});

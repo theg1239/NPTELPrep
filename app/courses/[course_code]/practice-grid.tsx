@@ -30,10 +30,18 @@ function Make({ path, weeks, close }: { path: string; weeks: IndexedWeek[]; clos
           attempt: crypto.randomUUID().slice(0, 8),
         });
         if (selected.length) query.set('weeks', selected.join(','));
-        history.replaceState({ ...history.state, sheet: null }, '');
+        const { state } = history;
+        history.replaceState({ ...state, sheet: null }, '');
         router.replace(path + '/quiz?' + query);
-        // The sheet stays, and Start stays off, until the quiz takes the place of this page.
-        return new Promise(() => {});
+        // The sheet stays, and Start stays off, until the quiz takes the place of this page. When
+        // the quiz cannot load, this page is shown again.
+        return new Promise(resolve => {
+          function stayed() {
+            history.replaceState({ ...history.state, sheet: state?.sheet }, '');
+            resolve('Could not start. Check your connection and try again.');
+          }
+          window.addEventListener('pageshow', stayed, { once: true });
+        });
       }}
     >
       <div className="field">

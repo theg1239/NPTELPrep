@@ -1235,7 +1235,7 @@ dialog::backdrop {
 dialog .none {
   margin-top: 14px;
 }
-#toast {
+.toast {
   position: fixed;
   z-index: 2;
   left: 50%;
@@ -1249,9 +1249,10 @@ dialog .none {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  width: max-content;
   max-width: calc(100% - 32px);
 }
-#toast.up {
+.toast.up {
   opacity: 1;
   visibility: visible;
 }
@@ -1663,7 +1664,7 @@ button {
   .hasnav .tabs [aria-current] {
     color: var(--hi);
   }
-  #toast {
+  .toast {
     bottom: calc(92px + env(safe-area-inset-bottom));
   }
 }
@@ -2718,7 +2719,7 @@ main {
   .seg,
   .tabs,
   .ro .good,
-  #toast {
+  .toast {
     border: 2px solid ButtonBorder;
   }
   dialog {
@@ -2793,7 +2794,7 @@ main {
   .acts,
   .foot,
   .rq .ib,
-  #toast,
+  .toast,
   .script-error {
     display: none !important;
   }

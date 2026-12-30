@@ -46,6 +46,12 @@ export function Reader({
       window.speechSynthesis?.cancel();
     };
   }, [code, weeks.length, week]);
+  // The week that was asked for never came, so the list goes back to the one on screen.
+  useEffect(() => {
+    const stayed = () => choose(week);
+    window.addEventListener('pageshow', stayed);
+    return () => window.removeEventListener('pageshow', stayed);
+  }, [week]);
   function stop() {
     utterance.current = null;
     window.speechSynthesis?.cancel();
