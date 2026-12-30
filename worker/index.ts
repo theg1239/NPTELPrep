@@ -16,7 +16,16 @@ async function checkPage(url: URL) {
   } else if (root === 'courses' && code) {
     const course = await readCourse(code);
     if (!course) return false;
-    if (section === 'materials' && resource) return course.materials.some(m => m.id === resource);
+    if (
+      section === 'materials' &&
+      resource &&
+      /^\/courses\/\d{9}\/materials\/[^/]+\/?$/.test(url.pathname)
+    ) {
+      const target = '/courses/' + code + '/lectures';
+      return course.materials.some(m => m.id === resource)
+        ? target + '?material=' + resource
+        : target;
+    }
     if (section === 'quiz' && resource)
       return ['practice', 'quick', 'weekly', 'timed', 'progress'].includes(resource);
     if (section === 'week')
@@ -32,7 +41,16 @@ async function checkPage(url: URL) {
 
 function errorPage(status: number, message: string) {
   return new Response(
-    `<!doctype html><html lang="en"><title>${message}</title><body style="font-family:system-ui;background:#111827;color:white;padding:10%"><h1>${message}</h1><a style="color:#93c5fd" href="/courses">Browse courses</a></body></html>`,
+    `<!doctype html><html lang="en"><head>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${message} | NPTELPrep</title>
+<style>
+@font-face{font-family:Source;src:url(/source.woff2) format('woff2');font-display:swap}
+body{font:17px/1.45 Source,system-ui,sans-serif;max-width:952px;margin:auto;padding:28px 20px;background:#fff;color:#14171c}
+h1{margin:0 0 16px;font-size:clamp(28px,6vw,34px);line-height:1.15;letter-spacing:-.02em}
+a{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:14px;text-decoration:none;font-weight:600;background:#1452cc;color:white}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#eef0f3}a{background:#7eaaff;color:#0c1730}}
+</style></head><body><main><h1>${message}</h1><a href="/">Go home</a></main></body></html>`,
     {
       status,
       headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store' },
@@ -83,7 +101,8 @@ const worker = {
           !url.pathname.endsWith('.rsc')
         ) {
           try {
-            if (!(await checkPage(url))) return errorPage(404, 'Page not found');
+            const page = await checkPage(url);
+            if (!page) return errorPage(404, 'Page not found');
             if (
               /^\/courses\/\d{9}\/quiz\/?$/.test(url.pathname) &&
               !url.searchParams.has('review') &&
@@ -99,7 +118,7 @@ const worker = {
                 },
               });
             }
-            const redirect = legacyRoute(url);
+            const redirect = typeof page === 'string' ? page : legacyRoute(url);
             if (redirect)
               return new Response(null, {
                 status: 308,
