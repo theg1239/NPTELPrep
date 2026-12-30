@@ -222,6 +222,35 @@ it('compares a number stored as text by value, and takes short forms of true and
   expect(check('decreases', 'd')).toBe(false);
 });
 
+it('takes letters, lists and words with other separators, and nothing in another order', () => {
+  const check = (value: string, typed: string) =>
+    grade(
+      { kind: 'text', number: 1, text: 'Test', answers: [{ type: 'text', value }] },
+      { text: typed, selectedOptions: [] }
+    );
+  for (const [value, typed] of [
+    ['B', '(b)'],
+    ['a', 'A)'],
+    ['TFTFT', 'T, F, T, F, T'],
+    ['CD', 'c d'],
+    ['1,2,4,3', '1 2 4 3'],
+    ['x=2 ,y =1', 'x = 2, y = 1'],
+    ['Risk assessment', 'risk-assessment'],
+    ['Schrodinger', 'Schrödinger'],
+  ] as const)
+    expect(check(value, typed)).toBe(true);
+  for (const [value, typed] of [
+    ['B', 'c)'],
+    ['TFTFT', 'T, F, T, T, F'],
+    ['CD', 'D, C'],
+    ['CD', 'C'],
+    ['1,2,4,3', '1 2 3 4'],
+    ['1,2,4,3', '1243'],
+    ['x=2 ,y =1', 'x = 1, y = 2'],
+  ] as const)
+    expect(check(value, typed)).toBe(false);
+});
+
 it('takes an answer in any usual form of the unit or power of ten', () => {
   const check = (text: string, value: number | string, typed: string) =>
     grade(

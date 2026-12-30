@@ -134,6 +134,22 @@ it('keeps the indentation and line breaks of a program', () => {
   expect(renderToStaticMarkup(<>{courseText(sets)}</>)).not.toContain('<pre>');
 });
 
+it('keeps a template line and a line to fill in inside the program', () => {
+  const program =
+    'using namespace std;\n\ntemplate<class T>\nT twice(T x) {\n    return x + x;\n}\n\n' +
+    '__________ //LINE-1\nclass Pair{\n    int x;\n};';
+  const html = renderToStaticMarkup(<>{courseText('Fill it in.\n' + program + '\nWhich?')}</>);
+  expect(html.match(/<pre>/g)).toHaveLength(1);
+  expect(html).toContain('};</pre><br/>Which?');
+});
+
+it('keeps a minus on the same line as what it belongs to', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  expect(html('{P(a), -Q(a)}')).toBe('{P(a), -\u2060Q(a)}');
+  expect(html('A-1, k-means, a - b, -5')).toBe('A-1, k-means, a - b, -5');
+  expect(html('int main() {\n  x = -y;\n}')).toContain('x = -y;');
+});
+
 it('draws rows that are split by tabs, and a table whose rule is short', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('Data:\nArea 1\tArea 2\nBase\t500\t600\nLoad\t1\t2\nFind x.')).toContain(
