@@ -26,6 +26,8 @@ export interface CourseSummary {
 }
 
 export interface Catalog {
+  /** True when each summary lists only weeks validated by parseCourse. */
+  playableWeeks?: boolean;
   generatedAt: string;
   totals: { courses: number; assignments: number; questions: number; materials: number };
   /** Every course that has questions or materials, ordered by code. */

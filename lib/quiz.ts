@@ -1,5 +1,8 @@
 import type { Assignment, CourseDocument, Question, TypedAnswer } from './course-data';
 
+import { gradable, playableWeeks } from './validate';
+export { gradable };
+
 export type QuizQuestion = Question & { week: number };
 function normalize(text: string) {
   return text.trim().replaceAll('−', '-').replace(/\s+/g, ' ').toLowerCase();
@@ -58,14 +61,6 @@ export function answerText(question: Question) {
     .join(', ');
 }
 
-export function gradable(question: Question) {
-  return (
-    Boolean(question.text.trim() || question.figures?.length) &&
-    question.answers.length > 0 &&
-    (question.kind === 'text' || question.options.length >= 2)
-  );
-}
-
 export function toggleOption(question: Question, selected: number[], index: number) {
   if (question.kind !== 'choice' || !question.multiple) return [index];
   return selected.includes(index) ? selected.filter(i => i !== index) : [...selected, index];
@@ -80,7 +75,7 @@ export function weekNumber(value: unknown) {
 }
 
 export function practiceWeek(course: CourseDocument, requested: unknown) {
-  const week = requested === undefined ? course.weeks[0] : weekNumber(requested);
+  const week = requested === undefined ? playableWeeks(course)[0] : weekNumber(requested);
   if (week === undefined || !course.weeks.includes(week)) return null;
   const questions = course.assignments
     .filter(a => a.week === week)

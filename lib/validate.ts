@@ -147,6 +147,7 @@ export function parseCatalog(value: unknown): Catalog | null {
     return null;
   return {
     generatedAt,
+    playableWeeks: value['playableWeeks'] === true,
     totals: { courses: courseCount, questions, assignments, materials },
     courses: courses.filter((row: unknown): row is CourseSummary => {
       if (summary(row)) return true;
@@ -155,6 +156,21 @@ export function parseCatalog(value: unknown): Catalog | null {
       return false;
     }),
   };
+}
+
+export function gradable(question: Question) {
+  return (
+    Boolean(question.text.trim() || question.figures?.length) &&
+    question.answers.length > 0 &&
+    (question.kind === 'text' || question.options.length >= 2)
+  );
+}
+
+export function playableWeeks(course: CourseDocument) {
+  const playable = new Set(
+    course.assignments.filter(a => a.questions.some(gradable)).map(a => a.week)
+  );
+  return course.weeks.filter(w => playable.has(w));
 }
 
 export function parseCourse(value: unknown): CourseDocument | null {
@@ -184,5 +200,6 @@ export function parseCourse(value: unknown): CourseDocument | null {
     });
     parsed.push({ week, title, questions: valid });
   }
-  return { ...value, assignments: parsed, materials };
+  const course = { ...value, assignments: parsed, materials };
+  return { ...course, weeks: playableWeeks(course) };
 }

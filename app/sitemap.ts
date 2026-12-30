@@ -19,7 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const { courses, generatedAt } = await getCatalog();
+  const { courses, generatedAt, playableWeeks } = await getCatalog();
 
   const courseRoutes: MetadataRoute.Sitemap = courses.map(course => ({
     url: `${baseUrl}/courses/${course.code}`,
@@ -33,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       'discussions',
       'lectures',
       'study-planner',
-      ...(course.weeks.length
+      ...(playableWeeks && course.weeks.length
         ? ['practice', 'flashcards', ...course.weeks.map(w => 'week/' + w)]
         : []),
     ].map(section => ({

@@ -105,6 +105,7 @@ export const courses: [CourseDocument, CourseDocument] = [
   },
 ];
 export const catalog: Catalog = {
+  playableWeeks: true,
   generatedAt: '2026-12-01T00:00:00Z',
   totals: { courses: 2, assignments: 2, questions: 4, materials: 4 },
   courses: courses.map(({ assignments, materials, ...summary }) => summary),

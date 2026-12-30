@@ -58,7 +58,10 @@ await Promise.all(
     const body = await response.text();
     const cache = response.headers.get('cache-control');
     if (path === course + '/week/1') assert.ok(!body.includes('How many bits'));
-    if (path === '/sitemap.xml') assert.doesNotMatch(body, /\/(materials|videos)</);
+    if (path === '/sitemap.xml') {
+      assert.doesNotMatch(body, /\/(materials|videos)</);
+      assert.ok(body.includes(course + '/week/2'));
+    }
     if (path === course + '/discussions') assert.doesNotMatch(body, />New post<|>Reply</);
     const expectedPrivate =
       path.includes('?') ||
