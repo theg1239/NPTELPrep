@@ -1,7 +1,15 @@
 import { it, expect } from 'vitest';
 import type { TypedAnswer } from '@/lib/course-data';
 import { courses } from './fixtures';
-import { grade, answerText, gradable, practiceWeek, selectQuiz, toggleOption } from '@/lib/quiz';
+import {
+  grade,
+  answerText,
+  gradable,
+  needsContext,
+  practiceWeek,
+  selectQuiz,
+  toggleOption,
+} from '@/lib/quiz';
 
 const assignments = courses[0].assignments;
 const [single, multiple] = assignments[0]?.questions ?? [];
@@ -233,4 +241,29 @@ it('takes an answer in any usual form of the unit or power of ten', () => {
   expect(check('What is the error (%)?', 0.1, '10%')).toBe(false);
   expect(check('Which grippers are these?', 'chopstick', 'Chopsticks')).toBe(true);
   expect(check('What is its role?', 'Amplifier', 'an amplifier')).toBe(true);
+});
+
+it('knows a question that leans on another one from a question that quotes itself', () => {
+  const figures = [
+    { key: 'figures/' + 'a'.repeat(64) + '.webp', width: 10, height: 10, alt: 'Circuit' },
+  ];
+  for (const text of [
+    'In Q.5 above, what is the output?',
+    'For the case described in Question-1, find the shear force.',
+    'With reference to details given in question (4), find the width.',
+    'The phase angle of the above system is',
+    'From the above data, find the excess.',
+    'At the same conditions as above, what is the time required?',
+    'Use the information in the previous questions 1-2.',
+  ])
+    expect(needsContext({ text }), text).toBe(true);
+  for (const text of [
+    'A pump lifts water. Which of the above statements is true?',
+    'S1: Heat flows.\nS2: Work is done.\nWhich of the above statements hold?',
+    'What is the epsilon closure of q1 in the NFA?',
+    'Soil above the water table is dry.',
+    'What is the previous value?',
+  ])
+    expect(needsContext({ text }), text).toBe(false);
+  expect(needsContext({ text: 'Find the gain of the above circuit.', figures })).toBe(false);
 });

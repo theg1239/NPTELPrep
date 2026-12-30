@@ -331,7 +331,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
               <h1 className={q.text.length > 170 ? 'ask long' : 'ask'} tabIndex={-1}>
                 {q.content}
               </h1>
-              {state.mode === 'mistakes' && needsContext(q.text) && (
+              {state.mode === 'mistakes' && needsContext(q) && (
                 <a
                   className="context"
                   href={'/courses/' + code + '/week/' + q.week + '/answers#q' + q.number}

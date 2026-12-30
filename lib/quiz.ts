@@ -233,9 +233,23 @@ export function practiceWeek(course: CourseDocument, requested: unknown) {
   return questions.length ? { week, questions } : null;
 }
 
-export function needsContext(text: string) {
-  return /\b(?:previous|above|preceding)\s+(?:question|problem)\b|\b(?:in|from|to|for|as|with|of|refer|following|using|consider|revisit)\s+(?:the\s+)?(?:question|problem)\s*(?:(?:no\.?|number|#)\s*)?\d{1,3}\b/i.test(
-    text
+// "as in Q. 12", "for the case described in Question-5", "answer from Q2 to Q4".
+const byNumber = [
+  /\b(?:in|from|to|for|as|with|of|on|per|by|and|given|refer|following|using|consider|considering|continuing|revisit|solve)\s+(?:the\s+)?(?:data\s+)?(?:questions?|problems?)\s*(?:no\.?|numbers?|#)?[\s.(-]*\d{1,3}\b/i,
+  /\b(?:[Ii]n|[Ff]rom|[Tt]o|[Ff]or|[Aa]s|[Ww]ith|[Oo]f|[Oo]n|[Pp]er|[Bb]y|[Aa]nd|[Gg]iven|[Rr]efer|[Uu]sing|[Cc]onsider|[Ss]olve)\s+(?:the\s+)?Q(?:ue|ues)?\.?\s*(?:[Nn]os?\.?)?[\s.(-]*\d{1,2}\b/,
+];
+// "the above circuit" in the opening words has nothing above it. Later on it is part of the question.
+const above =
+  /^[^.?!:;\n]{0,70}\b(?:(?:above|previous|earlier|preceding)(?:[- ](?:mentioned|given|stated|described|defined|shown))?(?: (?!the |and )[\w-]+){0,2} (?:examples?|exercise|case|system|data|tables?|figures?|diagram|circuit|statements?|code|program|scenario|passage|charts?|graph|equations?|configuration|information|network|model|matrix|function|plot|map|situation|signal|reaction|schedule|truss|beam|frame|tree|assumptions?|conditions?|results?|answer|list|flow)\b|(?:as|in the) above\b)/i;
+
+/** True when a question cannot be answered without another one, which a mixed quiz does not show. */
+export function needsContext({ text, figures }: Pick<Question, 'text' | 'figures'>) {
+  return (
+    /\b(?:previous|above|preceding|earlier|last)\s+(?:\w+\s+)?(?:questions?|problems?)\b/i.test(
+      text
+    ) ||
+    byNumber.some(reference => reference.test(text)) ||
+    (!figures?.length && above.test(text))
   );
 }
 
@@ -255,7 +269,7 @@ export function selectQuiz(
     .filter(a => raw === undefined || (!weeks.includes(undefined) && weeks.includes(a.week)))
     .flatMap(a =>
       a.questions
-        .filter(q => gradable(q) && (review !== undefined || !needsContext(q.text)))
+        .filter(q => gradable(q) && (review !== undefined || !needsContext(q)))
         .map(q => ({ ...q, week: a.week }))
     );
   if (review !== undefined) {
