@@ -4,7 +4,7 @@ import { Data } from '@/components/data';
 import { Go } from '@/components/go';
 import { Listings } from '@/components/listings';
 import { getCatalog } from '@/lib/course-store';
-import { many } from '@/lib/catalog';
+import { many, sortCourses } from '@/lib/catalog';
 import { bySubject, institutes } from '@/lib/directory';
 import { graph, institutePage, trail } from '@/lib/seo';
 
@@ -21,7 +21,8 @@ export async function generateMetadata(props: Props) {
 }
 
 export default async function Institute(props: Props) {
-  const { name, path, courses } = await read(props);
+  const { name, path, courses: listed } = await read(props);
+  const courses = sortCourses(listed, 'popular');
   // A short list reads better whole than split into subjects.
   const sections = courses.length > 20 ? bySubject(courses) : undefined;
   return (

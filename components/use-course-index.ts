@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
-import { parseIndex, type Listing } from '@/lib/catalog';
+import { parseIndex, prepareSearch, type Listing } from '@/lib/catalog';
 
 export function useCourseIndex() {
   const [courses, setCourses] = useState<Listing[]>();
@@ -11,7 +11,9 @@ export function useCourseIndex() {
       pending.current = fetch('/course-index.json', { credentials: 'omit' })
         .then(async response => {
           if (!response.ok) throw new Error('Course index unavailable');
-          setCourses(parseIndex(await response.json()));
+          const index = parseIndex(await response.json());
+          setCourses(index);
+          prepareSearch(index);
           return true;
         })
         .catch(() => {

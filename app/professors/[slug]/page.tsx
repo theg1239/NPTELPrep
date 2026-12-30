@@ -4,7 +4,7 @@ import { Data } from '@/components/data';
 import { Go } from '@/components/go';
 import { Listings } from '@/components/listings';
 import { getCatalog } from '@/lib/course-store';
-import { many } from '@/lib/catalog';
+import { many, sortCourses } from '@/lib/catalog';
 import { institutes, professors } from '@/lib/directory';
 import { graph, professorPage, trail } from '@/lib/seo';
 
@@ -38,7 +38,7 @@ export default async function Professor(props: Props) {
           </p>
         </div>
       </div>
-      <Listings courses={courses} />
+      <Listings courses={sortCourses(courses, 'popular')} />
     </Page>
   );
 }

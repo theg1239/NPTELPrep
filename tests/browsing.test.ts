@@ -1,14 +1,21 @@
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
-import { filterCourses, searchCatalog, parseIndex, indexRow, teacherCredit } from '@/lib/catalog';
+import {
+  sortCourses,
+  searchCatalog,
+  namesNoCourse,
+  prepareSearch,
+  parseIndex,
+  indexRow,
+  teacherCredit,
+} from '@/lib/catalog';
 import { filterMaterials, languageLabel, lectures, lectureMaterial } from '@/lib/materials';
 import { loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
 
 it('finds materials-only courses and sorts catalog without mutating it', () => {
   expect(searchCatalog(catalog.courses, 'ALGORITHMS')[0]?.code).toBe('106106127');
-  expect(filterCourses(catalog.courses, '127', 'questions')[0]?.code).toBe('106106127');
   const reversed = catalog.courses.toReversed();
-  expect(filterCourses(reversed, '', 'popular')).toEqual(catalog.courses);
+  expect(sortCourses(reversed, 'popular')).toEqual(catalog.courses);
   expect(reversed[0]?.code).toBe('106106127');
 });
 it('finds non-Latin titles and distinguishes C++ and C# from C', () => {
@@ -77,7 +84,7 @@ it('round-trips compact listings and matches unordered terms across fields', () 
   const [course] = courses;
   const listings = parseIndex([indexRow({ ...course, professor: 'Ada Lovelace' })]);
   expect(searchCatalog(listings, 'MADRAS ada 106 data')).toHaveLength(1);
-  expect(filterCourses(listings, 'structures programming', 'popular')).toHaveLength(1);
+  expect(searchCatalog(listings, 'structures programming')).toHaveLength(1);
   expect(searchCatalog(listings, 'ada missing')).toEqual([]);
   expect(() => parseIndex([['invalid']])).toThrow();
 });
@@ -309,4 +316,218 @@ it('formats pipeline transcript language labels for display', () => {
   expect(languageLabel('english-Unverified')).toBe('English (unverified)');
   expect(languageLabel('punjabi')).toBe('Punjabi');
   expect(languageLabel('')).toBe('');
+});
+
+/** Real courses as [code, name, teacher, institute, questions, enrolments]. */
+const taken = [
+  [
+    '106105166',
+    'Introduction to Internet of Things',
+    'Prof. Sudip Misra',
+    'IIT Kharagpur',
+    192,
+    127972,
+  ],
+  [
+    '108108098',
+    'Design for internet of things',
+    'Prof. T V Prabhakar',
+    'IISc Bangalore',
+    80,
+    17140,
+  ],
+  [
+    '106105175',
+    'Data Base Management System',
+    'Prof. Partha Pratim Das',
+    'IIT Kharagpur',
+    74,
+    47404,
+  ],
+  [
+    '106106220',
+    'Introduction to Database Systems',
+    'Prof. Sreenivasa Kumar',
+    'IIT Madras',
+    158,
+    28834,
+  ],
+  [
+    '106106139',
+    'Introduction to Machine Learning',
+    'Prof. Balaraman Ravindran',
+    'IIT Madras',
+    0,
+    42272,
+  ],
+  [
+    '106105152',
+    'Introduction to Machine Learning - IITKGP',
+    'Prof. Sudeshna Sarkar',
+    'IIT Kharagpur',
+    72,
+    31457,
+  ],
+  [
+    '106106198',
+    'Machine Learning for Engineering and science applications',
+    'Prof. Balaji Srinivasan',
+    'IIT Madras',
+    87,
+    10665,
+  ],
+  [
+    '126105021',
+    'Machine Learning For Soil And Crop Management',
+    'Prof. Somsubhra Chakraborty',
+    'IIT Kharagpur',
+    100,
+    2000,
+  ],
+  ['106106247', 'Machine Learning (Ml) In Hindi', 'Prof. Anubha Gupta', 'IIIT Delhi', 82, 2422],
+  ['106106184', 'Deep Learning - IIT Ropar', 'Prof. Sudarshan Iyengar', 'IIT Ropar', 91, 25419],
+  [
+    '106106182',
+    'The Joy of Computing using Python',
+    'Prof. Sudarshan Iyengar',
+    'IIT Ropar',
+    94,
+    63337,
+  ],
+  ['106107220', 'Data Analytics with Python', 'Prof. A Ramesh', 'IIT Roorkee', 120, 62142],
+  ['106105167', 'Cloud Computing', 'Prof. Soumya Kanti Ghosh', 'IIT Kharagpur', 90, 99779],
+  [
+    '106104182',
+    'Cloud Computing and Distributed Systems',
+    'Prof. Rajiv Misra',
+    'IIT Patna',
+    90,
+    16266,
+  ],
+  ['106105191', 'Programming In Java', 'Prof. Debasis Samanta', 'IIT Kharagpur', 94, 91992],
+  [
+    '106105171',
+    'Problem Solving through Programming in C',
+    'Prof. Anupam Basu',
+    'IIT Kharagpur',
+    92,
+    13486,
+  ],
+  ['111107104', 'Nonlinear programming', 'Prof. S. K. Gupta', 'IIT Roorkee', 60, 900],
+  [
+    '110104513',
+    'Advanced R Programming for Data Analytics in Business',
+    'Prof. Abhinava Tripathi',
+    'IIT Kanpur',
+    111,
+    10285,
+  ],
+  ['110106145', 'Organizational Behaviour', 'Prof. M. P. Ganesh', 'IIT Hyderabad', 100, 10268],
+  [
+    '109107740',
+    'Advance Course in Organizational Behavior',
+    'Prof. Pooja Garg',
+    'IIT Roorkee',
+    111,
+    2951,
+  ],
+  ['122105020', 'Human Resource Management-I', 'Prof. K. Srivastava', 'IIT Kharagpur', 0, 0],
+  [
+    '110105069',
+    'Principles Of Human Resource Management',
+    'Prof. Aradhna Malik',
+    'IIT Kharagpur',
+    74,
+    13027,
+  ],
+  [
+    '109109999',
+    'प्रमुख हिंदी कहानियां और भारतीय समाज',
+    'Prof. Shri Prakash Shukla',
+    'IIT (BHU) Varanasi',
+    0,
+    3319,
+  ],
+] as const;
+const popular = taken.map(([code, name, professor, institute, questionCount, popularity]) => ({
+  code,
+  name,
+  professor,
+  institute,
+  questionCount,
+  popularity,
+  videoCount: 1,
+  transcriptCount: 0,
+}));
+
+it.each([
+  ['iot', '106105166'],
+  ['dbms', '106105175'],
+  ['ml', '106105152'],
+  ['machine learning', '106105152'],
+  ['machine learning iitkgp', '106105152'],
+  ['machine learning hindi', '106106247'],
+  ['machine lerning', '106105152'],
+  ['cloud computng', '106105167'],
+  ['computing cloud', '106105167'],
+  ['c programming', '106105171'],
+  ['r programming', '110104513'],
+  ['hrm', '110105069'],
+  ['human resource management', '110105069'],
+  ['organizational behavior', '110106145'],
+  ['organisational behaviour', '110106145'],
+  ['iit ropar', '106106182'],
+  ['dr ramesh data analytics', '106107220'],
+  ['हिन्दी', '106106247'],
+  ['कहानियां हिन्दी', '109109999'],
+  ['nptel java assignment 5', '106105191'],
+  ['iot week 1 assignment answers jan 2026', '106105166'],
+])('puts the course most students mean first for "%s"', (query, code) => {
+  expect(searchCatalog(popular, query)[0]?.code).toBe(code);
+});
+
+it('puts a popular course that holds the word ahead of a rare one that starts with it', () => {
+  const rare = {
+    ...courses[0],
+    code: '103105782',
+    name: 'Introduction to Python and Petroleum Data Analytics',
+    questionCount: 0,
+    popularity: 2603,
+  };
+  expect(searchCatalog([rare, ...popular], 'python').at(-1)?.code).toBe(rare.code);
+});
+
+it('gives the same results once the courses are prepared', () => {
+  vi.useFakeTimers();
+  const rows = popular.map(c => ({ ...c }));
+  prepareSearch(rows);
+  vi.runAllTimers();
+  vi.useRealTimers();
+  for (const query of ['ml', 'cloud computng', 'iit ropar'])
+    expect(searchCatalog(rows, query)).toEqual(searchCatalog(popular, query));
+});
+
+it('keeps the course on screen while the words around it are typed', () => {
+  for (const query of ['iot week 3 answers 2025', 'java assignment 5 solutions']) {
+    const first = searchCatalog(popular, query)[0]?.code;
+    for (let end = query.indexOf(' '); end <= query.length; end++)
+      expect(searchCatalog(popular, query.slice(0, end))[0]?.code).toBe(first);
+  }
+  expect(namesNoCourse('week 3 answers')).toBe(true);
+  expect(namesNoCourse('week 3 java')).toBe(false);
+});
+
+it('sorts courses with lectures only after courses with questions', () => {
+  const codes = (sort: 'popular' | 'questions') =>
+    sortCourses(popular.slice(0, 6), sort).map(c => c.code);
+  expect(codes('popular')).toEqual([
+    '106105166',
+    '106105175',
+    '106105152',
+    '106106220',
+    '108108098',
+    '106106139',
+  ]);
+  expect(codes('questions')[0]).toBe('106105166');
+  expect(codes('questions').at(-1)).toBe('106106139');
 });

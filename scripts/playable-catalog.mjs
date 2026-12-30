@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { parseCatalog, parseCourse } from '../lib/validate.ts';
 import { CATALOG_KEY, courseKey } from '../lib/course-data.ts';
 
-const directory = process.argv[2];
+const [, , directory, enrolmentFile] = process.argv;
+// Maps course codes to the enrolments NPTEL shows on its course list.
+const enrolments = enrolmentFile && JSON.parse(readFileSync(enrolmentFile, 'utf8'));
 function read(key) {
   return JSON.parse(readFileSync(join(directory, key), 'utf8'));
 }
@@ -11,6 +13,7 @@ const input = read(CATALOG_KEY);
 const catalog = parseCatalog(input);
 if (!catalog || catalog.courses.length !== input.courses.length) throw Error('Invalid catalog');
 for (const summary of catalog.courses) {
+  if (enrolments) summary.popularity = Math.max(0, enrolments[summary.code] ?? 0);
   if (!summary.weeks.length) {
     summary.questionCount = 0;
     continue;

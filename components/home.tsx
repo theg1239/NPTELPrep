@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useCourseIndex } from './use-course-index';
-import { searchCatalog, many } from '@/lib/catalog';
+import { searchCatalog, namesNoCourse, many } from '@/lib/catalog';
 import { weekIndex } from '@/lib/actions/review';
 import { watchStorage } from '@/lib/storage';
 import { recent, loadMarks, currentMarks, continuation } from '@/lib/progress';
@@ -208,11 +208,13 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
                 ? 'Could not load courses. Try again.'
                 : !courses
                   ? 'Loading…'
-                  : /^noc\d/i.test(query.trim())
-                    ? 'No courses match “' +
-                      query.trim() +
-                      '”. Try the course name instead of the SWAYAM code.'
-                    : 'No courses match “' + query.trim() + '”.'}
+                  : namesNoCourse(query)
+                    ? 'Type a course name, such as “cloud computing”.'
+                    : /^noc\d/i.test(query.trim())
+                      ? 'No courses match “' +
+                        query.trim() +
+                        '”. Try the course name instead of the SWAYAM code.'
+                      : 'No courses match “' + query.trim() + '”.'}
             </p>
           )}
         </div>
