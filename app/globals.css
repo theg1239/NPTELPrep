@@ -2354,6 +2354,19 @@ main {
   font-size: inherit;
   font-weight: 700;
 }
+.read .qhead .back span {
+  white-space: normal;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (min-width: 640px) {
+  .acts .following-mobile,
+  .acts:has(> :only-child.following-mobile) {
+    display: none;
+  }
+}
 .byweek {
   display: flex;
   flex-wrap: wrap;

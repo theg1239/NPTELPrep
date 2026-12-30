@@ -77,27 +77,49 @@ it('gives flashcards an h1 heading and pressed state on the card button', () => 
   expect(html).toContain('aria-pressed="false"');
 });
 
-it('gives answers pages a quiz link in the top toolbar', () => {
+it('gives answers pages a quiz link in the top toolbar and avoids repeated controls on short weeks', () => {
   const [course] = courses;
   const week = course.assignments[0];
   if (!week) throw Error('Missing week fixture');
-  const html = renderToStaticMarkup(
+  const shortHtml = renderToStaticMarkup(
     <Reader
       code={course.code}
       name={course.name}
-      weeks={course.weeks}
+      weeks={[week.week]}
       week={week.week}
       speech={week.questions.map(spoken)}
+      lecturesLabel="Lectures"
     >
       <ol className="wrongs">
         <li id="q1">Server rendered answer</li>
       </ol>
     </Reader>
   );
-  expect(html).toContain('Server rendered answer');
-  const toolbar = html.split('<ol class="wrongs">')[0] ?? '';
+  expect(shortHtml).toContain('Server rendered answer');
+  const [toolbar = '', rest = ''] = shortHtml.split('<ol class="wrongs">');
   expect(toolbar).toContain(`href="/courses/${course.code}/week/${week.week}"`);
   expect(toolbar).toContain('Take quiz');
+  expect(toolbar).not.toContain('<select');
+  expect(rest).not.toContain('Take week 1 as a quiz');
+  expect(rest).toContain(`href="/courses/${course.code}/lectures"`);
+  expect(rest).toContain('>Lectures<');
+
+  const longSpeech = [...week.questions, ...week.questions].map(spoken);
+  const longHtml = renderToStaticMarkup(
+    <Reader
+      code={course.code}
+      name={course.name}
+      weeks={course.weeks}
+      week={week.week}
+      speech={longSpeech}
+    >
+      <ol className="wrongs">
+        <li id="q1">Server rendered answer</li>
+      </ol>
+    </Reader>
+  );
+  expect(longHtml).toContain('<select');
+  expect(longHtml).toContain('Take week 1 as a quiz');
 });
 
 it('gives repeated report and lecture action buttons distinct accessible names', () => {

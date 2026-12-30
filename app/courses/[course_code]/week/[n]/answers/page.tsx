@@ -19,6 +19,11 @@ export async function generateMetadata(props: Props) {
 export default async function Answers(props: Props) {
   const { course, week, questions } = await read(props);
   const views = questions.map(presentQuestion);
+  const lecturesLabel = !course.materials.length
+    ? undefined
+    : course.materials.every(m => m.type === 'book')
+      ? 'Course book'
+      : 'Lectures';
   return (
     <>
       <Data
@@ -34,6 +39,7 @@ export default async function Answers(props: Props) {
         weeks={course.weeks}
         week={week}
         speech={questions.map(spoken)}
+        lecturesLabel={lecturesLabel}
       >
         <ol className="wrongs">
           {views.map(item => (
