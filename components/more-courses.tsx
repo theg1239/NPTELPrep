@@ -5,7 +5,12 @@ import { Go } from './go';
 import { Listings } from './listings';
 
 export async function MoreCourses({ course }: { course: Listing }) {
-  const { courses } = await getCatalog();
+  // These links are extra. Without the catalog the course itself still opens.
+  const catalog = await getCatalog().catch((error: unknown) => {
+    console.error('Related courses unavailable', error);
+  });
+  if (!catalog) return null;
+  const { courses } = catalog;
   const { institute, teachers } = courseLinks(course, courses);
   const related = relatedCourses(course, courses);
   if (!institute && !related.length) return null;
