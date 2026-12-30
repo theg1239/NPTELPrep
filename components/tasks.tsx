@@ -74,6 +74,8 @@ export function TaskSheet({
         <input
           type="date"
           name="due"
+          min="2000-01-01"
+          max="2999-12-31"
           defaultValue={task ? (calendarDate(task.dueDate) ?? '') : day(1)}
         />
       </Field>
