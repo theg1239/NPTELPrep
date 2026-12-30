@@ -1,0 +1,64 @@
+import { expect, it, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { presentQuestion } from '@/lib/question-view';
+import { courses } from './fixtures';
+
+vi.mock('@/lib/actions/reports', () => ({ reportQuestion: vi.fn() }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
+vi.mock('next/link', () => ({
+  default: ({
+    href,
+    children,
+    prefetch: _prefetch,
+    ...props
+  }: {
+    href: string;
+    children: React.ReactNode;
+    prefetch?: boolean;
+    className?: string;
+  }) => {
+    void _prefetch;
+    return (
+      <a href={href} {...props}>
+        {children}
+      </a>
+    );
+  },
+  useLinkStatus: () => ({ pending: false }),
+}));
+
+import { Reader } from '@/components/reader';
+import { Report } from '@/components/question';
+import { Lectures } from '@/app/courses/[course_code]/lectures/lectures';
+
+it('gives flashcards an h1 heading and pressed state on the card button', () => {
+  const [course] = courses;
+  const week = course.assignments[0];
+  if (!week) throw Error('Missing week fixture');
+  const html = renderToStaticMarkup(
+    <Reader
+      code={course.code}
+      name={course.name}
+      weeks={course.weeks}
+      week={week.week}
+      cards
+      questions={week.questions.map(presentQuestion)}
+    />
+  );
+  expect(html).toContain(`<h1><span class="sr">${course.name} </span>Flashcards</h1>`);
+  expect(html).toContain('aria-pressed="false"');
+});
+
+it('gives repeated report and lecture action buttons distinct accessible names', () => {
+  const reportHtml = renderToStaticMarkup(<Report code="106106126" week={1} number={3} />);
+  expect(reportHtml).toContain('aria-label="Report question 3"');
+
+  const [course] = courses;
+  const lecturesHtml = renderToStaticMarkup(
+    <Lectures code={course.code} weeks={course.weeks} materials={course.materials} target="" />
+  );
+  expect(lecturesHtml).toContain('aria-label="Add Introduction to programming to planner"');
+  expect(lecturesHtml).toContain('aria-label="Save Introduction to programming"');
+});

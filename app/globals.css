@@ -92,7 +92,7 @@ html {
   background: var(--bg);
   color: var(--fg);
   font:
-    17px/1.45 Source,
+    106.25%/1.45 Source,
     Stand-in,
     'Stand-in Android',
     system-ui,
@@ -161,9 +161,12 @@ h1:focus {
 }
 .bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  height: 72px;
+  gap: 8px 12px;
+  min-height: 72px;
+  padding-block: 8px;
 }
 .logo {
   display: flex;
@@ -182,8 +185,8 @@ h1:focus {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 44px;
-  padding: 0 16px 0 12px;
+  min-height: 44px;
+  padding: 6px 16px 6px 12px;
   border-radius: 12px;
   background: var(--soft);
   color: var(--dim);
@@ -211,8 +214,8 @@ h2 {
   display: flex;
   align-items: center;
   gap: 14px;
-  height: 62px;
-  padding: 0 20px;
+  min-height: 62px;
+  padding: 6px 20px;
   border: 2px solid var(--line);
   border-radius: 16px;
   background: var(--card);
@@ -450,7 +453,8 @@ input::-webkit-search-cancel-button {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  height: 72px;
+  min-height: 72px;
+  padding-block: 8px;
 }
 .back {
   display: flex;
@@ -485,7 +489,6 @@ input::-webkit-search-cancel-button {
   display: grid;
   place-items: center;
   width: 100%;
-  height: 44px;
   border-radius: 10px;
   background: var(--soft);
   color: var(--dim);
@@ -633,8 +636,8 @@ img {
 }
 .typed {
   width: 100%;
-  height: 62px;
-  padding: 0 20px;
+  min-height: 62px;
+  padding: 10px 20px;
   border: 2px solid var(--line);
   border-radius: 16px;
   font-size: 19px;
@@ -695,7 +698,7 @@ sub {
     padding-inline: 20px;
   }
   .bar {
-    height: 64px;
+    min-height: 64px;
   }
   .home h1 {
     margin: 12px 0 18px;
@@ -712,8 +715,8 @@ sub {
     margin-top: 32px;
   }
   .search {
-    height: 56px;
-    padding: 0 16px;
+    min-height: 56px;
+    padding: 6px 16px;
   }
   .search input {
     font-size: 17px;
@@ -756,7 +759,7 @@ sub {
     padding: 0 20px;
   }
   .qhead {
-    height: 60px;
+    min-height: 60px;
   }
   .strip {
     gap: 5px;
@@ -893,6 +896,9 @@ textarea:focus-visible,
   width: max-content;
   max-width: 100%;
 }
+.seg {
+  flex-wrap: wrap;
+}
 .seg button,
 .tabs a {
   min-height: 44px;
@@ -902,16 +908,20 @@ textarea:focus-visible,
   font-weight: 600;
   white-space: nowrap;
 }
+.seg button {
+  white-space: normal;
+  padding: 6px 16px;
+}
 .seg [aria-pressed='true'] {
   background: var(--card);
   color: var(--fg);
   box-shadow: 0 1px 3px #0000001f;
 }
 .search.small {
-  height: 48px;
+  min-height: 48px;
   flex: 1 1 260px;
   border-radius: 12px;
-  padding: 0 14px;
+  padding: 6px 14px;
   gap: 10px;
 }
 .search.small input {
@@ -1317,7 +1327,7 @@ dialog .none {
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-height: 340px;
+  min-height: min(340px, max(0px, calc(100dvh - 280px)));
   margin-top: 20px;
   padding: 24px;
   border: 2px solid var(--line);
@@ -1363,8 +1373,8 @@ dialog .none {
     flex: 1 1 auto;
   }
   .seg button {
-    flex: 1;
-    padding: 0 8px;
+    flex: 1 1 auto;
+    padding: 6px 8px;
     text-align: center;
   }
   .ways :is(button, a) {
@@ -1395,7 +1405,8 @@ dialog .none {
     border-radius: 22px 22px 0 0;
     padding-bottom: max(22px, env(safe-area-inset-bottom));
   }
-  .qhead b {
+  .qhead b,
+  .qhead h1 {
     font-size: 16px;
   }
   .foot .btn {
@@ -1412,11 +1423,22 @@ dialog .none {
     display: none;
   }
   .card {
-    min-height: 380px;
+    min-height: min(380px, max(0px, calc(100dvh - 290px)));
+    margin-bottom: 12px;
     font-size: 20px;
   }
   .end .foot {
     position: static;
+  }
+}
+@media (max-height: 500px) {
+  .card {
+    min-height: 0;
+    margin-top: 8px;
+    padding: 16px;
+  }
+  .ct {
+    padding: 10px 0;
   }
 }
 .ro li,
@@ -1575,6 +1597,7 @@ button {
     inset: auto 0 0;
     width: auto;
     max-width: none;
+    overflow-x: auto;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     gap: 0;
     border-radius: 0;
@@ -1582,10 +1605,11 @@ button {
     border-top: 1px solid var(--line);
   }
   .hasnav .tabs a {
+    flex: 1 0 auto;
     flex-direction: column;
     gap: 3px;
     min-height: 52px;
-    padding: 0;
+    padding: 4px 6px;
     font-size: 13px;
     line-height: 1.2;
     background: none !important;
@@ -1610,6 +1634,9 @@ button {
   .hasnav .title {
     gap: 12px;
     margin: 14px 0 16px;
+  }
+  .hasnav .title > a {
+    margin: -3px;
   }
   .hasnav .title .tile {
     width: 38px;
@@ -1659,6 +1686,7 @@ td,
 th {
   padding: 5px 8px;
   border: 1px solid var(--line);
+  overflow-wrap: break-word;
 }
 .ask img {
   margin-top: 16px;
@@ -2246,6 +2274,10 @@ main {
 .title > a {
   flex: none;
   display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .notice {
@@ -2304,7 +2336,13 @@ main {
   font-variant-numeric: tabular-nums;
 }
 .shelves h2 {
-  margin: 0 0 6px;
+  margin: -7px 0 0;
+}
+.shelves h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
 }
 .shelves section {
   min-width: 0;
@@ -2412,7 +2450,7 @@ main {
     margin: 0 0 0 -14px;
   }
   .subjects a {
-    min-height: 42px;
+    min-height: 44px;
     padding: 0 14px;
   }
 }

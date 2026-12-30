@@ -174,12 +174,12 @@ export function Lectures({
                     ))}
                   <Action
                     name="calendar"
-                    label="Add to planner"
+                    label={'Add ' + title + ' to planner'}
                     click={() => add({ id: item.id, title })}
                   />
                   <Action
                     name="bookmark"
-                    label={bookmark(row) ? 'Remove from saved' : 'Save'}
+                    label={bookmark(row) ? 'Remove ' + title + ' from saved' : 'Save ' + title}
                     pressed={bookmark(row)}
                     click={() => toggle(row)}
                   />

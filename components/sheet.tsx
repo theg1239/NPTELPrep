@@ -32,9 +32,17 @@ export function Sheet({
       el?.close();
       dismiss.current();
     }
+    function keepVisible() {
+      el?.querySelector<HTMLElement>('input:focus,textarea:focus,select:focus')?.scrollIntoView({
+        block: 'center',
+      });
+    }
+    const viewport = window.visualViewport;
     window.addEventListener('popstate', back);
+    viewport?.addEventListener('resize', keepVisible);
     return () => {
       window.removeEventListener('popstate', back);
+      viewport?.removeEventListener('resize', keepVisible);
       el.close();
       if (opener instanceof HTMLElement && opener.isConnected)
         opener.focus({ preventScroll: true });

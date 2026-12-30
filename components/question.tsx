@@ -23,7 +23,7 @@ export function Report({ code, week, number }: { code: string; week: number; num
     <>
       <Action
         name="flag"
-        label="Report this question"
+        label={'Report question ' + number}
         click={() => {
           ask(false);
           show(true);

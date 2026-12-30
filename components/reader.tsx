@@ -101,7 +101,9 @@ export function Reader({
       <header className="qhead">
         <Back code={code} name={name} />
         {cards ? (
-          <b>Flashcards</b>
+          <h1>
+            <span className="sr">{name} </span>Flashcards
+          </h1>
         ) : (
           <h1>
             <span className="sr">{name} </span>Week {week} answers
@@ -143,6 +145,7 @@ export function Reader({
         <>
           <button
             className={'card ' + (flipped ? 'back2' : '')}
+            aria-pressed={flipped}
             onClick={() => flip(!flipped)}
             onTouchStart={e => {
               const scroller =
