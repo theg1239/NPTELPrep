@@ -83,11 +83,11 @@ function Result({
   state: State;
   send: (event: Event) => void;
 }) {
-  const [view, set] = useState<'mistakes' | 'all'>('mistakes');
   const wrong = state.questions.filter(q => state.answers[questionId(q)]?.correct === false);
   const n = state.questions.length,
     score = Object.values(state.answers).filter(a => a.correct).length,
     skipped = n - score - wrong.length;
+  const [view, set] = useState<'mistakes' | 'all'>(wrong.length || !skipped ? 'mistakes' : 'all');
   const week = state.questions[0]?.week;
   const next = state.mode === 'week' && week !== undefined ? weeks.find(w => w > week) : undefined;
   const rows = view === 'all' ? state.questions : wrong;
@@ -146,7 +146,7 @@ function Result({
           })}
         </ol>
       ) : (
-        <p className="none">No mistakes.</p>
+        <p className="none">{skipped ? 'No wrong answers.' : 'No mistakes.'}</p>
       )}
     </>
   );
@@ -265,7 +265,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     // Holding the key down must not run through the rest of the quiz.
     if (e.key === 'Enter' && (e.repeat || !el?.closest('button,a'))) {
       e.preventDefault();
-      if (!e.repeat) next();
+      if (!e.repeat && !(el?.matches('input') && !filled(current))) next();
       return;
     }
     if (el?.matches('input,textarea,select') || (e.key.startsWith('Arrow') && scrolls(el))) return;
