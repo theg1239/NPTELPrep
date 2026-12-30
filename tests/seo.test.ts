@@ -9,6 +9,7 @@ import {
   graph,
   institutePage,
   lecturesPage,
+  subjectPage,
   answersNode,
 } from '@/lib/seo';
 import { subjectCounts, subjectFrom, subjectPath, subjects } from '@/lib/subjects';
@@ -138,4 +139,28 @@ it('lists visible course destinations in order when there are at least three', (
       ],
     },
   ]);
+});
+
+it('describes subject pages accurately when some or no courses have questions', () => {
+  const lecturesOnly = {
+    ...course,
+    code: '116102001',
+    weeks: [],
+    questionCount: 0,
+    videoCount: 20,
+    transcriptCount: 10,
+  };
+  const textile = subjectPage('116', [lecturesOnly]);
+  expect(textile.title).toEqual({
+    absolute: 'NPTEL Textile Engineering courses: lecture videos and transcripts',
+  });
+  expect(textile.description).not.toMatch(/assignment|quiz/i);
+  expect(textile.description).toContain('1 NPTEL Textile Engineering course');
+
+  const mixed = subjectPage('106', [course, { ...lecturesOnly, code: '106106127' }]);
+  expect(mixed.title).toEqual({
+    absolute: 'NPTEL Computer Science courses: assignment answers and quizzes',
+  });
+  expect(mixed.description).toContain('2 NPTEL Computer Science courses');
+  expect(mixed.description).toContain('1 course with past assignment answers and quizzes');
 });

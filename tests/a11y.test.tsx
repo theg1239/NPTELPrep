@@ -203,12 +203,14 @@ it('shows lectures-only courses and zero-question subjects across subject pages'
   expect(textile).toContain('1 course');
   expect(textile).toContain('Textile Fibres');
   expect(textile).toContain('value="/subjects/textile-engineering" selected=""');
+  expect(textile).not.toContain('Most questions');
 
   const cs = renderToStaticMarkup(await Courses({ id: '106', query: {} }));
   expect(cs).toContain('2 courses');
   expect(cs).toContain('Programming and Data Structures');
   expect(cs).toContain('Introduction to Algorithms');
   expect(cs).toContain('value="/subjects/textile-engineering"');
+  expect(cs).toContain('Most questions');
 });
 
 it('shows non-English single-file languages, cleans multi-language labels and marks deep-linked files', () => {

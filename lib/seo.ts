@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { clean, coursePath, many, people, type Listing } from './catalog';
 import type { CourseDocument, Question } from './course-data';
 import { answerText, untagged } from './quiz';
-import { subjectOf, subjects, subjectPath } from './subjects';
+import { subjectOf, subjects, subjectPath, type Subject } from './subjects';
 
 export const site = 'https://nptelprep.in';
 
@@ -208,6 +208,37 @@ export function answersNode(course: Listing, week: number, questions: Question[]
       })),
     },
   ];
+}
+
+export function subjectPage(id: Subject, courses: Listing[]) {
+  const { title } = subjects[id];
+  const matched = courses.filter(c => subjectOf(c.code) === id);
+  const questions = matched.filter(c => c.questionCount > 0).length;
+  if (questions > 0) {
+    return page(
+      subjectPath(id),
+      'NPTEL ' + title + ' courses: assignment answers and quizzes',
+      questions === matched.length
+        ? many(matched.length, 'NPTEL ' + title + ' course') +
+            ' with past assignment questions and answers. Pick a course, take a week as a quiz or read the answers.'
+        : many(matched.length, 'NPTEL ' + title + ' course') +
+            ', including ' +
+            many(questions, 'course') +
+            ' with past assignment answers and quizzes.'
+    );
+  }
+  const videos = matched.some(c => c.videoCount > 0);
+  const transcripts = matched.some(c => c.transcriptCount > 0);
+  const kinds = [videos && 'videos', transcripts && 'transcripts'].filter(Boolean).join(' and ');
+  return page(
+    subjectPath(id),
+    'NPTEL ' + title + ' courses: ' + (kinds ? 'lecture ' + kinds : 'lectures and course books'),
+    matched.length
+      ? many(matched.length, 'NPTEL ' + title + ' course') +
+          (kinds ? ' with lecture ' + kinds : '') +
+          '. Choose a course to open its study materials.'
+      : 'Browse NPTEL ' + title + ' courses and study materials.'
+  );
 }
 
 export const instituteIndex = page(

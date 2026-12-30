@@ -6,10 +6,12 @@ export function CourseTools({
   options,
   subject,
   sort,
+  sortable = true,
 }: {
   options: Subject[];
   subject: Subject | '';
   sort: 'popular' | 'questions';
+  sortable?: boolean;
 }) {
   const router = useRouter(),
     here = subject ? subjectPath(subject) : '/courses';
@@ -20,7 +22,7 @@ export function CourseTools({
     <div className="tools">
       <label className="sel">
         <span className="sr">Subject</span>
-        <select value={here} onChange={e => choose(e.target.value, sort)}>
+        <select value={here} onChange={e => choose(e.target.value, sortable ? sort : 'popular')}>
           <option value="/courses">All subjects</option>
           {options.map(id => (
             <option key={id} value={subjectPath(id)}>
@@ -29,15 +31,17 @@ export function CourseTools({
           ))}
         </select>
       </label>
-      <Segments
-        label="Order"
-        options={[
-          ['popular', 'Popular'],
-          ['questions', 'Most questions'],
-        ]}
-        value={sort}
-        choose={v => choose(here, v)}
-      />
+      {sortable && (
+        <Segments
+          label="Order"
+          options={[
+            ['popular', 'Popular'],
+            ['questions', 'Most questions'],
+          ]}
+          value={sort}
+          choose={v => choose(here, v)}
+        />
+      )}
     </div>
   );
 }

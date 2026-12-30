@@ -35,7 +35,7 @@ export async function Courses({
       <Data
         json={
           id
-            ? graph(trail([subjects[id].title, subjectPath(id)]))
+            ? graph(trail([subjects[id].title, subjectPath(id)]), ...courseList(visible))
             : graph(trail(['All courses', '/courses']), ...courseList(visible))
         }
       />
@@ -46,7 +46,12 @@ export async function Courses({
           <p>{many(rows.length, 'course')}</p>
         </div>
       </div>
-      <CourseTools options={options} subject={id ?? ''} sort={sort} />
+      <CourseTools
+        options={options}
+        subject={id ?? ''}
+        sort={sort}
+        sortable={rows.some(c => c.questionCount > 0)}
+      />
       {visible.length ? (
         <Listings courses={visible} plain={!!id} />
       ) : (
