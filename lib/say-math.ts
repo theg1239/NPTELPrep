@@ -1,22 +1,4 @@
-type Node = { tag: string; text: string; children: Node[] };
-
-function parse(math: string) {
-  const root: Node = { tag: 'root', text: '', children: [] },
-    open = [root];
-  for (const [, end, tag, single, text] of math.matchAll(
-    /<(\/?)([a-z]+)(?:\s[^>]*?)?(\/?)>|([^<]+)/g
-  )) {
-    const parent = open.at(-1) ?? root;
-    if (text) parent.text += text;
-    else if (end) open.pop();
-    else if (tag) {
-      const node: Node = { tag, text: '', children: [] };
-      parent.children.push(node);
-      if (!single) open.push(node);
-    }
-  }
-  return root;
-}
+import { parse, plain, type Node } from './mathml';
 
 const signs = new Map(
   Object.entries({
@@ -120,16 +102,6 @@ const accents = new Map(
   })
 );
 
-function plain({ text, children }: Node): string {
-  return (text + children.map(plain).join(''))
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#x27;/g, "'")
-    .replace(/&amp;/g, '&')
-    .replace(/[\u00ad\u200b-\u200f\u2060-\u2064]/g, '')
-    .trim();
-}
 /** One letter or number needs no words to say where it ends. */
 function short(node: Node): boolean {
   const [only, ...rest] = node.children;
