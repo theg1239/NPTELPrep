@@ -45,7 +45,7 @@ function width(math: string) {
 function raisedText(text: string) {
   return untagged(text.replace(/<sup>/g, ' superscript ')).replace(/\s+/g, ' ').trim();
 }
-function marked(text: string): ReactNode {
+function marked(text: string, plain: (text: string) => ReactNode = signed): ReactNode {
   const parts: ReactNode[] = [];
   let start = 0;
   for (const open of text.matchAll(/<(sub|sup|i)>/g)) {
@@ -58,7 +58,7 @@ function marked(text: string): ReactNode {
       if (depth) continue;
       const to = from + tag.index;
       parts.push(
-        text.slice(start, open.index),
+        plain(text.slice(start, open.index)),
         createElement(
           name,
           {
@@ -76,17 +76,30 @@ function marked(text: string): ReactNode {
       break;
     }
   }
+  return start ? [...parts, plain(text.slice(start))] : plain(text);
+}
+
+// A line can end after a hyphen, which would leave the minus of -x behind. A word joiner would keep
+// them together too, but it is copied along, and then tar -xf does not run.
+function signed(text: string): ReactNode {
+  const parts: ReactNode[] = [];
+  let start = 0;
+  for (const match of text.matchAll(/(?<=[\s([{,=<≤≥])-(?:\p{L}+|[(√∞])/gu)) {
+    parts.push(
+      text.slice(start, match.index),
+      <span key={match.index} className="m">
+        {match[0]}
+      </span>
+    );
+    start = match.index + match[0].length;
+  }
   return start ? [...parts, text.slice(start)] : text;
 }
 
-// A line can end after a hyphen, which would leave the minus of -x behind. A word joiner keeps them together.
-function signed(text: string) {
-  return text.replace(/(?<=[\s([{,=<≤≥])-(?=[\p{L}(√∞])/gu, '-\u2060');
-}
+const asWritten = (text: string) => marked(text, part => part);
 
 // Some questions carry Markdown. In f**2 + d**2, int *a and *NOTE* the stars are part of the question.
-function styled(source: string): ReactNode {
-  const text = signed(source);
+function styled(text: string): ReactNode {
   const parts: ReactNode[] = [];
   let start = 0;
   for (const match of text.matchAll(
@@ -168,7 +181,7 @@ export function courseText(text: string): ReactNode {
       {block.type === 'line' ? (
         inline(block.text)
       ) : block.type === 'code' ? (
-        <pre>{inline(block.text, marked)}</pre>
+        <pre>{inline(block.text, asWritten)}</pre>
       ) : (
         <div className="overflow-x-auto">
           <table>
