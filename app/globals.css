@@ -2372,6 +2372,9 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   .card .ct {
     align-content: center;
   }
+  .card .ct:not(:has(.co)) {
+    max-width: 720px;
+  }
   .card .co {
     margin-top: 0;
   }
