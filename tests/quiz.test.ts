@@ -90,3 +90,29 @@ it('rejects duplicate, partial and non-decimal query values', () => {
   expect(selectQuiz(assignments, 'weekly', { weeks: '1,bad' }).questions).toEqual([]);
   expect(selectQuiz(assignments, 'timed', { minutes: '0x20', count: '1.3' }).minutes).toBe(30);
 });
+
+it('grades grouped decimals, Unicode signs and text with variable whitespace', () => {
+  const check = (value: number | string, text: string) =>
+    grade(
+      {
+        kind: 'text',
+        number: 1,
+        text: 'Test',
+        answers: [typeof value === 'string' ? { type: 'text', value } : { type: 'number', value }],
+      },
+      { text, selectedOptions: [] }
+    );
+  for (const text of ['1,00,000', '100,000', '100\u00a0000', '100000.0'])
+    expect(check(100000, text)).toBe(true);
+  expect(check(-1000, ' − 1,000 ')).toBe(true);
+  expect(check(' New   Delhi ', 'new\u00a0 Delhi')).toBe(true);
+  expect(check(0.333, '0.3333')).toBe(true);
+  expect(check(0.333, '0.3325')).toBe(true);
+  expect(check(0.333, '0.3335')).toBe(false);
+  expect(check(0.333, '0.33')).toBe(false);
+  expect(check(-0.333, '−0.3333')).toBe(true);
+  expect(check(1.2e-7, '1.201e-7')).toBe(true);
+  expect(check(1000, '1,000.01')).toBe(false);
+  expect(check(1000, '1,0,00')).toBe(false);
+  expect(check(1000, '1 0 00')).toBe(false);
+});
