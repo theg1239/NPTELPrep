@@ -1,5 +1,5 @@
-import { findQuestions } from '@/lib/find-question';
-import { INDEX_KEY, questionWords } from '@/lib/question-index';
+import { findQuestions, pastedWords } from '@/lib/find-question';
+import { INDEX_KEY } from '@/lib/question-index';
 import { readCourse } from '@/lib/course-store';
 import { readR2 } from './r2';
 
@@ -12,7 +12,7 @@ export async function serveQuestions(
   const query = (url.searchParams.get('q') ?? '').slice(0, 600);
   const cache = await caches.open('questions');
   const key = new URL('/questions.json', url);
-  key.searchParams.set('q', questionWords(query).join(' '));
+  key.searchParams.set('q', pastedWords(query).join(' '));
   const hit = await cache.match(key.href);
   if (hit) return hit;
 
