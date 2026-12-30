@@ -18,6 +18,8 @@ import {
   recent,
   rememberWeek,
   resumeWeek,
+  syncWeek,
+  watchWeek,
 } from '@/lib/progress';
 import { courseProgress, reviewIds, saveStorage } from '@/lib/storage';
 const questions = courses[0].assignments.flatMap(a =>
@@ -432,4 +434,53 @@ it('keeps the other answers when a question is taken out of an unfinished quiz',
   expect(
     restoreAttempt('a', start(questions.slice(1).toReversed(), 'practice', 3))
   ).toBeUndefined();
+});
+
+it('syncs weekly quiz answers, completion and restart across tabs while keeping local drafts', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const tab = new EventTarget();
+  vi.stubGlobal('window', tab);
+
+  const qs = questions.slice(0, 2);
+  let state = start(qs, 'week', 0);
+  // Tab 2 starts picking on Q2 (multi-select, unchecked draft) while Tab 1 checks Q1.
+  state = advance(advance(state, { type: 'go', at: 1 }, 1), { type: 'pick', index: 0 }, 2);
+  const tab1Q1 = advance(start(qs, 'week', 0), { type: 'pick', index: 1 }, 3);
+  persist(code, 2, tab1Q1, start(qs, 'week', 0));
+
+  const received: ReturnType<typeof loadMarks>[] = [];
+  const stop = watchWeek(code, marks => received.push(marks));
+  tab.dispatchEvent(Object.assign(new Event('storage'), { key: 'answers_other' }));
+  expect(received).toHaveLength(0);
+  tab.dispatchEvent(Object.assign(new Event('storage'), { key: 'answers_' + code }));
+  expect(received).toHaveLength(1);
+
+  const merged = syncWeek(state, received[0] ?? {}, 4);
+  expect(merged.at).toBe(1);
+  expect(merged.answers['1-1']?.correct).toBe(true);
+  expect(merged.answers['1-2']?.selectedOptions).toEqual([0]);
+  expect(merged.answers['1-2']?.correct).toBeUndefined();
+  expect(syncWeek(merged, received[0] ?? {}, 5)).toBe(merged);
+
+  // Tab 1 finishes the week.
+  let tab1Done = advance(tab1Q1, { type: 'go', at: 1 }, 6);
+  tab1Done = advance(tab1Done, { type: 'pick', index: 0 }, 7);
+  tab1Done = advance(tab1Done, { type: 'pick', index: 2 }, 8);
+  tab1Done = advance(tab1Done, { type: 'check' }, 9);
+  tab1Done = advance(tab1Done, { type: 'finish' }, 10);
+  persist(code, 2, tab1Done, tab1Q1);
+  const finished = syncWeek(merged, loadMarks(code), 11);
+  expect(finished.phase).toEqual({ kind: 'result', expired: false });
+
+  // Tab 1 starts over -> Tab 2 resets to Q1.
+  persist(code, 2, advance(tab1Done, { type: 'restart' }, 12), tab1Done);
+  const reset = syncWeek(finished, loadMarks(code), 13);
+  expect(reset.phase).toEqual({ kind: 'practice' });
+  expect(reset.at).toBe(0);
+  expect(reset.answers).toEqual({});
+
+  stop();
+  tab.dispatchEvent(Object.assign(new Event('storage'), { key: 'answers_' + code }));
+  expect(received).toHaveLength(1);
 });

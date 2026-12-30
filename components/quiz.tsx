@@ -18,7 +18,7 @@ import {
   unfinished,
   watchAttempt,
 } from '@/lib/saved-attempt';
-import { persist, rememberWeek, resumeWeek } from '@/lib/progress';
+import { persist, rememberWeek, resumeWeek, syncWeek, watchWeek } from '@/lib/progress';
 import type { QuestionView } from '@/lib/question-view';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
@@ -221,6 +221,8 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       saveAttempt(attemptKey, resumed, name);
       return watchAttempt(attemptKey, initial, update);
     }
+    if (mode === 'week')
+      return watchWeek(code, marks => update(current => syncWeek(current, marks, Date.now())));
   });
   useLayoutEffect(() => initialize(), []);
   function send(event: Event) {
