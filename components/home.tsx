@@ -1,5 +1,13 @@
 'use client';
-import { useEffect, useLayoutEffect, useState, useRef, type ReactNode } from 'react';
+import {
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useRef,
+  type ReactNode,
+} from 'react';
 import { useCourseIndex } from './use-course-index';
 import { searchCatalog, many } from '@/lib/catalog';
 import { weekIndex } from '@/lib/actions/review';
@@ -12,6 +20,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     results = useRef<HTMLDivElement>(null),
     submitted = useRef(false);
   const [query, set] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const { load, courses, failed } = useCourseIndex();
   const [resume, update] = useState<{
     course: string;
@@ -63,11 +72,14 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     };
   }, []);
   useEffect(() => {
-    if (!submitted.current || (!courses && !failed)) return;
+    if (!submitted.current || (!courses && !failed) || deferredQuery !== query) return;
     submitted.current = false;
     if (courses) results.current?.querySelector('a')?.click();
-  }, [courses, failed]);
-  const hits = courses ? searchCatalog(courses, query) : [];
+  }, [courses, failed, deferredQuery, query]);
+  const hits = useMemo(
+    () => (courses ? searchCatalog(courses, deferredQuery) : []),
+    [courses, deferredQuery]
+  );
   const first = hits[0]?.code;
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
@@ -111,7 +123,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
             }}
             onKeyDown={e => {
               if (e.key !== 'Enter' || e.nativeEvent.isComposing || !query.trim()) return;
-              if (courses) results.current?.querySelector('a')?.click();
+              if (courses && deferredQuery === query) results.current?.querySelector('a')?.click();
               else {
                 submitted.current = true;
                 void load();
