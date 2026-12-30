@@ -1,5 +1,5 @@
 import { count, isCourseCode, record } from './validate';
-import { readStorage, saveStorage, recordStudy } from './storage';
+import { readStorage, saveStorage, recordStudy, missedIds } from './storage';
 import { marked, type Attempt, type Marks } from './attempt';
 import { questionId, type QuizQuestion } from './quiz';
 
@@ -32,15 +32,15 @@ export function recent(code?: string) {
     (!code || code === course) &&
     typeof name === 'string' &&
     count(week) &&
-    Array.isArray(ids) &&
+    missedIds(ids) &&
     ids.length &&
-    ids.every((id: unknown) => typeof id === 'string' && /^\d+-\d+$/.test(id))
+    ids.every(id => id.startsWith(week + '-'))
   )
     return {
       course,
       name,
       week,
-      ids: ids.filter((id: unknown): id is string => typeof id === 'string'),
+      ids,
     };
 }
 export function rememberWeek(course: string, name: string, week: Week) {
@@ -77,9 +77,7 @@ export function persist(
     const saved = readStorage('quizProgress'),
       entry = record(saved) ? saved[code] : null;
     const prior = record(entry) ? entry['missed'] : null;
-    const legacy = Array.isArray(prior)
-      ? prior.filter((id: unknown): id is string => typeof id === 'string' && /^\d+-\d+$/.test(id))
-      : [];
+    const legacy = missedIds(prior) ? prior : [];
     recordStudy(code, totalWeeks, {
       score,
       total: state.questions.length,

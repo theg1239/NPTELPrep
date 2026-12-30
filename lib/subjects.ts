@@ -30,8 +30,12 @@ export const subjects = {
   '119': { name: 'Atmospheric Science', color: 'h0' },
 } as const;
 export type Subject = keyof typeof subjects;
+function known(prefix: string): prefix is Subject {
+  return Object.hasOwn(subjects, prefix);
+}
 export function subjectOf(code: string) {
-  return Object.keys(subjects).find((key): key is Subject => key === code.slice(0, 3));
+  const prefix = code.slice(0, 3);
+  return known(prefix) ? prefix : undefined;
 }
 export function subjectCounts(courses: { code: string; questionCount: number }[]) {
   const counts = new Map<Subject, number>();

@@ -31,7 +31,7 @@ function entries<T>(key: string, valid: (value: unknown, id: string) => value is
 
 type Progress = { score: number; total: number; missed: string[] };
 
-function missedIds(value: unknown): value is string[] {
+export function missedIds(value: unknown): value is string[] {
   return (
     Array.isArray(value) && value.every(item => typeof item === 'string' && /^\d+-\d+$/.test(item))
   );

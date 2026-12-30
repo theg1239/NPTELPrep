@@ -58,3 +58,18 @@ it('keeps multiline formulas and absolute values inside table cells', () => {
   expect(html).toContain('a|b');
   expect(html).toContain('now<br/>');
 });
+
+it('removes a repeated option list from scans without deleting part of a question', () => {
+  const common = {
+    kind: 'choice' as const,
+    number: 1,
+    multiple: false,
+    answers: ['A'],
+    options: [
+      { label: 'A', text: 'Yes' },
+      { label: 'B', text: 'No' },
+    ],
+  };
+  expect(presentQuestion({ ...common, text: 'Continue?\nYes\nNo' }).text).toBe('Continue?');
+  expect(presentQuestion({ ...common, text: 'Continue?\nNo' }).text).toBe('Continue?\nNo');
+});

@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
 import { filterCourses, searchCatalog, parseIndex, indexRow } from '@/lib/catalog';
-import { filterMaterials } from '@/lib/materials';
+import { filterMaterials, lectures } from '@/lib/materials';
 import { loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
 
 it('finds materials-only courses and sorts catalog without mutating it', () => {
@@ -45,4 +45,15 @@ it('round-trips compact listings and matches unordered terms across fields', () 
   expect(filterCourses(listings, 'structures programming', 'popular')).toHaveLength(1);
   expect(searchCatalog(listings, 'ada missing')).toEqual([]);
   expect(() => parseIndex([['invalid']])).toThrow();
+});
+
+it('groups a lecture with each transcript language and keeps unpaired audio and books', () => {
+  const [video, transcript] = courses[0].materials;
+  if (!video || transcript?.type !== 'transcript') throw Error('Missing lecture fixture');
+  const links = [...transcript.links, { language: 'Hindi', url: 'https://example.org/hi.pdf' }];
+  const rows = lectures([video, { ...transcript, links }, ...courses[1].materials]);
+  expect(rows).toHaveLength(3);
+  expect(rows.find(r => r.item === video)?.transcript?.links).toEqual(links);
+  expect(rows.map(r => r.item.type)).toContain('audio');
+  expect(rows[0]?.item.type).toBe('book');
 });

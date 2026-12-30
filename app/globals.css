@@ -481,10 +481,11 @@ input::-webkit-search-cancel-button {
   max-width: 60px;
 }
 .strip button {
+  min-height: 44px;
   display: grid;
   place-items: center;
   width: 100%;
-  height: 40px;
+  height: 44px;
   border-radius: 10px;
   background: var(--soft);
   color: var(--dim);
@@ -758,7 +759,6 @@ sub {
     gap: 5px;
   }
   .strip button {
-    height: 36px;
     border-radius: 9px;
   }
   .ask {
@@ -1016,20 +1016,24 @@ textarea:focus-visible,
   flex: none;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 2px solid var(--dim);
-  border-radius: 10px;
+  width: 44px;
+  height: 44px;
   position: relative;
 }
 .tick::after {
   content: '';
   position: absolute;
-  inset: -9px;
+  inset: 7px;
+  border: 2px solid var(--dim);
+  border-radius: 10px;
 }
-.tick.on {
+.tick.on::after {
   background: var(--ok);
   border-color: var(--ok);
+  color: var(--bg);
+}
+.tick.on svg {
+  z-index: 1;
   color: var(--bg);
 }
 .due {
@@ -1140,6 +1144,9 @@ textarea:focus-visible,
   margin-top: 14px;
 }
 .prose a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--hi);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1388,7 +1395,7 @@ dialog .none {
     padding: 0 8px;
     text-align: center;
   }
-  .ways button {
+  .ways :is(button, a) {
     align-items: flex-start;
   }
   .mini {
@@ -1420,7 +1427,7 @@ dialog .none {
     font-size: 16px;
   }
   .foot .btn {
-    min-width: 104px;
+    min-width: 100px;
     padding: 0 18px;
   }
   .status {
@@ -1478,7 +1485,7 @@ dialog .none {
   align-items: flex-start;
 }
 .tasks .tick {
-  margin: 7px 12px 0 0;
+  margin: 0 5px 0 -7px;
 }
 .co {
   display: grid;
@@ -1658,7 +1665,7 @@ button {
   .hasnav .title h1 {
     font-size: 23px;
   }
-  .ways button {
+  .ways :is(button, a) {
     align-items: center;
   }
 }
@@ -1667,14 +1674,11 @@ button {
 }
 .strip {
   flex-wrap: wrap;
-  justify-content: center;
 }
 .strip li {
   min-width: 44px;
 }
-.strip button {
-  height: 44px;
-}
+
 .sel,
 .title > div,
 .field,
@@ -1737,16 +1741,27 @@ textarea {
 }
 @media (max-width: 600px) {
   .foot {
-    gap: 8px;
+    gap: 10px;
   }
-  .foot .btn {
-    min-width: 80px;
-    padding-inline: 13px;
+  .typed:focus + .foot {
+    position: static;
+    margin-top: 0;
   }
-  .foot p {
-    font-size: 17px;
+  .typed {
+    scroll-margin-block: 90px;
   }
-  .strip li {
+  .foot:has(.typed-feedback) {
+    flex-wrap: wrap;
+  }
+  .foot .typed-feedback {
+    flex-basis: 100%;
+    max-height: 25dvh;
+    overflow: auto;
+  }
+  .foot .typed-feedback + .btn {
+    margin-left: auto;
+  }
+  .strip:has(li:nth-child(6)) li {
     flex: 0 1 calc(20% - 4px);
     max-width: 100%;
   }
@@ -1765,7 +1780,7 @@ textarea {
     background-position: right 5px center;
   }
 }
-@media (max-width: 375px) {
+@media (max-width: 349px) {
   .bar,
   .wrap {
     padding-inline: 14px;
@@ -1814,6 +1829,9 @@ textarea {
   .seg button {
     padding: 0 5px;
   }
+  .foot {
+    gap: 6px;
+  }
   .foot .btn {
     padding-inline: 8px;
     min-width: 70px;
@@ -1855,5 +1873,48 @@ textarea {
 @media (max-width: 349px) {
   .tasks-filter > .btn {
     padding-inline: 10px;
+  }
+}
+
+@media (min-width: 350px) and (max-width: 365px) {
+  .wks {
+    gap: 6px;
+  }
+  .qhead + .tools {
+    gap: 6px;
+  }
+}
+@media (max-width: 600px) {
+  .card,
+  .opt,
+  .ask,
+  .strip,
+  .typed,
+  .foot,
+  .qhead {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 600px) {
+  .card .ct,
+  .co {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+}
+@media (min-width: 601px) {
+  .foot {
+    position: sticky;
+    bottom: 0;
+    padding-block: 14px;
+    background: var(--bg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn:active,
+  .opt:not([disabled]):active,
+  .resume:active,
+  .weeks a:active {
+    transform: none;
   }
 }

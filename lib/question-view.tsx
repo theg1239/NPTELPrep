@@ -129,7 +129,22 @@ function image(figure: Figure) {
   );
 }
 
-export function presentQuestion(question: Question): QuestionView {
+function questionPrompt(question: Question) {
+  if (question.kind !== 'choice') return question.text;
+  // Some scans repeat the entire choice list at the end of the prompt.
+  const lines = question.text.trimEnd().split(/\r?\n/);
+  const start = lines.length - question.options.length;
+  if (
+    start > 0 &&
+    question.options.every((o, i) => o.text.trim() && lines[start + i]?.trim() === o.text.trim())
+  ) {
+    return lines.slice(0, start).join('\n').trimEnd() || question.text;
+  }
+  return question.text;
+}
+
+export function presentQuestion(input: Question): QuestionView {
+  const question = { ...input, text: questionPrompt(input) };
   const prompt = courseText(question.text);
   const content = question.figures?.length ? (
     <>

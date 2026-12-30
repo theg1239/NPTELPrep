@@ -230,6 +230,15 @@ export function Quiz({ code, name, questions, mode, weeks }: Props) {
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
   }, []);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    function keepVisible() {
+      const input = main.current?.querySelector<HTMLInputElement>('.typed:focus');
+      input?.scrollIntoView({ block: 'center' });
+    }
+    viewport?.addEventListener('resize', keepVisible);
+    return () => viewport?.removeEventListener('resize', keepVisible);
+  }, []);
   if (!q)
     return (
       <main className="quiz">
@@ -334,7 +343,12 @@ export function Quiz({ code, name, questions, mode, weeks }: Props) {
             />
           )}
           <footer className="foot">
-            <p role="status" className={current?.correct ? 'ok' : 'no'}>
+            <p
+              role="status"
+              className={
+                current?.correct ? 'ok' : checked && q.kind === 'text' ? 'no typed-feedback' : 'no'
+              }
+            >
               {checked
                 ? current.correct
                   ? 'Correct'
