@@ -1,0 +1,92 @@
+import { expect, it } from 'vitest';
+import { bySubject, institutes, professors, courseLinks, relatedCourses } from '@/lib/directory';
+import { courses } from './fixtures';
+
+it('merges known institute spellings and counts lecture-only courses in their subject', () => {
+  const groups = institutes([
+    { ...courses[0], institute: 'IIT(BHU) Varanasi' },
+    { ...courses[1], institute: 'IIT (BHU) Varanasi' },
+    { ...courses[0], code: '111123456', institute: 'IIT (BHU) Varanasi' },
+    { ...courses[0], institute: 'IIT Hyderabad' },
+    { ...courses[1], institute: 'IIIT Hyderabad' },
+    { ...courses[0], institute: 'IIT Madras & Google' },
+    courses[1],
+  ]);
+  expect([...groups.keys()]).toEqual(['iit-bhu-varanasi', 'iit-hyderabad', 'iiit-hyderabad']);
+  const group = groups.get('iit-bhu-varanasi');
+  expect(group?.name).toBe('IIT (BHU) Varanasi');
+  expect(bySubject(group?.courses ?? []).map(({ title, rows }) => [title, rows.length])).toEqual([
+    ['Computer Science', 2],
+    ['Mathematics', 1],
+  ]);
+});
+
+it('does not guess which institute owns a colliding address', () => {
+  expect(
+    institutes(['A-B', 'A B', 'A B'].map(institute => ({ ...courses[0], institute }))).size
+  ).toBe(0);
+});
+
+function taught(professor: string, institute = 'IIT Madras', count = 3) {
+  return Array.from({ length: count }, (_, i) => ({
+    ...courses[0],
+    code: String(106106126 + i),
+    professor,
+    institute,
+  }));
+}
+
+it('separates namesakes and counts distinct courses including clearly credited co-teachers', () => {
+  const groups = institutes([
+    ...taught('Prof. A. Rao, Dr. B Kumar'),
+    ...taught('Dr. A Rao', 'IIT Bombay'),
+    ...taught('Prof. A Rao', 'IIT Delhi', 2),
+  ]);
+  const pages = professors(groups);
+  expect([...pages.keys()]).toEqual(['a-rao-iit-madras', 'b-kumar-iit-madras', 'a-rao-iit-bombay']);
+  expect(pages.get('a-rao-iit-madras')?.courses).toHaveLength(3);
+});
+
+it('skips collective, repeated and ambiguous names and missing affiliations', () => {
+  for (const credit of [
+    'Multi Faculty',
+    'Prof. A Rao and B Kumar',
+    'Prof. A Rao, Prof. A. Rao',
+    'Prof. R',
+    'Team NPTEL',
+    'Prof. A Rao, others',
+  ]) {
+    expect(professors(institutes(taught(credit))).size).toBe(0);
+  }
+  expect(professors(institutes(taught('Prof. A Rao', ''))).size).toBe(0);
+});
+
+it('links only profiles that list this particular course', () => {
+  const rows = taught('Prof. A Rao, Prof. B Kumar');
+  const links = courseLinks(courses[0], [
+    ...rows,
+    ...taught('Prof. C Jain', 'IIT Delhi').map(c => ({ ...c, code: '111' + c.code.slice(3) })),
+  ]);
+  expect(links.teachers.map(t => t.path)).toEqual([
+    '/professors/a-rao-iit-madras',
+    '/professors/b-kumar-iit-madras',
+  ]);
+  expect(links.institute?.path).toBe('/institutes/iit-madras');
+});
+
+it('ranks shared title words within the subject, ignoring repeated words and the current course', () => {
+  const course = courses[0];
+  const rows = [
+    course,
+    { ...course, code: '111106001' },
+    { ...course, code: '106106001', name: 'Data and data', popularity: 100 },
+    { ...course, code: '106106002', name: 'Data structures' },
+    { ...course, code: '106106003', name: 'Graphs and trees' },
+    { ...course, code: '106106004', name: 'Programming' },
+  ];
+  expect(relatedCourses(course, rows).map(c => c.code)).toEqual([
+    '106106002',
+    '106106001',
+    '106106004',
+  ]);
+});

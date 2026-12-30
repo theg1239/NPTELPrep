@@ -1,9 +1,11 @@
+import { readGuides } from './scripts/guides';
 import { cloudflare } from '@cloudflare/vite-plugin';
 import vinext from 'vinext';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
   define: {
+    __GUIDES__: JSON.stringify(readGuides()),
     __WORKER_BUILD_ID__: JSON.stringify(crypto.randomUUID()),
     'process.env.NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING': JSON.stringify(
       process.env['REQUIRE_AUTH_FOR_REPORTING'] ?? 'false'

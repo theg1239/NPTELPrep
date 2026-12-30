@@ -1,6 +1,8 @@
+import { readGuides } from './scripts/guides';
 import { defineConfig } from 'vitest/config';
 import { fileURLToPath } from 'node:url';
 export default defineConfig({
+  define: { __GUIDES__: JSON.stringify(readGuides()) },
   plugins: [
     {
       name: 'workerd-wasm',

@@ -51,6 +51,12 @@ export async function Courses({
           Show more
         </Go>
       )}
+      {!id && (
+        <nav className="byweek" aria-label="Browse more">
+          <Go href="/institutes">Courses by institute</Go>
+          <Go href="/guides">Student guides</Go>
+        </nav>
+      )}
     </Page>
   );
 }

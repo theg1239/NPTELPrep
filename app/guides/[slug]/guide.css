@@ -1,0 +1,26 @@
+.guide {
+  overflow-wrap: anywhere;
+}
+.guide.prose a {
+  display: inline;
+}
+.guide :is(p, ul, ol, h3, table) {
+  margin-top: 14px;
+}
+.guide :is(ul, ol) {
+  list-style: revert;
+  padding-left: 1.25em;
+}
+.guide li + li {
+  margin-top: 8px;
+}
+.guide table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.guide :is(td, th) {
+  padding: 8px;
+  border: 1px solid var(--line);
+  text-align: left;
+}

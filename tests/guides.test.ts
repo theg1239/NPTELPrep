@@ -1,0 +1,53 @@
+import { expect, it } from 'vitest';
+import { parseGuide } from '../scripts/guides';
+import { articleNode, graph, guidePage, trail } from '@/lib/seo';
+
+const markdown = `---
+title: "Study: a guide"
+description: Read the answers.
+updated: 2026-12-30
+sources:
+  - title: First
+    url: https://example.org/start
+  - title: Second
+    url: https://example.org/end
+---
+
+## Practice
+
+1. Pick a [course](/courses).
+2. Choose **Week 1**.`;
+
+it('builds a guide with its sources, canonical address and article data', () => {
+  const guide = parseGuide('study', markdown);
+  expect(guide.html).toContain('<h2>Practice</h2>');
+  expect(guide.html).toContain('<a href="/courses">course</a>');
+  expect(guide.html).toContain('<strong>Week 1</strong>');
+  expect(guide.sources).toHaveLength(2);
+  expect(guidePage(guide).alternates?.canonical).toBe('/guides/study');
+  expect(
+    JSON.parse(graph(articleNode(guide), trail(['Guides', '/guides'], [guide.title, guide.path])))[
+      '@graph'
+    ]
+  ).toMatchObject([
+    { '@type': 'Article', headline: 'Study: a guide', dateModified: '2026-12-30' },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { position: 1 },
+        { position: 2 },
+        { position: 3, item: 'https://nptelprep.in/guides/study' },
+      ],
+    },
+  ]);
+});
+
+it('rejects malformed sources, impossible dates, raw HTML and unsafe links at build time', () => {
+  for (const bad of [
+    markdown.replace('2026-12-30', '2026-02-30'),
+    markdown.replace('https://example.org/start', 'javascript:alert(1)'),
+    markdown + '\n<script>bad()</script>',
+    markdown.replace('/courses', 'javascript:alert(1)'),
+  ])
+    expect(() => parseGuide('study', bad)).toThrow();
+});

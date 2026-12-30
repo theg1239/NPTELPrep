@@ -1,0 +1,61 @@
+import { notFound } from 'next/navigation';
+import { Page } from '@/components/site';
+import { Data } from '@/components/data';
+import { Go } from '@/components/go';
+import { Listings } from '@/components/listings';
+import { getCatalog } from '@/lib/course-store';
+import { many } from '@/lib/catalog';
+import { bySubject, institutes } from '@/lib/directory';
+import { graph, institutePage, trail } from '@/lib/seo';
+
+type Props = { params: Promise<{ slug: string }> };
+
+async function read({ params }: Props) {
+  const group = institutes((await getCatalog()).courses).get((await params).slug);
+  if (!group) notFound();
+  return group;
+}
+
+export async function generateMetadata(props: Props) {
+  return institutePage(await read(props));
+}
+
+export default async function Institute(props: Props) {
+  const { name, path, courses } = await read(props);
+  const sections = bySubject(courses);
+  return (
+    <Page>
+      <Data json={graph(trail(['Institutes', '/institutes'], [name, path]))} />
+      <div className="title">
+        <div>
+          <h1>{name}</h1>
+          <p>
+            {many(courses.length, 'NPTEL course')} · <Go href="/institutes">All institutes</Go>
+          </p>
+        </div>
+      </div>
+      {sections.length > 1 && (
+        <nav aria-label="Subjects">
+          <ul className="rows list">
+            {sections.map(({ id, title, rows }) => (
+              <li key={id}>
+                <a href={'#' + id}>
+                  <b className="t">{title}</b>
+                  <small>{many(rows.length, 'course')}</small>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      {sections.map(({ id, title, rows }) => (
+        <section key={id}>
+          <h2 id={id}>
+            {title} ({rows.length})
+          </h2>
+          <Listings courses={rows} plain />
+        </section>
+      ))}
+    </Page>
+  );
+}

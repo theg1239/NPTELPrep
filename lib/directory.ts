@@ -1,0 +1,162 @@
+import { clean, type Listing } from './catalog';
+import { subjectOf, subjects } from './subjects';
+
+const aliases = new Map([
+  ['IIITB', 'IIIT Bangalore'],
+  ['NLSIU', 'National Law School of India University'],
+  ['IIT(BHU) Varanasi', 'IIT (BHU) Varanasi'],
+  ['IIT Bhubaneshwar', 'IIT Bhubaneswar'],
+  ['IIT-ISM', 'IIT-ISM Dhanbad'],
+  ['Homi Bhabha National Institute (HBNI)', 'Homi Bhabha National Institute'],
+  ['Visva Bharati University', 'Visva Bharati University, Santiniketan'],
+]);
+
+// These catalog credits combine institutions without a consistent separator.
+const shared = new Set([
+  'IIT Kanpur IIT Guwahati',
+  'RUAS IISc',
+  'IIT Kharagpur and IIPE',
+  'NCL Pune, IISER Pune',
+  'Andhra University IIT Madras',
+  'PSG Tech., Coimbatore MBCET, Trivandrum SRM IST',
+  'IBM and IITM',
+  'IIT Guwahati KLE Technological University',
+  'IIT Indore, IIT Gandhi nagar',
+  'IISc Bangalore RV University',
+  'Netaji Subhas University of Technology and IIT Jammu',
+  'Nimhans Bangalore IISc',
+  'IITK, University of Tokyo',
+  'Gautam Buddha University and IIT Madras',
+  'IIT Palakkad Careerbolt',
+  'IIT Madras,IIT Hyderabad',
+  'Multi-Institute',
+  'EM Strasbourg Business School (University of Strasbourg) and IITM',
+  'IIT Hyderabad and Anna University',
+  'IIT Roorkee XLRI Jamshedpur',
+  'IIT Bombay-Wipro 3D',
+  'IIT Madras IIT Guwahati',
+  'Bhabha Atomic Research Centre(BARC)-IIT Bombay',
+  'IIT Gandhinagar IISc Bangalore',
+  'CDSA THSTI DBT',
+  'NCF IISER Mohali SACON IISER Pune NCF IISER Tirupati IISc',
+  'IIIT Bangalore Azim Premji University IISc Bangalore',
+]);
+
+function slugify(name: string) {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+export type Institute = { name: string; path: string; courses: Listing[] };
+
+export function institutes(courses: Listing[]) {
+  const groups = new Map<string, Institute>();
+  const conflicts = new Set<string>();
+  for (const course of courses) {
+    const credit = course.institute?.trim();
+    if (!credit || shared.has(credit) || /[&·/]/.test(credit)) continue;
+    const name = aliases.get(credit) ?? credit;
+    const slug = slugify(name);
+    if (!slug) continue;
+    const group = groups.get(slug);
+    if (!group) groups.set(slug, { name, path: '/institutes/' + slug, courses: [course] });
+    else if (group.name === name) group.courses.push(course);
+    else conflicts.add(slug);
+  }
+  for (const slug of conflicts) groups.delete(slug);
+  return groups;
+}
+
+export function bySubject(courses: Listing[]) {
+  return [...Map.groupBy(courses, c => subjectOf(c.code))]
+    .sort((a, b) => b[1].length - a[1].length)
+    .map(([key, rows]) => ({
+      id: 'subject-' + (key ?? 'other'),
+      title: key ? subjects[key].title : 'Other courses',
+      rows,
+    }));
+}
+
+export type Professor = { name: string; path: string; institute: Institute; courses: Listing[] };
+
+export function instructors(credit: string | null) {
+  if (!credit) return [];
+  const title = /^(?:Prof|Dr)\b\s*\.?\s*/i;
+  const names = credit.split(/\s*,\s*/);
+  if (names.length > 1 && !names.every(n => title.test(n))) return [];
+  return names
+    .map(n => n.replace(title, '').replace(/\.\s*/g, ' ').trim().replace(/\s+/g, ' '))
+    .filter(
+      n =>
+        /^[a-z]+(?: [a-z]+)+$/i.test(n) &&
+        /[a-z]{2}/i.test(n) &&
+        !/\b(and|others?|faculty|prof|dr|team|staff)\b/i.test(n)
+    );
+}
+
+export function professors(groups: Map<string, Institute>) {
+  const pages = new Map<string, Professor>();
+  const conflicts = new Set<string>();
+  for (const [instituteSlug, institute] of groups) {
+    for (const course of institute.courses) {
+      for (const name of instructors(course.professor)) {
+        const slug = slugify(name) + '-' + instituteSlug;
+        const group = pages.get(slug);
+        if (!group)
+          pages.set(slug, { name, institute, path: '/professors/' + slug, courses: [course] });
+        else if (
+          group.name.toLowerCase() !== name.toLowerCase() ||
+          group.institute !== institute ||
+          group.courses.at(-1)?.code === course.code
+        )
+          conflicts.add(slug);
+        else group.courses.push(course);
+      }
+    }
+  }
+  for (const [slug, group] of pages) {
+    if (group.courses.length < 3 || conflicts.has(slug)) pages.delete(slug);
+  }
+  return pages;
+}
+
+export function courseLinks(course: Listing, courses: Listing[]) {
+  const groups = institutes(courses);
+  const belongs = (group: { courses: Listing[] }) =>
+    group.courses.some(c => c.code === course.code);
+  const institute = [...groups.values()].find(belongs);
+  const teachers = institute ? [...professors(groups).values()].filter(belongs) : [];
+  return { institute, teachers };
+}
+
+function titleWords(name: string) {
+  return new Set(
+    clean(name)
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(
+        word =>
+          word.length > 1 &&
+          !/^(and|of|to|the|in|for|an|on|with|its|their|introduction|course|part|ii|iii)$/.test(
+            word
+          )
+      )
+  );
+}
+
+export function relatedCourses(course: Listing, courses: Listing[]) {
+  const subject = subjectOf(course.code);
+  if (!subject) return [];
+  const words = titleWords(course.name);
+  return courses
+    .filter(c => c.code !== course.code && subjectOf(c.code) === subject)
+    .map(c => ({ c, shared: [...titleWords(c.name)].filter(word => words.has(word)).length }))
+    .sort(
+      (a, b) =>
+        b.shared - a.shared || b.c.popularity - a.c.popularity || a.c.code.localeCompare(b.c.code)
+    )
+    .slice(0, 3)
+    .map(row => row.c);
+}
