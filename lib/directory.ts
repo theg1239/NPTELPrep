@@ -1,6 +1,9 @@
 import { clean, type Listing } from './catalog';
 import { subjectOf, subjects } from './subjects';
 
+/** Fewer courses than this is too short a list for a page of its own. */
+const enough = 3;
+
 const aliases = new Map([
   ['IIITB', 'IIIT Bangalore'],
   ['NLSIU', 'National Law School of India University'],
@@ -65,7 +68,9 @@ export function institutes(courses: Listing[]) {
     else if (group.name === name) group.courses.push(course);
     else conflicts.add(slug);
   }
-  for (const slug of conflicts) groups.delete(slug);
+  for (const [slug, group] of groups) {
+    if (group.courses.length < enough || conflicts.has(slug)) groups.delete(slug);
+  }
   return groups;
 }
 
@@ -117,7 +122,7 @@ export function professors(groups: Map<string, Institute>) {
     }
   }
   for (const [slug, group] of pages) {
-    if (group.courses.length < 3 || conflicts.has(slug)) pages.delete(slug);
+    if (group.courses.length < enough || conflicts.has(slug)) pages.delete(slug);
   }
   return pages;
 }

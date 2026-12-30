@@ -22,7 +22,8 @@ export async function generateMetadata(props: Props) {
 
 export default async function Institute(props: Props) {
   const { name, path, courses } = await read(props);
-  const sections = bySubject(courses);
+  // A short list reads better whole than split into subjects.
+  const sections = courses.length > 20 ? bySubject(courses) : undefined;
   return (
     <Page>
       <Data json={graph(trail(['Institutes', '/institutes'], [name, path]))} />
@@ -34,28 +35,32 @@ export default async function Institute(props: Props) {
           </p>
         </div>
       </div>
-      {sections.length > 1 && (
-        <nav aria-label="Subjects">
-          <ul className="rows list">
-            {sections.map(({ id, title, rows }) => (
-              <li key={id}>
-                <a href={'#' + id}>
-                  <b className="t">{title}</b>
-                  <small>{many(rows.length, 'course')}</small>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+      {sections ? (
+        <>
+          <nav aria-label="Subjects">
+            <ul className="rows list">
+              {sections.map(({ id, title, rows }) => (
+                <li key={id}>
+                  <a href={'#' + id}>
+                    <b className="t">{title}</b>
+                    <small>{many(rows.length, 'course')}</small>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          {sections.map(({ id, title, rows }) => (
+            <section key={id}>
+              <h2 id={id}>
+                {title} ({rows.length})
+              </h2>
+              <Listings courses={rows} plain />
+            </section>
+          ))}
+        </>
+      ) : (
+        <Listings courses={courses} />
       )}
-      {sections.map(({ id, title, rows }) => (
-        <section key={id}>
-          <h2 id={id}>
-            {title} ({rows.length})
-          </h2>
-          <Listings courses={rows} plain />
-        </section>
-      ))}
     </Page>
   );
 }

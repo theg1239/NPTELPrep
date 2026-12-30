@@ -2,17 +2,16 @@ import { expect, it } from 'vitest';
 import { bySubject, institutes, professors, courseLinks, relatedCourses } from '@/lib/directory';
 import { courses } from './fixtures';
 
-it('merges known institute spellings and counts lecture-only courses in their subject', () => {
+it('merges known institute spellings, counts by subject and skips short lists', () => {
   const groups = institutes([
     { ...courses[0], institute: 'IIT(BHU) Varanasi' },
     { ...courses[1], institute: 'IIT (BHU) Varanasi' },
     { ...courses[0], code: '111123456', institute: 'IIT (BHU) Varanasi' },
-    { ...courses[0], institute: 'IIT Hyderabad' },
-    { ...courses[1], institute: 'IIIT Hyderabad' },
-    { ...courses[0], institute: 'IIT Madras & Google' },
-    courses[1],
+    ...taught('Prof. A Rao', 'IIT Hyderabad'),
+    ...taught('Prof. A Rao', 'IIIT Hyderabad', 2),
+    ...taught('Prof. A Rao', 'IIT Madras & Google'),
   ]);
-  expect([...groups.keys()]).toEqual(['iit-bhu-varanasi', 'iit-hyderabad', 'iiit-hyderabad']);
+  expect([...groups.keys()]).toEqual(['iit-bhu-varanasi', 'iit-hyderabad']);
   const group = groups.get('iit-bhu-varanasi');
   expect(group?.name).toBe('IIT (BHU) Varanasi');
   expect(bySubject(group?.courses ?? []).map(({ title, rows }) => [title, rows.length])).toEqual([
@@ -23,7 +22,7 @@ it('merges known institute spellings and counts lecture-only courses in their su
 
 it('does not guess which institute owns a colliding address', () => {
   expect(
-    institutes(['A-B', 'A B', 'A B'].map(institute => ({ ...courses[0], institute }))).size
+    institutes(['A-B', 'A B', 'A B', 'A B'].map(institute => ({ ...courses[0], institute }))).size
   ).toBe(0);
 });
 

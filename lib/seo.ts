@@ -27,10 +27,6 @@ export function page(path: string, title: string, description: string): Metadata
   };
 }
 
-function courseName(course: Listing) {
-  return clean(course.name) + ' (' + course.code + ')';
-}
-
 function by(course: Listing) {
   const who = people(course);
   return who ? ' by ' + who : '';
@@ -43,7 +39,7 @@ function span(weeks: number[]) {
 }
 
 export function coursePage(course: CourseDocument) {
-  const name = courseName(course),
+  const name = clean(course.name),
     path = '/courses/' + course.code;
   return course.weeks.length
     ? page(
@@ -62,7 +58,7 @@ export function coursePage(course: CourseDocument) {
 
 /** A course without questions has the same content on both pages, so both name this one. */
 export function lecturesPage(course: CourseDocument) {
-  const name = courseName(course),
+  const name = clean(course.name),
     { videoCount: videos, transcriptCount: transcripts } = course;
   const kinds = [videos && 'videos', transcripts && 'transcripts'].filter(Boolean).join(' and '),
     counts = [videos && many(videos, 'video'), transcripts && many(transcripts, 'transcript')];
@@ -94,7 +90,7 @@ function short(text: string, length: number) {
 }
 
 export function answersPage(course: CourseDocument, week: number, questions: Question[]) {
-  const name = courseName(course),
+  const name = clean(course.name),
     first = questions.find(q => q.text && !q.text.includes('$'));
   return page(
     answersPath(course.code, week),
@@ -195,7 +191,7 @@ export function institutePage({ name, path, courses }: Institute) {
     many(courses.length, 'course') +
       ' from ' +
       name +
-      ', grouped by subject. Browse the NPTEL course list and open a course to study.'
+      ', with past assignment answers and lectures. Pick a course to start.'
   );
 }
 
