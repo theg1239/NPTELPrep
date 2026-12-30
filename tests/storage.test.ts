@@ -26,7 +26,7 @@ it('isolates corrupt records and ignores malformed JSON or blocked storage', () 
   expect(courseProgress()).toEqual({});
   saveStorage('weekProgress_' + course, { 'Week 0': true, 'Week 1': 'bad' });
   expect(viewedWeeks(course)).toEqual({ 'Week 0': true });
-  saveStorage('bookmarks_' + course, ['lecture-1', null, {}]);
+  saved.set('bookmarks_' + course, JSON.stringify(['lecture-1', null, {}]));
   expect(loadBookmarks(course)).toEqual(['lecture-1']);
   saveStorage('studyPlan_' + course, { tasks: [{}, null] });
   expect(loadTasks(course)).toEqual([]);

@@ -32,7 +32,7 @@ const FeatureAnnounce: React.FC<FeatureAnnounceProps> = ({
 
     if (viewCount < maxViews) {
       views[id] = viewCount + 1;
-      saveStorage('feature-announcements', announcements);
+      saveStorage('feature-announcements', views);
       setIsOpen(true);
     }
   }, [id, maxViews]);

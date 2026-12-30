@@ -9,7 +9,7 @@ export function readStorage(key: string): unknown {
   }
 }
 
-export function saveStorage(key: string, value: unknown) {
+export function saveStorage(key: string, value: Record<string, unknown> | string[]) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
