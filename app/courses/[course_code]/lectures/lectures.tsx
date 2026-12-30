@@ -83,7 +83,7 @@ export function Lectures({
       next = on
         ? saved.filter(id => id !== row.item.id && id !== row.transcript?.id)
         : [...saved, row.item.id];
-    saveBookmarks(code, next);
+    if (!saveBookmarks(code, next)) return say('Could not save the change on this device.');
     set(next);
     say(on ? 'Removed from saved' : 'Saved');
   }

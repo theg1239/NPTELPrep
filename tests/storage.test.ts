@@ -11,7 +11,7 @@ import {
   saveStorage,
 } from '@/lib/storage';
 import { courses } from './fixtures';
-import { loadTasks } from '@/lib/study-plan';
+import { loadTasks, saveTasks } from '@/lib/study-plan';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -101,4 +101,15 @@ it('matches old bookmark IDs with study-plan titles and links, retaining unknown
     ids.filter(id => id !== 'lecture-1')
   );
   expect(readStorage(key)).toEqual(['transcript-1', '99', 'Unknown title']);
+});
+
+it('reports failed planner and bookmark writes when storage is full', () => {
+  vi.stubGlobal('localStorage', {
+    getItem: () => null,
+    setItem: () => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    },
+  });
+  expect(saveTasks('106106126', [])).toBe(false);
+  expect(saveBookmarks('106106126', ['lecture-1'])).toBe(false);
 });

@@ -43,7 +43,8 @@ export function TaskSheet({
           notes: value(data, 'notes'),
         };
         const list = loadTasks(code);
-        saveTasks(code, task ? list.map(t => (t.id === task.id ? next : t)) : [...list, next]);
+        const tasks = task ? list.map(t => (t.id === task.id ? next : t)) : [...list, next];
+        if (!saveTasks(code, tasks)) return 'Could not save the task on this device.';
         saved();
       }}
     >
@@ -87,7 +88,7 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
   useLayoutEffect(() => set(loadTasks(code)), [code]);
   const tasks = loaded ?? [];
   function update(list: StudyTask[], text: string) {
-    saveTasks(code, list);
+    if (!saveTasks(code, list)) return say('Could not save the change on this device.');
     set(list);
     say(text);
   }
