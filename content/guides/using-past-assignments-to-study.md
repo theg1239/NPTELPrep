@@ -21,13 +21,13 @@ The proctored exam is also in person, with no notes, phones, or search engines. 
 
 NPTEL doesn't release final exam papers or official exam solutions. That makes archived weekly assignments from earlier runs the closest public sample of how an instructor writes questions, how much math they expect, and which topics they keep coming back to.
 
-You can use [the course catalog](/courses) here to try past weeks as quizzes or flashcards once you've gone through your current lectures.
+You can use [All courses](/courses) here to practise past weeks as quizzes or Flashcards once you've gone through your current lectures.
 
 ## How to work through a past week
 
 1. Finish the week's lectures or transcript first. Going straight to questions makes you recognise answers without knowing how to reach them.
 2. Attempt the past week closed-book and write out every step on paper before checking the key. In algorithm or numerical courses like [Design and analysis of algorithms](/courses/106106131) or [Introduction to Fluid Mechanics](/courses/112105269), trace loops and units by hand.
 3. Check the wrong options before moving on. Figure out why the right option holds, and what small change in the question would make one of the other options true.
-4. Redo only the questions you missed three days later. When exam week arrives, mix questions from every week into a timed quiz so you get used to switching topics fast.
+4. Redo only the questions you missed three days later using Your mistakes on the course page. In exam week, follow the [7-day exam plan](/guides/last-week-exam-preparation) and take timed quizzes across all weeks.
 
 Syllabus order and instructors can change between semesters. Follow your live SWAYAM announcements, current lecture list, and graded weekly assignments first, and use archived weeks for extra practice.

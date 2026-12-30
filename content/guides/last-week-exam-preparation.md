@@ -19,7 +19,7 @@ The proctored exam is 75% of your final score, and you need at least 40 out of 1
 
 Open SWAYAM's Progress tab, note your assignment scores, and find out what exam mark you need using [how NPTEL calculates your final score](/guides/final-score-calculation).
 
-Download your hall ticket, check whether your slot is 9:00 AM to 12:00 PM or 2:00 PM to 5:00 PM, and look up how long it takes to get to your centre. Grab the official lecture transcripts or slides from SWAYAM or [nptel.ac.in/courses](https://nptel.ac.in/courses), since skimming a transcript takes a few minutes instead of an hour. Mark the weeks where you guessed or scored low so you give them extra time.
+Download your hall ticket, check whether your slot is 9:00 AM to 12:00 PM or 2:00 PM to 5:00 PM, and look up how long it takes to get to your centre. Grab the lecture transcripts from SWAYAM or [nptel.ac.in/courses](https://nptel.ac.in/courses), since skimming a transcript takes a few minutes instead of an hour. Mark the weeks where you guessed or scored low so you give them extra time.
 
 ## Days 2 to 4
 
@@ -39,7 +39,7 @@ Fit all your formulas, units, constants, and key diagrams onto two sheets of pap
 
 ## Day 6
 
-Take a timed mixed quiz across all weeks using past assignments from [the course catalog](/courses), such as the [Introduction to Internet of Things quiz](/courses/106105166/quiz?style=exam&count=50) or the [Data Science for Engineers quiz](/courses/106106179/quiz?style=exam&count=50).
+Open your course in [All courses](/courses), tap Make a quiz, and pick Exam for a timed run across all weeks, such as the [Introduction to Internet of Things quiz](/courses/106105166/quiz?style=exam&count=50) or [Data Science for Engineers quiz](/courses/106106179/quiz?style=exam&count=50).
 
 Turn every wrong answer from that run into your revision list for the evening. Leave new reference textbooks alone and stick to course material and your mistake sheet.
 

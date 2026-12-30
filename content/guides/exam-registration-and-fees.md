@@ -1,6 +1,6 @@
 ---
 title: NPTEL exam fees, waivers, refunds and form rules
-description: NPTEL exam fees are Rs. 1,000, or Rs. 500 and Rs. 250 with waivers. Check refund deadlines, locked form fields, late edit fees, and daily exam limits.
+description: NPTEL exams cost Rs. 1,000, or Rs. 500 and Rs. 250 with SC/ST or PwD waivers. Know which form fields lock, how refunds work, and the fee outside India.
 updated: 2026-12-30
 sources:
   - title: NPTEL FAQ
@@ -13,9 +13,11 @@ sources:
     url: https://nptel.ac.in/fdp
   - title: NPTEL International Learners
     url: https://nptel.ac.in/international
+  - title: NPTEL CSR Fee Waiver Initiative
+    url: https://nptel.ac.in/csr
 ---
 
-Joining a course on SWAYAM, watching lectures, and submitting assignments are all free. You only pay if you sign up for the proctored exam, which costs Rs. 1,000 per course. SC/ST and PwD learners can get half off.
+Joining a course on SWAYAM, watching lectures, and submitting assignments are all free. You only pay if you sign up for the proctored exam, which costs Rs. 1,000 per course. If you qualify under SC/ST or PwD, you get half off.
 
 ## What the exam costs
 
@@ -26,22 +28,22 @@ Joining a course on SWAYAM, watching lectures, and submitting assignments are al
 | SC/ST and PwD combined | Rs. 250        |
 | Faculty AICTE FDP      | Fee + Rs. 100  |
 
-If you qualify under both SC/ST and PwD, the 50% waiver applies twice, bringing the fee down to Rs. 250. You pay online inside the exam registration form. NPTEL confirms the fees every semester in the Timelines and Guidelines sheet on [nptel.ac.in/semester](https://nptel.ac.in/semester).
+If you qualify under both SC/ST and PwD, the 50% waiver applies twice, bringing the fee to Rs. 250. Pay online on the exam form, and check each term's sheet on [nptel.ac.in/semester](https://nptel.ac.in/semester) for current fees.
 
-If your college has an NPTEL Local Chapter, ask your SPOC before you pay. Some colleges offer CSR fee waivers or reimburse the exam fee.
+If your college has an NPTEL Local Chapter, ask your SPOC before you pay. NPTEL gives CSR fee waivers through Local Chapters, and some colleges cover part or all of the exam fee.
 
 ## Filling out the form carefully
 
-Check these four things before you pay, because mistakes here can cost extra or get your seat cancelled:
+Watch out for these before you pay:
 
-- Use the same email ID you used on SWAYAM and for weekly assignments. Assignments from a second account won't link to your certificate, and using two email IDs can put your exams in different cities.
-- Upload a clear photo and valid category proof. That photo prints straight onto your hall ticket and e-certificate. If your photo, SC/ST certificate, or PwD proof is invalid, NPTEL can cancel your seat with no refund.
-- Empty your course cart before editing your category or role. Six fields lock the moment a course sits in your cart: SC/ST status, SC/ST proof, PwD status, above-40% disability, disability proof, and role. Remove unpaid courses first, or cancel before the cancellation deadline if you've already paid.
-- Fix any typos before the data-change deadline. After that closes, NPTEL charges Rs. 200 per change to update your name, date of birth, photo, signature, or category proofs before hall tickets come out. Once your e-certificate is published, you can't edit it at all.
+- Use the same email ID you used on SWAYAM and for assignments. Marks from another account won't count, and two IDs can put your exams in different cities.
+- Upload a clear photo and valid category proof. That photo prints on your hall ticket and e-certificate. If your photo or category proof is invalid, NPTEL can cancel your seat with no refund.
+- Empty your course cart before editing your category or role. Six fields lock once a course is in your cart: SC/ST status, SC/ST proof, PwD status, above-40% disability, disability proof, and role. Remove unpaid courses first, or cancel before the deadline if you've paid.
+- Fix typos before the data-change deadline. After that, edits to your name, date of birth, photo, signature, or category proofs cost Rs. 200 each before hall tickets come out. Once your PDF is out, you can't edit it.
 
 ## Exam slots, changes and refunds
 
-You can write up to 2 exams in one day, one in the morning from 9:00 AM to 12:00 PM and one in the afternoon from 2:00 PM to 5:00 PM. Registering with one email ID lets NPTEL schedule them in non-clashing slots. Recent semesters have run across 6 to 8 exam days in total, though the count varies by term.
+You can write up to 2 exams in one day, one in the morning from 9:00 AM to 12:00 PM and one in the afternoon from 2:00 PM to 5:00 PM. Registering with one email ID lets NPTEL schedule them in non-clashing slots. Recent semesters run across 8 exam days, though the exact count varies by term.
 
 Once the registration form closes, you can't change your exam date, slot, or allotted centre.
 
@@ -49,6 +51,6 @@ If you need to drop out after paying, cancel before the cancellation deadline in
 
 ## Writing the exam outside India
 
-If you're outside India, you can still study free on SWAYAM and request a remote proctored exam or an overseas centre. Email `outside-india@nptel.iitm.ac.in` with your country and city. You'll need proof of stay outside India and an extra facilitation fee. Current steps are on [nptel.ac.in/international](https://nptel.ac.in/international).
+If you're outside India, study free on SWAYAM and pick Outside India as your state on the exam form. The fee is Rs. 4,000 per course in Bahrain and Kuwait and Rs. 3,000 elsewhere. You take a remote proctored test, or an in-person laptop exam at centres in the UAE, Sri Lanka, Oman, Bahrain, and Kuwait. Upload residence and ID proofs and pass a System Compatibility Test before exam day. Check [nptel.ac.in/international](https://nptel.ac.in/international) or email `outside-india@nptel.iitm.ac.in`.
 
-Once you've registered, read the [proctored exam pattern and hall rules](/guides/proctored-exam-pattern) and [passing marks and certificate types](/guides/passing-criteria-and-certificates), or practise past assignments in [the course catalog](/courses).
+Once you've registered, read the [proctored exam pattern and hall rules](/guides/proctored-exam-pattern) and [passing marks and certificate types](/guides/passing-criteria-and-certificates), or practise past assignments in [All courses](/courses).

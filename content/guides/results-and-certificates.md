@@ -7,7 +7,9 @@ sources:
     url: https://nptel.ac.in/faq
   - title: NPTEL NOC Archive and Candidate Login
     url: https://archive.nptel.ac.in/noc/
-  - title: NPTEL Candidate Login Portal
+  - title: NPTEL Candidate Login (New Portal)
+    url: https://beta.nptel.ac.in/auth/login/
+  - title: NPTEL Candidate Login Portal (Archive)
     url: https://archive.nptel.ac.in/noc/B2C/
   - title: NPTEL July-Dec 2026 Timelines and Guidelines
     url: https://docs.google.com/document/d/e/2PACX-1vTtsEKVs2VU0dFbQMVE9AYxz-7ZZyUhMz66YvTJwE8vt6En92GMceCJidbjGzOmoT9QsyRkrHQKS6Rj/pub
@@ -23,12 +25,12 @@ Candidate Login stays locked until your own exam result is out. If you only enro
 
 ## Downloading your e-certificate
 
-1. Go to [archive.nptel.ac.in/noc/](https://archive.nptel.ac.in/noc/) and open Candidate Login, which takes you to [archive.nptel.ac.in/noc/B2C/](https://archive.nptel.ac.in/noc/B2C/).
-2. Sign in with the exact email ID you used on your exam registration form, either through Google or with a 6-digit verification code sent to your email.
+1. Open NPTEL's new portal at [beta.nptel.ac.in/auth/login](https://beta.nptel.ac.in/auth/login/), where scores and certificates have moved. To cross-check an older result, use Candidate Login at [archive.nptel.ac.in/noc/B2C](https://archive.nptel.ac.in/noc/B2C/).
+2. Sign in with the exact email ID from your exam registration form, using Google or the email verification code.
 3. Open your semester and course row to see your assignment score, proctored exam score, and final score.
 4. Download the e-certificate PDF if you cleared the passing cutoffs.
 
-NPTEL doesn't mail printed certificates. If your college or an employer asks for a hard copy, print the PDF. It has a QR code they can scan to verify it on NPTEL's server.
+NPTEL only issues PDF certificates, so print the PDF if a college or employer asks for a hard copy. See [passing marks and certificate types](/guides/passing-criteria-and-certificates) for what appears on it.
 
 ## If you think your score is wrong
 
@@ -40,4 +42,4 @@ Email `support@nptel.iitm.ac.in` with your course name, exam date, roll number, 
 
 Your certificate pulls your name, date of birth, photo, and signature straight from your exam registration form. Once the PDF is published, NPTEL won't change any of those details.
 
-If you didn't pass this time, check the [low assignment score guide](/guides/low-assignment-score) for how scores carry over to the next semester, or review [exam registration and fees](/guides/exam-registration-and-fees) before the next term opens.
+If you didn't pass this time, check the [low assignment score guide](/guides/low-assignment-score) for how assignment scores carry over to the next run, or review [exam registration and fees](/guides/exam-registration-and-fees) before the next term opens.

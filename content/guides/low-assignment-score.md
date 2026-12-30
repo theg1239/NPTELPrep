@@ -63,4 +63,4 @@ If the course runs again next semester, use the same email ID, because some of y
 - If you got less than 10, join the course again and submit the new assignments. NPTEL uses your best assignment scores from the two semesters.
 - If you got 10 or more but missed or failed the exam, you can register for the exam alone. NPTEL uses your old assignment scores.
 
-This only works from one semester to the very next one. NPTEL can change the rule, so read the new semester's guidelines before you pay.
+This only carries over from the course's immediate previous run. NPTEL can change the rule, so read the new semester's guidelines before you pay.
