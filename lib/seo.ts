@@ -1,3 +1,4 @@
+import type { Guide } from './guides';
 import { instructors, type Institute, type Professor } from './directory';
 import type { Metadata } from 'next';
 import { clean, many, people, type Listing } from './catalog';
@@ -208,4 +209,30 @@ export function professorPage({ name, path, courses, institute }: Professor) {
       credit +
       '. Choose a course to see its study materials.'
   );
+}
+
+export const guideIndex = page(
+  '/guides',
+  'NPTEL student guides',
+  'Find NPTEL student guides and check the sources for each guide.'
+);
+
+export function guidePage(guide: Guide) {
+  return page(guide.path, guide.title + ' | NPTELPrep', guide.description);
+}
+
+export function articleNode(guide: Guide): Node {
+  return {
+    '@type': 'Article',
+    headline: guide.title,
+    description: guide.description,
+    dateModified: guide.updated,
+    mainEntityOfPage: site + guide.path,
+    author: { '@type': 'Organization', name: 'NPTELPrep', url: site },
+    citation: guide.sources.map(source => ({
+      '@type': 'CreativeWork',
+      name: source.title,
+      url: source.url,
+    })),
+  };
 }
