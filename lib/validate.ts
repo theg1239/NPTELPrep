@@ -149,11 +149,15 @@ export function parseCatalog(value: unknown): Catalog | null {
     generatedAt,
     playableWeeks: value['playableWeeks'] === true,
     totals: { courses: courseCount, questions, assignments, materials },
-    courses: courses.filter((row: unknown): row is CourseSummary => {
-      if (summary(row)) return true;
+    courses: courses.flatMap((row: unknown) => {
+      if (summary(row)) {
+        if (value['playableWeeks'] === true && !row.weeks.length && row.questionCount)
+          return { ...row, questionCount: 0 };
+        return row;
+      }
       const code = record(row) && isCourseCode(row['code']) ? row['code'] : null;
       console.warn('Dropped catalog row', { code, reason: 'invalid summary' });
-      return false;
+      return [];
     }),
   };
 }
@@ -178,6 +182,7 @@ export function parseCourse(value: unknown): CourseDocument | null {
   const { assignments, materials, code } = value;
   if (!Array.isArray(assignments) || !Array.isArray(materials) || !materials.every(material))
     return null;
+  let questionCount = 0;
   const ids = new Set<string>();
   const parsed: CourseDocument['assignments'] = [];
   for (const assignment of assignments) {
@@ -196,10 +201,11 @@ export function parseCourse(value: unknown): CourseDocument | null {
         return false;
       }
       ids.add(id);
+      if (value.weeks.includes(week) && gradable(q)) questionCount++;
       return true;
     });
     parsed.push({ week, title, questions: valid });
   }
-  const course = { ...value, assignments: parsed, materials };
+  const course = { ...value, assignments: parsed, materials, questionCount };
   return { ...course, weeks: playableWeeks(course) };
 }
