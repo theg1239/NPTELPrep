@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { closeAttempt, restoreAttempt, saveAttempt, unfinished } from '@/lib/saved-attempt';
 import { advance, start, type Attempt } from '@/lib/attempt';
-import { markable, questionId, questionVersion, type QuizQuestion } from '@/lib/quiz';
+import { markable, questionId, questionVersion, selectQuiz, type QuizQuestion } from '@/lib/quiz';
 import {
   currentMarks,
   currentMissed,
@@ -112,6 +113,77 @@ it('marks answers by the corrected key before the week is opened', () => {
     '1-4 right',
   ]);
   expect(retry(corrected)).toEqual(['1-1']);
+});
+
+function follow(questions: QuizQuestion[]) {
+  const [left] = unfinished(code);
+  if (!left) throw Error('Missing quiz');
+  const query = Object.fromEntries(new URL(left.href, 'https://x.test').searchParams);
+  const picked = selectQuiz([{ week: 1, title: '', questions }], query);
+  const now = picked.questions.map(q => ({ ...q, version: questionVersion(q) }));
+  return { key: left.key, page: start(now, picked.mode, Date.now()) };
+}
+
+it('finds the questions of an unfinished quiz under their new numbers', () => {
+  const quiz = start(
+    [old[3], old[1], old[2]].flatMap(q => q ?? []),
+    'practice',
+    0
+  );
+  const state = advance(advance(quiz, { type: 'pick', index: 0 }, 1), { type: 'go', at: 1 }, 1);
+  const answered = advance(state, { type: 'pick', index: 1 }, 1);
+  saveAttempt(code + ':0000abcd', answered, 'Course');
+  const { key, page } = follow(week(b, c, d));
+  expect(page.questions.map(q => q.text)).toEqual(['d', 'b', 'c']);
+  const restored = restoreAttempt(key, page);
+  expect(restored?.at).toBe(1);
+  expect(right(restored?.answers ?? {})).toEqual(['1-3 right', '1-1 wrong']);
+});
+
+it('leaves a changed question out of a finished result', () => {
+  const quiz = start(old, 'practice', 0);
+  saveAttempt('x', play(quiz, [0, 0, 0, 0], true));
+  const restored = restoreAttempt('x', start(week(ask('a', ['A', 'B']), b, c, d), 'practice', 5));
+  expect(restored?.phase.kind).toBe('result');
+  expect(restored?.questions.map(q => q.text)).toEqual(['b', 'c', 'd']);
+  expect(right(restored?.answers ?? {})).toEqual(['1-2 right', '1-3 right', '1-4 right']);
+});
+
+it('goes back to a finished week when one of its questions has changed', () => {
+  const history = {
+    state: {},
+    replaceState(state: object) {
+      this.state = state;
+    },
+  };
+  vi.stubGlobal('history', history);
+  saveAttempt(undefined, play(resumeWeek(code, old), [0, 0, 0, 0], true));
+  const changed = week(ask('a, reworded'), b, c, d);
+  expect(restoreAttempt(undefined, resumeWeek(code, old))?.phase.kind).toBe('result');
+  expect(restoreAttempt(undefined, resumeWeek(code, changed))).toBeUndefined();
+});
+
+it('restores a quiz with the same question twice', () => {
+  const quiz = start(week(a, b, a), 'practice', 0);
+  const state = advance(quiz, { type: 'pick', index: 1 }, 1);
+  saveAttempt('x', state);
+  expect(restoreAttempt('x', quiz)).toEqual(state);
+});
+
+it('stops leading back to a quiz whose questions are gone', () => {
+  const quiz = start(old, 'practice', 0);
+  saveAttempt(code + ':0000abcd', advance(quiz, { type: 'pick', index: 0 }, 1), 'Course');
+  expect(follow([]).page.questions).toEqual([]);
+  closeAttempt(code + ':0000abcd');
+  expect(unfinished()).toEqual([]);
+});
+
+it('never shows more time than an exam has after the clock is set back', () => {
+  const exam = start(old, 'exam', 86_400_000);
+  saveAttempt('x', advance(exam, { type: 'pick', index: 0 }, 86_400_001));
+  const phase = (now: number) => restoreAttempt('x', start(old, 'exam', now))?.phase;
+  expect(phase(5000)).toEqual({ kind: 'exam', ends: 245_000 });
+  expect(phase(86_460_000)).toEqual(exam.phase);
 });
 
 it('keeps answers saved before versions with their number', () => {

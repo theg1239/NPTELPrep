@@ -12,6 +12,7 @@ import {
 } from '@/lib/attempt';
 import { answerText, needsContext, questionId } from '@/lib/quiz';
 import {
+  closeAttempt,
   listAttempt,
   restoreAttempt,
   saveAttempt,
@@ -217,7 +218,14 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     last = at === state.questions.length - 1;
   const initialize = useEffectEvent(() => {
     const first = questions[0];
-    if (!first) return;
+    const left = attemptKey ? unfinished(code).find(u => u.key === attemptKey) : undefined;
+    const elsewhere = left && !location.href.endsWith(left.href) ? left.href : undefined;
+    if (!first) {
+      if (elsewhere) return router.replace(elsewhere);
+      // Its questions were all taken out of the course, so nothing should lead back here.
+      if (attemptKey && left) closeAttempt(attemptKey);
+      return;
+    }
     let savedStorage = true;
     if (mode === 'week')
       savedStorage =
@@ -227,8 +235,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     const initial = mode === 'week' ? resumeWeek(code, questions) : start(questions, mode, now);
     const restored = restoreAttempt(attemptKey, initial);
     // After a change to the course, this address picks other questions than the ones being answered.
-    const left = !restored && unfinished(code).find(u => u.key === attemptKey);
-    if (left && !location.href.endsWith(left.href)) return router.replace(left.href);
+    if (!restored && elsewhere) return router.replace(elsewhere);
     const saved = restored ?? initial;
     const resumed = advance(saved, { type: 'tick' }, now);
     // Going back can bring up answers that Start over has since cleared.
