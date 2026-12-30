@@ -121,6 +121,46 @@ function words(text: string) {
     .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\+\+|#)?/gu);
   return tokens?.join(' ') ?? '';
 }
+function editDistance(a: string, b: string, limit: number) {
+  if (Math.abs(a.length - b.length) > limit) return limit + 1;
+  let prev2: number[] = [];
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const curr = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let val = Math.min(
+        (prev[j] ?? limit + 1) + 1,
+        (curr[j - 1] ?? limit + 1) + 1,
+        (prev[j - 1] ?? limit + 1) + cost
+      );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        val = Math.min(val, (prev2[j - 2] ?? limit + 1) + 1);
+      curr[j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > limit) return limit + 1;
+    prev2 = prev;
+    prev = curr;
+  }
+  return prev[b.length] ?? limit + 1;
+}
+function fuzzyMatch(terms: string[], tokens: string[]) {
+  if (!terms.some(p => p.length >= 4)) return false;
+  return terms.every(p => {
+    const limit = p.length >= 7 ? 2 : p.length >= 4 ? 1 : 0;
+    return tokens.some(
+      w =>
+        w.startsWith(p) ||
+        (limit > 0 &&
+          (editDistance(p, w, limit) <= limit ||
+            (p.length >= 5 &&
+              w.length > p.length + 1 &&
+              editDistance(p, w.slice(0, p.length + 1), 1) <= 1)))
+    );
+  });
+}
 export function searchCatalog(courses: Listing[], query: string) {
   const t = words(query);
   if (!t) return [];
@@ -128,6 +168,8 @@ export function searchCatalog(courses: Listing[], query: string) {
   return courses
     .flatMap(c => {
       const name = words(clean(c.name)),
+        prof = words(c.professor ?? ''),
+        allWords = words([name, c.code, prof, c.institute ?? ''].join(' ')),
         all = [name, c.code, c.professor, c.institute].join(' ').toLowerCase();
       const initials = name
         .split(' ')
@@ -142,9 +184,15 @@ export function searchCatalog(courses: Listing[], query: string) {
             ? 2.5
             : terms.every(p => (' ' + name).includes(' ' + p))
               ? 2
-              : t.length > 2 && terms.every(p => all.includes(p))
-                ? 1
-                : 0;
+              : t.length > 2 && prof && terms.every(p => (' ' + prof).includes(' ' + p))
+                ? 1.8
+                : t.length > 2 && terms.every(p => (' ' + allWords).includes(' ' + p))
+                  ? 1.5
+                  : t.length > 2 && terms.every(p => all.includes(p))
+                    ? 1
+                    : fuzzyMatch(terms, allWords.split(' '))
+                      ? 0.5
+                      : 0;
       return score ? [{ c, rank: score + (c.questionCount ? 0.2 : 0) }] : [];
     })
     .sort((a, b) => b.rank - a.rank || b.c.popularity - a.c.popularity)
