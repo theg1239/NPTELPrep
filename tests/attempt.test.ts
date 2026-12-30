@@ -2,7 +2,15 @@ import { expect, it, vi, afterEach } from 'vitest';
 import { courses } from './fixtures';
 import { saveAttempt, restoreAttempt, watchAttempt } from '@/lib/saved-attempt';
 import { advance, start } from '@/lib/attempt';
-import { continuation, loadMarks, misses, persist, recent, rememberWeek } from '@/lib/progress';
+import {
+  continuation,
+  loadMarks,
+  misses,
+  persist,
+  recent,
+  rememberWeek,
+  resumeWeek,
+} from '@/lib/progress';
 import { courseProgress, reviewIds, saveStorage } from '@/lib/storage';
 const questions = courses[0].assignments.flatMap(a =>
   a.questions.map(q => ({ ...q, week: a.week }))
@@ -144,4 +152,20 @@ it('updates an open exam when another tab answers or submits the same attempt', 
   saveAttempt('a', exam);
   notify();
   expect(update).toHaveBeenCalledTimes(2);
+});
+
+it('reopens a damaged week answer without losing other checked answers', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const marks = {
+    '1-1': { selectedOptions: [999], text: '', correct: true },
+    '1-2': { selectedOptions: [0, 2], text: '', correct: false },
+    '2-1': { selectedOptions: [], text: ' ', correct: false },
+  };
+  saveStorage('answers_' + code, marks);
+  const week = resumeWeek(code, questions.slice(0, 3));
+  expect(week.phase.kind).toBe('practice');
+  expect(week.at).toBe(0);
+  expect(week.answers).toEqual({ '1-2': { ...marks['1-2'], correct: true } });
+  expect(loadMarks(code)).toEqual(week.answers);
 });

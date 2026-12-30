@@ -1,6 +1,6 @@
 import { count, isCourseCode, record } from './validate';
 import { readStorage, saveStorage, recordStudy, missedIds } from './storage';
-import { marked, type Attempt, type Marks } from './attempt';
+import { marked, start, type Attempt, type Marks } from './attempt';
 import { questionId, type QuizQuestion } from './quiz';
 
 export type Week = { week: number; ids: string[] };
@@ -31,6 +31,21 @@ export function loadMarks(code: string) {
         marks[id] = { selectedOptions, text, correct };
     }
   return marks;
+}
+export function resumeWeek<Q extends QuizQuestion>(code: string, questions: Q[]) {
+  const marks = loadMarks(code);
+  const week = start(questions, 'week', Date.now(), marks);
+  let changed = false;
+  for (const q of questions) {
+    const id = questionId(q);
+    const answer = week.answers[id];
+    if (marks[id]?.correct === answer?.correct) continue;
+    if (marked(answer)) marks[id] = answer;
+    else delete marks[id];
+    changed = true;
+  }
+  if (changed) saveStorage('answers_' + code, marks);
+  return week;
 }
 export function recent(code?: string) {
   const input = readStorage('recentWeek');

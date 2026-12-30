@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 're
 import { advance, filled, marked, start, type Attempt, type Event } from '@/lib/attempt';
 import { answerText, needsContext, questionId } from '@/lib/quiz';
 import { saveAttempt, restoreAttempt, watchAttempt } from '@/lib/saved-attempt';
-import { persist, loadMarks, rememberWeek } from '@/lib/progress';
+import { persist, rememberWeek, resumeWeek } from '@/lib/progress';
 import type { QuestionView } from '@/lib/question-view';
 import { Go } from './go';
 import { Mark } from './icon';
@@ -170,7 +170,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     if (!first) return;
     if (mode === 'week') {
       rememberWeek(code, name, { week: first.week, ids: questions.map(questionId) });
-      update(start(questions, mode, Date.now(), loadMarks(code)));
+      update(resumeWeek(code, questions));
     } else if (attemptKey) {
       const now = Date.now();
       const initial = start(questions, mode, now);
