@@ -755,7 +755,7 @@ sub {
   .quiz {
     display: flex;
     flex-direction: column;
-    min-height: 100dvh;
+    min-height: calc(100dvh - env(safe-area-inset-top));
     padding: 0 20px;
   }
   .qhead {
@@ -1419,7 +1419,7 @@ dialog .none {
     gap: 12px;
   }
   .site {
-    padding-bottom: 24px;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
   }
   .tools .gap {
     display: none;
@@ -1889,7 +1889,7 @@ textarea {
   .foot {
     position: sticky;
     bottom: 0;
-    padding-block: 14px;
+    padding-block: 14px max(14px, env(safe-area-inset-bottom));
     background: var(--bg);
   }
 }
@@ -2005,6 +2005,7 @@ html {
   scrollbar-gutter: stable;
 }
 body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
@@ -2106,7 +2107,7 @@ main {
     flex: none;
     flex-direction: column;
     /* On a tall screen the buttons stay near the answers. */
-    min-height: min(100dvh, 800px);
+    min-height: min(100dvh - env(safe-area-inset-top), 800px);
   }
   .play > .foot,
   .cards > .foot {
@@ -2443,7 +2444,7 @@ main {
     padding-bottom: 12px;
   }
   .home ~ .site {
-    padding-bottom: 8px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
   .home .subjects a {
     min-height: 44px;
@@ -2556,6 +2557,6 @@ main {
     padding-block: 6px;
   }
   .play > .foot {
-    padding-block: 6px;
+    padding-block: 6px max(6px, env(safe-area-inset-bottom));
   }
 }
