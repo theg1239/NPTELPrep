@@ -5,7 +5,7 @@ import { Listings } from './listings';
 import { Tile } from './icon';
 import { CourseTools } from './course-tools';
 import { getCatalog } from '@/lib/course-store';
-import { graph, trail } from '@/lib/seo';
+import { courseList, graph, trail } from '@/lib/seo';
 import { filterCourses, many } from '@/lib/catalog';
 import { subjects, subjectCounts, subjectOf, subjectPath, type Subject } from '@/lib/subjects';
 
@@ -22,13 +22,20 @@ export async function Courses({
     n = query['show'],
     limit = typeof n === 'string' && /^\d{1,5}$/.test(n) ? Math.max(40, Number(n)) : 40;
   const rows = filterCourses(
-    id ? courses.filter(c => subjectOf(c.code) === id && c.questionCount) : courses,
-    '',
-    sort
-  );
+      id ? courses.filter(c => subjectOf(c.code) === id && c.questionCount) : courses,
+      '',
+      sort
+    ),
+    visible = id ? rows : rows.slice(0, limit);
   return (
     <Page>
-      {id && <Data json={graph(trail([subjects[id].title, subjectPath(id)]))} />}
+      <Data
+        json={
+          id
+            ? graph(trail([subjects[id].title, subjectPath(id)]))
+            : graph(trail(['All courses', '/courses']), ...courseList(visible))
+        }
+      />
       <div className="title">
         <Tile id={id} />
         <div>
@@ -41,7 +48,7 @@ export async function Courses({
         subject={id ?? ''}
         sort={sort}
       />
-      <Listings courses={id ? rows : rows.slice(0, limit)} plain={!!id} />
+      <Listings courses={visible} plain={!!id} />
       {!id && rows.length > limit && (
         <Go
           scroll={false}

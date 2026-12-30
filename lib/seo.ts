@@ -1,7 +1,7 @@
 import type { Guide } from './guides';
 import { instructors, type Institute, type Professor } from './directory';
 import type { Metadata } from 'next';
-import { clean, many, people, type Listing } from './catalog';
+import { clean, coursePath, many, people, type Listing } from './catalog';
 import type { CourseDocument, Question } from './course-data';
 import { answerText, untagged } from './quiz';
 import { subjectOf, subjects, subjectPath } from './subjects';
@@ -32,6 +32,11 @@ function by(course: Listing) {
   return who ? ' by ' + who : '';
 }
 
+/** Two courses can share a name. The code comes last, so a title cut short in search loses only that. */
+function coded(title: string, course: Listing) {
+  return title + ' (' + course.code + ')';
+}
+
 function span(weeks: number[]) {
   const first = weeks[0],
     last = weeks.at(-1);
@@ -44,10 +49,10 @@ export function coursePage(course: CourseDocument) {
   return course.weeks.length
     ? page(
         path,
-        name + ': NPTEL assignment answers and quizzes',
+        coded(name + ': NPTEL assignment answers and quizzes', course),
         many(course.questionCount, 'past NPTEL assignment question') +
           ' with answers for ' +
-          name +
+          coded(name, course) +
           by(course) +
           '. ' +
           span(course.weeks) +
@@ -64,9 +69,9 @@ export function lecturesPage(course: CourseDocument) {
     counts = [videos && many(videos, 'video'), transcripts && many(transcripts, 'transcript')];
   return page(
     '/courses/' + course.code + '/lectures',
-    name + ': NPTEL ' + (kinds ? 'lecture ' + kinds : 'course book'),
+    coded(name + ': NPTEL ' + (kinds ? 'lecture ' + kinds : 'course book'), course),
     'NPTEL lectures for ' +
-      name +
+      coded(name, course) +
       by(course) +
       (kinds ? ': ' + counts.filter(Boolean).join(' and ') + ' in one list' : '') +
       '.'
@@ -94,10 +99,10 @@ export function answersPage(course: CourseDocument, week: number, questions: Que
     first = questions.find(q => q.text && !q.text.includes('$'));
   return page(
     answersPath(course.code, week),
-    name + ' Week ' + week + ' assignment answers | NPTEL',
+    coded(name + ' Week ' + week + ' NPTEL assignment answers', course),
     many(questions.length, 'question') +
       ' with answers from the NPTEL ' +
-      name +
+      coded(name, course) +
       ' Week ' +
       week +
       ' assignment.' +
@@ -133,27 +138,51 @@ export function courseTrail(course: Listing, ...steps: [name: string, path: stri
     ...(id && course.questionCount
       ? [[subjects[id].title, subjectPath(id)] satisfies [string, string]]
       : []),
-    [clean(course.name), '/courses/' + course.code],
-    ...steps
+    [clean(course.name), coursePath(course)],
+    ...steps.filter(([, path]) => path !== coursePath(course))
   );
 }
 
 export function courseNode(course: Listing): Node {
   const teachers = instructors(course.professor);
+  const materials = [
+    course.questionCount && 'assignment answers',
+    course.videoCount && 'lecture videos',
+    course.transcriptCount && 'transcripts',
+  ].filter(Boolean);
   return {
     '@type': 'Course',
     name: clean(course.name),
     courseCode: course.code,
-    description: 'Past NPTEL assignment questions, lectures and transcripts' + by(course) + '.',
-    url: site + '/courses/' + course.code,
+    description: 'NPTEL ' + (materials.join(', ') || 'course book') + by(course) + '.',
+    url: site + coursePath(course),
     isAccessibleForFree: true,
     provider: { '@type': 'Organization', name: 'NPTEL', sameAs: 'https://nptel.ac.in' },
-    ...(teachers.length ? { instructor: teachers.map(name => ({ '@type': 'Person', name })) } : {}),
+    ...(teachers.length > 0 && {
+      hasCourseInstance: {
+        '@type': 'CourseInstance',
+        instructor: teachers.map(name => ({ '@type': 'Person', name })),
+      },
+    }),
   };
 }
 
+export function courseList(courses: Listing[]): Node[] {
+  if (courses.length < 3) return [];
+  return [
+    {
+      '@type': 'ItemList',
+      itemListElement: courses.map((course, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        url: site + coursePath(course),
+      })),
+    },
+  ];
+}
+
 /** Questions a search result can show as text: no formula and no picture. */
-export function quizNode(course: Listing, week: number, questions: Question[]): Node[] {
+export function answersNode(course: Listing, week: number, questions: Question[]): Node[] {
   const shown = questions.filter(
     q =>
       q.text &&
@@ -164,13 +193,13 @@ export function quizNode(course: Listing, week: number, questions: Question[]): 
   if (!shown.length) return [];
   return [
     {
-      '@type': 'Quiz',
+      '@type': 'LearningResource',
+      learningResourceType: 'Assignment answers',
       name: clean(course.name) + ' Week ' + week,
       url: site + answersPath(course.code, week),
       about: { '@type': 'Thing', name: clean(course.name) },
       hasPart: shown.map(q => ({
         '@type': 'Question',
-        eduQuestionType: 'Flashcard',
         text: plain(q.text),
         acceptedAnswer: { '@type': 'Answer', text: plain(answerText(q)) },
       })),
@@ -188,10 +217,10 @@ export function institutePage({ name, path, courses }: Institute) {
   return page(
     path,
     'NPTEL courses from ' + name,
-    many(courses.length, 'course') +
+    many(courses.length, 'NPTEL course') +
       ' from ' +
       name +
-      ', with past assignment answers and lectures. Pick a course to start.'
+      '. Choose a course to see its study materials.'
   );
 }
 

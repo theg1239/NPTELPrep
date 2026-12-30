@@ -4,7 +4,7 @@ import { useCourseIndex } from './use-course-index';
 import { searchCatalog, many } from '@/lib/catalog';
 import { weekIndex } from '@/lib/actions/review';
 import { recent, loadMarks, continuation } from '@/lib/progress';
-import { Go } from './go';
+import { Go, savingData } from './go';
 import { Mark } from './icon';
 import { Listings } from './listings';
 export function Search({ side, children }: { side: ReactNode; children: ReactNode }) {
@@ -21,10 +21,11 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
   }>();
   useEffect(() => {
     if (location.hash === '#search') input.current?.focus();
-  }, []);
+    if (!savingData()) void load();
+  }, [load]);
   useLayoutEffect(() => {
     function refresh() {
-      const saved: unknown = history.state?.courseSearch;
+      const saved: unknown = input.current?.value || history.state?.courseSearch;
       if (typeof saved === 'string' && saved) {
         set(saved);
         void load();
@@ -136,13 +137,15 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
               history.replaceState({ ...history.state, courseSearch: query }, '');
           }}
         >
-          <span role="status" className="sr">
-            {many(hits.length, 'course')}
-          </span>
           {hits.length ? (
-            <Listings courses={hits.slice(0, 20)} />
+            <>
+              <span role="status" className="sr">
+                {many(hits.length, 'course')}
+              </span>
+              <Listings courses={hits.slice(0, 20)} />
+            </>
           ) : (
-            <p className="none">
+            <p role="status" className="none">
               {failed
                 ? 'Could not load courses. Try again.'
                 : !courses

@@ -1,4 +1,4 @@
-import { clean, people, many, type Listing } from '@/lib/catalog';
+import { clean, coursePath, people, many, type Listing } from '@/lib/catalog';
 import { subjectOf } from '@/lib/subjects';
 import { Go } from './go';
 import { Tile } from './icon';
@@ -7,7 +7,7 @@ export function Listings({ courses, plain = false }: { courses: Listing[]; plain
     <ul className="rows list">
       {courses.map(c => (
         <li key={c.code}>
-          <Go soon href={'/courses/' + c.code}>
+          <Go soon href={coursePath(c)}>
             {!plain && <Tile id={subjectOf(c.code)} />}
             <span className="t">
               <b>{clean(c.name)}</b>

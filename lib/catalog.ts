@@ -3,6 +3,10 @@ import { count, isCourseCode } from './validate';
 
 export type Listing = Omit<CourseSummary, 'weeks'>;
 
+export function coursePath(course: Listing) {
+  return '/courses/' + course.code + (course.questionCount ? '' : '/lectures');
+}
+
 export function indexRow(course: Listing) {
   const {
     code,
@@ -89,8 +93,17 @@ export function clean(text: string) {
     .replace(/([,:])(?=[A-Za-z])/g, '$1 ')
     .trim();
 }
+export function teacherCredit(credit: string) {
+  return credit
+    .trim()
+    .replace(/Prof\s*\.\s*/g, 'Prof. ')
+    .replace(
+      /\b[a-z]+(?=(?: [a-z]+)*\s*(?:,|$))/g,
+      word => word.charAt(0).toUpperCase() + word.slice(1)
+    );
+}
 export function people(c: Listing) {
-  const professor = c.professor?.replace(/Prof\.(?=\S)/g, 'Prof. ').trim() ?? '';
+  const professor = teacherCredit(c.professor ?? '');
   return [
     professor.split(',').length > 2 ? professor.split(',')[0] + ' and others' : professor,
     c.institute,

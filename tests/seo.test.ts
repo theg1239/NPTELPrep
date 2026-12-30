@@ -1,6 +1,15 @@
 import { expect, it } from 'vitest';
 import type { CourseDocument, Question } from '@/lib/course-data';
-import { answersPage, courseNode, coursePage, graph, quizNode } from '@/lib/seo';
+import {
+  answersPage,
+  courseList,
+  courseNode,
+  coursePage,
+  graph,
+  institutePage,
+  lecturesPage,
+  answersNode,
+} from '@/lib/seo';
 import { subjectFrom, subjectPath, subjects } from '@/lib/subjects';
 
 const course: CourseDocument = {
@@ -30,7 +39,9 @@ const choice = (number: number, text: string): Question => ({
 
 it('names the course and week, and points to one address', () => {
   const about = answersPage(course, 2, [choice(1, 'Find $x$'), choice(2, 'Which one is FIFO?')]);
-  expect(about.title).toEqual({ absolute: 'Data Structures Week 2 assignment answers | NPTEL' });
+  expect(about.title).toEqual({
+    absolute: 'Data Structures Week 2 NPTEL assignment answers (106106126)',
+  });
   expect(about.description).toContain('Which one is FIFO?');
   expect(about.alternates?.canonical).toBe('/courses/106106126/week/2/answers');
 });
@@ -41,10 +52,11 @@ it('sends search engines to the lectures when a course has no questions', () => 
 });
 
 it('leaves formulas out of structured data and cannot end its script tag', () => {
-  expect(quizNode(course, 1, [choice(1, 'Find $x$')])).toEqual([]);
-  const json = graph(...quizNode(course, 1, [choice(1, 'What does </script> do?')]));
+  expect(answersNode(course, 1, [choice(1, 'Find $x$')])).toEqual([]);
+  const json = graph(...answersNode(course, 1, [choice(1, 'What does </script> do?')]));
   expect(json).not.toContain('</script>');
   expect(json).toContain('"text":"Queue"');
+  expect(json).not.toContain('Flashcard');
 });
 
 it('gives every subject its own address', () => {
@@ -56,8 +68,50 @@ it('gives every subject its own address', () => {
 });
 
 it('credits each teacher separately', () => {
-  expect(courseNode({ ...course, professor: 'Prof. A Rao, Dr. B Kumar' })['instructor']).toEqual([
-    { '@type': 'Person', name: 'A Rao' },
-    { '@type': 'Person', name: 'B Kumar' },
+  expect(courseNode({ ...course, professor: 'Prof. A Rao, Dr. B Kumar' })).toMatchObject({
+    hasCourseInstance: {
+      '@type': 'CourseInstance',
+      instructor: [
+        { '@type': 'Person', name: 'A Rao' },
+        { '@type': 'Person', name: 'B Kumar' },
+      ],
+    },
+  });
+});
+
+it('distinguishes different courses with identical names and credits in search results', () => {
+  const other = { ...course, code: '106106127' };
+  const week = (c: CourseDocument) => answersPage(c, 1, [choice(1, 'Which one is FIFO?')]);
+  for (const metadata of [coursePage, lecturesPage, week]) {
+    expect(metadata(course).title).not.toEqual(metadata(other).title);
+    expect(metadata(course).description).not.toEqual(metadata(other).description);
+  }
+});
+
+it('only promises study materials that a course or institute offers', () => {
+  const empty = { ...course, weeks: [], questionCount: 0, videoCount: 3 };
+  expect(courseNode(empty)).toMatchObject({
+    url: 'https://nptelprep.in/courses/106106126/lectures',
+  });
+  expect(courseNode(empty)['description']).not.toMatch(/assignment|transcript/i);
+  expect(courseNode(course)['description']).not.toMatch(/lecture|transcript/i);
+  expect(
+    institutePage({ name: 'IIT Madras', path: '/institutes/iit-madras', courses: [empty] })
+      .description
+  ).not.toMatch(/assignment/i);
+});
+
+it('lists visible course destinations in order when there are at least three', () => {
+  const other = { ...course, code: '106106127', questionCount: 0 };
+  expect(courseList([course, other])).toEqual([]);
+  expect(courseList([course, other, { ...course, code: '106106128' }])).toMatchObject([
+    {
+      '@type': 'ItemList',
+      itemListElement: [
+        { position: 1, url: 'https://nptelprep.in/courses/106106126' },
+        { position: 2, url: 'https://nptelprep.in/courses/106106127/lectures' },
+        { position: 3, url: 'https://nptelprep.in/courses/106106128' },
+      ],
+    },
   ]);
 });

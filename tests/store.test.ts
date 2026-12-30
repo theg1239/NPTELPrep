@@ -120,3 +120,15 @@ it('bounds both R2 lookup and body reads', async () => {
     vi.useRealTimers();
   }
 });
+
+it('counts only questions students can practise in the listed weeks', async () => {
+  const course = courses[0];
+  get.mockResolvedValueOnce({ json: async () => ({ ...course, weeks: [2] }) });
+  expect((await getCourse(course.code)).questionCount).toBe(1);
+});
+
+it('does not advertise questions after all weeks were filtered out', async () => {
+  const summary = { ...courses[0], weeks: [] };
+  get.mockResolvedValueOnce({ json: async () => ({ ...catalog, courses: [summary] }) });
+  expect((await getCatalog()).courses[0]?.questionCount).toBe(0);
+});
