@@ -8,7 +8,7 @@ import {
   graph,
   institutePage,
   lecturesPage,
-  quizNode,
+  answersNode,
 } from '@/lib/seo';
 import { subjectFrom, subjectPath, subjects } from '@/lib/subjects';
 
@@ -52,10 +52,11 @@ it('sends search engines to the lectures when a course has no questions', () => 
 });
 
 it('leaves formulas out of structured data and cannot end its script tag', () => {
-  expect(quizNode(course, 1, [choice(1, 'Find $x$')])).toEqual([]);
-  const json = graph(...quizNode(course, 1, [choice(1, 'What does </script> do?')]));
+  expect(answersNode(course, 1, [choice(1, 'Find $x$')])).toEqual([]);
+  const json = graph(...answersNode(course, 1, [choice(1, 'What does </script> do?')]));
   expect(json).not.toContain('</script>');
   expect(json).toContain('"text":"Queue"');
+  expect(json).not.toContain('Flashcard');
 });
 
 it('gives every subject its own address', () => {

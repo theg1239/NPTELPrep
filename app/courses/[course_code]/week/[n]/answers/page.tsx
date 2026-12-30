@@ -5,7 +5,7 @@ import { clean } from '@/lib/catalog';
 import { getCourse } from '@/lib/course-store';
 import { presentQuestion } from '@/lib/question-view';
 import { practiceWeek } from '@/lib/quiz';
-import { answersPage, answersPath, courseTrail, graph, quizNode } from '@/lib/seo';
+import { answersPage, answersPath, courseTrail, graph, answersNode } from '@/lib/seo';
 type Props = { params: Promise<{ course_code: string; n: string }> };
 async function read({ params }: Props) {
   const { course_code, n } = await params,
@@ -25,7 +25,7 @@ export default async function Answers(props: Props) {
       <Data
         json={graph(
           courseTrail(course, ['Week ' + week + ' answers', answersPath(course.code, week)]),
-          ...quizNode(course, week, questions)
+          ...answersNode(course, week, questions)
         )}
       />
       <Reader

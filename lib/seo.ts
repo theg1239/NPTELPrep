@@ -181,7 +181,7 @@ export function courseList(courses: Listing[]): Node[] {
 }
 
 /** Questions a search result can show as text: no formula and no picture. */
-export function quizNode(course: Listing, week: number, questions: Question[]): Node[] {
+export function answersNode(course: Listing, week: number, questions: Question[]): Node[] {
   const shown = questions.filter(
     q =>
       q.text &&
@@ -192,13 +192,13 @@ export function quizNode(course: Listing, week: number, questions: Question[]): 
   if (!shown.length) return [];
   return [
     {
-      '@type': 'Quiz',
+      '@type': 'LearningResource',
+      learningResourceType: 'Assignment answers',
       name: clean(course.name) + ' Week ' + week,
       url: site + answersPath(course.code, week),
       about: { '@type': 'Thing', name: clean(course.name) },
       hasPart: shown.map(q => ({
         '@type': 'Question',
-        eduQuestionType: 'Flashcard',
         text: plain(q.text),
         acceptedAnswer: { '@type': 'Answer', text: plain(answerText(q)) },
       })),
