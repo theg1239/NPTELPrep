@@ -27,7 +27,7 @@ export default async function Page({
         materials={course.materials}
         target={typeof target === 'string' ? target : ''}
       />
-      {!course.weeks.length && <MoreCourses course={course} />}
+      {(!course.weeks.length || !course.materials.length) && <MoreCourses course={course} />}
     </CoursePage>
   );
 }

@@ -57,6 +57,7 @@ import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
 import { Lectures } from '@/app/courses/[course_code]/lectures/lectures';
 import { Practice } from '@/app/courses/[course_code]/practice-grid';
+import { CoursePage } from '@/components/site';
 
 it('gives flashcards an h1 heading and pressed state on the card button', () => {
   const [course] = courses;
@@ -154,11 +155,36 @@ it('links to lectures with a visible button when a course has no questions', () 
   expect(withLectures).toContain('Open lectures');
   expect(withLectures).not.toContain('class="mini"');
 
+  const bookOnly = renderToStaticMarkup(
+    <Practice code="106106127" weeks={[]} hasLectures bookOnly />
+  );
+  expect(bookOnly).toContain('Open course book');
+
   const withoutLectures = renderToStaticMarkup(
     <Practice code="106106127" weeks={[]} hasLectures={false} />
   );
   expect(withoutLectures).toContain('No questions yet.');
   expect(withoutLectures).not.toContain('/lectures');
+
+  const emptyLectures = renderToStaticMarkup(
+    <Lectures code="106106126" weeks={[1, 2]} materials={[]} target="" />
+  );
+  expect(emptyLectures).toContain('No lectures yet.');
+  expect(emptyLectures).toContain('href="/courses/106106126"');
+  expect(emptyLectures).toContain('Open practice');
+
+  const noLectNav = renderToStaticMarkup(
+    <CoursePage course={{ ...courses[0], materials: [] }} section="">
+      <div />
+    </CoursePage>
+  );
+  expect(noLectNav).not.toContain('/lectures');
+  const noQNav = renderToStaticMarkup(
+    <CoursePage course={courses[1]} section="lectures">
+      <div />
+    </CoursePage>
+  );
+  expect(noQNav).not.toContain('>Practice<');
 });
 
 it('shows question progress and End exam during timed exams', () => {

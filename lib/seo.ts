@@ -66,25 +66,35 @@ export function coursePage(course: CourseDocument) {
 }
 
 /** A course without questions has the same content on both pages, so both name this one. */
-export function lecturesPage(course: CourseDocument) {
+export function lecturesPage(course: CourseDocument): Metadata {
   const name = clean(course.name),
     { videoCount: videos, transcriptCount: transcripts } = course;
   const kinds = [videos && 'videos', transcripts && 'transcripts'].filter(Boolean).join(' and '),
-    counts = [videos && many(videos, 'video'), transcripts && many(transcripts, 'transcript')];
-  return page(
+    counts = [videos && many(videos, 'video'), transcripts && many(transcripts, 'transcript')],
+    bookOnly =
+      !kinds && course.materials.length > 0 && course.materials.every(m => m.type === 'book');
+  const metadata = page(
     '/courses/' + course.code + '/lectures',
     coded(
-      name +
-        ': NPTEL ' +
-        (kinds ? 'lecture ' + kinds : course.materials.length ? 'course book' : 'lectures'),
+      name + ': NPTEL ' + (kinds ? 'lecture ' + kinds : bookOnly ? 'course book' : 'lectures'),
       course
     ),
-    'NPTEL lectures for ' +
-      coded(name, course) +
-      by(course) +
-      (kinds ? ': ' + counts.filter(Boolean).join(' and ') + ' in one list' : '') +
-      '.'
+    bookOnly
+      ? 'NPTEL course book for ' +
+          coded(name, course) +
+          by(course) +
+          ': all transcripts in one file.'
+      : !course.materials.length
+        ? 'No lectures are listed for ' + coded(name, course) + by(course) + ' yet.'
+        : 'NPTEL lectures for ' +
+          coded(name, course) +
+          by(course) +
+          (kinds ? ': ' + counts.filter(Boolean).join(' and ') + ' in one list' : '') +
+          '.'
   );
+  return course.materials.length
+    ? metadata
+    : { ...metadata, robots: { index: false, follow: true } };
 }
 
 export function answersPath(code: string, week: number) {

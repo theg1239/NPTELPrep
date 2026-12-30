@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { readR2 } from '@/worker/r2';
 import { lifetime } from '@/worker/lifetime';
 import { notFound, redirect } from 'next/navigation';
+import { coursePath } from './catalog';
 import { CATALOG_KEY, courseKey } from './course-data';
 import { lostWeek, practiceWeek } from './quiz';
 import { isCourseCode, parseCatalog, parseCourse } from './validate';
@@ -48,6 +49,6 @@ export async function getWeek(code: string, requested: unknown) {
   const course = await getCourse(code),
     part = practiceWeek(course, requested);
   if (part) return { course, ...part };
-  if (lostWeek(requested)) redirect('/courses/' + code);
+  if (lostWeek(requested)) redirect(coursePath(course));
   notFound();
 }
