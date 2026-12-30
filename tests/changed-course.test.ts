@@ -14,7 +14,8 @@ import {
   resumeAt,
   resumeWeek,
 } from '@/lib/progress';
-import { quizProgress } from '@/lib/storage';
+import { loadBookmarks, quizProgress, readStorage, saveBookmarks } from '@/lib/storage';
+import type { Material } from '@/lib/course-data';
 
 const code = '106106126';
 beforeEach(() => {
@@ -205,4 +206,23 @@ it('keeps answers saved before versions with their number', () => {
   expect(right(currentMarks(code, index(old)))).toEqual(['1-1 right']);
   resumeWeek(code, old);
   expect(loadMarks(code)['1-1']?.version).toBe(old[0]?.version);
+});
+
+const video = (n: number, title: string, id: string): Material => ({
+  id: 'lecture-' + n,
+  type: 'video',
+  title,
+  url: 'https://www.youtube.com/watch?v=' + id,
+});
+it('keeps a saved lecture when the lectures are numbered again', () => {
+  const intro = '8mAITcNt710',
+    lists = '8mAITcNt712';
+  const first = [video(1, 'Intro', intro), video(2, 'Lists', lists)];
+  saveBookmarks(code, ['lecture-2'], first);
+  const added = [video(1, 'Welcome', '8mAITcNt700'), video(2, 'Intro', intro)];
+  // The lecture is gone for now, and the one that has its number was never saved.
+  expect(loadBookmarks(code, added)).toEqual([]);
+  expect(loadBookmarks(code, added)).toEqual([]);
+  expect(loadBookmarks(code, [...added, video(3, 'Lists', lists)])).toEqual(['lecture-3']);
+  expect(readStorage('bookmarks_' + code)).toEqual(['lecture-3']);
 });
