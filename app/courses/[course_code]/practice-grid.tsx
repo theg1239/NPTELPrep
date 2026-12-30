@@ -1,0 +1,242 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { recent, misses, loadMarks, type Week } from '@/lib/progress';
+import { reviewIds, quizProgress, courseProgress } from '@/lib/storage';
+import { reviewIndex } from '@/lib/actions/review';
+import { many } from '@/lib/catalog';
+import { Icon, type IconName } from '@/components/icon';
+import { Sheet } from '@/components/sheet';
+import { Segments } from '@/components/controls';
+import type { Marks } from '@/lib/attempt';
+
+function Make({ path, weeks, close }: { path: string; weeks: Week[]; close: () => void }) {
+  const [selected, pick] = useState<number[]>([]);
+  const [count, change] = useState('10'),
+    [style, choose] = useState<'practice' | 'exam'>('practice');
+  const router = useRouter();
+  return (
+    <Sheet
+      title="Make a quiz"
+      submit="Start"
+      close={close}
+      onSubmit={() => {
+        const query = new URLSearchParams({ style, count });
+        if (selected.length) query.set('weeks', selected.join(','));
+        history.replaceState({ ...history.state, sheet: null }, '');
+        router.replace(path + '/quiz?' + query);
+      }}
+    >
+      <div className="field">
+        <span>Weeks</span>
+        <div className="wks">
+          <button
+            type="button"
+            className="allw"
+            aria-pressed={!selected.length}
+            onClick={() => pick([])}
+          >
+            All weeks
+          </button>
+          {weeks.map(({ week }) => (
+            <button
+              key={week}
+              type="button"
+              aria-label={'Week ' + week}
+              aria-pressed={selected.includes(week)}
+              onClick={() =>
+                pick(
+                  selected.includes(week) ? selected.filter(w => w !== week) : [...selected, week]
+                )
+              }
+            >
+              {week}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="field">
+        <span>Questions</span>
+        <Segments
+          label="Questions"
+          options={['10', '20', '50', 'all'].map(n => [n, n === 'all' ? 'All' : n] as const)}
+          value={count}
+          choose={change}
+        />
+      </div>
+      <div className="field">
+        <span>Style</span>
+        <Segments
+          label="Style"
+          options={[
+            ['practice', 'Practice'],
+            ['exam', 'Exam'],
+          ]}
+          value={style}
+          choose={choose}
+        />
+        <p className="none">
+          {style === 'exam'
+            ? 'One minute a question. Answers at the end.'
+            : 'See each answer as you go.'}
+        </p>
+      </div>
+    </Sheet>
+  );
+}
+function Way({
+  icon,
+  color,
+  title,
+  detail,
+  href,
+  open,
+}: {
+  icon: IconName;
+  color: string;
+  title: string;
+  detail: string;
+  href?: string;
+  open?: () => void;
+}) {
+  const label = (
+    <>
+      <Icon name={icon} color={color} />
+      <span className="t">
+        <b>{title}</b>
+        <small>{detail}</small>
+      </span>
+    </>
+  );
+  return (
+    <li>
+      {href ? (
+        <Link prefetch={false} href={href}>
+          {label}
+        </Link>
+      ) : (
+        <button onClick={open}>{label}</button>
+      )}
+    </li>
+  );
+}
+export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
+  const [marks, set] = useState<Marks>({}),
+    [legacy, load] = useState<string[]>([]),
+    [summary, old] = useState('');
+  const [week, select] = useState(weeks[0]?.week),
+    [making, make] = useState(false);
+  const path = '/courses/' + code;
+  useEffect(() => {
+    let live = true;
+    function refresh() {
+      set(loadMarks(code));
+      const last = recent(code)?.week;
+      select(weeks.find(w => w.week === last)?.week ?? weeks[0]?.week);
+      const best = courseProgress()[code],
+        previous = quizProgress()[code];
+      old(
+        previous
+          ? 'Previous quiz: ' + previous.score + ' of ' + previous.total + ' right'
+          : best
+            ? 'Previous progress: ' + best + '%'
+            : ''
+      );
+      void reviewIds(code, reviewIndex)
+        .then(ids => {
+          if (live) load(ids);
+        })
+        .catch(() => {
+          if (live) load(quizProgress()[code]?.missed ?? []);
+        });
+    }
+    refresh();
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      live = false;
+      window.removeEventListener('pageshow', refresh);
+    };
+  }, [code, weeks]);
+  if (!weeks.length)
+    return (
+      <p className="none">
+        No questions yet.{' '}
+        <Link className="mini" prefetch={false} href={path + '/lectures'}>
+          Lectures
+        </Link>
+      </p>
+    );
+  const all = new Set(weeks.flatMap(w => w.ids)),
+    missed = misses(marks, legacy).filter(id => all.has(id));
+  const done = [...all].filter(id => marks[id]);
+  return (
+    <>
+      {done.length ? (
+        <p className="prog">
+          <b>
+            {done.length} of {all.size}
+          </b>{' '}
+          done, {done.filter(id => marks[id]?.correct).length} right
+        </p>
+      ) : summary ? (
+        <p className="prog">{summary}</p>
+      ) : null}
+      <ul className="weeks">
+        {weeks.map(({ week: w, ids }) => {
+          const n = ids.length,
+            seen = ids.filter(id => marks[id]).length,
+            correct = ids.filter(id => marks[id]?.correct).length;
+          return (
+            <li key={w}>
+              <Link
+                href={path + '/week/' + w}
+                prefetch={false}
+                className={w === week ? 'now' : seen === n ? 'full' : ''}
+              >
+                <b>Week {w}</b>
+                <span>
+                  {!seen
+                    ? w === week
+                      ? 'Start here'
+                      : many(n, 'question')
+                    : seen === n
+                      ? correct + ' of ' + n + ' right'
+                      : seen + ' of ' + n + ' done'}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <h2>More ways to practise</h2>
+      <ul className="subs ways">
+        <Way icon="list" color="h0" title="Make a quiz" detail="You pick" open={() => make(true)} />
+        {missed.length > 0 && (
+          <Way
+            icon="redo"
+            color="h1"
+            title="Your mistakes"
+            detail={missed.length + ' to retry'}
+            href={path + '/quiz?review=' + missed.join(',')}
+          />
+        )}
+        <Way
+          icon="cards"
+          color="h5"
+          title="Flashcards"
+          detail="Tap to flip"
+          href={path + '/flashcards?week=' + week}
+        />
+        <Way
+          icon="read"
+          color="h2"
+          title="Read through"
+          detail="With answers"
+          href={path + '/practice?week=' + week}
+        />
+      </ul>
+      {making && <Make path={path} weeks={weeks} close={() => make(false)} />}
+    </>
+  );
+}

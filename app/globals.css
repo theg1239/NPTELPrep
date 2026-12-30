@@ -1516,7 +1516,7 @@ dialog .none {
   .tools .seg {
     flex: 1 1 100%;
   }
-  .tools:has(.tasks-filter) .seg {
+  .tools.tasks-filter .seg {
     flex: 1 1 0;
   }
   .qhead + .tools {
@@ -1820,5 +1820,40 @@ textarea {
   }
   .qhead + .tools {
     flex-wrap: wrap;
+  }
+}
+.player iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 0;
+  border-radius: 16px;
+}
+.player audio {
+  width: 100%;
+}
+.ph {
+  flex-wrap: wrap;
+}
+.ph b {
+  min-width: 140px;
+  overflow-wrap: anywhere;
+}
+.languages {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.languages a {
+  min-height: 44px;
+  padding: 8px;
+  color: var(--hi);
+}
+.tasks-filter > .btn {
+  padding-inline: 16px;
+}
+@media (max-width: 349px) {
+  .tasks-filter > .btn {
+    padding-inline: 10px;
   }
 }

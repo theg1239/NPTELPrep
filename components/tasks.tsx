@@ -1,0 +1,177 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { Action, Field, Segments } from './controls';
+import { Sheet, Toast, value } from './sheet';
+import { Mark } from './icon';
+import { loadTasks, saveTasks, type StudyTask } from '@/lib/study-plan';
+export type TaskSource = { id: string; title: string };
+function day(offset: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+export function TaskSheet({
+  code,
+  items,
+  source,
+  task,
+  close,
+  saved,
+}: {
+  code: string;
+  items: TaskSource[];
+  source?: TaskSource;
+  task?: StudyTask | undefined;
+  close: () => void;
+  saved: () => void;
+}) {
+  const [title, set] = useState(task?.title ?? source?.title ?? '');
+  return (
+    <Sheet
+      title={task ? 'Edit task' : 'Add a task'}
+      submit={task ? 'Save' : 'Add'}
+      close={close}
+      onSubmit={data => {
+        const dueDate = value(data, 'due');
+        if (!title.trim() || !dueDate) return 'Add a title and a date.';
+        const next = {
+          id: task?.id ?? crypto.randomUUID(),
+          title: title.trim(),
+          dueDate,
+          materialId: task?.materialId ?? value(data, 'from'),
+          completed: task?.completed ?? false,
+          notes: value(data, 'notes'),
+        };
+        const list = loadTasks(code);
+        saveTasks(code, task ? list.map(t => (t.id === task.id ? next : t)) : [...list, next]);
+        saved();
+      }}
+    >
+      {!task && (
+        <Field label="Lecture or week">
+          <select
+            name="from"
+            defaultValue={source?.id ?? ''}
+            onChange={e => set(items.find(i => i.id === e.target.value)?.title ?? '')}
+          >
+            <option value="">Something else</option>
+            {items.map(item => (
+              <option key={item.id} value={item.id}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      <Field label="Title">
+        <input name="title" value={title} onChange={e => set(e.target.value)} />
+      </Field>
+      <Field label="Due">
+        <input type="date" name="due" defaultValue={task?.dueDate ?? day(1)} />
+      </Field>
+      <Field label="Notes">
+        <textarea name="notes" rows={2} defaultValue={task?.notes} />
+      </Field>
+    </Sheet>
+  );
+}
+export function Planner({ code, items }: { code: string; items: TaskSource[] }) {
+  const [tasks, set] = useState<StudyTask[]>([]),
+    [filter, choose] = useState<'todo' | 'done'>('todo'),
+    [edit, open] = useState<StudyTask | 'add'>(),
+    [message, say] = useState('');
+  useEffect(() => set(loadTasks(code)), [code]);
+  function update(list: StudyTask[], text: string) {
+    saveTasks(code, list);
+    set(list);
+    say(text);
+  }
+  const done = tasks.filter(t => t.completed).length,
+    show = tasks
+      .filter(t => t.completed === (filter === 'done'))
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  return (
+    <>
+      <div className="tools tasks-filter">
+        <Segments
+          label="Tasks"
+          options={[
+            ['todo', 'To do ' + (tasks.length - done)],
+            ['done', 'Done ' + done],
+          ]}
+          value={filter}
+          choose={choose}
+        />
+        <button className="btn" onClick={() => open('add')}>
+          Add a task
+        </button>
+      </div>
+      {show.length ? (
+        <ul className="rows tasks">
+          {show.map(t => {
+            const late = !t.completed && t.dueDate < day(0);
+            return (
+              <li className="row" key={t.id}>
+                <button
+                  className={'tick ' + (t.completed ? 'on' : '')}
+                  role="checkbox"
+                  aria-checked={t.completed}
+                  aria-label={'Done: ' + t.title}
+                  onClick={() =>
+                    update(
+                      tasks.map(x => (x.id === t.id ? { ...x, completed: !x.completed } : x)),
+                      t.completed ? 'Back on your list' : 'Done'
+                    )
+                  }
+                >
+                  {t.completed && <Mark name="yes" />}
+                </button>
+                <span className="t">
+                  <b>{t.title}</b>
+                  {t.notes && <small>{t.notes}</small>}
+                  <span className={'due ' + (late ? 'late' : '')}>
+                    {late ? 'Overdue, ' : ''}
+                    {new Date(t.dueDate + 'T12:00').toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                    })}
+                  </span>
+                </span>
+                <Action name="edit" label="Edit" click={() => open(t)} />
+                <Action
+                  name="bin"
+                  label="Delete"
+                  click={() =>
+                    update(
+                      tasks.filter(x => x.id !== t.id),
+                      'Task deleted'
+                    )
+                  }
+                />
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="none">
+          {filter === 'done'
+            ? 'Finished tasks show up here.'
+            : 'Nothing planned. Add a lecture or a week you want to finish.'}
+        </p>
+      )}
+      {edit && (
+        <TaskSheet
+          code={code}
+          items={items}
+          task={edit === 'add' ? undefined : edit}
+          close={() => open(undefined)}
+          saved={() => {
+            set(loadTasks(code));
+            say(edit === 'add' ? 'Added to your planner' : 'Saved');
+          }}
+        />
+      )}
+      <Toast message={message} clear={() => say('')} />
+    </>
+  );
+}
