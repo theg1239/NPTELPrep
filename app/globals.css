@@ -526,6 +526,15 @@ input::-webkit-search-cancel-button {
   font-size: 20px;
   line-height: 1.45;
 }
+.context {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -12px 0 12px;
+  color: var(--hi);
+  text-decoration: underline;
+  font-size: 16px;
+}
 .ask p + p {
   margin-top: 0.6em;
 }

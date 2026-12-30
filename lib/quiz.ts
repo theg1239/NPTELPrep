@@ -83,6 +83,16 @@ export function practiceWeek(course: CourseDocument, requested: unknown) {
   return questions.length ? { week, questions } : null;
 }
 
+export function needsContext(text: string) {
+  return /\b(?:previous|above|preceding)\s+(?:question|problem)\b|\b(?:in|from|to|for|as|with|of|refer|following|using|consider|revisit)\s+(?:the\s+)?(?:question|problem)\s*(?:(?:no\.?|number|#)\s*)?\d{1,3}\b/i.test(
+    text
+  );
+}
+
+export function attemptSeed(value: unknown) {
+  return typeof value === 'string' && /^[a-f0-9]{8}$/.test(value) ? parseInt(value, 16) : undefined;
+}
+
 export function selectQuiz(
   assignments: Assignment[],
   params: Record<string, string | string[] | undefined>
@@ -93,7 +103,11 @@ export function selectQuiz(
   const weeks = typeof raw === 'string' && raw.length <= 500 ? raw.split(',').map(weekNumber) : [];
   const questions = assignments
     .filter(a => raw === undefined || (!weeks.includes(undefined) && weeks.includes(a.week)))
-    .flatMap(a => a.questions.filter(gradable).map(q => ({ ...q, week: a.week })));
+    .flatMap(a =>
+      a.questions
+        .filter(q => gradable(q) && (review !== undefined || !needsContext(q.text)))
+        .map(q => ({ ...q, week: a.week }))
+    );
   if (review !== undefined) {
     const ids = new Set(
       typeof review === 'string' &&
@@ -109,8 +123,10 @@ export function selectQuiz(
     return { mode, questions: [] };
   const limit = count === 'all' ? questions.length : Number(count);
   const selected: QuizQuestion[] = [];
+  let seed = attemptSeed(params['attempt']) ?? Math.floor(Math.random() * 2 ** 32);
   while (questions.length && selected.length < limit) {
-    const index = Math.floor(Math.random() * questions.length),
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const index = Math.floor((seed / 2 ** 32) * questions.length),
       picked = questions[index],
       last = questions.pop();
     if (picked) selected.push(picked);

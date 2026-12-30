@@ -58,7 +58,7 @@ export function Reader({
     if (cards) {
       set(i);
       flip(false);
-    } else document.getElementById('q' + i)?.scrollIntoView({ block: 'center' });
+    } else document.getElementById('q' + item.number)?.scrollIntoView({ block: 'center' });
     const u = new SpeechSynthesisUtterance(
       (item.text + '. Answer: ' + answerText(item))
         .replace(/\\times/g, ' times ')
@@ -183,8 +183,8 @@ export function Reader({
         </>
       ) : (
         <ol className="wrongs">
-          {questions.map((item, i) => (
-            <li key={item.number} id={'q' + i}>
+          {questions.map(item => (
+            <li key={item.number} id={'q' + item.number}>
               <div className="rq">
                 <div className="t">{item.content}</div>
                 <Report code={code} week={week} number={item.number} />

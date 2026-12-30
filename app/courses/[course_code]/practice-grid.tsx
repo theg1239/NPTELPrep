@@ -22,7 +22,11 @@ function Make({ path, weeks, close }: { path: string; weeks: Week[]; close: () =
       submit="Start"
       close={close}
       onSubmit={() => {
-        const query = new URLSearchParams({ style, count });
+        const query = new URLSearchParams({
+          style,
+          count,
+          attempt: crypto.randomUUID().slice(0, 8),
+        });
         if (selected.length) query.set('weeks', selected.join(','));
         history.replaceState({ ...history.state, sheet: null }, '');
         router.replace(path + '/quiz?' + query);

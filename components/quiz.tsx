@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { useEffect, useEffectEvent, useState, useRef } from 'react';
 import { advance, filled, marked, start, type Attempt, type Event } from '@/lib/attempt';
-import { answerText, questionId } from '@/lib/quiz';
+import { answerText, needsContext, questionId } from '@/lib/quiz';
+import { saveAttempt, restoreAttempt } from '@/lib/saved-attempt';
 import { persist, loadMarks, rememberWeek } from '@/lib/progress';
 import type { QuestionView } from '@/lib/question-view';
 import { Mark } from './icon';
@@ -14,6 +15,7 @@ type Props = {
   code: string;
   name: string;
   mode: State['mode'];
+  attemptKey?: string | undefined;
   weeks: number[];
   questions: Item[];
 };
@@ -142,11 +144,14 @@ function Timer({ ends, duration, expire }: { ends: number; duration: number; exp
     else set(time);
   });
   useEffect(() => {
+    tick();
     const id = setInterval(tick, 500);
     document.addEventListener('visibilitychange', tick);
+    window.addEventListener('pageshow', tick);
     return () => {
       clearInterval(id);
       document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('pageshow', tick);
     };
   }, [ends]);
   const seconds = Math.max(0, Math.ceil((ends - now) / 1000));
@@ -156,7 +161,7 @@ function Timer({ ends, duration, expire }: { ends: number; duration: number; exp
     </span>
   );
 }
-export function Quiz({ code, name, questions, mode, weeks }: Props) {
+export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now()));
   const main = useRef<HTMLElement>(null),
     button = useRef<HTMLButtonElement>(null);
@@ -169,14 +174,24 @@ export function Quiz({ code, name, questions, mode, weeks }: Props) {
   const initialize = useEffectEvent(() => {
     const first = questions[0];
     if (!first) return;
-    if (mode === 'week')
+    if (mode === 'week') {
       rememberWeek(code, name, { week: first.week, ids: questions.map(questionId) });
-    if (mode === 'week') update(start(questions, mode, Date.now(), loadMarks(code)));
+      update(start(questions, mode, Date.now(), loadMarks(code)));
+    } else if (attemptKey) {
+      const now = Date.now();
+      const initial = start(questions, mode, now);
+      const saved = restoreAttempt(attemptKey, initial) ?? initial;
+      const resumed = advance(saved, { type: 'tick' }, now);
+      if (resumed !== saved) persist(code, weeks.length, resumed);
+      saveAttempt(attemptKey, resumed);
+      update(resumed);
+    }
   });
   useEffect(() => initialize(), []);
   function send(event: Event) {
     const next = advance(state, event, Date.now());
     if (next === state) return;
+    if (attemptKey) saveAttempt(attemptKey, next);
     update(next);
     const entry = q ? next.answers[questionId(q)] : undefined;
     const grading = marked(entry) && !checked;
@@ -289,6 +304,14 @@ export function Quiz({ code, name, questions, mode, weeks }: Props) {
           <h1 className={q.text.length > 170 ? 'ask long' : 'ask'} tabIndex={-1}>
             {q.content}
           </h1>
+          {state.mode === 'mistakes' && needsContext(q.text) && (
+            <a
+              className="context"
+              href={'/courses/' + code + '/practice?week=' + q.week + '#q' + q.number}
+            >
+              See question {q.number} in week {q.week}
+            </a>
+          )}
           {q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text) && (
             <p className="hint">Pick every right answer.</p>
           )}

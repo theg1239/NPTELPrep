@@ -1,5 +1,5 @@
 import { indexRow } from '@/lib/catalog';
-import { practiceWeek } from '@/lib/quiz';
+import { attemptSeed, practiceWeek } from '@/lib/quiz';
 import { publicRequest, canStore } from './cache';
 import { serveFigure } from './figures';
 import { getCatalog, readCourse } from '@/lib/course-store';
@@ -84,6 +84,21 @@ const worker = {
         ) {
           try {
             if (!(await checkPage(url))) return errorPage(404, 'Page not found');
+            if (
+              /^\/courses\/\d{9}\/quiz\/?$/.test(url.pathname) &&
+              !url.searchParams.has('review') &&
+              (url.searchParams.getAll('attempt').length !== 1 ||
+                attemptSeed(url.searchParams.get('attempt')) === undefined)
+            ) {
+              url.searchParams.set('attempt', crypto.randomUUID().slice(0, 8));
+              return new Response(null, {
+                status: 307,
+                headers: {
+                  location: url.pathname + url.search,
+                  'cache-control': 'private, no-store',
+                },
+              });
+            }
             const redirect = legacyRoute(url);
             if (redirect)
               return new Response(null, {
