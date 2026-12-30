@@ -385,7 +385,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       : state.mode === 'exam'
         ? 'Exam'
         : state.mode === 'mistakes'
-          ? 'Your mistakes'
+          ? 'Mistakes'
           : 'Quiz';
   const hint = q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text);
   return (

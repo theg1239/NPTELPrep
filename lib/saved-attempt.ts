@@ -54,7 +54,7 @@ export function unfinished(code?: string) {
       course,
       name,
       saved,
-      title: exam ? 'Exam' : mode === 'mistakes' ? 'Your mistakes' : 'Quiz',
+      title: exam ? 'Exam' : mode === 'mistakes' ? 'Mistakes' : 'Quiz',
       at,
       total: ids.length,
       expired: exam && count(phase['ends']) && Date.now() >= phase['ends'],
