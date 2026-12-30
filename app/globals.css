@@ -561,6 +561,11 @@ pre {
   margin: 0;
   padding: 10px 12px;
 }
+/* Choices often differ only at the end of a line of code, so it must all show. */
+:is(.opt, .co) pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .fig {
   display: block;
   margin-bottom: 24px;
