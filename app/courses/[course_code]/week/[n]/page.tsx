@@ -26,7 +26,13 @@ export default async function Week({ params }: Props) {
       code={course.code}
       weeks={course.weeks}
       mode="week"
-      questions={part.questions.map(q => ({ ...presentQuestion(q), week: part.week }))}
+      questions={part.questions.map(q => {
+        const view = presentQuestion(q);
+        return {
+          ...(view.kind === 'choice' ? { ...view, solution: null } : view),
+          week: part.week,
+        };
+      })}
     />
   );
 }

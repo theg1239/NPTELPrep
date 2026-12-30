@@ -30,7 +30,10 @@ export default async function Flashcards({
       weeks={course.weeks}
       week={section.week}
       cards
-      questions={section.questions.map(presentQuestion)}
+      questions={section.questions.map(q => {
+        const view = presentQuestion(q);
+        return view.kind === 'choice' ? { ...view, solution: null } : view;
+      })}
     />
   );
 }

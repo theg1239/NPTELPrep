@@ -73,6 +73,23 @@ it('gives answers pages a quiz link in the top toolbar', () => {
   const toolbar = html.split('<ol class="wrongs">')[0] ?? '';
   expect(toolbar).toContain(`href="/courses/${course.code}/week/${week.week}"`);
   expect(toolbar).toContain('Take quiz');
+
+  const serverRendered = renderToStaticMarkup(
+    <Reader
+      code={course.code}
+      name={course.name}
+      weeks={course.weeks}
+      week={week.week}
+      cards={false}
+      speech={[{ number: 1, text: 'Sample question. Answer: Queue' }]}
+    >
+      <ol className="wrongs">
+        <li id="q1">Server rendered answer</li>
+      </ol>
+    </Reader>
+  );
+  expect(serverRendered).toContain('Server rendered answer');
+  expect(serverRendered).toContain('Listen');
 });
 
 it('gives repeated report and lecture action buttons distinct accessible names', () => {

@@ -24,7 +24,10 @@ export default async function Custom({
           ? course.code + ':' + query['attempt']
           : undefined
       }
-      questions={questions.map(q => ({ ...presentQuestion(q), week: q.week }))}
+      questions={questions.map(q => {
+        const view = presentQuestion(q);
+        return { ...(view.kind === 'choice' ? { ...view, solution: null } : view), week: q.week };
+      })}
     />
   );
 }

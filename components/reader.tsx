@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState, useEffect, useEffectEvent } from 'react';
+import { useRef, useState, useEffect, useEffectEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import type { QuestionView } from '@/lib/question-view';
 import { answerText, untagged } from '@/lib/quiz';
@@ -8,20 +8,25 @@ import { Toast } from './sheet';
 import { Go } from './go';
 import { Icon, Mark } from './icon';
 import { Back, Report, Solution } from './question';
+export type SpeechItem = { number: number; text: string };
 export function Reader({
   code,
   name,
   weeks,
   week,
   cards,
-  questions,
+  questions = [],
+  speech,
+  children,
 }: {
   code: string;
   name: string;
   weeks: number[];
   week: number;
   cards: boolean;
-  questions: QuestionView[];
+  questions?: QuestionView[];
+  speech?: readonly SpeechItem[];
+  children?: ReactNode;
 }) {
   const [at, set] = useState(0),
     [flipped, flip] = useState(false),
@@ -35,6 +40,7 @@ export function Reader({
       base + (cards ? '/flashcards?week=' + w : '/week/' + w + '/answers');
   const next = weeks[weeks.indexOf(week) + 1],
     q = questions[at];
+  const count = speech ? speech.length : questions.length;
   useEffect(() => {
     recordStudy(code, weeks.length, week);
     return () => {
@@ -48,8 +54,9 @@ export function Reader({
     talk(false);
   }
   function speak(i: number) {
+    const line = speech?.[i];
     const item = questions[i];
-    if (!item) {
+    if (!line && !item) {
       stop();
       return;
     }
@@ -57,15 +64,19 @@ export function Reader({
       say('This browser cannot read aloud.');
       return;
     }
+    const num = line ? line.number : item ? item.number : 0;
     if (cards) {
       set(i);
       flip(false);
-    } else document.getElementById('q' + item.number)?.scrollIntoView({ block: 'center' });
-    const u = new SpeechSynthesisUtterance(
-      untagged(item.text + '. Answer: ' + answerText(item))
-        .replace(/\\times/g, ' times ')
-        .replace(/[$\\]/g, '')
-    );
+    } else document.getElementById('q' + num)?.scrollIntoView({ block: 'center' });
+    const spoken = line
+      ? line.text
+      : item
+        ? untagged(item.text + '. Answer: ' + answerText(item))
+            .replace(/\\times/g, ' times ')
+            .replace(/[$\\]/g, '')
+        : '';
+    const u = new SpeechSynthesisUtterance(spoken);
     utterance.current = u;
     talk(true);
     u.onend = () => {
@@ -99,12 +110,12 @@ export function Reader({
     window.addEventListener('keydown', keys);
     return () => window.removeEventListener('keydown', keys);
   }, []);
-  if (!q) return null;
+  if (cards ? !q : !count) return null;
   return (
     <main className={cards ? 'quiz cards' : 'quiz read'}>
       <header className="qhead">
         <Back code={code} name={name} />
-        {cards ? (
+        {cards && q ? (
           <h1>
             <span className="sr">{name} </span>Flashcards
           </h1>
@@ -144,7 +155,7 @@ export function Reader({
           </Go>
         )}
       </div>
-      {cards ? (
+      {cards && q ? (
         <>
           <button
             className={'card ' + (flipped ? 'back2' : '')}
@@ -209,42 +220,44 @@ export function Reader({
         </>
       ) : (
         <>
-          <ol className="wrongs">
-            {questions.map(item => (
-              <li key={item.number} id={'q' + item.number}>
-                <div className="rq">
-                  <div className="t">{item.content}</div>
-                  <Report code={code} week={week} number={item.number} />
-                </div>
-                {item.kind === 'choice' ? (
-                  <ul className="ro">
-                    {item.options.map((o, j) => {
-                      const good = item.answers.includes(o.label);
-                      return (
-                        <li key={o.label} className={good ? 'good' : ''}>
-                          <span>
-                            {good ? (
-                              <>
-                                <Mark name="yes" />
-                                <span className="sr">Right answer</span>
-                              </>
-                            ) : (
-                              o.label
-                            )}
-                          </span>
-                          <span className="t">{item.choices[j]}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <div className="ro">
-                    <Solution q={item} />
+          {children ?? (
+            <ol className="wrongs">
+              {questions.map(item => (
+                <li key={item.number} id={'q' + item.number}>
+                  <div className="rq">
+                    <div className="t">{item.content}</div>
+                    <Report code={code} week={week} number={item.number} />
                   </div>
-                )}
-              </li>
-            ))}
-          </ol>
+                  {item.kind === 'choice' ? (
+                    <ul className="ro">
+                      {item.options.map((o, j) => {
+                        const good = item.answers.includes(o.label);
+                        return (
+                          <li key={o.label} className={good ? 'good' : ''}>
+                            <span>
+                              {good ? (
+                                <>
+                                  <Mark name="yes" />
+                                  <span className="sr">Right answer</span>
+                                </>
+                              ) : (
+                                o.label
+                              )}
+                            </span>
+                            <span className="t">{item.choices[j]}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <div className="ro">
+                      <Solution q={item} />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
           <div className="acts">
             <Go className="btn" href={base + '/week/' + week}>
               Take week {week} as a quiz

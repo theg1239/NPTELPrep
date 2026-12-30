@@ -1287,6 +1287,8 @@ dialog .none {
 }
 .read .wrongs > li {
   padding: 24px 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
 }
 .rq {
   display: flex;
