@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
 import {
-  filterCourses,
+  sortCourses,
   searchCatalog,
   namesNoCourse,
   prepareSearch,
@@ -15,7 +15,7 @@ import { loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
 it('finds materials-only courses and sorts catalog without mutating it', () => {
   expect(searchCatalog(catalog.courses, 'ALGORITHMS')[0]?.code).toBe('106106127');
   const reversed = catalog.courses.toReversed();
-  expect(filterCourses(reversed, '', 'popular')).toEqual(catalog.courses);
+  expect(sortCourses(reversed, 'popular')).toEqual(catalog.courses);
   expect(reversed[0]?.code).toBe('106106127');
 });
 it('finds non-Latin titles and distinguishes C++ and C# from C', () => {
@@ -504,4 +504,19 @@ it('keeps the course on screen while the words around it are typed', () => {
   }
   expect(namesNoCourse('week 3 answers')).toBe(true);
   expect(namesNoCourse('week 3 java')).toBe(false);
+});
+
+it('sorts courses with lectures only after courses with questions', () => {
+  const codes = (sort: 'popular' | 'questions') =>
+    sortCourses(popular.slice(0, 6), sort).map(c => c.code);
+  expect(codes('popular')).toEqual([
+    '106105166',
+    '106105175',
+    '106105152',
+    '106106220',
+    '108108098',
+    '106106139',
+  ]);
+  expect(codes('questions')[0]).toBe('106105166');
+  expect(codes('questions').at(-1)).toBe('106106139');
 });

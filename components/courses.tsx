@@ -6,7 +6,7 @@ import { Tile } from './icon';
 import { CourseTools } from './course-tools';
 import { getCatalog } from '@/lib/course-store';
 import { courseList, graph, trail } from '@/lib/seo';
-import { filterCourses, many } from '@/lib/catalog';
+import { many, sortCourses } from '@/lib/catalog';
 import { subjects, subjectCounts, subjectOf, subjectPath, type Subject } from '@/lib/subjects';
 
 /** Every course, or all the courses of one subject. */
@@ -22,11 +22,7 @@ export async function Courses({
     n = query['show'],
     limit = typeof n === 'string' && /^\d{1,5}$/.test(n) ? Math.max(40, Number(n)) : 40;
   const matched = id ? courses.filter(c => subjectOf(c.code) === id) : courses;
-  const sorted = filterCourses(matched, '', sort);
-  // Most people come for the questions, so courses with lectures only go last.
-  const rows = id
-      ? sorted.sort((a, b) => Number(!a.questionCount) - Number(!b.questionCount))
-      : sorted,
+  const rows = sortCourses(matched, sort),
     visible = id ? rows : rows.slice(0, limit);
   const options = subjectCounts(courses).map(([key]) => key);
   if (id && !options.includes(id)) options.push(id);

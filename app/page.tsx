@@ -1,6 +1,6 @@
 import { getCatalog } from '@/lib/course-store';
 import { subjectCounts, subjectOf, subjectPath, subjects } from '@/lib/subjects';
-import { clean, filterCourses, many } from '@/lib/catalog';
+import { clean, many, sortCourses } from '@/lib/catalog';
 import { graph, page, site } from '@/lib/seo';
 import { Data } from '@/components/data';
 import { Page } from '@/components/site';
@@ -16,9 +16,8 @@ export default async function Home() {
   const { courses } = await getCatalog(),
     counts = subjectCounts(courses);
   // Enough questions to be worth starting with.
-  const full = filterCourses(
+  const full = sortCourses(
     courses.filter(c => c.questionCount >= 60),
-    '',
     'popular'
   );
   return (

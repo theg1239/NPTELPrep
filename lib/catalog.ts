@@ -68,20 +68,12 @@ export function parseIndex(input: unknown): Listing[] {
   });
 }
 
-function matching(courses: Listing[], search: string) {
-  const terms = search.trim().toLowerCase().split(/\s+/);
-  if (!search.trim()) return courses.slice();
-  return courses.filter(course => {
-    const haystack = [course.code, course.name, course.professor, course.institute]
-      .join(' ')
-      .toLowerCase();
-    return terms.every(term => haystack.includes(term));
-  });
-}
-
-export function filterCourses(courses: Listing[], search: string, sort: 'popular' | 'questions') {
-  return matching(courses, search).sort((a, b) =>
-    sort === 'popular' ? b.popularity - a.popularity : b.questionCount - a.questionCount
+/** Most people come for the questions, so courses with lectures only go last. */
+export function sortCourses(courses: Listing[], sort: 'popular' | 'questions') {
+  return courses.toSorted(
+    (a, b) =>
+      Number(!a.questionCount) - Number(!b.questionCount) ||
+      (sort === 'popular' ? b.popularity - a.popularity : b.questionCount - a.questionCount)
   );
 }
 
