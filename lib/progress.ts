@@ -21,6 +21,7 @@ import {
 import { questionId, type QuizQuestion } from './quiz';
 
 export type Week = { week: number; ids: string[] };
+type Opened = Week & { versions?: (string | undefined)[] };
 export type IndexedWeek = Week & { questions: QuizQuestion[] };
 export function continuation(weeks: Week[], current: number, marks: Marks) {
   const start = Math.max(
@@ -174,7 +175,7 @@ export function recent(code?: string) {
   if (!record(input)) return;
   const item = code ? input[code] : input['last'];
   if (!record(item)) return;
-  const { course, name, week, ids, opened } = item;
+  const { course, name, week, ids, versions, opened } = item;
   if (
     isCourseCode(course) &&
     (!code || code === course) &&
@@ -189,10 +190,30 @@ export function recent(code?: string) {
       name,
       week,
       ids,
+      versions: Array.isArray(versions)
+        ? versions.map((v: unknown) => (typeof v === 'string' ? v : undefined))
+        : [],
       opened: count(opened) ? opened : 0,
     };
 }
-export function rememberWeek(course: string, name: string, week: Week) {
+/** Where to go on in the week opened last, going by its questions at that time. */
+export function resumeAt(item: NonNullable<ReturnType<typeof recent>>) {
+  const saved = loadMarks(item.course),
+    { week, ids, versions } = item;
+  const at = ids.findIndex((id, i) => {
+    const version = versions[i];
+    const number = Number(id.split('-')[1]);
+    return slot(saved, { week, number, ...(version && { version }) }) === undefined;
+  });
+  return at < 0 ? undefined : { week, at, total: ids.length };
+}
+/** What home needs to know about a week, or nothing when it has no questions. */
+export function opened(questions: QuizQuestion[]): Opened | undefined {
+  const week = questions[0]?.week;
+  if (week === undefined) return;
+  return { week, ids: questions.map(questionId), versions: questions.map(q => q.version) };
+}
+export function rememberWeek(course: string, name: string, week: Opened) {
   const input = readStorage('recentWeek'),
     next = { course, name, ...week, opened: Date.now() };
   return saveStorage('recentWeek', { ...(record(input) ? input : {}), last: next, [course]: next });

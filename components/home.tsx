@@ -20,7 +20,7 @@ import {
 import { useQuestions } from './use-questions';
 import { weekIndex } from '@/lib/actions/review';
 import { watchStorage } from '@/lib/storage';
-import { recent, loadMarks, currentMarks, continuation } from '@/lib/progress';
+import { recent, resumeAt, currentMarks, continuation, opened, rememberWeek } from '@/lib/progress';
 import { unfinished } from '@/lib/saved-attempt';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
@@ -30,8 +30,11 @@ const resumeKey = (key: string) =>
 /** The course studied last, or the quiz or exam left unfinished since. */
 function latest() {
   const week = recent(),
-    [quiz] = unfinished();
-  return quiz && quiz.saved > (week?.opened ?? 0) ? { quiz } : { week };
+    [quiz] = unfinished(),
+    now = Date.now();
+  // A time still to come was saved before the clock was put right.
+  const past = (time: number) => (time > now ? 0 : time);
+  return quiz && (!week || past(quiz.saved) > past(week.opened)) ? { quiz } : { week };
 }
 function weekCard(course: string, name: string, next: ReturnType<typeof continuation>, done = '') {
   return {
@@ -90,7 +93,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
         update(quizCard(quiz));
         return;
       }
-      const next = item && continuation([item], item.week, loadMarks(item.course));
+      const next = item && resumeAt(item);
       // The effect below asks what follows a finished week. Until then the same course stays.
       update(shown =>
         next
@@ -102,7 +105,8 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     }
     return watchStorage(resumeKey, refresh);
   }, [load]);
-  // With the last week finished, the server says which one follows. That needs a mounted router.
+  // With the last week finished, the server says which one follows. It is also asked about a week
+  // opened long ago, which can have other questions by now. That needs a mounted router.
   useEffect(() => {
     let active = true,
       turn = 0;
@@ -111,19 +115,21 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       const item = latest().week;
       if (!item) return;
       const { course, name, week } = item;
-      if (continuation([item], week, loadMarks(course))) return;
+      const left = resumeAt(item);
+      if (left && Math.abs(Date.now() - item.opened) < 3_600_000) return;
       const weeks = await weekIndex(course).catch(() => undefined);
+      if (left && !weeks) return;
       const next = weeks && continuation(weeks, week, currentMarks(course, weeks));
-      const done = weeks?.length ? 'Every week done' : 'Week ' + week + ' done';
+      const done = !weeks
+        ? 'Week ' + week + ' done'
+        : weeks.length
+          ? 'Every week done'
+          : 'No questions yet';
       const current = latest().week;
-      if (
-        active &&
-        mine === turn &&
-        current?.course === course &&
-        current.week === week &&
-        !continuation([current], week, loadMarks(course))
-      )
-        update(weekCard(course, name, next, done));
+      if (!active || mine !== turn || current?.course !== course || current.week !== week) return;
+      const now = opened(weeks?.find(w => w.week === (next?.week ?? week))?.questions ?? []);
+      if (left && now) rememberWeek(course, name, now);
+      update(weekCard(course, name, next, done));
     }
     const stop = watchStorage(resumeKey, () => void refresh());
     return () => {

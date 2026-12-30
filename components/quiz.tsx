@@ -19,7 +19,7 @@ import {
   unfinished,
   watchAttempt,
 } from '@/lib/saved-attempt';
-import { persist, rememberWeek, resumeWeek, syncWeek, watchWeek } from '@/lib/progress';
+import { opened, persist, rememberWeek, resumeWeek, syncWeek, watchWeek } from '@/lib/progress';
 import type { QuestionView } from '@/lib/question-view';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
@@ -217,20 +217,17 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     checked = marked(current),
     last = at === state.questions.length - 1;
   const initialize = useEffectEvent(() => {
-    const first = questions[0];
+    const week = opened(questions);
     const left = attemptKey ? unfinished(code).find(u => u.key === attemptKey) : undefined;
     const elsewhere = left && !location.href.endsWith(left.href) ? left.href : undefined;
-    if (!first) {
+    if (!week) {
       if (elsewhere) return router.replace(elsewhere);
       // Its questions were all taken out of the course, so nothing should lead back here.
       if (attemptKey && left) closeAttempt(attemptKey);
       return;
     }
     let savedStorage = true;
-    if (mode === 'week')
-      savedStorage =
-        rememberWeek(code, name, { week: first.week, ids: questions.map(questionId) }) &&
-        savedStorage;
+    if (mode === 'week') savedStorage = rememberWeek(code, name, week) && savedStorage;
     const now = Date.now();
     const initial = mode === 'week' ? resumeWeek(code, questions) : start(questions, mode, now);
     const restored = restoreAttempt(attemptKey, initial);

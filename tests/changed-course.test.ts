@@ -7,7 +7,11 @@ import {
   currentMissed,
   loadMarks,
   misses,
+  opened,
   persist,
+  recent,
+  rememberWeek,
+  resumeAt,
   resumeWeek,
 } from '@/lib/progress';
 import { quizProgress } from '@/lib/storage';
@@ -113,6 +117,15 @@ it('marks answers by the corrected key before the week is opened', () => {
     '1-4 right',
   ]);
   expect(retry(corrected)).toEqual(['1-1']);
+});
+
+it('counts the answers of the last week by its questions', () => {
+  play(resumeWeek(code, old), [0, 0, 0]);
+  const fewer = week(a, c, d);
+  const now = opened(fewer);
+  if (now) rememberWeek(code, 'Course', now);
+  const item = recent();
+  expect(item && resumeAt(item)).toEqual({ week: 1, at: 2, total: 3 });
 });
 
 function follow(questions: QuizQuestion[]) {
