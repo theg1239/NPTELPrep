@@ -60,17 +60,23 @@ function marked(text: string): ReactNode {
   return start ? [...parts, text.slice(start)] : text;
 }
 
-// Some questions carry Markdown. In f**2 + d**2 the stars are part of the question.
+// Some questions carry Markdown. In f**2 + d**2, int *a and *NOTE* the stars are part of the question.
 function styled(text: string): ReactNode {
   const parts: ReactNode[] = [];
   let start = 0;
   for (const match of text.matchAll(
-    /(?<![\w*)\]])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*])|(?<=^|[\s(])`([^`\n]+)`(?![\w`])/g
+    /(?<![\w*)\]])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*])|(?<=^|[\s(])`([^`\n]+)`(?![\w`])|(?<=^|[\s([{])\*(?![A-Z]{3,}\*)([A-Za-z](?:[^*\n]*[^\s*])?)\*(?=$|[\s.,;:?!)\]}<'’])/g
   )) {
-    const [whole, bold, code] = match;
+    const [whole, bold, code, italic = ''] = match;
+    // In int *a = (int*) x the stars are pointers.
+    if (italic.split('(').length !== italic.split(')').length) continue;
     parts.push(
       marked(text.slice(start, match.index)),
-      createElement(bold ? 'b' : 'code', { key: 'm' + match.index }, bold ? marked(bold) : code)
+      createElement(
+        bold ? 'b' : code ? 'code' : 'i',
+        { key: 'm' + match.index },
+        code ?? marked(bold ?? italic)
+      )
     );
     start = match.index + whole.length;
   }
