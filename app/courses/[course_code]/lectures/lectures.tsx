@@ -246,7 +246,9 @@ export function Lectures({
   const empty =
     !deferredQuery && deferredFilter === 'saved'
       ? 'Nothing saved yet. Use the bookmark beside a lecture.'
-      : 'Nothing matches that.';
+      : !deferredQuery && deferredFilter === 'docs'
+        ? 'No transcripts for this course.'
+        : 'Nothing matches that.';
   if (!rows.length)
     return (
       <>
