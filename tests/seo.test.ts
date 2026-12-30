@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { CourseDocument, Question } from '@/lib/course-data';
-import { answersPage, courseNode, coursePage, graph, quizNode } from '@/lib/seo';
+import { answersPage, courseNode, coursePage, graph, lecturesPage, quizNode } from '@/lib/seo';
 import { subjectFrom, subjectPath, subjects } from '@/lib/subjects';
 
 const course: CourseDocument = {
@@ -30,7 +30,9 @@ const choice = (number: number, text: string): Question => ({
 
 it('names the course and week, and points to one address', () => {
   const about = answersPage(course, 2, [choice(1, 'Find $x$'), choice(2, 'Which one is FIFO?')]);
-  expect(about.title).toEqual({ absolute: 'Data Structures Week 2 assignment answers | NPTEL' });
+  expect(about.title).toEqual({
+    absolute: 'Data Structures (106106126) Week 2 assignment answers | NPTEL',
+  });
   expect(about.description).toContain('Which one is FIFO?');
   expect(about.alternates?.canonical).toBe('/courses/106106126/week/2/answers');
 });
@@ -60,4 +62,13 @@ it('credits each teacher separately', () => {
     { '@type': 'Person', name: 'A Rao' },
     { '@type': 'Person', name: 'B Kumar' },
   ]);
+});
+
+it('distinguishes different courses with identical names and credits in search results', () => {
+  const other = { ...course, code: '106106127' };
+  const week = (c: CourseDocument) => answersPage(c, 1, [choice(1, 'Which one is FIFO?')]);
+  for (const metadata of [coursePage, lecturesPage, week]) {
+    expect(metadata(course).title).not.toEqual(metadata(other).title);
+    expect(metadata(course).description).not.toEqual(metadata(other).description);
+  }
 });
