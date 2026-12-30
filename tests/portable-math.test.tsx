@@ -44,3 +44,8 @@ it('stacks what is written above and below another symbol', () => {
     draw('\\dddot{x}').match(/<\/mrow>/g)?.length
   );
 });
+it('keeps the two signs of >> and << together', () => {
+  expect(draw('R >> r')).toContain('>&gt;&gt;</mo>');
+  expect(draw('a << b')).toContain('>&lt;&lt;</mo>');
+  expect(draw('a < b > c')).not.toMatch(/(&[lg]t;){2}/);
+});

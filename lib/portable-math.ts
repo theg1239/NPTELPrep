@@ -76,6 +76,11 @@ export function portable(math: string) {
         /<mo(?: stretchy="true")?>([˙¨\u20d7])<\/mo>(?=<\/mover>)/g,
         (whole, accent: string) => accents[accent] ?? whole
       )
+      // Two signs in a row, as in R >> r, are one operator.
+      .replace(
+        /<mo>(&[lg]t;)<\/mo><mo>\1<\/mo>/g,
+        '<mo lspace="0.2778em" rspace="0.2778em">$1$1</mo>'
+      )
       // Letters and operators hold text only. Anything stacked inside one is drawn flat.
       .replace(/<m[io](?: [^>]*)?>(?=<m)/g, '<mrow>')
       .replace(/(?<=<\/\w+>)<\/m[io]>/g, '</mrow>')
