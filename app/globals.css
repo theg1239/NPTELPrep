@@ -1699,10 +1699,6 @@ textarea {
   .foot {
     gap: 10px;
   }
-  .typed + .foot {
-    position: sticky;
-    margin-top: 0;
-  }
   .typed {
     scroll-margin-block: 90px;
   }
@@ -2162,7 +2158,7 @@ main {
 }
 
 /* On a phone the answers sit above the buttons, so they stay under the thumb from one question
-   to the next however long the question is. */
+   to the next. The question's card takes the room that is left, however short the question is. */
 @media (max-width: 600px) {
   .pair {
     display: flex;
@@ -2170,11 +2166,28 @@ main {
     flex-direction: column;
     padding-bottom: 12px;
   }
-  .pair > :last-child {
-    margin-top: auto;
+  .pair > .t {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    margin: 16px 0 12px;
+    padding: 20px;
+    border-radius: 16px;
+    background: var(--soft);
   }
-  .pair .typed {
-    margin-top: 0;
+  /* Room for "Wrong, it's 42", so the box does not move when that line arrives. */
+  .play:not(:has(.typed-feedback)) .pair:has(.typed) {
+    padding-bottom: 50px;
+  }
+  .pair .ask {
+    margin: 0;
+  }
+  .pair .ask pre {
+    background: var(--bg);
+  }
+  .pair :is(.hint, .context) {
+    margin: 12px 0 0;
   }
   .play > .foot {
     margin-top: 0;
