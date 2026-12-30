@@ -2641,7 +2641,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 }
 @media (min-width: 640px) and (max-width: 999px) {
   .subjects ul {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
   }
 }
 @media (min-width: 1000px) {
