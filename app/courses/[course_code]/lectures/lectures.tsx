@@ -3,6 +3,7 @@ import {
   memo,
   useCallback,
   useDeferredValue,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -175,6 +176,16 @@ export function revealOffset(top: number, bottom: number, viewportHeight: number
   const overflow = bottom - viewportHeight + margin;
   return overflow > 0 && top > margin ? Math.min(overflow, top - margin) : 0;
 }
+/** How far to scroll so an open lecture stays on screen after rotation or resize. */
+export function keepOffset(top: number, bottom: number, viewportHeight: number, margin = 16) {
+  return top < margin ? top - margin : revealOffset(top, bottom, viewportHeight, margin);
+}
+function visibleBottom() {
+  const nav = document.querySelector('.hasnav .tabs');
+  return nav && getComputedStyle(nav).position === 'fixed'
+    ? nav.getBoundingClientRect().top
+    : window.innerHeight;
+}
 export function Lectures({
   code,
   weeks,
@@ -187,9 +198,14 @@ export function Lectures({
   target: string;
 }) {
   const rows = useMemo(() => lectures(materials), [materials]);
-  const [current, play] = useState(target),
+  const [from, leave] = useState(target),
+    [current, play] = useState(target),
     [filter, choose] = useState<'all' | 'docs' | 'saved'>('all'),
     [query, search] = useState('');
+  if (from !== target) {
+    leave(target);
+    play(target);
+  }
   const deferredQuery = useDeferredValue(query),
     deferredFilter = useDeferredValue(filter);
   const [saved, set] = useState<string[]>([]),
@@ -212,13 +228,34 @@ export function Lectures({
     const item = prior.row.closest('li');
     if (!item) return;
     const { top, bottom } = item.getBoundingClientRect();
-    const delta = revealOffset(top, bottom, window.innerHeight);
+    const delta = revealOffset(top, bottom, visibleBottom());
     if (delta) window.scrollBy(0, delta);
   }, [current]);
   // A link to one lecture opens it, wherever it is in the list.
   useLayoutEffect(() => {
-    if (target) list.current?.querySelector('[data-active],[aria-expanded=true]')?.scrollIntoView();
+    const item = target ? list.current?.querySelector('[data-active],[aria-expanded=true]') : null;
+    if (!item) return;
+    item.scrollIntoView();
+    const { top, bottom } = item.getBoundingClientRect();
+    const delta = revealOffset(top, bottom, visibleBottom());
+    if (delta) window.scrollBy(0, delta);
   }, [target]);
+  // Keep an open lecture on screen when a phone rotates between portrait and landscape.
+  useEffect(() => {
+    if (!current) return;
+    let width = window.innerWidth;
+    function align() {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      const item = list.current?.querySelector('[data-active]');
+      if (!item) return;
+      const { top, bottom } = item.getBoundingClientRect();
+      const delta = keepOffset(top, bottom, visibleBottom());
+      if (delta) window.scrollBy(0, delta);
+    }
+    window.addEventListener('resize', align);
+    return () => window.removeEventListener('resize', align);
+  }, [current]);
   const active = useMemo(
     () => rows.find(r => r.item.id === current || r.transcript?.id === current),
     [rows, current]
