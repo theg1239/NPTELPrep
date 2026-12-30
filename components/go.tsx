@@ -36,6 +36,7 @@ export function Go({
       if (!entry?.isIntersecting) return;
       timer = setTimeout(() => {
         seen.disconnect();
+        if (document.querySelector('.going')) return;
         router.prefetch(href, { kind: 'full' });
       }, 100);
     });
