@@ -161,7 +161,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     : questions.length
       ? many(questions.length, 'question')
       : failed
-        ? 'Could not load courses. Try again.'
+        ? 'Could not load courses.'
         : !courses || !asked
           ? 'Loading…'
           : namesNoCourse(asked)
@@ -169,7 +169,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
             : !settled
               ? 'Searching questions…'
               : unsearched
-                ? 'No courses match, and questions could not be searched. Try again.'
+                ? 'No courses match, and questions could not be searched.'
                 : wanted
                   ? 'No courses or questions match ' + quoted
                   : 'No courses match ' +
@@ -279,7 +279,16 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
               ))}
             </ul>
           ) : (
-            <p className="none">{note}</p>
+            <>
+              <p className="none">{note}</p>
+              {failed && (
+                <div className="acts">
+                  <button type="button" className="btn quiet" onClick={() => void load()}>
+                    Try again
+                  </button>
+                </div>
+              )}
+            </>
           )}
           {close.length > 0 && (
             <>

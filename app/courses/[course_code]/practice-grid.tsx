@@ -62,8 +62,8 @@ function Make({ path, weeks, close }: { path: string; weeks: IndexedWeek[]; clos
               aria-label={'Week ' + week}
               aria-pressed={selected.includes(week)}
               onClick={() =>
-                pick(
-                  selected.includes(week) ? selected.filter(w => w !== week) : [...selected, week]
+                pick(current =>
+                  current.includes(week) ? current.filter(w => w !== week) : [...current, week]
                 )
               }
             >
@@ -287,7 +287,7 @@ export function Practice({
           icon="read"
           color="h2"
           title="Answers"
-          detail="All at once"
+          detail="Read a week"
           href={path + '/week/' + (studyWeek ?? weeks[0]?.week) + '/answers'}
         />
         {missed.length > 0 && (

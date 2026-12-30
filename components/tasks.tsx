@@ -188,7 +188,9 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
           <p className="none">
             {filter === 'done'
               ? 'Finished tasks show up here.'
-              : 'Nothing planned. Add a lecture or a week you want to finish.'}
+              : done > 0
+                ? 'All done.'
+                : 'Nothing planned. Add a lecture or a week you want to finish.'}
           </p>
         )
       )}

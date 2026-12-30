@@ -80,43 +80,49 @@ export function Forum({
   const existing = editing === 'new' ? undefined : editing;
   return (
     <>
-      <div className="tools">
-        <Search label="Search posts" value={query} change={search} />
-        {signed ? (
-          <button className="btn" onClick={() => edit('new')}>
-            New post
-          </button>
-        ) : enabled ? (
-          <a
-            className="btn"
-            href={'/api/auth/signin?callbackUrl=/courses/' + code + '/discussions'}
-          >
-            Sign in
-          </a>
-        ) : null}
-      </div>
-      <div className="tools">
-        <label className="sel">
-          <span className="sr">Show</span>
-          <select value={filter} onChange={e => choose(e.target.value)}>
-            <option value="recent">Newest</option>
-            <option value="popular">Most liked</option>
-            <option value="open">No replies</option>
-            {signed && <option value="mine">My posts</option>}
-          </select>
-        </label>
-        <label className="sel">
-          <span className="sr">Week</span>
-          <select value={week} onChange={e => select(e.target.value)}>
-            <option value="">Every week</option>
-            {weeks.map(w => (
-              <option key={w} value={w}>
-                Week {w}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      {(posts.length > 0 || signed || enabled) && (
+        <div className="tools">
+          {posts.length > 0 && <Search label="Search posts" value={query} change={search} />}
+          {signed ? (
+            <button className="btn" onClick={() => edit('new')}>
+              New post
+            </button>
+          ) : enabled ? (
+            <a
+              className="btn"
+              href={'/api/auth/signin?callbackUrl=/courses/' + code + '/discussions'}
+            >
+              Sign in
+            </a>
+          ) : null}
+        </div>
+      )}
+      {posts.length > 0 && (
+        <div className="tools">
+          <label className="sel">
+            <span className="sr">Show</span>
+            <select value={filter} onChange={e => choose(e.target.value)}>
+              <option value="recent">Newest</option>
+              <option value="popular">Most liked</option>
+              <option value="open">No replies</option>
+              {signed && <option value="mine">My posts</option>}
+            </select>
+          </label>
+          {weeks.length > 0 && (
+            <label className="sel">
+              <span className="sr">Week</span>
+              <select value={week} onChange={e => select(e.target.value)}>
+                <option value="">Every week</option>
+                {weeks.map(w => (
+                  <option key={w} value={w}>
+                    Week {w}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
       <span role="status" className="sr">
         {(query || week || filter !== 'recent') &&
           (list.length ? many(list.length, 'post') : 'Nothing matches that.')}

@@ -972,13 +972,10 @@ textarea:focus-visible,
 }
 .prog:has(a) {
   display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-}
-.prog:has(a) p {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  gap: 4px 12px;
 }
 .prog a {
   flex: none;
@@ -1260,7 +1257,7 @@ dialog .none {
 }
 .toast {
   position: fixed;
-  z-index: 2;
+  z-index: 6;
   left: 50%;
   bottom: 28px;
   translate: -50% 0;
@@ -1686,7 +1683,7 @@ button {
     color: var(--hi);
   }
   .toast {
-    bottom: calc(92px + env(safe-area-inset-bottom));
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
 }
 @media (max-width: 600px) {
@@ -2786,7 +2783,8 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   .play .ask {
     margin-block: 0;
   }
-  .play .pair {
+  .play .pair,
+  .play:not(:has(.typed-feedback)) .pair:has(.typed) {
     display: block;
     margin: 0;
     padding-bottom: 8px;
@@ -2808,8 +2806,12 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     min-height: 48px;
     padding-block: 6px;
   }
-  .play > .foot {
+  :is(.play, .cards) > .foot {
     padding-block: 6px max(6px, env(safe-area-inset-bottom));
+  }
+  .play .foot .typed-feedback {
+    flex-basis: auto;
+    max-height: none;
   }
   .player :is(video, iframe) {
     width: min(100%, calc((100dvh - 64px) * 16 / 9));

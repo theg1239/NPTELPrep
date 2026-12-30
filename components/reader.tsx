@@ -83,6 +83,7 @@ export function Reader({
     window.speechSynthesis.speak(u);
   }
   function move(offset: number) {
+    if (speech.length <= 1) return;
     stop();
     set((at + offset + speech.length) % speech.length);
     flip(false);
@@ -201,12 +202,16 @@ export function Reader({
             <p aria-live="polite">
               {at + 1} of {speech.length}
             </p>
-            <button className="btn quiet" onClick={() => move(-1)}>
-              Previous
-            </button>
-            <button className="btn" onClick={() => move(1)}>
-              Next
-            </button>
+            {speech.length > 1 && (
+              <>
+                <button className="btn quiet" onClick={() => move(-1)}>
+                  Previous
+                </button>
+                <button className="btn" onClick={() => move(1)}>
+                  Next
+                </button>
+              </>
+            )}
           </footer>
         </>
       ) : (

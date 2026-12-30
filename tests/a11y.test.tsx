@@ -4,6 +4,15 @@ import { presentQuestion, spoken } from '@/lib/question-view';
 import { courses } from './fixtures';
 
 vi.mock('@/lib/actions/review', () => ({ reviewIndex: vi.fn() }));
+vi.mock('@/lib/actions/discussions', () => ({
+  createPost: vi.fn(),
+  createReply: vi.fn(),
+  togglePostLike: vi.fn(),
+  toggleReplyLike: vi.fn(),
+  deletePost: vi.fn(),
+  deleteReply: vi.fn(),
+  updatePost: vi.fn(),
+}));
 vi.mock('@/lib/course-store', () => ({
   getCatalog: async () => ({
     generatedAt: '2026-12-01T00:00:00Z',
@@ -54,6 +63,7 @@ import { enterAdvances, Quiz } from '@/components/quiz';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
 import { Lectures, revealOffset } from '@/app/courses/[course_code]/lectures/lectures';
+import { Forum } from '@/app/courses/[course_code]/discussions/forum';
 import { Practice } from '@/app/courses/[course_code]/practice-grid';
 import { CoursePage } from '@/components/site';
 
@@ -375,4 +385,74 @@ it('scrolls an opened lecture player into view without pushing its title off the
   expect(revealOffset(589, 1149, 720)).toBe(445);
   expect(revealOffset(120, 900, 720)).toBe(104);
   expect(revealOffset(10, 800, 720)).toBe(0);
+});
+
+it('hides discussion search and filters when there are no posts or no weeks', () => {
+  const emptyReadOnly = renderToStaticMarkup(
+    <Forum code="106106126" weeks={[1, 2]} posts={[]} signed={false} enabled={false} />
+  );
+  expect(emptyReadOnly).toContain('No posts yet.');
+  expect(emptyReadOnly).not.toContain('Search posts');
+  expect(emptyReadOnly).not.toContain('<select');
+
+  const emptySignedIn = renderToStaticMarkup(
+    <Forum code="106106126" weeks={[1, 2]} posts={[]} signed enabled />
+  );
+  expect(emptySignedIn).toContain('New post');
+  expect(emptySignedIn).not.toContain('Search posts');
+  expect(emptySignedIn).not.toContain('<select');
+
+  const withPostNoWeeks = renderToStaticMarkup(
+    <Forum
+      code="106106127"
+      weeks={[]}
+      posts={[
+        {
+          id: 'p1',
+          by: 'Student',
+          own: false,
+          edit: false,
+          when: 'yesterday',
+          title: 'Book link',
+          content: 'Where is the PDF?',
+          tags: [],
+          week: null,
+          likes: 0,
+          liked: false,
+          replies: [],
+        },
+      ]}
+      signed={false}
+      enabled={false}
+    />
+  );
+  expect(withPostNoWeeks).toContain('Search posts');
+  expect(withPostNoWeeks).toContain('Newest');
+  expect(withPostNoWeeks).not.toContain('Every week');
+});
+
+it('hides Previous and Next on single-question flashcards and gives empty quizzes a heading', () => {
+  const [course] = courses;
+  const one = course.assignments[1];
+  if (!one) throw Error('Missing week fixture');
+  const single = one.questions.slice(0, 1);
+  const cardsHtml = renderToStaticMarkup(
+    <Reader
+      code={course.code}
+      name={course.name}
+      weeks={course.weeks}
+      week={one.week}
+      speech={single.map(spoken)}
+      cards={single.map(presentQuestion)}
+    />
+  );
+  expect(cardsHtml).toContain('1 of 1');
+  expect(cardsHtml).not.toContain('>Previous<');
+  expect(cardsHtml).not.toContain('>Next<');
+
+  const emptyQuiz = renderToStaticMarkup(
+    <Quiz code={course.code} name={course.name} weeks={[]} mode="practice" questions={[]} />
+  );
+  expect(emptyQuiz).toContain(`<h1><span class="sr">${course.name} </span>Quiz</h1>`);
+  expect(emptyQuiz).toContain('No questions here.');
 });
