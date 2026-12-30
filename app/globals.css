@@ -656,6 +656,9 @@ img {
 .pics {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.pics.stack {
+  grid-template-columns: minmax(0, 1fr);
+}
 .pics .opt {
   align-items: flex-start;
 }
@@ -819,6 +822,9 @@ sub {
   }
   .end .acts {
     flex-direction: column;
+  }
+  .pics.mid {
+    grid-template-columns: minmax(0, 1fr);
   }
   .pics .opt {
     flex-direction: column;
@@ -2801,6 +2807,9 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   .play .opts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+  .play .opts.stack {
+    grid-template-columns: minmax(0, 1fr);
   }
   .play .opt {
     min-height: 48px;

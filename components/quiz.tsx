@@ -195,6 +195,14 @@ export function enterAdvances(
 ) {
   return clickedOption || !el?.closest('button,a');
 }
+/** Two columns only when option pictures are narrow enough to stay readable beside each other. */
+export function optionGrid(options: { figure?: { width: number } }[]) {
+  const widest = Math.max(0, ...options.map(o => o.figure?.width ?? 0));
+  if (!widest) return 'opts';
+  if (widest > 240) return 'opts pics stack';
+  if (widest > 160) return 'opts pics mid';
+  return 'opts pics';
+}
 export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now())),
     [ready, settle] = useState(false),
@@ -419,7 +427,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
               )}
             </div>
             {q.kind === 'choice' ? (
-              <div className={q.options.some(o => o.figure) ? 'opts pics' : 'opts'}>
+              <div className={optionGrid(q.options)}>
                 {q.options.map((o, i) => {
                   const selected = !!current?.selectedOptions.includes(i);
                   const s = checked
