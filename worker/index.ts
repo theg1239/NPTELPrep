@@ -1,3 +1,4 @@
+import { indexRow } from '@/lib/catalog';
 import { weekNumber } from '@/lib/quiz';
 import { publicRequest, canStore } from './cache';
 import { serveFigure } from './figures';
@@ -40,6 +41,21 @@ const worker = {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/figures/'))
       return serveFigure(request, bindings.COURSE_DATA, ctx);
+    if (url.pathname === '/course-index.json' && request.method === 'GET' && !url.search) {
+      const cache = await caches.open('index-' + __WORKER_BUILD_ID__);
+      const hit = await cache.match(request.url);
+      if (hit) return hit;
+      try {
+        const { courses } = await getCatalog();
+        const response = Response.json(courses.map(indexRow), {
+          headers: { 'cache-control': 'public, max-age=3600' },
+        });
+        ctx.waitUntil(cache.put(request.url, response.clone()));
+        return response;
+      } catch {
+        return new Response(null, { status: 503, headers: { 'cache-control': 'no-store' } });
+      }
+    }
     const anonymous = publicRequest(request);
     const edge = anonymous ? await caches.open('pages-' + __WORKER_BUILD_ID__) : null;
     if (edge) {

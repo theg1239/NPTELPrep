@@ -1,3 +1,4 @@
+import { filterCourses, pageSize } from '@/lib/catalog';
 import { getCatalog } from '@/lib/course-store';
 import CourseListClient from './courses-client';
 import type { Metadata } from 'next';
@@ -27,18 +28,6 @@ export const metadata: Metadata = {
 
 export default async function CoursesPage() {
   const { courses } = await getCatalog();
-  return (
-    <CourseListClient
-      initialCourses={courses.map(
-        ({ code, name, questionCount, videoCount, transcriptCount, popularity }) => ({
-          code,
-          name,
-          questionCount,
-          videoCount,
-          transcriptCount,
-          popularity,
-        })
-      )}
-    />
-  );
+  const first = filterCourses(courses, '', 'popular').slice(0, pageSize);
+  return <CourseListClient initialCourses={first} total={courses.length} />;
 }

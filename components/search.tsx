@@ -6,37 +6,23 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { searchCatalog } from '@/lib/catalog';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
-import type { CourseSummary } from '@/lib/course-data';
-type Listing = Pick<CourseSummary, 'code' | 'name'>;
+import type { Listing } from '@/lib/catalog';
+import { useCourseIndex } from './use-course-index';
 
-interface SearchComponentProps {
-  courses: Listing[];
-}
-
-const SearchComponent: React.FC<SearchComponentProps> = ({ courses }) => {
+export default function SearchComponent() {
+  const { courses, load, failed } = useCourseIndex();
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [suggestions, setSuggestions] = useState<Listing[]>([]);
+  const suggestions = searchCatalog(courses ?? [], searchTerm);
   const [isSearchFocused, setIsSearchFocused] = useState<boolean>(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const delayDebounceFn = setTimeout(() => {
-      if (searchTerm.length > 0 && courses.length > 0) {
-        setSuggestions(searchCatalog(courses, searchTerm));
-      } else {
-        setSuggestions([]);
-      }
-    }, 300);
-
-    return () => clearTimeout(delayDebounceFn);
-  }, [searchTerm, courses]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
         searchContainerRef.current &&
-        !searchContainerRef.current.contains(event.target as Node)
+        event.target instanceof Node &&
+        !searchContainerRef.current.contains(event.target)
       ) {
         setIsSearchFocused(false);
       }
@@ -50,7 +36,7 @@ const SearchComponent: React.FC<SearchComponentProps> = ({ courses }) => {
 
   const handleCourseSelection = (course: Listing) => {
     setSearchTerm('');
-    setSuggestions([]);
+
     setIsSearchFocused(false);
     router.push(`/courses/${course.code}`);
   };
@@ -59,21 +45,25 @@ const SearchComponent: React.FC<SearchComponentProps> = ({ courses }) => {
     <>
       <div ref={searchContainerRef} className="relative">
         <div
-          className={`relative flex items-center overflow-hidden rounded-xl transition-all duration-300 ${isSearchFocused ? 'shadow-lg shadow-indigo-500/20 ring-2 ring-indigo-500' : 'ring-1 ring-white/10'}`}
+          className={`relative flex items-center overflow-hidden rounded-xl transition-all duration-300 ${isSearchFocused ? 'shadow-lg ring-2 shadow-indigo-500/20 ring-indigo-500' : 'ring-1 ring-white/10'}`}
         >
           <Input
             type="text"
             placeholder="Search for courses..."
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            onFocus={() => setIsSearchFocused(true)}
-            className="w-full border-none bg-white/5 p-4 pr-28 text-sm text-white placeholder-gray-400 backdrop-blur-sm focus:outline-none focus:ring-0"
+            maxLength={160}
+            onFocus={() => {
+              void load();
+              setIsSearchFocused(true);
+            }}
+            className="w-full border-none bg-white/5 p-4 pr-28 text-sm text-white placeholder-gray-400 backdrop-blur-sm focus:ring-0 focus:outline-none"
           />
-          <div className="absolute bottom-0 right-0 top-0 flex items-center">
+          <div className="absolute top-0 right-0 bottom-0 flex items-center">
             <div
               className="group flex h-full cursor-pointer items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 px-5 transition-all duration-300 hover:from-indigo-700 hover:to-purple-700"
               onClick={() => {
-                if (suggestions.length > 0) {
+                if (suggestions[0]) {
                   handleCourseSelection(suggestions[0]);
                 }
               }}
@@ -84,10 +74,11 @@ const SearchComponent: React.FC<SearchComponentProps> = ({ courses }) => {
           </div>
         </div>
 
+        {failed && <button onClick={load}>Retry loading courses</button>}
         <AnimatePresence>
           {isSearchFocused && suggestions.length > 0 && (
             <motion.div
-              className="absolute left-0 right-0 z-20 mt-2 overflow-hidden rounded-xl border border-white/10 bg-black/40 shadow-xl backdrop-blur-md"
+              className="absolute right-0 left-0 z-20 mt-2 overflow-hidden rounded-xl border border-white/10 bg-black/40 shadow-xl backdrop-blur-md"
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
@@ -124,6 +115,4 @@ const SearchComponent: React.FC<SearchComponentProps> = ({ courses }) => {
       </div>
     </>
   );
-};
-
-export default SearchComponent;
+}

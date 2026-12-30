@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
-import { filterCourses, searchCatalog } from '@/lib/catalog';
+import { filterCourses, searchCatalog, parseIndex, indexRow } from '@/lib/catalog';
 import { filterMaterials } from '@/lib/materials';
 import { loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
 
@@ -36,4 +36,13 @@ it('persists tasks per course and separates completed tasks', () => {
     progressPercentage: 50,
   });
   vi.unstubAllGlobals();
+});
+
+it('round-trips compact listings and matches unordered terms across fields', () => {
+  const [course] = courses;
+  const listings = parseIndex([indexRow({ ...course, professor: 'Ada Lovelace' })]);
+  expect(searchCatalog(listings, 'MADRAS ada 106 data')).toHaveLength(1);
+  expect(filterCourses(listings, 'structures programming', 'popular')).toHaveLength(1);
+  expect(searchCatalog(listings, 'ada missing')).toEqual([]);
+  expect(() => parseIndex([['invalid']])).toThrow();
 });

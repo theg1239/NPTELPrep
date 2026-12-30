@@ -32,6 +32,7 @@ export default function MaterialsClient({
   materials: Material[];
 }) {
   const router = useRouter();
+  const [limit, setLimit] = useState(24);
   const [searchTerm, setSearchTerm] = useState('');
   const [bookmarks, setBookmarks] = useState<string[]>([]);
   const [filter, setFilter] = useState('all');
@@ -98,13 +99,13 @@ export default function MaterialsClient({
 
           <div className="mb-6 flex flex-col items-center justify-between gap-4 md:flex-row">
             <div className="relative w-full md:w-96">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transform text-gray-400" />
+              <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transform text-gray-400" />
               <Input
                 type="text"
                 placeholder="Search materials..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="border-gray-700 bg-gray-800 bg-opacity-50 pl-10 text-gray-100 placeholder-gray-400"
+                className="bg-opacity-50 border-gray-700 bg-gray-800 pl-10 text-gray-100 placeholder-gray-400"
               />
             </div>
             <div className="flex gap-2">
@@ -131,10 +132,10 @@ export default function MaterialsClient({
             >
               <ScrollArea className="h-[calc(100vh-12rem)]">
                 <div className="grid grid-cols-1 gap-4">
-                  {filteredMaterials.map(material => (
+                  {filteredMaterials.slice(0, limit).map(material => (
                     <Card
                       key={material.id}
-                      className={`group cursor-pointer border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md transition-colors hover:border-indigo-500 ${selectedMaterial?.id === material.id ? 'border-indigo-500' : ''}`}
+                      className={`group bg-opacity-50 cursor-pointer border-gray-700 bg-gray-800 backdrop-blur-md transition-colors hover:border-indigo-500 ${selectedMaterial?.id === material.id ? 'border-indigo-500' : ''}`}
                       onClick={() => setSelectedMaterial(material)}
                     >
                       <div className="p-4">
@@ -172,6 +173,9 @@ export default function MaterialsClient({
                       </div>
                     </Card>
                   ))}
+                  {limit < filteredMaterials.length && (
+                    <Button onClick={() => setLimit(n => n + 24)}>Show more materials</Button>
+                  )}
                 </div>
               </ScrollArea>
 
@@ -199,7 +203,7 @@ export default function MaterialsClient({
                   transition={{ duration: 0.3 }}
                   className="relative w-1/2 md:block"
                 >
-                  <Card className="sticky top-4 border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md">
+                  <Card className="bg-opacity-50 sticky top-4 border-gray-700 bg-gray-800 backdrop-blur-md">
                     <div className="p-4">
                       <div className="mb-4 flex items-start justify-between">
                         <div className="flex items-center gap-3">
@@ -244,9 +248,9 @@ export default function MaterialsClient({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.3 }}
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-opacity-90 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800 p-4"
+            className="bg-opacity-90 fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800 p-4"
           >
-            <Card className="mx-auto w-full max-w-2xl border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md">
+            <Card className="bg-opacity-50 mx-auto w-full max-w-2xl border-gray-700 bg-gray-800 backdrop-blur-md">
               <div className="p-4">
                 <div className="mb-4 flex items-start justify-between">
                   <div className="flex items-center gap-3">

@@ -12,7 +12,8 @@ import { filterCourses, type Listing } from '@/lib/catalog';
 
 import Logo from '@/components/gradient-logo';
 
-const ITEMS_PER_PAGE = 9;
+import { pageSize as ITEMS_PER_PAGE } from '@/lib/catalog';
+import { useCourseIndex } from '@/components/use-course-index';
 
 interface CourseCardProps {
   course: Listing;
@@ -64,8 +65,14 @@ const CourseCard = React.memo(({ course, viewMode, handleCourseSelection }: Cour
 
 CourseCard.displayName = 'CourseCard';
 
-export default function CourseListClient({ initialCourses }: { initialCourses: Listing[] }) {
-  const [courses] = useState<Listing[]>(initialCourses);
+export default function CourseListClient({
+  initialCourses,
+  total,
+}: {
+  initialCourses: Listing[];
+  total: number;
+}) {
+  const { courses, load, failed } = useCourseIndex();
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedSort, setSelectedSort] = useState<'popular' | 'questions'>('popular');
@@ -73,12 +80,12 @@ export default function CourseListClient({ initialCourses }: { initialCourses: L
   const router = useRouter();
 
   const filteredCourses = useMemo(() => {
-    return filterCourses(courses, searchTerm, selectedSort);
-  }, [searchTerm, courses, selectedSort]);
+    return filterCourses(courses ?? initialCourses, searchTerm, selectedSort);
+  }, [searchTerm, courses, selectedSort, initialCourses]);
 
   const totalPages = useMemo(
-    () => Math.ceil(filteredCourses.length / ITEMS_PER_PAGE),
-    [filteredCourses.length]
+    () => Math.ceil((courses ? filteredCourses.length : total) / ITEMS_PER_PAGE),
+    [courses, total, filteredCourses.length]
   );
 
   const currentCourses = useMemo(() => {
@@ -98,13 +105,14 @@ export default function CourseListClient({ initialCourses }: { initialCourses: L
   }, [searchTerm, selectedSort]);
 
   const handlePageChange = useCallback(
-    (newPage: number) => {
+    async (newPage: number) => {
       if (newPage === currentPage || isTransitioning) return;
+      if (!(await load())) return;
       setIsTransitioning(true);
       setCurrentPage(newPage);
       setTimeout(() => setIsTransitioning(false), 200);
     },
-    [currentPage, isTransitioning]
+    [currentPage, isTransitioning, load]
   );
 
   const containerVariants = {
@@ -143,7 +151,7 @@ export default function CourseListClient({ initialCourses }: { initialCourses: L
   return (
     <div className="relative flex h-screen flex-col overflow-hidden bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 text-gray-100">
       {/* Home button */}
-      <div className="absolute left-3 top-3">
+      <div className="absolute top-3 left-3">
         <Link href="/" passHref>
           <Button
             variant="ghost"
@@ -166,17 +174,20 @@ export default function CourseListClient({ initialCourses }: { initialCourses: L
             <Input
               type="text"
               placeholder="Search courses..."
+              maxLength={160}
+              onFocus={load}
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full rounded-full border-gray-700 bg-gray-800/50 py-1.5 pl-9 pr-3 text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-full border-gray-700 bg-gray-800/50 py-1.5 pr-3 pl-9 text-gray-100 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:outline-none"
             />
             <Search
-              className="absolute left-3 top-1/2 -translate-y-1/2 transform text-gray-400"
+              className="absolute top-1/2 left-3 -translate-y-1/2 transform text-gray-400"
               size={16}
             />
           </div>
         </div>
 
+        {failed && <button onClick={load}>Retry loading courses</button>}
         <div className="flex justify-center gap-2">
           <Button
             variant={selectedSort === 'popular' ? 'default' : 'ghost'}
@@ -189,7 +200,10 @@ export default function CourseListClient({ initialCourses }: { initialCourses: L
           </Button>
           <Button
             variant={selectedSort === 'questions' ? 'default' : 'ghost'}
-            onClick={() => setSelectedSort('questions')}
+            onClick={() => {
+              void load();
+              setSelectedSort('questions');
+            }}
             className="w-32 text-gray-300"
             size="sm"
           >

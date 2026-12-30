@@ -39,7 +39,7 @@ const Logo = () => (
 );
 
 export default async function Page() {
-  const { courses, totals } = await getCatalog();
+  const { totals } = await getCatalog();
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 p-4 text-gray-100">
@@ -50,7 +50,7 @@ export default async function Page() {
           <p className="mt-4 text-xl text-blue-300"></p>
         </div>
 
-        <SearchComponent courses={courses.map(({ name, code }) => ({ name, code }))} />
+        <SearchComponent />
 
         <div className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           <StatCard
