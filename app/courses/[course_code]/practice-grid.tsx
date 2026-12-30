@@ -46,7 +46,7 @@ function Make({ path, weeks, close }: { path: string; weeks: IndexedWeek[]; clos
     >
       <div className="field">
         <span>Weeks</span>
-        <div className="wks">
+        <div className="wks" role="group" aria-label="Weeks">
           <button
             type="button"
             className="allw"
@@ -92,7 +92,7 @@ function Make({ path, weeks, close }: { path: string; weeks: IndexedWeek[]; clos
           value={style}
           choose={choose}
         />
-        <p className="none">
+        <p className="none" aria-live="polite">
           {style === 'exam'
             ? 'One minute a question. Answers at the end.'
             : 'See each answer as you go.'}

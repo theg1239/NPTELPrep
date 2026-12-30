@@ -17,6 +17,7 @@ import {
   videoEmbed,
   videoId,
 } from '@/lib/materials';
+import { many } from '@/lib/catalog';
 import type { Material } from '@/lib/course-data';
 import { Icon } from '@/components/icon';
 import { Search, Segments, Action } from '@/components/controls';
@@ -26,9 +27,12 @@ import { Toast } from '@/components/sheet';
 type Row = ReturnType<typeof lectures>[number];
 const kinds = { transcript: 'Transcript', book: 'Book', audio: 'Audio' };
 /** NPTEL no longer has the file for some lectures. */
-function Video({ code, url }: { code: string; url: string }) {
+function Video({ code, url, title }: { code: string; url: string; title: string }) {
   const [failed, fail] = useState(false);
-  if (!failed) return <video controls preload="metadata" src={url} onError={() => fail(true)} />;
+  if (!failed)
+    return (
+      <video aria-label={title} controls preload="metadata" src={url} onError={() => fail(true)} />
+    );
   return (
     <p className="unplayable" role="status">
       This video didn’t load.{' '}
@@ -48,7 +52,7 @@ function Player({ code, row, item }: { code: string; row: Row; item: Material })
         (videoId(item.url) ? (
           <iframe src={videoEmbed(item.url)} title={title} allowFullScreen />
         ) : (
-          <Video code={code} url={item.url} />
+          <Video code={code} url={item.url} title={title} />
         ))}
       {doc && (
         <p className="languages">
@@ -238,6 +242,10 @@ export function Lectures({
       }),
     [rows, deferredFilter, deferredQuery, savedSet]
   );
+  const empty =
+    !deferredQuery && deferredFilter === 'saved'
+      ? 'Nothing saved yet. Use the bookmark beside a lecture.'
+      : 'Nothing matches that.';
   if (!rows.length) return <p className="none">No lectures yet.</p>;
   return (
     <>
@@ -253,6 +261,10 @@ export function Lectures({
           value={filter}
           choose={choose}
         />
+        <span role="status" className="sr">
+          {(deferredQuery || deferredFilter !== 'all') &&
+            (show.length ? many(show.length, 'result') : empty)}
+        </span>
       </div>
       {show.length ? (
         <ul className="rows media" ref={list}>
@@ -273,11 +285,7 @@ export function Lectures({
           ))}
         </ul>
       ) : (
-        <p className="none">
-          {!deferredQuery && deferredFilter === 'saved'
-            ? 'Nothing saved yet. Use the bookmark beside a lecture.'
-            : 'Nothing matches that.'}
-        </p>
+        <p className="none">{empty}</p>
       )}
       {task && (
         <TaskSheet

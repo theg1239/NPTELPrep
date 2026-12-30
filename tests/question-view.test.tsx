@@ -12,7 +12,7 @@ it('escapes course HTML, preserves literal dollars, line breaks and bad formulas
   expect(html).toContain('$5<br/>$\\broken{$');
   expect(html).toContain('<math');
   expect(html).toContain('<msup>');
-  expect(html).not.toContain('aria-label');
+  expect(html).toContain('<math aria-label="x squared"');
   expect(
     renderToStaticMarkup(<div>{courseText('$\\href{javascript:foo}{evil}$')}</div>)
   ).not.toContain('href="');
@@ -21,7 +21,8 @@ it('draws subscripts and superscripts, and leaves other tags as written', () => 
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('x<sub>1</sub> is $y$')).toContain('x<sub>1</sub> is <span');
   expect(html('e<sup>-x<sup>2</sup></sup> + <i>L</i><sub>a</sub>')).toBe(
-    'e<sup>-x<sup>2</sup></sup> + <i>L</i><sub>a</sub>'
+    'e<sup role="math" aria-label="superscript -x superscript 2">-x' +
+      '<sup role="math" aria-label="superscript 2">2</sup></sup> + <i>L</i><sub>a</sub>'
   );
   expect(html('$\\nabla<sup>2</sup>U$')).toContain('<msup>');
   expect(html('The <sub> tag, a <b>b and <sup onclick=x>1</sup>')).toBe(
@@ -56,7 +57,7 @@ it('renders tables with MathML, text and figure-only choices', () => {
     </div>
   );
   expect(html).toContain('<table>');
-  expect(html).not.toContain('aria-label');
+  expect(html).toContain('aria-label="x is less than y"');
   expect(html).toContain('<math');
   expect(html).toContain('&lt;script&gt;');
   expect(html).toContain('src="/figures/');
@@ -155,7 +156,7 @@ it('draws Markdown bold and code but leaves powers and shell quotes', () => {
   );
   expect(html('*p*(a) - *p*(b)')).toBe('<i>p</i>(a) - <i>p</i>(b)');
   expect(html('∫<sub>*a*</sub><sup>*b*</sup> *p*(x)')).toBe(
-    '∫<sub><i>a</i></sub><sup><i>b</i></sup> <i>p</i>(x)'
+    '∫<sub><i>a</i></sub><sup role="math" aria-label="superscript b"><i>b</i></sup> <i>p</i>(x)'
   );
   for (const text of [
     'f**2 + d**2',

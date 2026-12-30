@@ -13,6 +13,7 @@ import {
 import { Field, Action, Search } from '@/components/controls';
 import { Sheet, Toast, value } from '@/components/sheet';
 import { Icon } from '@/components/icon';
+import { many } from '@/lib/catalog';
 type Entry = {
   id: string;
   by: string;
@@ -116,6 +117,10 @@ export function Forum({
           </select>
         </label>
       </div>
+      <span role="status" className="sr">
+        {(query || week || filter !== 'recent') &&
+          (list.length ? many(list.length, 'post') : 'Nothing matches that.')}
+      </span>
       {!list.length && (
         <p className="none">{posts.length ? 'Nothing matches that.' : 'No posts yet.'}</p>
       )}

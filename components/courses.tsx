@@ -4,6 +4,7 @@ import { Data } from './data';
 import { Listings } from './listings';
 import { Tile } from './icon';
 import { CourseTools } from './course-tools';
+import { ShowMore } from './show-more';
 import { getCatalog } from '@/lib/course-store';
 import { courseList, graph, trail } from '@/lib/seo';
 import { many, sortCourses } from '@/lib/catalog';
@@ -48,14 +49,15 @@ export async function Courses({
       ) : (
         <p className="none">No courses yet.</p>
       )}
-      {!id && rows.length > limit && (
-        <Go
-          scroll={false}
-          href={'/courses?' + new URLSearchParams({ sort, show: String(limit + 60) })}
-          className="btn quiet"
-        >
-          Show more
-        </Go>
+      {!id && (
+        <ShowMore
+          shown={visible.length}
+          href={
+            rows.length > limit
+              ? '/courses?' + new URLSearchParams({ sort, show: String(limit + 60) })
+              : undefined
+          }
+        />
       )}
       {!id && (
         <nav className="byweek" aria-label="Browse more">

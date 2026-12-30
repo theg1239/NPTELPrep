@@ -119,7 +119,19 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     () => (courses ? searchCatalog(courses, deferredQuery) : []),
     [courses, deferredQuery]
   );
-  const first = hits[0]?.code;
+  const first = hits[0]?.code,
+    typed = query.trim();
+  const note = hits.length
+    ? many(hits.length, 'course')
+    : failed
+      ? 'Could not load courses. Try again.'
+      : !courses
+        ? 'Loading…'
+        : namesNoCourse(query)
+          ? 'Type a course name, such as “cloud computing”.'
+          : 'No courses match “' +
+            typed +
+            (/^noc\d/i.test(typed) ? '”. Try the course name instead of the SWAYAM code.' : '”.');
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
     if (!first || !viewport) return;
@@ -171,6 +183,9 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
             }}
           />
         </label>
+        <span role="status" className="sr">
+          {typed && note}
+        </span>
         <div className="held">
           {resume && (
             <Go soon className="resume" href={resume.href}>
@@ -183,10 +198,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
           )}
         </div>
       </div>
-      <div className="browse" data-searching={!!query.trim() || undefined}>
-        {side}
-      </div>
-      {query.trim() ? (
+      {typed && (
         <div
           className="body"
           ref={results}
@@ -195,32 +207,13 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
               history.replaceState({ ...history.state, courseSearch: query }, '');
           }}
         >
-          {hits.length ? (
-            <>
-              <span role="status" className="sr">
-                {many(hits.length, 'course')}
-              </span>
-              <Listings courses={hits.slice(0, 20)} />
-            </>
-          ) : (
-            <p role="status" className="none">
-              {failed
-                ? 'Could not load courses. Try again.'
-                : !courses
-                  ? 'Loading…'
-                  : namesNoCourse(query)
-                    ? 'Type a course name, such as “cloud computing”.'
-                    : /^noc\d/i.test(query.trim())
-                      ? 'No courses match “' +
-                        query.trim() +
-                        '”. Try the course name instead of the SWAYAM code.'
-                      : 'No courses match “' + query.trim() + '”.'}
-            </p>
-          )}
+          {hits.length ? <Listings courses={hits.slice(0, 20)} /> : <p className="none">{note}</p>}
         </div>
-      ) : (
-        <div className="body">{children}</div>
       )}
+      <div className="browse" data-searching={!!typed || undefined}>
+        {side}
+      </div>
+      {!typed && <div className="body">{children}</div>}
     </>
   );
 }

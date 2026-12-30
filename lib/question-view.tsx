@@ -1,8 +1,9 @@
 import { createElement, Fragment, type ReactNode } from 'react';
 import { renderToString } from 'katex';
 import type { Figure, Question } from './course-data';
-import { answerText, questionVersion } from './quiz';
+import { answerText, questionVersion, untagged } from './quiz';
 import { portable } from './portable-math';
+import { sayMath } from './say-math';
 import { formula, textBlocks } from './text-blocks';
 import { inOrder, tidy } from './tidy-question';
 
@@ -12,6 +13,8 @@ export type QuestionView = Question & {
   choices: ReactNode[];
   /** The typed answer. Choices show their own right options. */
   solution: ReactNode;
+  /** The right options in words, for a screen reader. */
+  right: string;
 };
 
 // Browsers space a minus as subtraction unless it starts a row. After an opening bracket, a
@@ -39,6 +42,9 @@ function width(math: string) {
 
 // The April 2025 questions write x₁ as x<sub>1</sub>, sometimes one inside another.
 // Any other tag, or one that is never closed, is part of the question and shows as written.
+function raisedText(text: string) {
+  return untagged(text.replace(/<sup>/g, ' superscript ')).replace(/\s+/g, ' ').trim();
+}
 function marked(text: string): ReactNode {
   const parts: ReactNode[] = [];
   let start = 0;
@@ -53,7 +59,18 @@ function marked(text: string): ReactNode {
       const to = from + tag.index;
       parts.push(
         text.slice(start, open.index),
-        createElement(name, { key: open.index }, styled(text.slice(from, to)))
+        createElement(
+          name,
+          {
+            key: open.index,
+            // Without this 10<sup>3</sup> is read as 103.
+            ...(name === 'sup' && {
+              role: 'math',
+              'aria-label': raisedText('<sup>' + text.slice(from, to).replace(/\*/g, '')),
+            }),
+          },
+          styled(text.slice(from, to))
+        )
       );
       start = to + tag[0].length;
       break;
@@ -85,6 +102,24 @@ function styled(text: string): ReactNode {
   return start ? [...parts, marked(text.slice(start))] : marked(text);
 }
 
+function mathml(source: string) {
+  return signs(
+    renderToString(source.replace(/<sup>([^<]*)<\/sup>/g, '^{$1}'), {
+      output: 'mathml',
+      trust: false,
+      throwOnError: true,
+      strict: 'error',
+      maxExpand: 500,
+      maxSize: 20,
+    })
+  );
+}
+
+function named(math: string) {
+  const label = sayMath(math).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return portable(math).replace('<math', () => '<math aria-label="' + label + '"');
+}
+
 function inline(text: string, plain = styled) {
   const parts: ReactNode[] = [];
   let start = 0;
@@ -94,21 +129,12 @@ function inline(text: string, plain = styled) {
     if (!source) parts.push('$');
     else {
       try {
-        const math = signs(
-          renderToString(source.replace(/<sup>([^<]*)<\/sup>/g, '^{$1}'), {
-            output: 'mathml',
-            trust: false,
-            throwOnError: true,
-            strict: 'error',
-            maxExpand: 500,
-            maxSize: 20,
-          })
-        );
+        const math = mathml(source);
         parts.push(
           <span
             key={match.index}
             className={width(math)}
-            dangerouslySetInnerHTML={{ __html: portable(math) }}
+            dangerouslySetInnerHTML={{ __html: named(math) }}
           />
         );
       } catch {
@@ -183,7 +209,13 @@ export function presentQuestion(input: Question): QuestionView {
     prompt
   );
   if (question.kind === 'text')
-    return { ...question, content, choices: [], solution: courseText(answerText(question)) };
+    return {
+      ...question,
+      content,
+      choices: [],
+      solution: courseText(answerText(question)),
+      right: '',
+    };
   const choices = question.options.map(option =>
     option.figure ? (
       <>
@@ -194,5 +226,30 @@ export function presentQuestion(input: Question): QuestionView {
       courseText(option.text)
     )
   );
-  return { ...question, content, choices, solution: null };
+  const right = question.options
+    .filter(o => question.answers.includes(o.label))
+    .map(o => o.label + ' ' + words(o.text || o.figure?.alt || ''))
+    .join(question.multiple ? ' and ' : ' or ');
+  return { ...question, content, choices, solution: null, right };
+}
+
+function words(text: string) {
+  return raisedText(
+    text.replace(formula, (whole: string, source?: string) => {
+      if (!source) return '$';
+      try {
+        return sayMath(mathml(source));
+      } catch {
+        return whole.replace(/[$\\]/g, '');
+      }
+    })
+  );
+}
+
+/** A question and its answer as one line to read aloud. */
+export function spoken(question: Question) {
+  return {
+    number: question.number,
+    text: words(question.text + '. Answer: ' + answerText(question)),
+  };
 }

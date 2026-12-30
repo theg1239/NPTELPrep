@@ -1,7 +1,15 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
-import { advance, filled, marked, start, type Attempt, type Event } from '@/lib/attempt';
+import {
+  advance,
+  filled,
+  marked,
+  start,
+  timeNotice,
+  type Attempt,
+  type Event,
+} from '@/lib/attempt';
 import { answerText, needsContext, questionId } from '@/lib/quiz';
 import {
   listAttempt,
@@ -14,7 +22,7 @@ import { persist, rememberWeek, resumeWeek } from '@/lib/progress';
 import type { QuestionView } from '@/lib/question-view';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
-import { Segments } from './controls';
+import { scrolls, Segments } from './controls';
 import { Back, Report, Solution } from './question';
 type Item = QuestionView & { week: number };
 type State = Attempt<Item>;
@@ -85,10 +93,10 @@ function Result({
   const rows = view === 'all' ? state.questions : wrong;
   return (
     <>
-      <h1 tabIndex={-1}>
+      <h1 tabIndex={-1} aria-describedby="sum">
         {score} out of {n}
       </h1>
-      <p className="sum">
+      <p className="sum" id="sum">
         {state.phase.kind === 'result' && state.phase.expired ? 'Time is up. ' : ''}
         {Math.round((score / n) * 100)}% right{wrong.length ? ', ' + wrong.length + ' wrong' : ''}
         {skipped ? ', ' + skipped + ' not answered' : ''}.
@@ -144,11 +152,16 @@ function Result({
   );
 }
 function Timer({ ends, duration, expire }: { ends: number; duration: number; expire: () => void }) {
-  const [now, set] = useState(ends - duration);
+  const [now, set] = useState(ends - duration),
+    [notice, say] = useState('');
+  const left = (time: number) => Math.max(0, Math.ceil((ends - time) / 1000));
   const tick = useEffectEvent(() => {
     const time = Date.now();
     if (time >= ends) expire();
-    else set(time);
+    else {
+      set(time);
+      say(said => timeNotice(left(now), left(time)) ?? said);
+    }
   });
   useEffect(() => {
     const first = requestAnimationFrame(tick);
@@ -162,11 +175,16 @@ function Timer({ ends, duration, expire }: { ends: number; duration: number; exp
       window.removeEventListener('pageshow', tick);
     };
   }, [ends]);
-  const seconds = Math.max(0, Math.ceil((ends - now) / 1000));
+  const seconds = left(now);
   return (
-    <span className={seconds < 30 ? 'clock low' : 'clock'} role="timer">
-      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
-    </span>
+    <>
+      <span className={seconds < 30 ? 'clock low' : 'clock'} role="timer">
+        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+      </span>
+      <span className="sr" role="status">
+        {notice}
+      </span>
+    </>
   );
 }
 export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
@@ -245,12 +263,12 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       return;
     const el = document.activeElement;
     // Holding the key down must not run through the rest of the quiz.
-    if (e.key === 'Enter' && (e.repeat || !el?.matches('button,a'))) {
+    if (e.key === 'Enter' && (e.repeat || !el?.closest('button,a'))) {
       e.preventDefault();
       if (!e.repeat) next();
       return;
     }
-    if (el?.matches('input,textarea,select')) return;
+    if (el?.matches('input,textarea,select') || (e.key.startsWith('Arrow') && scrolls(el))) return;
     if (e.key === 'ArrowRight') {
       e.preventDefault();
       if (!e.repeat) next();
@@ -307,6 +325,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
         : state.mode === 'mistakes'
           ? 'Your mistakes'
           : 'Quiz';
+  const hint = q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text);
   const needCheck = phase.kind === 'practice' && !checked && filled(current);
   return (
     <main
@@ -345,7 +364,14 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
           )}
           <div className="pair">
             <div className="t">
-              <h1 className={q.text.length > 170 ? 'ask long' : 'ask'} tabIndex={-1}>
+              <h1
+                className={q.text.length > 170 ? 'ask long' : 'ask'}
+                tabIndex={-1}
+                aria-describedby={hint ? 'hint' : undefined}
+              >
+                <span className="sr">
+                  Question {at + 1} of {state.questions.length}.{' '}
+                </span>
                 {q.content}
               </h1>
               {state.mode === 'mistakes' && needsContext(q) && (
@@ -356,8 +382,10 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
                   See question {q.number} in week {q.week}
                 </a>
               )}
-              {q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text) && (
-                <p className="hint">Pick every right answer.</p>
+              {hint && (
+                <p className="hint" id="hint">
+                  Pick every right answer.
+                </p>
               )}
             </div>
             {q.kind === 'choice' ? (
@@ -383,7 +411,10 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
                     >
                       <span className="l">
                         {s === 'ok' || s === 'no' ? (
-                          <Mark name={s === 'ok' ? 'yes' : 'no'} />
+                          <>
+                            <Mark name={s === 'ok' ? 'yes' : 'no'} />
+                            <span className="sr">{o.label}</span>
+                          </>
                         ) : (
                           o.label
                         )}
@@ -430,7 +461,10 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
               ) : q.kind === 'text' ? (
                 'Wrong, it’s ' + answerText(q)
               ) : (
-                'Wrong'
+                <>
+                  Wrong
+                  <span className="sr">. Right answer: {q.right}</span>
+                </>
               )}
             </p>
             {at > 0 && (

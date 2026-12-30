@@ -1270,14 +1270,12 @@ dialog .none {
   color: var(--bg);
   font-weight: 600;
   opacity: 0;
-  visibility: hidden;
   pointer-events: none;
   width: max-content;
   max-width: calc(100% - 32px);
 }
 .toast.up {
   opacity: 1;
-  visibility: visible;
 }
 .qhead .back {
   flex: 1;
@@ -2558,7 +2556,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     text-decoration: underline;
   }
 }
-.browse[data-searching] + .body {
+.body:has(+ .browse[data-searching]) {
   display: flow-root;
 }
 @media (max-width: 999px) {
@@ -2577,6 +2575,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     display: none;
   }
   .subjects ul {
+    grid-template-columns: repeat(auto-fill, minmax(max(50% - 8px, 7.4rem), 1fr));
     gap: 2px 0;
     margin-top: 20px;
   }
@@ -2646,7 +2645,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 }
 @media (min-width: 640px) and (max-width: 999px) {
   .subjects ul {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(25% - 8px, 8.4rem), 1fr));
   }
 }
 @media (min-width: 1000px) {
@@ -2792,6 +2791,19 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   .math:is(.wide, .long) {
     animation: none;
     mask-image: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --dim: #3b414b;
+    --line: #6b7280;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --dim: #d0d5dc;
+    --line: #9aa3b0;
   }
 }
 

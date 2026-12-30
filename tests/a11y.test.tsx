@@ -1,7 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { presentQuestion } from '@/lib/question-view';
-import { spoken } from '@/lib/quiz';
+import { presentQuestion, spoken } from '@/lib/question-view';
 import { courses } from './fixtures';
 
 vi.mock('@/lib/actions/review', () => ({ reviewIndex: vi.fn() }));
@@ -289,4 +288,27 @@ it('shows non-English single-file languages, cleans multi-language labels and ma
   );
   expect(openMulti).toContain('>English<');
   expect(openMulti).not.toContain('english-Verified');
+});
+
+it('tells a screen reader which question it is on and how many answers it takes', () => {
+  const [course] = courses;
+  const questions = course.assignments.flatMap(a =>
+    a.questions.map(q => ({ ...presentQuestion(q), week: a.week }))
+  );
+  const multiple = questions
+    .filter(q => q.kind === 'choice' && q.multiple)
+    .map(q => ({ ...q, text: 'Which are prime?' }));
+  expect(multiple.length).toBeGreaterThan(0);
+  const html = renderToStaticMarkup(
+    <Quiz
+      code={course.code}
+      name={course.name}
+      weeks={course.weeks}
+      mode="week"
+      questions={multiple}
+    />
+  );
+  expect(html).toContain('Question 1 of ' + multiple.length + '.');
+  expect(html).toContain('aria-describedby="hint"');
+  expect(html).toContain('id="hint">Pick every right answer.');
 });
