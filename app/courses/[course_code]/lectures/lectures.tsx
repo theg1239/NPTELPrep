@@ -3,6 +3,7 @@ import {
   memo,
   useCallback,
   useDeferredValue,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -219,6 +220,12 @@ export function Lectures({
   useLayoutEffect(() => {
     if (target) list.current?.querySelector('[data-active],[aria-expanded=true]')?.scrollIntoView();
   }, [target]);
+  // The address opens the same lecture for whoever it is sent to.
+  useEffect(() => {
+    if (current === (new URLSearchParams(location.search).get('material') ?? '')) return;
+    const query = current && '?' + new URLSearchParams({ material: current });
+    history.replaceState(history.state, '', location.pathname + query);
+  }, [current]);
   const active = useMemo(
     () => rows.find(r => r.item.id === current || r.transcript?.id === current),
     [rows, current]
