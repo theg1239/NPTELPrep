@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { site } from '@/lib/seo';
 import './globals.css';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://nptelprep.in'),
+  metadataBase: new URL(site),
   title: { default: 'NPTELPrep', template: '%s | NPTELPrep' },
   description: 'Practise past NPTEL assignments. Find courses, lecture videos and transcripts.',
   manifest: '/manifest.webmanifest',

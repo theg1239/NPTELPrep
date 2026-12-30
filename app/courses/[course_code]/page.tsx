@@ -1,13 +1,18 @@
 import { getCourse } from '@/lib/course-store';
 import { weekIndex } from '@/lib/actions/review';
-import { CoursePage, courseMetadata, type CourseParams } from '@/components/site';
+import { Data } from '@/components/data';
+import { CoursePage, type CourseParams } from '@/components/site';
+import { courseNode, coursePage, courseTrail, graph } from '@/lib/seo';
 import { Practice } from './practice-grid';
-export const generateMetadata = courseMetadata('');
+export async function generateMetadata({ params }: CourseParams) {
+  return coursePage(await getCourse((await params).course_code));
+}
 export default async function Course({ params }: CourseParams) {
   const course = await getCourse((await params).course_code);
   const weeks = await weekIndex(course.code);
   return (
     <CoursePage course={course} section="">
+      <Data json={graph(courseNode(course), courseTrail(course))} />
       <Practice key={course.code} code={course.code} weeks={weeks} />
     </CoursePage>
   );

@@ -7,7 +7,12 @@ import { Quiz } from '@/components/quiz';
 type Props = { params: Promise<{ course_code: string; n: string }> };
 export async function generateMetadata({ params }: Props) {
   const { course_code, n } = await params;
-  return { title: 'Week ' + n + ' · ' + clean((await getCourse(course_code)).name) };
+  const course = await getCourse(course_code);
+  // The answers page has the same questions in full, so search engines are pointed to that one.
+  return {
+    title: clean(course.name) + ' Week ' + n + ' quiz',
+    alternates: { canonical: '/courses/' + course_code + '/week/' + n + '/answers' },
+  };
 }
 export default async function Week({ params }: Props) {
   const { course_code, n } = await params,

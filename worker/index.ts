@@ -1,6 +1,8 @@
 import { indexRow } from '@/lib/catalog';
 import { attemptSeed, practiceWeek } from '@/lib/quiz';
 import { publicLoad, publicRequest, canStore } from './cache';
+import { answersPath } from '@/lib/seo';
+import { subjectOf, subjectPath } from '@/lib/subjects';
 import { serveFile } from './files';
 import { getCatalog, readCourse } from '@/lib/course-store';
 import handler from 'vinext/server/app-router-entry';
@@ -30,7 +32,12 @@ async function checkPage(url: URL) {
       return ['practice', 'quick', 'weekly', 'timed', 'progress'].includes(resource);
     if (section === 'week')
       return resource !== undefined && practiceWeek(course, resource) !== null;
-    if (section === 'practice' || section === 'flashcards') {
+    // Reading with answers has its own address for each week.
+    if (section === 'practice' && !resource) {
+      const week = practiceWeek(course, url.searchParams.get('week') ?? undefined)?.week;
+      return week === undefined ? '/courses/' + code : answersPath(code, week);
+    }
+    if (section === 'flashcards') {
       const weeks = url.searchParams.getAll('week');
       if (!course.weeks.length && !weeks.length) return true;
       return weeks.length <= 1 && practiceWeek(course, weeks[0]) !== null;
@@ -65,6 +72,11 @@ const worker = {
     ctx: Pick<ExecutionContext, 'waitUntil' | 'passThroughOnException'>
   ) {
     const url = new URL(request.url);
+    // One host, so search engines do not see two copies of the site.
+    if (url.hostname === 'www.nptelprep.in') {
+      url.hostname = 'nptelprep.in';
+      return Response.redirect(url.href, 301);
+    }
     // A script only gets here when this build does not have it, so it belongs to another one.
     if (/^\/(?:figures|_next\/static)\//.test(url.pathname))
       return serveFile(request, bindings.COURSE_DATA, ctx);
@@ -162,6 +174,11 @@ const worker = {
 export default worker;
 
 function legacyRoute(url: URL) {
+  const subject = subjectOf(url.searchParams.get('subject') ?? '');
+  if (url.pathname === '/courses' && subject)
+    return (
+      subjectPath(subject) + (url.searchParams.get('sort') === 'questions' ? '?sort=questions' : '')
+    );
   const match = url.pathname.match(
     /^\/courses\/(\d{9})\/(materials|videos|quiz)(?:\/([\w-]+))?\/?$/
   );

@@ -1,11 +1,5 @@
 const publicPage =
-  /^\/(?:about|courses(?:\/\d{9}(?:\/(?:practice|flashcards|lectures|study-planner|week\/\d{1,9}))?)?|sitemap\.xml|robots\.txt)?$/;
-
-/** The one parameter that picks a shared page: a subject in the course list, with one spelling. */
-function subjectOnly(url: URL) {
-  const values = url.searchParams.getAll('subject');
-  return url.pathname === '/courses' && values.length === 1 && /^\d{3}$/.test(values[0] ?? '');
-}
+  /^\/(?:about|subjects\/[a-z-]+|courses(?:\/\d{9}(?:\/(?:flashcards|lectures|study-planner|week\/\d{1,9}(?:\/answers)?))?)?|sitemap\.xml|robots\.txt)?$/;
 
 // What vinext varies an in-app page load on. The key carries them, so one page's answer can never
 // serve another layout state.
@@ -25,10 +19,7 @@ export function publicLoad(request: Request) {
   const { headers: given } = request;
   if (request.method !== 'GET' || !publicPage.test(url.pathname) || given.get('rsc') !== '1')
     return null;
-  const names = [...url.searchParams.keys()].filter(
-    name => !(name === 'subject' && subjectOnly(url))
-  );
-  if (names.join() !== '_rsc') return null;
+  if ([...url.searchParams.keys()].join() !== '_rsc') return null;
   if (
     [
       'authorization',
@@ -57,10 +48,8 @@ export function hasSessionCookie(headers: Headers) {
 export function publicRequest(request: Request) {
   const url = new URL(request.url);
   if (request.method !== 'GET' || !publicPage.test(url.pathname)) return null;
-  const subject = subjectOnly(url) ? url.searchParams.get('subject') : null;
-  for (const name of url.searchParams.keys())
-    if (!tracking.test(name) && !(name === 'subject' && subject)) return null;
-  url.search = subject ? '?subject=' + subject : '';
+  for (const name of url.searchParams.keys()) if (!tracking.test(name)) return null;
+  url.search = '';
   const headers = new Headers(request.headers);
   if (['purpose', 'sec-purpose'].some(name => /\bprefetch\b/i.test(headers.get(name) ?? '')))
     return null;

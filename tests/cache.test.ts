@@ -76,22 +76,10 @@ it('shares an in-app page load between signed-out visitors in the same layout st
   expect(publicLoad(new Request(page + '/lectures?_rsc=abc'))).toBeNull();
 });
 
-it('shares a subject list, but no other parameter of the course list', () => {
-  const site = 'https://example.com',
-    rsc = { headers: { rsc: '1' } };
-  expect(publicRequest(new Request(site + '/courses?subject=106&utm_source=x'))?.url).toBe(
-    site + '/courses?subject=106'
-  );
-  expect(publicLoad(new Request(site + '/courses?subject=106&_rsc=a', rsc))?.key).toContain(
-    'subject=106'
-  );
-  for (const path of [
-    '/courses?subject=abc',
-    '/courses?subject=106&subject=109',
-    '/courses?subject=106&sort=questions',
-    '/about?subject=106',
-  ]) {
+it('shares subject and answer pages, and not a sorted list', () => {
+  const site = 'https://example.com';
+  for (const path of ['/subjects/computer-science', '/courses/106106126/week/2/answers'])
+    expect(publicRequest(new Request(site + path + '?utm_source=x'))?.url).toBe(site + path);
+  for (const path of ['/subjects/computer-science?sort=questions', '/courses?subject=106'])
     expect(publicRequest(new Request(site + path))).toBeNull();
-    expect(publicLoad(new Request(site + path + '&_rsc=a', rsc))).toBeNull();
-  }
 });

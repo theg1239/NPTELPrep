@@ -1,0 +1,56 @@
+import { expect, it } from 'vitest';
+import type { CourseDocument, Question } from '@/lib/course-data';
+import { answersPage, coursePage, graph, quizNode } from '@/lib/seo';
+import { subjectFrom, subjectPath, subjects } from '@/lib/subjects';
+
+const course: CourseDocument = {
+  code: '106106126',
+  name: 'NOC:Data Structures',
+  professor: 'Prof. A Rao',
+  institute: 'IIT Madras',
+  weeks: [1, 2],
+  questionCount: 12,
+  videoCount: 0,
+  transcriptCount: 0,
+  popularity: 1,
+  assignments: [],
+  materials: [],
+};
+const choice = (number: number, text: string): Question => ({
+  kind: 'choice',
+  number,
+  text,
+  multiple: false,
+  options: [
+    { label: 'A', text: 'Queue' },
+    { label: 'B', text: 'Stack' },
+  ],
+  answers: ['A'],
+});
+
+it('names the course and week, and points to one address', () => {
+  const about = answersPage(course, 2, [choice(1, 'Find $x$'), choice(2, 'Which one is FIFO?')]);
+  expect(about.title).toEqual({ absolute: 'Data Structures Week 2 assignment answers | NPTEL' });
+  expect(about.description).toContain('Which one is FIFO?');
+  expect(about.alternates?.canonical).toBe('/courses/106106126/week/2/answers');
+});
+
+it('sends search engines to the lectures when a course has no questions', () => {
+  const empty = { ...course, weeks: [], questionCount: 0, videoCount: 3 };
+  expect(coursePage(empty).alternates?.canonical).toBe('/courses/106106126/lectures');
+});
+
+it('leaves formulas out of structured data and cannot end its script tag', () => {
+  expect(quizNode(course, 1, [choice(1, 'Find $x$')])).toEqual([]);
+  const json = graph(...quizNode(course, 1, [choice(1, 'What does </script> do?')]));
+  expect(json).not.toContain('</script>');
+  expect(json).toContain('"text":"Queue"');
+});
+
+it('gives every subject its own address', () => {
+  const paths = Object.values(subjects).map(s => s.title);
+  expect(new Set(paths).size).toBe(paths.length);
+  expect(subjectPath('106')).toBe('/subjects/computer-science');
+  expect(subjectFrom('computer-science')).toBe('106');
+  expect(subjectFrom('no-such-subject')).toBeUndefined();
+});

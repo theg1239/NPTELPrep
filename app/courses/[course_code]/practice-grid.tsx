@@ -229,7 +229,7 @@ export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
           color="h2"
           title="Read through"
           detail="With answers"
-          href={path + '/practice?week=' + (week ?? weeks[0]?.week)}
+          href={path + '/week/' + (week ?? weeks[0]?.week) + '/answers'}
         />
         {missed.length > 0 && (
           <Way
@@ -241,6 +241,14 @@ export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
           />
         )}
       </ul>
+      <h2>Answers by week</h2>
+      <p className="byweek">
+        {weeks.map(({ week: w }) => (
+          <Go key={w} href={path + '/week/' + w + '/answers'}>
+            Week {w}
+          </Go>
+        ))}
+      </p>
       {making && <Make path={path} weeks={weeks} close={() => make(false)} />}
     </>
   );

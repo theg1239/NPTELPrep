@@ -1,5 +1,10 @@
 import { Page, github } from '@/components/site';
-export const metadata = { title: 'About' };
+import { page } from '@/lib/seo';
+export const metadata = page(
+  '/about',
+  'About NPTELPrep: free practice for NPTEL courses',
+  'NPTELPrep is a free, open source site with past NPTEL assignment questions and answers, quizzes, lecture videos and transcripts. It is not run by NPTEL.'
+);
 export default function About() {
   return (
     <Page>

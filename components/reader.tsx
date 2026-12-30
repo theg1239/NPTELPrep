@@ -30,7 +30,9 @@ export function Reader({
   const touch = useRef<{ x: number; y: number } | null>(null),
     utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const router = useRouter(),
-    path = '/courses/' + code + (cards ? '/flashcards' : '/practice') + '?week=';
+    base = '/courses/' + code,
+    path = (w: number | string) =>
+      base + (cards ? '/flashcards?week=' + w : '/week/' + w + '/answers');
   const next = weeks[weeks.indexOf(week) + 1],
     q = questions[at];
   useEffect(() => {
@@ -98,12 +100,18 @@ export function Reader({
     <main className={cards ? 'quiz cards' : 'quiz read'}>
       <header className="qhead">
         <Back code={code} name={name} />
-        <b>{cards ? 'Flashcards' : 'Read through'}</b>
+        {cards ? (
+          <b>Flashcards</b>
+        ) : (
+          <h1>
+            <span className="sr">{name} </span>Week {week} answers
+          </h1>
+        )}
       </header>
       <div className="tools">
         <label className="sel">
           <span className="sr">Week</span>
-          <select value={week} onChange={e => router.push(path + e.target.value)}>
+          <select value={week} onChange={e => router.push(path(e.target.value))}>
             {weeks.map(w => (
               <option key={w} value={w}>
                 Week {w}
@@ -126,7 +134,7 @@ export function Reader({
         </button>
         <span className="gap" />
         {next !== undefined && (
-          <Go soon className="btn quiet" href={path + next}>
+          <Go soon className="btn quiet" href={path(next)}>
             Next week
           </Go>
         )}
@@ -192,42 +200,49 @@ export function Reader({
           </footer>
         </>
       ) : (
-        <ol className="wrongs">
-          {questions.map(item => (
-            <li key={item.number} id={'q' + item.number}>
-              <div className="rq">
-                <div className="t">{item.content}</div>
-                <Report code={code} week={week} number={item.number} />
-              </div>
-              {item.kind === 'choice' ? (
-                <ul className="ro">
-                  {item.options.map((o, j) => {
-                    const good = item.answers.includes(o.label);
-                    return (
-                      <li key={o.label} className={good ? 'good' : ''}>
-                        <span>
-                          {good ? (
-                            <>
-                              <Mark name="yes" />
-                              <span className="sr">Right answer</span>
-                            </>
-                          ) : (
-                            o.label
-                          )}
-                        </span>
-                        <span className="t">{item.choices[j]}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <div className="ro">
-                  <Solution q={item} />
+        <>
+          <ol className="wrongs">
+            {questions.map(item => (
+              <li key={item.number} id={'q' + item.number}>
+                <div className="rq">
+                  <div className="t">{item.content}</div>
+                  <Report code={code} week={week} number={item.number} />
                 </div>
-              )}
-            </li>
-          ))}
-        </ol>
+                {item.kind === 'choice' ? (
+                  <ul className="ro">
+                    {item.options.map((o, j) => {
+                      const good = item.answers.includes(o.label);
+                      return (
+                        <li key={o.label} className={good ? 'good' : ''}>
+                          <span>
+                            {good ? (
+                              <>
+                                <Mark name="yes" />
+                                <span className="sr">Right answer</span>
+                              </>
+                            ) : (
+                              o.label
+                            )}
+                          </span>
+                          <span className="t">{item.choices[j]}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <div className="ro">
+                    <Solution q={item} />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+          <div className="acts">
+            <Go soon className="btn" href={base + '/week/' + week}>
+              Take week {week} as a quiz
+            </Go>
+          </div>
+        </>
       )}
       <Toast message={message} clear={() => say('')} />
     </main>

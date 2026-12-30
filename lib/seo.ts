@@ -1,0 +1,178 @@
+import type { Metadata } from 'next';
+import { clean, many, people, type Listing } from './catalog';
+import type { CourseDocument, Question } from './course-data';
+import { answerText } from './quiz';
+import { subjectOf, subjects, subjectPath } from './subjects';
+
+export const site = 'https://nptelprep.in';
+
+/** The tags every indexed page needs. The title is used whole, so the course name comes first. */
+export function page(path: string, title: string, description: string): Metadata {
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: 'website',
+      siteName: 'NPTELPrep',
+      locale: 'en_IN',
+      url: path,
+      title,
+      description,
+      images: [{ url: '/share.png', width: 1200, height: 630, alt: 'NPTELPrep' }],
+    },
+    twitter: { card: 'summary_large_image' },
+  };
+}
+
+function by(course: Listing) {
+  const who = people(course);
+  return who ? ' by ' + who : '';
+}
+
+function span(weeks: number[]) {
+  const first = weeks[0],
+    last = weeks.at(-1);
+  return first === last ? 'Week ' + first : 'Weeks ' + first + ' to ' + last;
+}
+
+export function coursePage(course: CourseDocument) {
+  const name = clean(course.name),
+    path = '/courses/' + course.code;
+  return course.weeks.length
+    ? page(
+        path,
+        name + ': NPTEL assignment answers and quizzes',
+        many(course.questionCount, 'past NPTEL assignment question') +
+          ' with answers for ' +
+          name +
+          by(course) +
+          '. ' +
+          span(course.weeks) +
+          '. Take them as a quiz or read the answers, free.'
+      )
+    : lecturesPage(course);
+}
+
+/** A course without questions has the same content on both pages, so both name this one. */
+export function lecturesPage(course: CourseDocument) {
+  const name = clean(course.name),
+    { videoCount: videos, transcriptCount: transcripts } = course;
+  const kinds = [videos && 'videos', transcripts && 'transcripts'].filter(Boolean).join(' and '),
+    counts = [videos && many(videos, 'video'), transcripts && many(transcripts, 'transcript')];
+  return page(
+    '/courses/' + course.code + '/lectures',
+    name + ': NPTEL ' + (kinds ? 'lecture ' + kinds : 'course book'),
+    'NPTEL lectures for ' +
+      name +
+      by(course) +
+      (kinds ? ': ' + counts.filter(Boolean).join(' and ') + ' in one list' : '') +
+      '.'
+  );
+}
+
+export function answersPath(code: string, week: number) {
+  return '/courses/' + code + '/week/' + week + '/answers';
+}
+
+function plain(text: string) {
+  return text
+    .replace(/\\\$/g, '$')
+    .replace(/\s*\n\s*/g, ' ')
+    .trim();
+}
+
+function short(text: string, length: number) {
+  if (text.length <= length) return text;
+  return text.slice(0, text.lastIndexOf(' ', length) || length) + '…';
+}
+
+export function answersPage(course: CourseDocument, week: number, questions: Question[]) {
+  const name = clean(course.name),
+    first = questions.find(q => q.text && !q.text.includes('$'));
+  return page(
+    answersPath(course.code, week),
+    name + ' Week ' + week + ' assignment answers | NPTEL',
+    many(questions.length, 'question') +
+      ' with answers from the NPTEL ' +
+      name +
+      ' Week ' +
+      week +
+      ' assignment.' +
+      (first ? ' ' + short(plain(first.text), 90) : '')
+  );
+}
+
+type Node = { '@type': string; [key: string]: unknown };
+
+/** Structured data for a script tag. `<` is escaped so no text can end the tag. */
+export function graph(...nodes: Node[]) {
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes }).replace(
+    /</g,
+    '\\u003c'
+  );
+}
+
+export function trail(...steps: [name: string, path: string][]): Node {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: [['NPTELPrep', '/'] as const, ...steps].map(([name, path], i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name,
+      item: site + path,
+    })),
+  };
+}
+
+export function courseTrail(course: Listing, ...steps: [name: string, path: string][]) {
+  const id = subjectOf(course.code);
+  return trail(
+    ...(id && course.questionCount
+      ? [[subjects[id].title, subjectPath(id)] satisfies [string, string]]
+      : []),
+    [clean(course.name), '/courses/' + course.code],
+    ...steps
+  );
+}
+
+export function courseNode(course: Listing): Node {
+  return {
+    '@type': 'Course',
+    name: clean(course.name),
+    courseCode: course.code,
+    description: 'Past NPTEL assignment questions, lectures and transcripts' + by(course) + '.',
+    url: site + '/courses/' + course.code,
+    isAccessibleForFree: true,
+    provider: { '@type': 'Organization', name: 'NPTEL', sameAs: 'https://nptel.ac.in' },
+    ...(course.professor
+      ? { instructor: { '@type': 'Person', name: course.professor.replace(/^Prof\.\s*/, '') } }
+      : {}),
+  };
+}
+
+/** Questions a search result can show as text: no formula and no picture. */
+export function quizNode(course: Listing, week: number, questions: Question[]): Node[] {
+  const shown = questions.filter(
+    q =>
+      q.text &&
+      !q.figures?.length &&
+      !/[$|]/.test(q.text + answerText(q)) &&
+      (q.kind === 'text' || q.options.every(o => !o.figure))
+  );
+  if (!shown.length) return [];
+  return [
+    {
+      '@type': 'Quiz',
+      name: clean(course.name) + ' Week ' + week,
+      url: site + answersPath(course.code, week),
+      about: { '@type': 'Thing', name: clean(course.name) },
+      hasPart: shown.map(q => ({
+        '@type': 'Question',
+        eduQuestionType: 'Flashcard',
+        text: plain(q.text),
+        acceptedAnswer: { '@type': 'Answer', text: plain(answerText(q)) },
+      })),
+    },
+  ];
+}

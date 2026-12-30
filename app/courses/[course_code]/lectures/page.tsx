@@ -1,7 +1,11 @@
-import { CoursePage, courseMetadata, type CourseParams, type Query } from '@/components/site';
+import { Data } from '@/components/data';
+import { CoursePage, type CourseParams, type Query } from '@/components/site';
+import { courseTrail, graph, lecturesPage } from '@/lib/seo';
 import { getCourse } from '@/lib/course-store';
 import { Lectures } from './lectures';
-export const generateMetadata = courseMetadata('Lectures');
+export async function generateMetadata({ params }: CourseParams) {
+  return lecturesPage(await getCourse((await params).course_code));
+}
 export default async function Page({
   params,
   searchParams,
@@ -10,6 +14,9 @@ export default async function Page({
   const target = (await searchParams)['material'];
   return (
     <CoursePage course={course} section="lectures">
+      <Data
+        json={graph(courseTrail(course, ['Lectures', '/courses/' + course.code + '/lectures']))}
+      />
       <Lectures
         code={course.code}
         weeks={course.weeks}

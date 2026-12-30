@@ -316,7 +316,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
               {state.mode === 'mistakes' && needsContext(q.text) && (
                 <a
                   className="context"
-                  href={'/courses/' + code + '/practice?week=' + q.week + '#q' + q.number}
+                  href={'/courses/' + code + '/week/' + q.week + '/answers#q' + q.number}
                 >
                   See question {q.number} in week {q.week}
                 </a>

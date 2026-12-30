@@ -2,7 +2,7 @@ import { Go } from './go';
 import type { ReactNode } from 'react';
 import { Icon, Mark, Tile } from './icon';
 import { clean, people, type Listing } from '@/lib/catalog';
-import { subjectOf } from '@/lib/subjects';
+import { subjectOf, subjectPath, subjects } from '@/lib/subjects';
 import { getCourse } from '@/lib/course-store';
 export const github = 'https://github.com/theg1239/nptel-quiz';
 export function Page({
@@ -50,10 +50,11 @@ const tabs = [
 type Section = (typeof tabs)[number][0];
 export type CourseParams = { params: Promise<{ course_code: string }> };
 export type Query = Promise<Record<string, string | string[] | undefined>>;
+/** For the pages that are tools, not something to land on from a search. */
 export function courseMetadata(title: string) {
   return async ({ params }: CourseParams) => {
     const course = await getCourse((await params).course_code);
-    return { title: [title, clean(course.name)].filter(Boolean).join(' · ') };
+    return { title: clean(course.name) + ' ' + title, robots: { index: false, follow: true } };
   };
 }
 export function CoursePage({
@@ -65,12 +66,20 @@ export function CoursePage({
   section: Section;
   children: ReactNode;
 }) {
-  const path = '/courses/' + course.code;
+  const path = '/courses/' + course.code,
+    subject = subjectOf(course.code);
   return (
     <Page course>
       <div className="about">
         <div className="title">
-          <Tile id={subjectOf(course.code)} />
+          {subject && course.questionCount ? (
+            <Go href={subjectPath(subject)}>
+              <Tile id={subject} />
+              <span className="sr">More {subjects[subject].title} courses</span>
+            </Go>
+          ) : (
+            <Tile id={subject} />
+          )}
           <div>
             <h1>{clean(course.name)}</h1>
             {people(course) && <p>{people(course)}</p>}
