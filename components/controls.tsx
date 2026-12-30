@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
 import { Icon, Mark, type IconName } from './icon';
+/** The arrow keys scroll a wide formula, table or program once it has focus. */
+export function scrolls(el: Element | null) {
+  return !!el?.matches('.math,.overflow-x-auto,pre');
+}
 export function Segments<T extends string>({
   label,
   options,

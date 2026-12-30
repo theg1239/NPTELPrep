@@ -3,6 +3,7 @@ import { useRef, useState, useEffect, useEffectEvent, type ReactNode } from 'rea
 import { useRouter } from 'next/navigation';
 import type { QuestionView, spoken } from '@/lib/question-view';
 import { recordStudy } from '@/lib/storage';
+import { scrolls } from './controls';
 import { Toast } from './sheet';
 import { Go } from './go';
 import { Icon } from './icon';
@@ -85,11 +86,12 @@ export function Reader({
     window.scrollTo(0, 0);
   }
   const keys = useEffectEvent((e: KeyboardEvent) => {
-    if (!cards || e.altKey || e.ctrlKey || e.metaKey || document.activeElement?.matches('select'))
+    const el = document.activeElement;
+    if (!cards || e.altKey || e.ctrlKey || e.metaKey || el?.matches('select') || scrolls(el))
       return;
     if (e.key === 'ArrowLeft') move(-1);
     else if (e.key === 'ArrowRight') move(1);
-    else if (e.key === ' ' && !document.activeElement?.matches('button,a,input,textarea,select')) {
+    else if (e.key === ' ' && !el?.matches('button,a,input,textarea,select')) {
       e.preventDefault();
       flip(f => !f);
     }

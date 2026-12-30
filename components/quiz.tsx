@@ -7,7 +7,7 @@ import { persist, rememberWeek, resumeWeek } from '@/lib/progress';
 import type { QuestionView } from '@/lib/question-view';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
-import { Segments } from './controls';
+import { scrolls, Segments } from './controls';
 import { Toast } from './sheet';
 import { Back, Report, Solution } from './question';
 type Item = QuestionView & { week: number };
@@ -235,12 +235,12 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       return;
     const el = document.activeElement;
     // Holding the key down must not run through the rest of the quiz.
-    if (e.key === 'Enter' && (e.repeat || !el?.matches('button,a'))) {
+    if (e.key === 'Enter' && (e.repeat || !el?.closest('button,a'))) {
       e.preventDefault();
       if (!e.repeat) next();
       return;
     }
-    if (el?.matches('input,textarea,select')) return;
+    if (el?.matches('input,textarea,select') || (e.key.startsWith('Arrow') && scrolls(el))) return;
     if (e.key === 'ArrowRight') {
       e.preventDefault();
       if (!e.repeat) next();
