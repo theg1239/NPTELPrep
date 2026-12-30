@@ -65,12 +65,14 @@ Run `node scripts/check-worker.mjs` in a third terminal. It checks the fixture p
 
 ## Cloudflare configuration
 
-- The Worker is named `nptelprep`. Bind `COURSE_DATA` to R2 bucket `nptelprep-data`. The objects are `catalog.json` and `courses/<code>.json` as defined in [the data contract](lib/course-data.ts). The Vite build provides `ASSETS`.
+- The Worker is named `nptelprep`. Bind `COURSE_DATA` to R2 bucket `nptelprep-data`. The objects are `catalog.json`, `courses/<code>.json` and `figures/<sha256>.webp` as defined in [the data contract](lib/course-data.ts). The Vite build provides `ASSETS`.
 - Bind `HYPERDRIVE` to the existing PostgreSQL database with query caching disabled. Set `HYPERDRIVE_ID` for the production build. The Worker obtains its connection string from Hyperdrive.
 - The old database has no migration history in this repository. Apply [the additive SQL](prisma/migrations/20261230000000_add_question_reports/migration.sql) once to the existing schema before enabling reports. The build and deploy scripts never migrate the database.
 - By default discussions are read-only and reports are anonymous. To enable sign-in, build with `ENABLE_GOOGLE_AUTH=true` and set Worker secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_URL` and `NEXTAUTH_SECRET`. Keep the existing authentication secret. Register the Google callback at `https://nptelprep.in/api/auth/callback/google`. Local preview reads secret values from ignored `.dev.vars`.
 - Set `ENABLE_ADMINS=true` alongside Google auth to require the comma-separated `ADMIN_EMAILS` secret. Set `REQUIRE_AUTH_FOR_REPORTING=true` at build time to restrict reports to signed-in users.
-- Public HTML, sitemap and robots responses are cached for one hour per build. Requests with cookies, authorization, query parameters or RSC headers bypass shared caching. Discussions and auth routes are always private.
+- Public HTML, sitemap and robots responses are cached for one hour per build. NextAuth sessions, authorization, query parameters and RSC requests bypass the shared page cache. The Worker removes other cookies before a shared render. Discussions, auth routes and random quizzes are private.
+- Search downloads `/course-index.json` on focus. Sorting or paging beyond the first nine courses also loads it. The index is public for an hour. Figure URLs use lowercase SHA-256 digests and are immutable.
+- `REPORT_LIMIT` allows ten attempts per minute per client IP at each Cloudflare location. The Worker looks up the course, week and question number in R2 before writing a report.
 
 For an authorized release with existing resources and `HYPERDRIVE_ID` exported, run `npm run deploy:worker`. This runs `prisma generate && cf build --mode production && next typegen && cf deploy --mode production --prebuilt --no-provision`. Configure the custom domain separately.
 
