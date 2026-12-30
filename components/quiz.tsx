@@ -395,6 +395,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey, short }: 
         : state.mode === 'mistakes'
           ? 'Mistakes'
           : 'Quiz';
+  const answersPage = '/courses/' + code + '/week/' + q.week + '/answers';
   const hint = q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text);
   return (
     <main
@@ -406,6 +407,12 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey, short }: 
       <header className="qhead">
         <Back code={code} name={name} />
         <b>{title}</b>
+        {!ended && state.mode === 'week' && (
+          <Go className="also" href={answersPage}>
+            <span className="sr">{title} </span>
+            Answers
+          </Go>
+        )}
         {!ended && <Report key={questionId(q)} code={code} week={q.week} number={q.number} />}
       </header>
       <Strip ready={ready} state={state} send={send} />

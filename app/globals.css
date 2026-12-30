@@ -490,6 +490,13 @@ input::-webkit-search-cancel-button {
 .qhead b {
   flex: none;
 }
+.also {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--dim);
+  text-decoration: underline;
+}
 .count {
   color: var(--dim);
 }
