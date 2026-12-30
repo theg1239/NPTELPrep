@@ -78,7 +78,7 @@ it('gives flashcards an h1 heading and pressed state on the card button', () => 
       weeks={course.weeks}
       week={week.week}
       speech={week.questions.map(spoken)}
-      cards={week.questions.map(presentQuestion)}
+      cards={week.questions.map(q => presentQuestion(q))}
     />
   );
   expect(html).toContain(`<h1><span class="sr">${course.name} </span>Flashcards</h1>`);
@@ -443,7 +443,7 @@ it('hides Previous and Next on single-question flashcards and gives empty quizze
       weeks={course.weeks}
       week={one.week}
       speech={single.map(spoken)}
-      cards={single.map(presentQuestion)}
+      cards={single.map(q => presentQuestion(q))}
     />
   );
   expect(cardsHtml).toContain('1 of 1');

@@ -22,7 +22,7 @@ export default async function Custom({
       attemptKey={
         typeof query['attempt'] === 'string' ? course.code + ':' + query['attempt'] : undefined
       }
-      questions={questions.map(q => ({ ...presentQuestion(q), week: q.week }))}
+      questions={questions.map((q, i) => ({ ...presentQuestion(q, i === 0), week: q.week }))}
     />
   );
 }

@@ -216,6 +216,7 @@ export function enterAdvances(
   return clickedOption || !el?.closest('button,a');
 }
 const unpressed = { action: '', time: -Infinity };
+const warmedFigures = new Set<string>();
 export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now())),
     [ready, settle] = useState(false),
@@ -345,18 +346,65 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
   }, []);
-  // Later pictures must still show if the connection drops during the quiz.
+  // Preload upcoming pictures one at a time after the current question's images settle,
+  // so later questions still show if the connection drops without starving the current load.
   useEffect(() => {
     if (savingData()) return;
+    const keys: string[] = [];
     for (const { figures = [], ...later } of state.questions.slice(at + 1, at + 21)) {
       const options = later.kind === 'choice' ? later.options : [];
       for (const figure of [...figures, ...options.map(o => o.figure)]) {
-        if (!figure) continue;
-        const image = new Image();
-        image.fetchPriority = 'low';
-        image.src = '/' + figure.key;
+        if (figure && !warmedFigures.has(figure.key) && !keys.includes(figure.key))
+          keys.push(figure.key);
       }
     }
+    if (!keys.length) return;
+    let cancelled = false,
+      index = 0,
+      active = false,
+      timer: ReturnType<typeof setTimeout> | undefined;
+    function preloadNext() {
+      if (cancelled || active || !navigator.onLine) return;
+      while (index < keys.length && warmedFigures.has(keys[index] ?? '')) index++;
+      const key = keys[index];
+      if (!key) return;
+      active = true;
+      const image = new Image();
+      image.fetchPriority = 'low';
+      image.onload = () => {
+        warmedFigures.add(key);
+        active = false;
+        index++;
+        preloadNext();
+      };
+      image.onerror = () => {
+        active = false;
+        if (navigator.onLine) {
+          index++;
+          preloadNext();
+        }
+      };
+      image.src = '/' + key;
+    }
+    const pending = [...(main.current?.querySelectorAll('img') ?? [])].filter(img => !img.complete);
+    if (!pending.length) {
+      timer = setTimeout(preloadNext, 300);
+    } else {
+      let left = pending.length;
+      const settled = () => {
+        if (--left <= 0 && !cancelled) timer = setTimeout(preloadNext, 300);
+      };
+      for (const img of pending) {
+        img.addEventListener('load', settled, { once: true });
+        img.addEventListener('error', settled, { once: true });
+      }
+    }
+    window.addEventListener('online', preloadNext);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      window.removeEventListener('online', preloadNext);
+    };
   }, [state.questions, at]);
   useEffect(() => {
     const viewport = window.visualViewport;

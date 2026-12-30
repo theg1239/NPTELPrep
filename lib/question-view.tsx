@@ -216,7 +216,7 @@ export function courseText(text: string): ReactNode {
   ));
 }
 
-function image(figure: Figure) {
+function image(figure: Figure, eager = false, priority = false) {
   return (
     <img
       key={figure.key}
@@ -224,19 +224,21 @@ function image(figure: Figure) {
       width={figure.width}
       height={figure.height}
       alt={figure.alt}
-      loading="lazy"
+      loading={eager ? undefined : 'lazy'}
+      decoding="async"
+      fetchPriority={priority ? 'high' : undefined}
     />
   );
 }
 
-export function presentQuestion(input: Question): QuestionView {
+export function presentQuestion(input: Question, eager = false): QuestionView {
   // Saved answers are positions, so the version must follow the order shown.
   const question = { ...inOrder(tidy(input)), version: questionVersion(inOrder(input)) };
   const prompt = courseText(question.text);
   const content = question.figures?.length ? (
     <>
       {prompt}
-      {question.figures.map(image)}
+      {question.figures.map((figure, i) => image(figure, eager, eager && i === 0))}
     </>
   ) : (
     prompt
@@ -253,7 +255,7 @@ export function presentQuestion(input: Question): QuestionView {
     option.figure ? (
       <>
         {courseText(option.text)}
-        {image(option.figure)}
+        {image(option.figure, eager)}
       </>
     ) : (
       courseText(option.text)

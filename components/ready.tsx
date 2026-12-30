@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useLayoutEffect } from 'react';
 import { copySelection } from '@/lib/copy';
+import { watchFigures } from '@/lib/figures';
 
-/** Tells the script in `lib/early.ts` that the page works, and copies questions as they read. */
+/** Tells the script in `lib/early.ts` that the page works, copies questions cleanly and retries broken figures. */
 export function Ready() {
   useLayoutEffect(() => {
     window.dispatchEvent(new Event('hydrated'));
@@ -12,7 +13,11 @@ export function Ready() {
   }, []);
   useEffect(() => {
     document.addEventListener('copy', copySelection);
-    return () => document.removeEventListener('copy', copySelection);
+    const stopFigures = watchFigures();
+    return () => {
+      document.removeEventListener('copy', copySelection);
+      stopFigures();
+    };
   }, []);
   return null;
 }

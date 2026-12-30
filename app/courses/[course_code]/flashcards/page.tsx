@@ -33,7 +33,7 @@ export default async function Flashcards({
       weeks={course.weeks}
       week={week}
       speech={questions.map(spoken)}
-      cards={questions.map(presentQuestion)}
+      cards={questions.map((q, i) => presentQuestion(q, i === 0))}
     />
   );
 }

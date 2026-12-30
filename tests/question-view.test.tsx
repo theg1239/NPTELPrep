@@ -63,6 +63,27 @@ it('renders tables with MathML, text and figure-only choices', () => {
   expect(html).toContain('&lt;script&gt;');
   expect(html).toContain('src="/figures/');
   expect(html).toContain('width="10" height="8" alt="Diagram"');
+  expect(html).toContain('loading="lazy"');
+  const eager = presentQuestion(
+    {
+      kind: 'text',
+      number: 1,
+      text: 'Look at this graph.',
+      figures: [
+        {
+          key: 'figures/' + 'c'.repeat(64) + '.webp',
+          alt: 'Graph',
+          width: 400,
+          height: 300,
+        },
+      ],
+      answers: [{ type: 'number', value: 1 }],
+    },
+    true
+  );
+  const eagerHtml = renderToStaticMarkup(<div>{eager.content}</div>);
+  expect(eagerHtml).not.toContain('loading="lazy"');
+  expect(eagerHtml).toContain('fetchPriority="high"');
 });
 
 it('keeps multiline formulas and absolute values inside table cells', () => {
