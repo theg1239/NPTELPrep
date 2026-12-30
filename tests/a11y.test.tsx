@@ -411,3 +411,29 @@ it('hides discussion search and filters when there are no posts or no weeks', ()
   expect(withPostNoWeeks).toContain('Newest');
   expect(withPostNoWeeks).not.toContain('Every week');
 });
+
+it('hides Previous and Next on single-question flashcards and gives empty quizzes a heading', () => {
+  const [course] = courses;
+  const one = course.assignments[1];
+  if (!one) throw Error('Missing week fixture');
+  const single = one.questions.slice(0, 1);
+  const cardsHtml = renderToStaticMarkup(
+    <Reader
+      code={course.code}
+      name={course.name}
+      weeks={course.weeks}
+      week={one.week}
+      speech={single.map(spoken)}
+      cards={single.map(presentQuestion)}
+    />
+  );
+  expect(cardsHtml).toContain('1 of 1');
+  expect(cardsHtml).not.toContain('>Previous<');
+  expect(cardsHtml).not.toContain('>Next<');
+
+  const emptyQuiz = renderToStaticMarkup(
+    <Quiz code={course.code} name={course.name} weeks={[]} mode="practice" questions={[]} />
+  );
+  expect(emptyQuiz).toContain(`<h1><span class="sr">${course.name} </span>Quiz</h1>`);
+  expect(emptyQuiz).toContain('No questions here.');
+});

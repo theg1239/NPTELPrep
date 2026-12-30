@@ -313,7 +313,12 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
   if (!q)
     return (
       <main className="quiz">
-        <Back code={code} name={name} />
+        <header className="qhead">
+          <Back code={code} name={name} />
+          <h1>
+            <span className="sr">{name} </span>Quiz
+          </h1>
+        </header>
         <p className="none">No questions here.</p>
       </main>
     );

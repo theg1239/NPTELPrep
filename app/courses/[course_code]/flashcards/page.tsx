@@ -15,7 +15,12 @@ export default async function Flashcards({
   if (!course.weeks.length && requested === undefined)
     return (
       <main className="quiz">
-        <Back code={course.code} name={name} />
+        <header className="qhead">
+          <Back code={course.code} name={name} />
+          <h1>
+            <span className="sr">{name} </span>Flashcards
+          </h1>
+        </header>
         <p className="none">No questions yet.</p>
       </main>
     );
