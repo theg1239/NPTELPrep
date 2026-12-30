@@ -1907,6 +1907,18 @@ textarea {
   .qhead + .tools {
     gap: 6px;
   }
+  .qhead + .tools .sel select {
+    padding-left: 12px;
+    padding-right: 32px;
+    background-position: right 10px center;
+  }
+  .qhead + .tools .btn {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .qhead + .tools .talk {
+    min-width: 90px;
+  }
 }
 @media (max-width: 600px) {
   .card,
