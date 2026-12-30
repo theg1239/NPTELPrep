@@ -4,7 +4,8 @@ import type { Metadata } from 'next';
 import { clean, coursePath, many, people, type Listing } from './catalog';
 import type { CourseDocument, Question } from './course-data';
 import { answerText, untagged } from './quiz';
-import { subjectOf, subjects, subjectPath } from './subjects';
+import { subjectOf, subjects, subjectPath, type Subject } from './subjects';
+import { tidy } from './tidy-question';
 
 export const site = 'https://nptelprep.in';
 
@@ -45,42 +46,55 @@ function span(weeks: number[]) {
 
 export function coursePage(course: CourseDocument) {
   const name = clean(course.name),
-    path = '/courses/' + course.code;
+    path = '/courses/' + course.code,
+    one = course.questionCount === 1;
   return course.weeks.length
     ? page(
         path,
         coded(name + ': NPTEL assignment answers and quizzes', course),
         many(course.questionCount, 'past NPTEL assignment question') +
-          ' with answers for ' +
+          (one ? ' with its answer for ' : ' with answers for ') +
           coded(name, course) +
           by(course) +
           '. ' +
           span(course.weeks) +
-          '. Take them as a quiz or read the answers, free.'
+          (one
+            ? '. Take it as a quiz or read the answer, free.'
+            : '. Take them as a quiz or read the answers, free.')
       )
     : lecturesPage(course);
 }
 
 /** A course without questions has the same content on both pages, so both name this one. */
-export function lecturesPage(course: CourseDocument) {
+export function lecturesPage(course: CourseDocument): Metadata {
   const name = clean(course.name),
     { videoCount: videos, transcriptCount: transcripts } = course;
   const kinds = [videos && 'videos', transcripts && 'transcripts'].filter(Boolean).join(' and '),
-    counts = [videos && many(videos, 'video'), transcripts && many(transcripts, 'transcript')];
-  return page(
+    counts = [videos && many(videos, 'video'), transcripts && many(transcripts, 'transcript')],
+    bookOnly =
+      !kinds && course.materials.length > 0 && course.materials.every(m => m.type === 'book');
+  const metadata = page(
     '/courses/' + course.code + '/lectures',
     coded(
-      name +
-        ': NPTEL ' +
-        (kinds ? 'lecture ' + kinds : course.materials.length ? 'course book' : 'lectures'),
+      name + ': NPTEL ' + (kinds ? 'lecture ' + kinds : bookOnly ? 'course book' : 'lectures'),
       course
     ),
-    'NPTEL lectures for ' +
-      coded(name, course) +
-      by(course) +
-      (kinds ? ': ' + counts.filter(Boolean).join(' and ') + ' in one list' : '') +
-      '.'
+    bookOnly
+      ? 'NPTEL course book for ' +
+          coded(name, course) +
+          by(course) +
+          ': all transcripts in one file.'
+      : !course.materials.length
+        ? 'No lectures are listed for ' + coded(name, course) + by(course) + ' yet.'
+        : 'NPTEL lectures for ' +
+          coded(name, course) +
+          by(course) +
+          (kinds ? ': ' + counts.filter(Boolean).join(' and ') + ' in one list' : '') +
+          '.'
   );
+  return course.materials.length
+    ? metadata
+    : { ...metadata, robots: { index: false, follow: true } };
 }
 
 export function answersPath(code: string, week: number) {
@@ -90,6 +104,8 @@ export function answersPath(code: string, week: number) {
 function plain(text: string) {
   return untagged(text)
     .replace(/\\\$/g, '$')
+    .replace(/(?<![\w*)\]])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*])/g, '$1')
+    .replace(/(?<=^|[\s(])`([^`\n]+)`(?![\w`])/g, '$1')
     .replace(/\s*\n\s*/g, ' ')
     .trim();
 }
@@ -101,12 +117,15 @@ function short(text: string, length: number) {
 
 export function answersPage(course: CourseDocument, week: number, questions: Question[]) {
   const name = clean(course.name),
-    first = questions.find(q => q.text && !q.text.includes('$'));
+    tidied = questions.map(tidy),
+    first = tidied.find(q => q.text && !/[$|]|```/.test(q.text));
   return page(
     answersPath(course.code, week),
     coded(name + ' Week ' + week + ' NPTEL assignment answers', course),
     many(questions.length, 'question') +
-      ' with answers from the NPTEL ' +
+      (questions.length === 1
+        ? ' with its answer from the NPTEL '
+        : ' with answers from the NPTEL ') +
       coded(name, course) +
       ' Week ' +
       week +
@@ -186,13 +205,15 @@ export function courseList(courses: Listing[]): Node[] {
 
 /** Questions a search result can show as text: no formula and no picture. */
 export function answersNode(course: Listing, week: number, questions: Question[]): Node[] {
-  const shown = questions.filter(
-    q =>
-      q.text &&
-      !q.figures?.length &&
-      !/[$|]/.test(q.text + answerText(q)) &&
-      (q.kind === 'text' || q.options.every(o => !o.figure))
-  );
+  const shown = questions
+    .map(tidy)
+    .filter(
+      q =>
+        q.text &&
+        !q.figures?.length &&
+        !/[$|]|```/.test(q.text + answerText(q)) &&
+        (q.kind === 'text' || q.options.every(o => !o.figure))
+    );
   if (!shown.length) return [];
   return [
     {
@@ -208,6 +229,37 @@ export function answersNode(course: Listing, week: number, questions: Question[]
       })),
     },
   ];
+}
+
+export function subjectPage(id: Subject, courses: Listing[]) {
+  const { title } = subjects[id];
+  const matched = courses.filter(c => subjectOf(c.code) === id);
+  const questions = matched.filter(c => c.questionCount > 0).length;
+  if (questions > 0) {
+    return page(
+      subjectPath(id),
+      'NPTEL ' + title + ' courses: assignment answers and quizzes',
+      questions === matched.length
+        ? many(matched.length, 'NPTEL ' + title + ' course') +
+            ' with past assignment questions and answers. Pick a course, take a week as a quiz or read the answers.'
+        : many(matched.length, 'NPTEL ' + title + ' course') +
+            ', including ' +
+            many(questions, 'course') +
+            ' with past assignment answers and quizzes.'
+    );
+  }
+  const videos = matched.some(c => c.videoCount > 0);
+  const transcripts = matched.some(c => c.transcriptCount > 0);
+  const kinds = [videos && 'videos', transcripts && 'transcripts'].filter(Boolean).join(' and ');
+  return page(
+    subjectPath(id),
+    'NPTEL ' + title + ' courses: ' + (kinds ? 'lecture ' + kinds : 'lectures and course books'),
+    matched.length
+      ? many(matched.length, 'NPTEL ' + title + ' course') +
+          (kinds ? ' with lecture ' + kinds : '') +
+          '. Choose a course to open its study materials.'
+      : 'Browse NPTEL ' + title + ' courses and study materials.'
+  );
 }
 
 export const instituteIndex = page(

@@ -2,7 +2,8 @@ import { Go } from './go';
 import type { ReactNode } from 'react';
 import { Icon, Tile } from './icon';
 import { Page } from './shell';
-import { clean, people, type Listing } from '@/lib/catalog';
+import { clean, people } from '@/lib/catalog';
+import type { CourseDocument } from '@/lib/course-data';
 import { subjectOf, subjectPath, subjects } from '@/lib/subjects';
 import { getCourse } from '@/lib/course-store';
 export { Page, github } from './shell';
@@ -27,12 +28,21 @@ export function CoursePage({
   section,
   children,
 }: {
-  course: Listing;
+  course: CourseDocument;
   section: Section;
   children: ReactNode;
 }) {
   const path = '/courses/' + course.code,
     subject = subjectOf(course.code);
+  const shown = tabs.filter(
+    ([slug]) =>
+      slug === section ||
+      (slug === ''
+        ? course.weeks.length > 0
+        : slug === 'lectures'
+          ? course.materials.length > 0
+          : true)
+  );
   return (
     <Page course>
       <div className="about">
@@ -51,7 +61,7 @@ export function CoursePage({
           </div>
         </div>
         <nav className="tabs" aria-label="Course">
-          {tabs.map(([slug, label, icon]) => (
+          {shown.map(([slug, label, icon]) => (
             <Go
               key={slug}
               soon={section !== slug && (slug === '' || slug === 'lectures' || 'later')}

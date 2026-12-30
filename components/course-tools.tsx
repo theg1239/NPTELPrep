@@ -6,10 +6,12 @@ export function CourseTools({
   options,
   subject,
   sort,
+  sortable = true,
 }: {
   options: Subject[];
   subject: Subject | '';
   sort: 'popular' | 'questions';
+  sortable?: boolean;
 }) {
   const router = useRouter(),
     here = subject ? subjectPath(subject) : '/courses',
@@ -19,21 +21,23 @@ export function CourseTools({
       <PageMenu
         label="Subject"
         value={here}
-        query={query(sort)}
+        query={query(sortable ? sort : 'popular')}
         options={[
           ['/courses', 'All subjects'],
           ...options.map(id => [subjectPath(id), subjects[id].name] as const),
         ]}
       />
-      <Segments
-        label="Order"
-        options={[
-          ['popular', 'Popular'],
-          ['questions', 'Most questions'],
-        ]}
-        value={sort}
-        choose={v => router.push(here + query(v))}
-      />
+      {sortable && (
+        <Segments
+          label="Order"
+          options={[
+            ['popular', 'Popular'],
+            ['questions', 'Most questions'],
+          ]}
+          value={sort}
+          choose={v => router.push(here + query(v))}
+        />
+      )}
     </div>
   );
 }

@@ -13,6 +13,7 @@ export function Reader({
   weeks,
   week,
   speech,
+  lecturesLabel,
   cards,
   children,
 }: {
@@ -21,6 +22,7 @@ export function Reader({
   weeks: number[];
   week: number;
   speech: ReturnType<typeof spoken>[];
+  lecturesLabel?: string | undefined;
   /** The questions as flashcards. Without them the reader shows its children. */
   cards?: QuestionView[];
   children?: ReactNode;
@@ -111,11 +113,13 @@ export function Reader({
         )}
       </header>
       <div className="tools">
-        <PageMenu
-          label="Week"
-          value={path(week)}
-          options={weeks.map(w => [path(w), 'Week ' + w] as const)}
-        />
+        {weeks.length > 1 && (
+          <PageMenu
+            label="Week"
+            value={path(week)}
+            options={weeks.map(w => [path(w), 'Week ' + w] as const)}
+          />
+        )}
         <button
           className={speaking ? 'btn talk' : 'btn quiet talk'}
           onClick={() => (speaking ? stop() : speak(cards ? at : 0))}
@@ -203,16 +207,28 @@ export function Reader({
       ) : (
         <>
           {children}
-          <div className="acts">
-            <Go soon className="btn" href={base + '/week/' + week}>
-              Take week {week} as a quiz
-            </Go>
-            {next !== undefined && (
-              <Go className="btn quiet" href={path(next)}>
-                Next week
-              </Go>
-            )}
-          </div>
+          {(speech.length > 3 || next !== undefined || Boolean(lecturesLabel)) && (
+            <div className="acts">
+              {speech.length > 3 && (
+                <Go soon className="btn" href={base + '/week/' + week}>
+                  Take week {week} as a quiz
+                </Go>
+              )}
+              {next !== undefined && (
+                <Go
+                  className={speech.length > 3 ? 'btn quiet' : 'btn quiet following-mobile'}
+                  href={path(next)}
+                >
+                  Next week
+                </Go>
+              )}
+              {lecturesLabel && (
+                <Go className="btn quiet" href={base + '/lectures'}>
+                  {lecturesLabel}
+                </Go>
+              )}
+            </div>
+          )}
         </>
       )}
       <Toast message={message} clear={() => say('')} />

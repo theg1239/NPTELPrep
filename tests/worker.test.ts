@@ -11,9 +11,11 @@ vi.mock('cloudflare:workers', () => ({
         if (storage.down) throw new Error('storage offline');
         return key === 'courses/106106126.json'
           ? { json: async () => courses[0] }
-          : key === 'catalog.json'
-            ? { json: async () => catalog }
-            : null;
+          : key === 'courses/106106127.json'
+            ? { json: async () => courses[1] }
+            : key === 'catalog.json'
+              ? { json: async () => catalog }
+              : null;
       },
     },
   },
@@ -97,6 +99,10 @@ it('redirects legacy subject slugs, leading-zero weekly links and timed week fil
   ]);
   // A week without questions leads to its course for now. A number that is no week is still missing.
   expect(await go('/courses/106106126/week/11/answers')).toEqual([307, '/courses/106106126']);
+  expect(await go('/courses/106106127/week/1/answers')).toEqual([
+    307,
+    '/courses/106106127/lectures',
+  ]);
   expect((await go('/courses/106106126/week/40'))[0]).toBe(404);
   expect(await go('/courses/106106126/flashcards?week=11')).toEqual([307, '/courses/106106126']);
   expect((await go('/courses/106106126/flashcards?week=40'))[0]).toBe(404);

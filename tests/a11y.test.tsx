@@ -55,6 +55,7 @@ import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
 import { Lectures } from '@/app/courses/[course_code]/lectures/lectures';
 import { Practice } from '@/app/courses/[course_code]/practice-grid';
+import { CoursePage } from '@/components/site';
 
 it('gives flashcards an h1 heading and pressed state on the card button', () => {
   const [course] = courses;
@@ -73,27 +74,49 @@ it('gives flashcards an h1 heading and pressed state on the card button', () => 
   expect(html).toContain(`<h1><span class="sr">${course.name} </span>Flashcards</h1>`);
 });
 
-it('gives answers pages a quiz link in the top toolbar', () => {
+it('gives answers pages a quiz link in the top toolbar and avoids repeated controls on short weeks', () => {
   const [course] = courses;
   const week = course.assignments[0];
   if (!week) throw Error('Missing week fixture');
-  const html = renderToStaticMarkup(
+  const shortHtml = renderToStaticMarkup(
     <Reader
       code={course.code}
       name={course.name}
-      weeks={course.weeks}
+      weeks={[week.week]}
       week={week.week}
       speech={week.questions.map(spoken)}
+      lecturesLabel="Lectures"
     >
       <ol className="wrongs">
         <li id="q1">Server rendered answer</li>
       </ol>
     </Reader>
   );
-  expect(html).toContain('Server rendered answer');
-  const toolbar = html.split('<ol class="wrongs">')[0] ?? '';
+  expect(shortHtml).toContain('Server rendered answer');
+  const [toolbar = '', rest = ''] = shortHtml.split('<ol class="wrongs">');
   expect(toolbar).toContain(`href="/courses/${course.code}/week/${week.week}"`);
   expect(toolbar).toContain('Take quiz');
+  expect(toolbar).not.toContain('<select');
+  expect(rest).not.toContain('Take week 1 as a quiz');
+  expect(rest).toContain(`href="/courses/${course.code}/lectures"`);
+  expect(rest).toContain('>Lectures<');
+
+  const longSpeech = [...week.questions, ...week.questions].map(spoken);
+  const longHtml = renderToStaticMarkup(
+    <Reader
+      code={course.code}
+      name={course.name}
+      weeks={course.weeks}
+      week={week.week}
+      speech={longSpeech}
+    >
+      <ol className="wrongs">
+        <li id="q1">Server rendered answer</li>
+      </ol>
+    </Reader>
+  );
+  expect(longHtml).toContain('<select');
+  expect(longHtml).toContain('Take week 1 as a quiz');
 });
 
 it('gives repeated report and lecture action buttons distinct accessible names', () => {
@@ -162,6 +185,26 @@ it('links to lectures with a visible button when a course has no questions', () 
   );
   expect(withoutLectures).toContain('No questions yet.');
   expect(withoutLectures).not.toContain('/lectures');
+
+  const emptyLectures = renderToStaticMarkup(
+    <Lectures code="106106126" weeks={[1, 2]} materials={[]} target="" />
+  );
+  expect(emptyLectures).toContain('No lectures yet.');
+  expect(emptyLectures).toContain('href="/courses/106106126"');
+  expect(emptyLectures).toContain('Open practice');
+
+  const noLectNav = renderToStaticMarkup(
+    <CoursePage course={{ ...courses[0], materials: [] }} section="">
+      <div />
+    </CoursePage>
+  );
+  expect(noLectNav).not.toContain('/lectures');
+  const noQNav = renderToStaticMarkup(
+    <CoursePage course={courses[1]} section="lectures">
+      <div />
+    </CoursePage>
+  );
+  expect(noQNav).not.toContain('>Practice<');
 });
 
 it('shows question progress and End exam during timed exams', () => {
@@ -206,12 +249,14 @@ it('shows lectures-only courses and zero-question subjects across subject pages'
   expect(textile).toContain('1 course');
   expect(textile).toContain('Textile Fibres');
   expect(textile).toContain('value="/subjects/textile-engineering" selected=""');
+  expect(textile).not.toContain('Most questions');
 
   const cs = renderToStaticMarkup(await Courses({ id: '106', query: {} }));
   expect(cs).toContain('2 courses');
   expect(cs).toContain('Programming and Data Structures');
   expect(cs).toContain('Introduction to Algorithms');
   expect(cs).toContain('value="/subjects/textile-engineering"');
+  expect(cs).toContain('Most questions');
 });
 
 it('shows non-English single-file languages, cleans multi-language labels and marks deep-linked files', () => {

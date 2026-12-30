@@ -57,3 +57,12 @@ it('links timed exam examples in the last-week guide to exam mode', () => {
   expect(guide?.html).toContain('/courses/106105166/quiz?style=exam&count=50');
   expect(guide?.html).toContain('/courses/106106179/quiz?style=exam&count=50');
 });
+
+it('gives every guide an internal next step and avoids long dashes', () => {
+  for (const guide of readGuides()) {
+    expect(guide.html, guide.path).toMatch(/href="\/(?:guides\/|courses|subjects\/)/);
+    expect(guide.title + ' ' + guide.description + ' ' + guide.html, guide.path).not.toMatch(
+      /[—–]/
+    );
+  }
+});

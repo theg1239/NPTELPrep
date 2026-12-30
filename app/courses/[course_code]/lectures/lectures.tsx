@@ -20,6 +20,7 @@ import {
 import { many } from '@/lib/catalog';
 import type { Material } from '@/lib/course-data';
 import { Icon } from '@/components/icon';
+import { Go } from '@/components/go';
 import { Search, Segments, Action } from '@/components/controls';
 import { TaskSheet } from '@/components/tasks';
 import { Toast } from '@/components/sheet';
@@ -246,7 +247,19 @@ export function Lectures({
     !deferredQuery && deferredFilter === 'saved'
       ? 'Nothing saved yet. Use the bookmark beside a lecture.'
       : 'Nothing matches that.';
-  if (!rows.length) return <p className="none">No lectures yet.</p>;
+  if (!rows.length)
+    return (
+      <>
+        <p className="none">No lectures yet.</p>
+        {weeks.length > 0 && (
+          <div className="acts">
+            <Go className="btn quiet" href={'/courses/' + code}>
+              Open practice
+            </Go>
+          </div>
+        )}
+      </>
+    );
   return (
     <>
       <div className="tools">

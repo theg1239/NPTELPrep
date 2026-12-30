@@ -9,6 +9,7 @@ import {
   graph,
   institutePage,
   lecturesPage,
+  subjectPage,
   answersNode,
 } from '@/lib/seo';
 import { subjectCounts, subjectFrom, subjectPath, subjects } from '@/lib/subjects';
@@ -107,9 +108,15 @@ it('distinguishes different courses with identical names and credits in search r
 it('calls a lectures page a course book only when there is one', () => {
   const links = [{ language: '', url: 'https://example.org/book.pdf' }];
   const book: CourseDocument = { ...course, transcriptCount: 0, materials: [] };
-  expect(lecturesPage(book).title).toMatchObject({ absolute: expect.stringMatching(/lectures/) });
+  const empty = lecturesPage(book);
+  expect(empty.title).toMatchObject({ absolute: expect.stringMatching(/lectures/) });
+  expect(empty.robots).toEqual({ index: false, follow: true });
+  expect(empty.description).toMatch(/No lectures/i);
   book.materials = [{ id: 'book-1', type: 'book', title: 'Book', links }];
-  expect(lecturesPage(book).title).toMatchObject({ absolute: expect.stringMatching(/book/) });
+  const withBook = lecturesPage(book);
+  expect(withBook.title).toMatchObject({ absolute: expect.stringMatching(/book/) });
+  expect(withBook.description).toContain('NPTEL course book');
+  expect(withBook.robots).toBeUndefined();
 });
 
 it('only promises study materials that a course or institute offers', () => {
@@ -138,4 +145,68 @@ it('lists visible course destinations in order when there are at least three', (
       ],
     },
   ]);
+});
+
+it('describes subject pages accurately when some or no courses have questions', () => {
+  const lecturesOnly = {
+    ...course,
+    code: '116102001',
+    weeks: [],
+    questionCount: 0,
+    videoCount: 20,
+    transcriptCount: 10,
+  };
+  const textile = subjectPage('116', [lecturesOnly]);
+  expect(textile.title).toEqual({
+    absolute: 'NPTEL Textile Engineering courses: lecture videos and transcripts',
+  });
+  expect(textile.description).not.toMatch(/assignment|quiz/i);
+  expect(textile.description).toContain('1 NPTEL Textile Engineering course');
+
+  const mixed = subjectPage('106', [course, { ...lecturesOnly, code: '106106127' }]);
+  expect(mixed.title).toEqual({
+    absolute: 'NPTEL Computer Science courses: assignment answers and quizzes',
+  });
+  expect(mixed.description).toContain('2 NPTEL Computer Science courses');
+  expect(mixed.description).toContain('1 course with past assignment answers and quizzes');
+});
+
+it('skips tables and fenced code in descriptions, tidies structured data and uses singular wording', () => {
+  const table = choice(1, 'Match the following\n| A | B |\n| --- | --- |\n| 1 | 2 |');
+  const code = choice(2, 'What does this print?\n```cpp\nint main() {}\n```');
+  const messy: Question = {
+    kind: 'choice',
+    number: 3,
+    text: 'Which **structure** uses `FIFO`?',
+    multiple: false,
+    options: [
+      { label: 'A', text: 'a) **Queue**' },
+      { label: 'B', text: 'b) Stack' },
+    ],
+    answers: ['A'],
+  };
+  const about = answersPage(course, 1, [table, code, messy]);
+  expect(about.description).toContain('Which structure uses FIFO?');
+  expect(about.description).not.toMatch(/\||\*\*|```/);
+
+  const structured = answersNode(course, 1, [table, code, messy]);
+  expect(structured).toMatchObject([
+    {
+      '@type': 'LearningResource',
+      hasPart: [
+        {
+          '@type': 'Question',
+          text: 'Which structure uses FIFO?',
+          acceptedAnswer: { '@type': 'Answer', text: 'Queue' },
+        },
+      ],
+    },
+  ]);
+
+  const single = { ...course, weeks: [4], questionCount: 1 };
+  expect(coursePage(single).description).toContain(
+    '1 past NPTEL assignment question with its answer'
+  );
+  expect(coursePage(single).description).toContain('Take it as a quiz or read the answer, free.');
+  expect(answersPage(single, 4, [messy]).description).toContain('1 question with its answer');
 });

@@ -50,3 +50,5 @@ If you need to drop out after paying, cancel before the cancellation deadline in
 ## Writing the exam outside India
 
 If you're outside India, you can still study free on SWAYAM and request a remote proctored exam or an overseas centre. Email `outside-india@nptel.iitm.ac.in` with your country and city. You'll need proof of stay outside India and an extra facilitation fee. Current steps are on [nptel.ac.in/international](https://nptel.ac.in/international).
+
+Once you've registered, read the [proctored exam pattern and hall rules](/guides/proctored-exam-pattern) and [passing marks and certificate types](/guides/passing-criteria-and-certificates), or practise past assignments in [the course catalog](/courses).
