@@ -14,7 +14,12 @@ export default async function Course({ params }: CourseParams) {
   return (
     <CoursePage course={course} section="">
       <Data json={graph(courseNode(course), courseTrail(course))} />
-      <Practice key={course.code} code={course.code} weeks={weeks} />
+      <Practice
+        key={course.code}
+        code={course.code}
+        weeks={weeks}
+        hasLectures={course.materials.length > 0}
+      />
       <MoreCourses course={course} />
     </CoursePage>
   );

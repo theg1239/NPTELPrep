@@ -115,7 +115,15 @@ function Way({
   );
   return <li>{href ? <Go href={href}>{label}</Go> : <button onClick={open}>{label}</button>}</li>;
 }
-export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
+export function Practice({
+  code,
+  weeks,
+  hasLectures,
+}: {
+  code: string;
+  weeks: Week[];
+  hasLectures: boolean;
+}) {
   const [marks, set] = useState<Marks>({}),
     [legacy, load] = useState<string[]>([]),
     [summary, old] = useState('');
@@ -163,12 +171,16 @@ export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
   }, [code]);
   if (!weeks.length)
     return (
-      <p className="none">
-        No questions yet.{' '}
-        <Go className="mini" href={path + '/lectures'}>
-          Lectures
-        </Go>
-      </p>
+      <>
+        <p className="none">No questions yet.</p>
+        {hasLectures && (
+          <div className="acts">
+            <Go className="btn quiet" href={path + '/lectures'}>
+              Open lectures
+            </Go>
+          </div>
+        )}
+      </>
     );
   const all = new Set(weeks.flatMap(w => w.ids)),
     missed = misses(marks, legacy).filter(id => all.has(id));

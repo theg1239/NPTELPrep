@@ -4,6 +4,7 @@ import { presentQuestion } from '@/lib/question-view';
 import { courses } from './fixtures';
 
 vi.mock('@/lib/actions/reports', () => ({ reportQuestion: vi.fn() }));
+vi.mock('@/lib/actions/review', () => ({ reviewIndex: vi.fn() }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
@@ -33,6 +34,7 @@ import { Listings } from '@/components/listings';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
 import { Lectures } from '@/app/courses/[course_code]/lectures/lectures';
+import { Practice } from '@/app/courses/[course_code]/practice-grid';
 
 it('gives flashcards an h1 heading and pressed state on the card button', () => {
   const [course] = courses;
@@ -87,4 +89,19 @@ it('opens lectures directly when a listed course has no practice weeks', () => {
   const html = renderToStaticMarkup(<Listings courses={courses} />);
   expect(html).toContain('href="/courses/106106126"');
   expect(html).toContain('href="/courses/106106127/lectures"');
+});
+
+it('links to lectures with a visible button when a course has no questions', () => {
+  const withLectures = renderToStaticMarkup(
+    <Practice code="106106127" weeks={[]} hasLectures />
+  );
+  expect(withLectures).toContain('href="/courses/106106127/lectures"');
+  expect(withLectures).toContain('Open lectures');
+  expect(withLectures).not.toContain('class="mini"');
+
+  const withoutLectures = renderToStaticMarkup(
+    <Practice code="106106127" weeks={[]} hasLectures={false} />
+  );
+  expect(withoutLectures).toContain('No questions yet.');
+  expect(withoutLectures).not.toContain('/lectures');
 });
