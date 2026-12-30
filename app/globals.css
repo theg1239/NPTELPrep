@@ -1330,6 +1330,9 @@ dialog .none {
 .was.bad {
   color: var(--no);
 }
+.was.left {
+  color: var(--dim);
+}
 .wrongs .fig {
   margin: 14px 0;
 }

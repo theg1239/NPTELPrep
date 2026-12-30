@@ -140,7 +140,11 @@ function Result({
               <li key={id}>
                 <div className="t">{q.content}</div>
                 <div className="t">
-                  <Solution q={q} mistake={a?.correct === false ? a : undefined} />
+                  <Solution
+                    q={q}
+                    mistake={a?.correct === false ? a : undefined}
+                    skipped={!marked(a)}
+                  />
                 </div>
               </li>
             );
