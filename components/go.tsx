@@ -1,34 +1,54 @@
 'use client';
 import Link, { useLinkStatus } from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, type ComponentProps } from 'react';
+import { useEffect, useRef, type ComponentProps } from 'react';
 
 function Pending() {
   const { pending } = useLinkStatus();
   return pending ? <span className="going" hidden /> : null;
 }
 
-/** A link that fetches its page on hover or touch, so the click itself has nothing to wait for. */
+/** The browser's data saver, which TypeScript's DOM types leave out. */
+function savingData() {
+  const link: unknown = 'connection' in navigator ? navigator.connection : null;
+  return typeof link === 'object' && link !== null && 'saveData' in link && link.saveData === true;
+}
+
+/** A link that has its page ready before the click. */
 export function Go({
   href,
   soon = false,
   children,
   ...props
-}: Omit<ComponentProps<typeof Link>, 'href' | 'prefetch'> & {
+}: Omit<ComponentProps<typeof Link>, 'href' | 'prefetch' | 'ref'> & {
   href: string;
-  /** Fetch once this page has settled, for the places a student goes next. */
+  /** Fetch once the link has been on screen for a moment, not only on hover or touch. */
   soon?: boolean;
 }) {
-  const router = useRouter();
+  const router = useRouter(),
+    link = useRef<HTMLAnchorElement>(null);
   const warm = () => router.prefetch(href, { kind: 'full' });
   useEffect(() => {
-    if (!soon) return;
-    const id = setTimeout(() => router.prefetch(href, { kind: 'full' }), 300);
-    return () => clearTimeout(id);
+    if (!soon || !link.current || savingData()) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const seen = new IntersectionObserver(([entry]) => {
+      clearTimeout(timer);
+      if (!entry?.isIntersecting) return;
+      timer = setTimeout(() => {
+        seen.disconnect();
+        router.prefetch(href, { kind: 'full' });
+      }, 300);
+    });
+    seen.observe(link.current);
+    return () => {
+      clearTimeout(timer);
+      seen.disconnect();
+    };
   }, [soon, href, router]);
   return (
     <Link
       {...props}
+      ref={link}
       href={href}
       prefetch={false}
       onPointerEnter={warm}

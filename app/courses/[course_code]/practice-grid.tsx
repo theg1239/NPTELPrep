@@ -196,7 +196,7 @@ export function Practice({ code, weeks }: { code: string; weeks: Week[] }) {
             <li key={w}>
               <Go
                 href={path + '/week/' + w}
-                soon={w === week}
+                soon
                 className={w === week ? 'now' : seen === n ? 'full' : ''}
               >
                 <b>Week {w}</b>

@@ -14,7 +14,7 @@ export default async function Home() {
         <ul className="subs">
           {counts.map(([id, n]) => (
             <li key={id}>
-              <Go href={'/courses?subject=' + id}>
+              <Go soon href={'/courses?subject=' + id}>
                 <Tile id={id} />
                 <span className="t">
                   <b>{subjects[id].name}</b>
@@ -26,7 +26,7 @@ export default async function Home() {
         </ul>
         <div className="acts">
           {counts.length > 12 && <More count={counts.length} />}
-          <Go className="btn quiet" href="/courses">
+          <Go soon className="btn quiet" href="/courses">
             All courses
           </Go>
         </div>

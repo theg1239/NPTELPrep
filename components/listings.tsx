@@ -7,7 +7,7 @@ export function Listings({ courses, plain = false }: { courses: Listing[]; plain
     <ul className="rows list">
       {courses.map(c => (
         <li key={c.code}>
-          <Go href={'/courses/' + c.code}>
+          <Go soon href={'/courses/' + c.code}>
             {!plain && <Tile id={subjectOf(c.code)} />}
             <span className="t">
               <b>{clean(c.name)}</b>

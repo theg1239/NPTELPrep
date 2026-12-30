@@ -8,7 +8,7 @@ import { Action, Field } from './controls';
 import { Sheet, value, Toast } from './sheet';
 export function Back({ code, name }: { code: string; name: string }) {
   return (
-    <Go className="back" href={'/courses/' + code}>
+    <Go soon className="back" href={'/courses/' + code}>
       <Mark name="back" />
       <span>{name}</span>
     </Go>
