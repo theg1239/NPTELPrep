@@ -25,6 +25,13 @@ it('replaces a radio choice, toggles checkboxes and grades exact sets only', () 
   );
   expect(grade(multiple, { selectedOptions: [0, 1, 2], text: '' })).toBe(false);
 });
+
+it('takes either answer when a question with round buttons accepts two', () => {
+  const either = { ...single, answers: single.options.slice(0, 2).map(o => o.label) };
+  const pick = (...selectedOptions: number[]) => grade(either, { selectedOptions, text: '' });
+  expect([pick(0), pick(1), pick(2), pick()]).toEqual([true, true, false, false]);
+  expect(answerText(either)).toContain(' or ');
+});
 it('grades typed alternatives and omits single-option questions', () => {
   const quiz = selectQuiz(assignments, { weeks: '2' });
   expect(quiz.questions).toHaveLength(1);

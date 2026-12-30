@@ -179,10 +179,9 @@ export function grade(question: Question, answer: { selectedOptions: number[]; t
     return input.length > 0 && question.answers.some(value => accepts(value, input, question.text));
   }
   const selected = new Set(answer.selectedOptions.map(i => question.options[i]?.label));
-  return (
-    selected.size === question.answers.length &&
-    question.answers.every(label => selected.has(label))
-  );
+  const right = question.answers.filter(label => selected.has(label)).length;
+  // A question with round buttons can accept any one of several options.
+  return selected.size === right && right === (question.multiple ? question.answers.length : 1);
 }
 
 /** Text for places that cannot draw x<sub>1</sub>, such as a search result or a voice. */
@@ -198,7 +197,7 @@ export function answerText(question: Question) {
   return question.options
     .filter(option => question.answers.includes(option.label))
     .map(option => option.text || option.figure?.alt || option.label)
-    .join(', ');
+    .join(question.multiple ? ', ' : ' or ');
 }
 
 /** A question and its answer as one line to read aloud. */

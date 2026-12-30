@@ -72,7 +72,6 @@ function question(value: unknown): value is Question {
   if (
     value['kind'] !== 'choice' ||
     typeof value['multiple'] !== 'boolean' ||
-    (!value['multiple'] && answers.length !== 1) ||
     !Array.isArray(options)
   )
     return false;
