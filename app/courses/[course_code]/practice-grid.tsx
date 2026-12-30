@@ -119,10 +119,12 @@ export function Practice({
   code,
   weeks,
   hasLectures,
+  bookOnly = false,
 }: {
   code: string;
   weeks: Week[];
   hasLectures: boolean;
+  bookOnly?: boolean;
 }) {
   const [marks, set] = useState<Marks>({}),
     [legacy, load] = useState<string[]>([]),
@@ -176,7 +178,7 @@ export function Practice({
         {hasLectures && (
           <div className="acts">
             <Go className="btn quiet" href={path + '/lectures'}>
-              Open lectures
+              {bookOnly ? 'Open course book' : 'Open lectures'}
             </Go>
           </div>
         )}

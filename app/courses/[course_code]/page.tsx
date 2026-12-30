@@ -19,6 +19,7 @@ export default async function Course({ params }: CourseParams) {
         code={course.code}
         weeks={weeks}
         hasLectures={course.materials.length > 0}
+        bookOnly={course.materials.length > 0 && course.materials.every(m => m.type === 'book')}
       />
       <MoreCourses course={course} />
     </CoursePage>

@@ -154,6 +154,12 @@ it('links to lectures with a visible button when a course has no questions', () 
   expect(withLectures).toContain('Open lectures');
   expect(withLectures).not.toContain('class="mini"');
 
+  const withBookOnly = renderToStaticMarkup(
+    <Practice code="106106127" weeks={[]} hasLectures bookOnly />
+  );
+  expect(withBookOnly).toContain('href="/courses/106106127/lectures"');
+  expect(withBookOnly).toContain('Open course book');
+
   const withoutLectures = renderToStaticMarkup(
     <Practice code="106106127" weeks={[]} hasLectures={false} />
   );
