@@ -8,13 +8,18 @@ function normalize(text: string) {
   return text.trim().replaceAll('−', '-').replace(/\s+/g, ' ').toLowerCase();
 }
 
+/** Lists such as [2, 1, 0] mean the same without the spaces. */
+function unspaced(text: string) {
+  return normalize(text).replace(/ ?([,[\]]) ?/g, '$1');
+}
+
 function decimals(value: string) {
   const [mantissa = '', exponent = '0'] = value.split('e');
   return Math.max(0, (mantissa.split('.')[1]?.length ?? 0) - Number(exponent));
 }
 
 function accepts(answer: TypedAnswer, input: string) {
-  if (answer.type === 'text') return normalize(answer.value) === input;
+  if (answer.type === 'text') return unspaced(answer.value) === unspaced(input);
   const numeric = input.replace(/^([+-]) /, '$1').replaceAll(' ', ',');
   if (
     !/^[+-]?(?:(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/.test(

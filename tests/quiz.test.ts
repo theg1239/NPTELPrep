@@ -154,6 +154,8 @@ it('grades grouped decimals, Unicode signs and text with variable whitespace', (
     expect(check(100000, text)).toBe(true);
   expect(check(-1000, ' − 1,000 ')).toBe(true);
   expect(check(' New   Delhi ', 'new\u00a0 Delhi')).toBe(true);
+  expect(check('[2, 1, 0]', '[2,1,0]')).toBe(true);
+  expect(check('[2, 1, 0]', '[2, 1, 1]')).toBe(false);
   expect(check(0.333, '0.3333')).toBe(true);
   expect(check(0.333, '0.3325')).toBe(true);
   expect(check(0.333, '0.3335')).toBe(false);
