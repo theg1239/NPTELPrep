@@ -1,5 +1,5 @@
 import { grade, questionId, type QuizQuestion } from './quiz';
-import { filled, validResponse, type Attempt } from './attempt';
+import { answered, changed, filled, validResponse, type Attempt } from './attempt';
 import { count, record } from './validate';
 import { missedIds, readStorage, saveStorage } from './storage';
 
@@ -86,7 +86,7 @@ export function restoreAttempt<Q extends QuizQuestion>(
     const id = questionId(q),
       entry = answers[id];
     if (!record(entry) || result.answers[id]) continue;
-    const { selectedOptions, text, correct } = entry;
+    const { selectedOptions, text, correct, version } = entry;
     if (
       typeof text !== 'string' ||
       !Array.isArray(selectedOptions) ||
@@ -94,12 +94,15 @@ export function restoreAttempt<Q extends QuizQuestion>(
     )
       continue;
     const answer = { selectedOptions, text };
+    if (typeof version === 'string' && changed(q, { version })) continue;
     if (!validResponse(q, answer)) continue;
     const checked =
       result.phase.kind === 'result' ||
       (result.phase.kind === 'practice' && typeof correct === 'boolean');
-    result.answers[id] =
-      checked && filled(answer) ? { ...answer, correct: grade(q, answer) } : answer;
+    result.answers[id] = answered(
+      q,
+      checked && filled(answer) ? { ...answer, correct: grade(q, answer) } : answer
+    );
   }
   if (mode === 'week' && initial.phase.kind === 'result') return initial;
   return result;

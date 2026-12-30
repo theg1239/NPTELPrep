@@ -8,6 +8,7 @@ import {
   keptWeek,
   needsContext,
   practiceWeek,
+  questionVersion,
   selectQuiz,
   toggleOption,
 } from '@/lib/quiz';
@@ -274,6 +275,30 @@ it('knows a question that leans on another one from a question that quotes itsel
   ])
     expect(needsContext({ text }), text).toBe(false);
   expect(needsContext({ text: 'Find the gain of the above circuit.', figures })).toBe(false);
+});
+
+it('gives a question a new version only when its words, options or their order change', () => {
+  const question = {
+    kind: 'choice' as const,
+    number: 1,
+    text: 'Find $x^2$',
+    multiple: false,
+    options: [
+      { label: 'A', text: '+1' },
+      { label: 'B', text: '-1' },
+    ],
+    answers: ['A'],
+  };
+  const version = questionVersion(question);
+  expect(questionVersion({ ...question, text: 'Find  $x^{2}$\n', answers: ['B'] })).toBe(version);
+  expect(questionVersion({ ...question, text: 'Find $x^3$' })).not.toBe(version);
+  expect(questionVersion({ ...question, options: question.options.toReversed() })).not.toBe(
+    version
+  );
+  const figure = { key: 'figures/a.webp', width: 1, height: 1, alt: 'Graph' };
+  const pictures = { ...question, options: [{ label: 'A', text: '', figure }] };
+  const other = { label: 'A', text: '', figure: { ...figure, key: 'figures/b.webp' } };
+  expect(questionVersion({ ...pictures, options: [other] })).not.toBe(questionVersion(pictures));
 });
 
 it('keeps the address of a week whose questions are being read again', () => {

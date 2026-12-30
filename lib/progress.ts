@@ -1,9 +1,10 @@
 import { count, isCourseCode, record } from './validate';
 import { readStorage, saveStorage, recordStudy, missedIds } from './storage';
-import { marked, start, type Attempt, type Marks } from './attempt';
+import { changed, marked, start, type Attempt, type Marks } from './attempt';
 import { questionId, type QuizQuestion } from './quiz';
 
 export type Week = { week: number; ids: string[] };
+export type IndexedWeek = Week & { versions: string[] };
 export function continuation(weeks: Week[], current: number, marks: Marks) {
   const start = Math.max(
     0,
@@ -21,30 +22,51 @@ export function loadMarks(code: string) {
   if (record(input))
     for (const [id, entry] of Object.entries(input)) {
       if (!/^\d+-\d+$/.test(id) || !record(entry)) continue;
-      const { selectedOptions, text, correct } = entry;
+      const { selectedOptions, text, correct, version } = entry;
       if (
         Array.isArray(selectedOptions) &&
         selectedOptions.every(count) &&
         typeof text === 'string' &&
         typeof correct === 'boolean'
       )
-        marks[id] = { selectedOptions, text, correct };
+        marks[id] = {
+          selectedOptions,
+          text,
+          correct,
+          ...(typeof version === 'string' && { version }),
+        };
     }
   return marks;
+}
+/** The saved answers, apart from those to questions that have changed since. */
+export function currentMarks(code: string, weeks: IndexedWeek[]) {
+  const marks = loadMarks(code),
+    stale = new Set<string>();
+  for (const { ids, versions } of weeks)
+    for (const [i, id] of ids.entries()) {
+      const version = marks[id]?.version;
+      if (version === undefined || version === versions[i]) continue;
+      delete marks[id];
+      stale.add(id);
+    }
+  return { marks, stale };
 }
 export function resumeWeek<Q extends QuizQuestion>(code: string, questions: Q[]) {
   const marks = loadMarks(code);
   const week = start(questions, 'week', Date.now(), marks);
-  let changed = false;
+  let edited = false;
   for (const q of questions) {
     const id = questionId(q);
     const answer = week.answers[id];
-    if (marks[id]?.correct === answer?.correct) continue;
+    const saved = marks[id];
+    // A page from the cache can be older than the answer, so the answer stays until it is replaced.
+    if (saved && changed(q, saved)) continue;
+    if (saved?.correct === answer?.correct && saved?.version === answer?.version) continue;
     if (marked(answer)) marks[id] = answer;
     else delete marks[id];
-    changed = true;
+    edited = true;
   }
-  if (changed) saveStorage('answers_' + code, marks);
+  if (edited) saveStorage('answers_' + code, marks);
   return week;
 }
 export function recent(code?: string) {

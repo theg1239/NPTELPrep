@@ -2,8 +2,10 @@ import { expect, it, vi, afterEach } from 'vitest';
 import { courses } from './fixtures';
 import { saveAttempt, restoreAttempt, watchAttempt } from '@/lib/saved-attempt';
 import { advance, start } from '@/lib/attempt';
+import { questionVersion } from '@/lib/quiz';
 import {
   continuation,
+  currentMarks,
   loadMarks,
   misses,
   persist,
@@ -249,4 +251,70 @@ it('keeps the last edit when WebKit limits repeated history writes', () => {
   const latest = advance(week, { type: 'type', value: 'eight' }, 2);
   saveAttempt(undefined, latest);
   expect(restoreAttempt(undefined, week)).toEqual(latest);
+});
+
+function versioned(options: string[], answers: string[]) {
+  const question = {
+    kind: 'choice' as const,
+    number: 1,
+    text: 'Largest planet?',
+    multiple: false,
+    options: options.map((text, i) => ({ label: 'AB'.charAt(i), text })),
+    answers,
+  };
+  return { ...question, week: 1, version: questionVersion(question) };
+}
+const before = versioned(['Jupiter', 'Mars'], ['A']);
+const reordered = versioned(['Mars', 'Jupiter'], ['B']);
+
+it('asks again when a corrected question replaces one that was answered', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const week = start([before], 'week', 0);
+  persist(code, 1, advance(week, { type: 'pick', index: 0 }, 1), week);
+  expect(resumeWeek(code, [before]).answers['1-1']?.correct).toBe(true);
+  const index = (version: string) => [{ week: 1, ids: ['1-1'], versions: [version] }];
+  expect(currentMarks(code, index(before.version)).marks['1-1']?.correct).toBe(true);
+  const { marks, stale } = currentMarks(code, index(reordered.version));
+  expect(marks).toEqual({});
+  expect([...stale]).toEqual(['1-1']);
+  const again = resumeWeek(code, [reordered]);
+  expect(again.phase.kind).toBe('practice');
+  expect(again.answers).toEqual({});
+  // An older page from the cache still has the answer that belongs to it.
+  expect(resumeWeek(code, [before]).answers['1-1']?.correct).toBe(true);
+  persist(code, 1, advance(again, { type: 'pick', index: 1 }, 2), again);
+  expect(resumeWeek(code, [reordered]).answers['1-1']?.correct).toBe(true);
+});
+
+it('marks a saved answer again when only the answer key was corrected', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const week = start([before], 'week', 0);
+  persist(code, 1, advance(week, { type: 'pick', index: 0 }, 1), week);
+  const corrected = versioned(['Jupiter', 'Mars'], ['B']);
+  expect(resumeWeek(code, [corrected]).answers['1-1']?.correct).toBe(false);
+  expect(loadMarks(code)['1-1']?.correct).toBe(false);
+});
+
+it('gives answers saved without a version one, unless a right answer would turn wrong', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const old = { '1-1': { selectedOptions: [0], text: '', correct: true } };
+  saveStorage('answers_' + code, old);
+  resumeWeek(code, [before]);
+  expect(loadMarks(code)['1-1']?.version).toBe(before.version);
+  saveStorage('answers_' + code, old);
+  expect(resumeWeek(code, [reordered]).answers).toEqual({});
+});
+
+it('drops an exam answer when its question changes before the page is refreshed', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const exam = start([before], 'exam', 0);
+  saveAttempt('a', advance(exam, { type: 'pick', index: 0 }, 1));
+  expect(restoreAttempt('a', exam)?.answers['1-1']?.selectedOptions).toEqual([0]);
+  const restored = restoreAttempt('a', start([reordered], 'exam', 5));
+  expect(restored?.answers).toEqual({});
+  expect(restored?.phase).toEqual({ kind: 'exam', ends: 60000 });
 });

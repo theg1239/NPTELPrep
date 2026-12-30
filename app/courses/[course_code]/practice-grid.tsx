@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { recent, misses, loadMarks, type Week } from '@/lib/progress';
+import { recent, misses, currentMarks, type IndexedWeek } from '@/lib/progress';
 import { reviewIds, quizProgress, courseProgress } from '@/lib/storage';
 import { reviewIndex } from '@/lib/actions/review';
 import { many } from '@/lib/catalog';
@@ -9,9 +9,8 @@ import { Go } from '@/components/go';
 import { Icon, type IconName } from '@/components/icon';
 import { Sheet } from '@/components/sheet';
 import { Segments } from '@/components/controls';
-import type { Marks } from '@/lib/attempt';
 
-function Make({ path, weeks, close }: { path: string; weeks: Week[]; close: () => void }) {
+function Make({ path, weeks, close }: { path: string; weeks: IndexedWeek[]; close: () => void }) {
   const [selected, pick] = useState<number[]>([]);
   const [count, change] = useState('10'),
     [style, choose] = useState<'practice' | 'exam'>('practice');
@@ -121,10 +120,13 @@ export function Practice({
   hasLectures,
 }: {
   code: string;
-  weeks: Week[];
+  weeks: IndexedWeek[];
   hasLectures: boolean;
 }) {
-  const [marks, set] = useState<Marks>({}),
+  const [{ marks, stale }, set] = useState<ReturnType<typeof currentMarks>>({
+      marks: {},
+      stale: new Set(),
+    }),
     [legacy, load] = useState<string[]>([]),
     [summary, old] = useState('');
   const [week, select] = useState<number>(),
@@ -133,7 +135,7 @@ export function Practice({
   // Saved progress must be in place before the first frame the browser paints here.
   useLayoutEffect(() => {
     function refresh() {
-      set(loadMarks(code));
+      set(currentMarks(code, weeks));
       const last = recent(code)?.week;
       select(weeks.find(w => w.week === last)?.week ?? weeks[0]?.week);
       const best = courseProgress()[code],
@@ -183,7 +185,7 @@ export function Practice({
       </>
     );
   const all = new Set(weeks.flatMap(w => w.ids)),
-    missed = misses(marks, legacy).filter(id => all.has(id));
+    missed = misses(marks, legacy).filter(id => all.has(id) && !stale.has(id));
   const done = [...all].filter(id => marks[id]);
   return (
     <>

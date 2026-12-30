@@ -1,9 +1,9 @@
 import { grade, questionId, toggleOption, type QuizQuestion } from './quiz';
 
 export type ResponseValue = { selectedOptions: number[]; text: string };
-export type Mark = ResponseValue & { correct: boolean };
+export type Mark = ResponseValue & { correct: boolean; version?: string };
 export type Marks = Record<string, Mark>;
-type Entry = ResponseValue & { correct?: boolean };
+type Entry = ResponseValue & { correct?: boolean; version?: string };
 type Mode = 'week' | 'practice' | 'exam' | 'mistakes';
 type Phase =
   { kind: 'practice' } | { kind: 'exam'; ends: number } | { kind: 'result'; expired: boolean };
@@ -34,8 +34,11 @@ export function start<Q extends QuizQuestion>(
     for (const q of questions) {
       const id = questionId(q),
         saved = marks[id];
-      if (saved && filled(saved) && validResponse(q, saved))
-        answers[id] = { ...saved, correct: grade(q, saved) };
+      if (!saved || !filled(saved) || changed(q, saved) || !validResponse(q, saved)) continue;
+      const correct = grade(q, saved);
+      // Answers saved without a version may belong to an earlier question under this number.
+      if (saved.version === undefined && saved.correct && !correct) continue;
+      answers[id] = answered(q, { ...saved, correct });
     }
   const at = questions.findIndex(q => !answers[questionId(q)]);
   return {
@@ -53,6 +56,12 @@ export function start<Q extends QuizQuestion>(
 }
 export function filled(answer?: ResponseValue) {
   return Boolean(answer?.text.trim() || answer?.selectedOptions.length);
+}
+export function changed(q: QuizQuestion, saved: { version?: string }) {
+  return saved.version !== undefined && saved.version !== q.version;
+}
+export function answered(q: QuizQuestion, entry: Entry): Entry {
+  return q.version === undefined ? entry : { ...entry, version: q.version };
 }
 export function validResponse(q: QuizQuestion, { text, selectedOptions }: ResponseValue) {
   if (q.kind === 'text') return selectedOptions.length === 0;
@@ -107,5 +116,5 @@ export function advance<Q extends QuizQuestion>(
   else if (event.type !== 'check' || !filled(current)) return state;
   if (phase.kind === 'practice' && (event.type === 'check' || (q.kind === 'choice' && !q.multiple)))
     answer = { ...answer, correct: grade(q, answer) };
-  return { ...state, answers: { ...answers, [id]: answer } };
+  return { ...state, answers: { ...answers, [id]: answered(q, answer) } };
 }

@@ -3,7 +3,7 @@ import type { Assignment, CourseDocument, Question, TypedAnswer } from './course
 import { gradable, playableWeeks } from './validate';
 export { gradable };
 
-export type QuizQuestion = Question & { week: number };
+export type QuizQuestion = Question & { week: number; version?: string };
 function normalize(text: string) {
   return text.trim().replaceAll('−', '-').replace(/\s+/g, ' ').toLowerCase();
 }
@@ -219,8 +219,31 @@ export function questionId(question: QuizQuestion) {
   return question.week + '-' + question.number;
 }
 
+/**
+ * Tells two questions with the same number apart. A corrected set can put another question, or the
+ * same options in another order, under a number a student has already answered.
+ */
+export function questionVersion(question: Question) {
+  const parts = [question.kind, question.text || question.figures?.[0]?.key];
+  if (question.kind === 'choice')
+    parts.push(...question.options.map(option => option.text || option.figure?.key));
+  let hash = 0;
+  for (const letter of parts
+    .join('\n')
+    .replace(/[\s$\\{}]+/g, '')
+    .toLowerCase())
+    hash = Math.imul(hash ^ (letter.codePointAt(0) ?? 0), 0x01000193) + 1;
+  return (hash >>> 0).toString(36);
+}
+
 export function weekNumber(value: unknown) {
   return typeof value === 'string' && /^(0|[1-9]\d{0,8})$/.test(value) ? Number(value) : undefined;
+}
+
+/** A week can lose its questions until they are read again, so its address is kept for now. */
+export function keptWeek(value: unknown) {
+  const week = weekNumber(value);
+  return week !== undefined && week <= 16;
 }
 
 export function practiceWeek(course: CourseDocument, requested: unknown) {
@@ -240,12 +263,6 @@ const byNumber = [
 // "the above circuit" in the opening words has nothing above it. Later on it is part of the question.
 const above =
   /^[^.?!:;\n]{0,70}\b(?:(?:above|previous|earlier|preceding)(?:[- ](?:mentioned|given|stated|described|defined|shown))?(?: (?!the |and )[\w-]+){0,2} (?:examples?|exercise|case|system|data|tables?|figures?|diagram|circuit|statements?|code|program|scenario|passage|charts?|graph|equations?|configuration|information|network|model|matrix|function|plot|map|situation|signal|reaction|schedule|truss|beam|frame|tree|assumptions?|conditions?|results?|answer|list|flow)\b|(?:as|in the) above\b)/i;
-/** A week can lose its questions until they are read again, so its address is kept for now. */
-export function keptWeek(value: unknown) {
-  const week = weekNumber(value);
-  return week !== undefined && week <= 16;
-}
-
 
 /** True when a question cannot be answered without another one, which a mixed quiz does not show. */
 export function needsContext({ text, figures }: Pick<Question, 'text' | 'figures'>) {

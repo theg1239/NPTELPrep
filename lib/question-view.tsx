@@ -1,11 +1,12 @@
 import { createElement, Fragment, type ReactNode } from 'react';
 import { renderToString } from 'katex';
 import type { Figure, Question } from './course-data';
-import { answerText } from './quiz';
+import { answerText, questionVersion } from './quiz';
 import { formula, textBlocks } from './text-blocks';
 import { tidy } from './tidy-question';
 
 export type QuestionView = Question & {
+  version: string;
   content: ReactNode;
   choices: ReactNode[];
   /** The typed answer. Choices show their own right options. */
@@ -169,7 +170,7 @@ function image(figure: Figure) {
 }
 
 export function presentQuestion(input: Question): QuestionView {
-  const question = tidy(input);
+  const question = { ...tidy(input), version: questionVersion(input) };
   const prompt = courseText(question.text);
   const content = question.figures?.length ? (
     <>

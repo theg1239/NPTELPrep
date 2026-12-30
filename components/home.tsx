@@ -11,7 +11,7 @@ import {
 import { useCourseIndex } from './use-course-index';
 import { searchCatalog, many } from '@/lib/catalog';
 import { weekIndex } from '@/lib/actions/review';
-import { recent, loadMarks, continuation } from '@/lib/progress';
+import { recent, loadMarks, currentMarks, continuation } from '@/lib/progress';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
 import { Listings } from './listings';
@@ -56,11 +56,10 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     async function refresh() {
       const item = recent();
       if (!item) return;
-      const { course, name, week } = item,
-        marks = loadMarks(course);
-      if (continuation([item], week, marks)) return;
+      const { course, name, week } = item;
+      if (continuation([item], week, loadMarks(course))) return;
       const weeks = await weekIndex(course).catch(() => undefined);
-      const next = weeks && continuation(weeks, week, marks);
+      const next = weeks && continuation(weeks, week, currentMarks(course, weeks).marks);
       const done = weeks?.length ? 'Every week done' : 'Week ' + week + ' done';
       if (active) update({ course, name, next, done });
     }
