@@ -1,6 +1,6 @@
 ---
 title: Difference between NPTEL and SWAYAM
-description: See how NPTEL and SWAYAM differ, which site to use for live courses versus old lectures, how certificates compare, and all nine coordinators.
+description: SWAYAM is the government's course portal, and NPTEL is the IIT and IISc team that runs courses on it. See which site to use and how both work together.
 updated: 2026-12-30
 sources:
   - title: NPTEL FAQ (SWAYAM Courses and NPTEL Courses)
@@ -13,40 +13,34 @@ sources:
     url: https://onlinecourses.nptel.ac.in/
 ---
 
-**SWAYAM** is the Government of India's online course platform, and **NPTEL** is the IIT and IISc body that builds and runs engineering, science, and related courses on it. Every live NPTEL certification course is a SWAYAM course, so you do not pick one over the other.
+SWAYAM is the Government of India's online course platform, and NPTEL is the IIT and IISc group that builds and runs engineering, science, and related courses on it. Every live NPTEL certification course runs on SWAYAM, so you don't pick one over the other.
 
-## How they compare
+## How they fit together
 
 | Area         | NPTEL                                      | SWAYAM                                     |
 | ------------ | ------------------------------------------ | ------------------------------------------ |
 | Role         | National Coordinator run by IITs and IISc  | Ministry of Education portal               |
 | Live courses | Hosted at onlinecourses.nptel.ac.in        | Central directory at swayam.gov.in         |
-| Study cost   | Free to enrol, paid exam at Rs. 1,000      | Free to enrol, exam fee set by coordinator |
+| Study cost   | Free to enrol, Rs. 1,000 exam fee          | Free to enrol, exam fee set by coordinator |
 | Certificates | Offering IIT or IISc plus NPTEL and SWAYAM | SWAYAM plus coordinator and host institute |
 
-## Where NPTEL sits among the nine coordinators
+## The nine coordinators on SWAYAM
 
-The Ministry of Education runs SWAYAM, short for Study Webs of Active Learning for Young Aspiring Minds, across **nine National Coordinators**:
+The Ministry of Education runs SWAYAM, short for Study Webs of Active Learning for Young Aspiring Minds, through nine National Coordinators:
 
-- **NPTEL** runs engineering and technology courses from 7 older IITs, IISc, and partner institutes, alongside science, humanities, and management papers from those institutes.
+- NPTEL handles engineering and technology courses from 7 older IITs, IISc, and partner institutes, along with science, humanities, and management courses from those institutes.
 - AICTE runs self-paced and international courses.
-- UGC handles non-technical postgraduate courses.
-- CEC handles non-technical undergraduate courses.
+- UGC covers non-technical postgraduate courses.
+- CEC covers non-technical undergraduate courses.
 - IIMB runs management studies.
-- IGNOU serves out-of-school learners and diploma or certificate programmes.
+- IGNOU serves out-of-school students and diploma or certificate programmes.
 - NITTTR runs teacher training programmes.
 - NCERT and NIOS cover school education from Class 9 onward.
 
-## Three mix-ups students hit on day one
+## Which site to use
 
-### Joining on SWAYAM does not give you a certificate
+Active semester courses with graded weekly deadlines live on [onlinecourses.nptel.ac.in](https://onlinecourses.nptel.ac.in/) and [swayam.gov.in](https://swayam.gov.in/). If you only want archived videos and transcripts from earlier runs, go to [nptel.ac.in/courses](https://nptel.ac.in/courses), or practise past weekly questions in [the course catalog](/courses).
 
-Enrolling is free and unlocks videos, transcripts, and weekly assignments. To earn a certificate, you must register separately for the paid proctored exam, appear at your exam centre, and pass both score cutoffs.
+Enrolling on SWAYAM is free and unlocks lectures, transcripts, and weekly assignments, but it doesn't give you a certificate on its own. To get one, you still register for the paid proctored exam, write it at an exam centre, and pass both score cutoffs.
 
-### Old lectures live on a different website
-
-Active semester runs with graded weekly deadlines live on [onlinecourses.nptel.ac.in](https://onlinecourses.nptel.ac.in/) and [swayam.gov.in](https://swayam.gov.in/). If you only want archived videos and transcripts from earlier runs, open [nptel.ac.in/courses](https://nptel.ac.in/courses), or practise past weekly questions right here in [the course catalog](/courses).
-
-### Colleges count NPTEL under SWAYAM credit rules
-
-Under UGC's 2021 Regulations, NPTEL courses qualify as SWAYAM credit courses. Your department still chooses which specific papers earn credits each semester; see [NPTEL credit transfer under UGC rules](/guides/credit-transfer) before registering.
+For college credits, NPTEL courses fall under SWAYAM's credit rules in UGC's 2021 Regulations. Your department still decides which courses earn credit each semester. Read [credit transfer under UGC rules](/guides/credit-transfer) before you sign up.

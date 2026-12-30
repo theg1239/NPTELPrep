@@ -1,6 +1,6 @@
 ---
-title: How to study with past NPTEL assignments
-description: Why copying live NPTEL answers backfires, why archived assignments still predict exam style, and a closed-book routine that builds recall.
+title: Using past NPTEL assignments to study
+description: Copying old NPTEL answers won't help you in the exam hall, where 75% of your score is decided. Use archived weeks as closed-book practice instead.
 updated: 2026-12-30
 sources:
   - title: NPTEL FAQ
@@ -9,25 +9,25 @@ sources:
     url: https://drive.google.com/open?id=1qW6zHLybZYfPo0T-rgnef5ZIdVXkWWtM
 ---
 
-Use past NPTEL assignments as **closed-book self-tests** after finishing a week's lectures, not as answer keys for live deadlines. Instructors write fresh assignments and final papers with minimal repetition, so copying old answers leaves you stranded in the proctored exam hall where **75% of your score** is decided.
+Treat past NPTEL assignments as closed-book self-tests after you finish a week's lectures, not as answer keys for live deadlines. Instructors write fresh assignments and exams with little direct repeat, so copying old answers won't carry you through the proctored exam, where 75% of your score is decided.
 
-## Why copying fails on both ends
+## Why copying old answers backfires
 
-NPTEL's credit transfer documentation states that course teams prepare new assignments and exam papers across runs with little direct repeat. Even when a live question looks familiar, a flipped sign, changed input number, or single "not true" turns the old option wrong.
+NPTEL's credit transfer guide says course teams write new assignments and exams each run, with very little repeat. Even when a live question looks like an old one, a flipped sign, a changed input number, or an added "not true" turns the old answer wrong.
 
-Worse, the proctored exam runs in person with no notes, phones, or search engines. Getting 25 out of 25 on assignments still produces zero certificate if you score below 40 out of 100 in the exam hall.
+The proctored exam is also in person, with no notes, phones, or search engines. Getting 25 out of 25 in assignments still earns you no certificate if you finish below 40 out of 100 in the exam hall.
 
-## Why archived weeks are still worth practising
+## Why past weeks are still worth doing
 
-Because NPTEL withholds final exam question papers and official exam solutions, archived weekly assignments from earlier runs are the closest public record of an instructor's question style, math depth, and favourite topics.
+NPTEL doesn't release final exam papers or official exam solutions. That makes archived weekly assignments from earlier runs the closest public sample of how an instructor writes questions, how much math they expect, and which topics they keep coming back to.
 
-You can use [the course catalog](/courses) on this site to take past weeks as quizzes or flashcards after studying your current lectures.
+You can use [the course catalog](/courses) here to try past weeks as quizzes or flashcards once you've gone through your current lectures.
 
 ## How to work through a past week
 
-1. Finish the lectures or transcript first. Jumping straight to questions trains answer recognition instead of understanding.
-2. Attempt the past week closed-book and work out every step on paper before revealing the key. For algorithm or numerical courses such as [Design and analysis of algorithms](/courses/106106131) or [Introduction to Fluid Mechanics](/courses/112105269), trace loops and units by hand.
-3. Interrogate the wrong options instead of moving on after spotting the right letter. Ask why the right option holds, and what small change in the question would make another option true instead.
-4. Retry only your misses three days later. In exam week, shuffle questions from every week into a timed quiz so you practise switching topics quickly.
+1. Finish the week's lectures or transcript first. Going straight to questions makes you recognise answers without knowing how to reach them.
+2. Attempt the past week closed-book and write out every step on paper before checking the key. In algorithm or numerical courses like [Design and analysis of algorithms](/courses/106106131) or [Introduction to Fluid Mechanics](/courses/112105269), trace loops and units by hand.
+3. Check the wrong options before moving on. Figure out why the right option holds, and what small change in the question would make one of the other options true.
+4. Redo only the questions you missed three days later. When exam week arrives, mix questions from every week into a timed quiz so you get used to switching topics fast.
 
-Syllabus order and teaching faculty change between semesters. Treat your live SWAYAM announcements, current lecture list, and graded weekly assignments as primary, and use archived weeks strictly for extra practice.
+Syllabus order and instructors can change between semesters. Follow your live SWAYAM announcements, current lecture list, and graded weekly assignments first, and use archived weeks for extra practice.
