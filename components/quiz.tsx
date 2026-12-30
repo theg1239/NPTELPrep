@@ -21,6 +21,7 @@ import {
   unfinished,
   watchAttempt,
 } from '@/lib/saved-attempt';
+import { many } from '@/lib/catalog';
 import { opened, persist, rememberWeek, resumeWeek, syncWeek, watchWeek } from '@/lib/progress';
 import type { QuestionView } from '@/lib/question-view';
 import { Go, savingData } from './go';
@@ -37,6 +38,8 @@ type Props = {
   attemptKey?: string | undefined;
   weeks: number[];
   questions: Item[];
+  /** More questions were asked for than there are. */
+  short?: boolean;
 };
 function Strip({
   state,
@@ -216,7 +219,7 @@ export function enterAdvances(
   return clickedOption || !el?.closest('button,a');
 }
 const unpressed = { action: '', time: -Infinity };
-export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
+export function Quiz({ code, name, questions, mode, weeks, attemptKey, short }: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now())),
     [ready, settle] = useState(false),
     [message, say] = useState('');
@@ -262,6 +265,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       savedStorage = persist(code, weeks.length, resumed, stored) && savedStorage;
     update(resumed);
     settle(true);
+    if (short && !restored) say('Only ' + many(questions.length, 'question') + ' available.');
     if (attemptKey) {
       savedStorage = saveAttempt(attemptKey, resumed, name) && savedStorage;
       if (!savedStorage) warn();
