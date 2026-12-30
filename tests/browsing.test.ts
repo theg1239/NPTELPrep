@@ -11,6 +11,16 @@ it('finds materials-only courses and sorts catalog without mutating it', () => {
   expect(filterCourses(reversed, '', 'popular')).toEqual(catalog.courses);
   expect(reversed[0]?.code).toBe('106106127');
 });
+it('finds non-Latin titles and distinguishes C++ and C# from C', () => {
+  const rows = ['Computer Networks', 'Programming in C++', 'C# basics', 'डिजिटल स्विचिंग'].map(
+    name => ({ ...courses[0], name })
+  );
+  expect(searchCatalog(rows, 'C++')).toEqual([rows[1]]);
+  expect(searchCatalog(rows, 'c#')).toEqual([rows[2]]);
+  expect(searchCatalog(rows, 'डिजिटल स्विचिंग')).toEqual([rows[3]]);
+  expect(searchCatalog(rows, '++#')).toEqual([]);
+});
+
 it('filters materials and bookmarks using stable string IDs', () => {
   const items = courses[0].materials;
   expect(filterMaterials(items, '', 'bookmarked', ['lecture-1'])).toEqual([items[0]]);

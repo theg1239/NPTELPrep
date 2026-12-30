@@ -102,10 +102,11 @@ export function many(n: number, word: string) {
   return n.toLocaleString('en-IN') + ' ' + word + (n === 1 ? '' : 's');
 }
 function words(text: string) {
-  return text
+  const tokens = text
+    .normalize('NFC')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
+    .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\+\+|#)?/gu);
+  return tokens?.join(' ') ?? '';
 }
 export function searchCatalog(courses: Listing[], query: string) {
   const t = words(query);
