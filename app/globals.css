@@ -2911,16 +2911,31 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   .tabs,
   .qhead .back,
   .qhead .ib,
+  .strip,
   .tools,
   .acts,
   .foot,
   .rq .ib,
+  .tasks .ib,
+  .media .ib,
+  .media .mini,
+  .prog a,
+  .hintc,
   .toast,
   .script-error {
     display: none !important;
   }
   .hasnav {
+    display: block;
+    padding-top: 0;
     padding-bottom: 0;
+  }
+  .about {
+    position: static;
+  }
+  .hasnav .title {
+    flex-direction: row;
+    margin: 0 0 16px;
   }
   .quiz {
     max-width: none;
@@ -2933,6 +2948,9 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     padding: 0 0 12px;
     border-bottom: 2px solid #ccc;
   }
+  .end h1 {
+    margin-top: 16px;
+  }
   .read .qhead h1 {
     font-size: 1.4rem;
   }
@@ -2944,7 +2962,8 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     clip-path: none;
     white-space: normal;
   }
-  .read .wrongs > li {
+  .read .wrongs > li,
+  .end .wrongs > li {
     display: block;
     break-inside: avoid;
     padding: 14px 0;
@@ -2959,9 +2978,15 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .math:is(.wide, .long) {
+  .math:is(.wide, .long),
+  .overflow-x-auto,
+  pre {
     overflow: visible;
     mask-image: none;
     animation: none;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 }
