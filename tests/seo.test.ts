@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import type { CourseDocument, Question } from '@/lib/course-data';
 import {
   answersPage,
+  courseList,
   courseNode,
   coursePage,
   graph,
@@ -66,10 +67,15 @@ it('gives every subject its own address', () => {
 });
 
 it('credits each teacher separately', () => {
-  expect(courseNode({ ...course, professor: 'Prof. A Rao, Dr. B Kumar' })['instructor']).toEqual([
-    { '@type': 'Person', name: 'A Rao' },
-    { '@type': 'Person', name: 'B Kumar' },
-  ]);
+  expect(courseNode({ ...course, professor: 'Prof. A Rao, Dr. B Kumar' })).toMatchObject({
+    hasCourseInstance: {
+      '@type': 'CourseInstance',
+      instructor: [
+        { '@type': 'Person', name: 'A Rao' },
+        { '@type': 'Person', name: 'B Kumar' },
+      ],
+    },
+  });
 });
 
 it('distinguishes different courses with identical names and credits in search results', () => {
@@ -92,4 +98,19 @@ it('only promises study materials that a course or institute offers', () => {
     institutePage({ name: 'IIT Madras', path: '/institutes/iit-madras', courses: [empty] })
       .description
   ).not.toMatch(/assignment/i);
+});
+
+it('lists visible course destinations in order when there are at least three', () => {
+  const other = { ...course, code: '106106127', questionCount: 0 };
+  expect(courseList([course, other])).toEqual([]);
+  expect(courseList([course, other, { ...course, code: '106106128' }])).toMatchObject([
+    {
+      '@type': 'ItemList',
+      itemListElement: [
+        { position: 1, url: 'https://nptelprep.in/courses/106106126' },
+        { position: 2, url: 'https://nptelprep.in/courses/106106127/lectures' },
+        { position: 3, url: 'https://nptelprep.in/courses/106106128' },
+      ],
+    },
+  ]);
 });

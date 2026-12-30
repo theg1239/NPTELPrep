@@ -157,8 +157,27 @@ export function courseNode(course: Listing): Node {
     url: site + coursePath(course),
     isAccessibleForFree: true,
     provider: { '@type': 'Organization', name: 'NPTEL', sameAs: 'https://nptel.ac.in' },
-    ...(teachers.length ? { instructor: teachers.map(name => ({ '@type': 'Person', name })) } : {}),
+    ...(teachers.length > 0 && {
+      hasCourseInstance: {
+        '@type': 'CourseInstance',
+        instructor: teachers.map(name => ({ '@type': 'Person', name })),
+      },
+    }),
   };
+}
+
+export function courseList(courses: Listing[]): Node[] {
+  if (courses.length < 3) return [];
+  return [
+    {
+      '@type': 'ItemList',
+      itemListElement: courses.map((course, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        url: site + coursePath(course),
+      })),
+    },
+  ];
 }
 
 /** Questions a search result can show as text: no formula and no picture. */
