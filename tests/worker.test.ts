@@ -17,10 +17,14 @@ vi.mock('cloudflare:workers', () => ({
 }));
 vi.mock('vinext/server/app-router-entry', () => ({
   default: {
-    fetch: async (request: Request) =>
-      new Response(request.headers.get('cookie') ?? 'anonymous', {
+    fetch: async (request: Request) => {
+      const { pathname } = new URL(request.url);
+      if (pathname !== '/' && pathname.endsWith('/'))
+        return new Response(null, { status: 308, headers: { location: pathname.slice(0, -1) } });
+      return new Response(request.headers.get('cookie') ?? 'anonymous', {
         headers: { 'content-type': 'text/html' },
-      }),
+      });
+    },
   },
 }));
 afterEach(() => {
@@ -64,16 +68,17 @@ it('never writes or replays a signed-in render through the Worker cache', async 
   expect(put).toHaveBeenCalledTimes(1);
 });
 
-it('redirects legacy subject slugs, leading-zero weekly links and timed week filters', async () => {
+async function go(path: string) {
   vi.stubGlobal('__WORKER_BUILD_ID__', 'test');
   vi.stubGlobal('caches', { open: async () => ({ put: vi.fn(), match: async () => undefined }) });
-  const go = async (path: string) => {
-    const res = await worker.fetch(new Request('https://example.test' + path), env, {
-      waitUntil() {},
-      passThroughOnException() {},
-    });
-    return [res.status, res.headers.get('location')];
-  };
+  const res = await worker.fetch(new Request('https://example.test' + path), env, {
+    waitUntil() {},
+    passThroughOnException() {},
+  });
+  return [res.status, res.headers.get('location')];
+}
+
+it('redirects legacy subject slugs, leading-zero weekly links and timed week filters', async () => {
   expect(await go('/courses?subject=computer-science&sort=questions')).toEqual([
     308,
     '/subjects/computer-science?sort=questions',
@@ -89,4 +94,21 @@ it('redirects legacy subject slugs, leading-zero weekly links and timed week fil
   // A week without questions leads to its course for now. A number that is no week is still missing.
   expect(await go('/courses/106106126/week/11/answers')).toEqual([307, '/courses/106106126']);
   expect((await go('/courses/106106126/week/40'))[0]).toBe(404);
+  expect(await go('/courses/106106126/flashcards?week=11')).toEqual([307, '/courses/106106126']);
+  expect((await go('/courses/106106126/flashcards?week=40'))[0]).toBe(404);
+});
+
+it('drops a trailing slash even when the page is missing', async () => {
+  expect(await go('/courses/999999999/')).toEqual([308, '/courses/999999999']);
+  expect(await go('/courses/999999999')).toEqual([404, null]);
+});
+
+it('sends capital letters and shortened addresses to a real page', async () => {
+  expect(await go('/Courses/106106126/Week/1/Answers?utm_source=x')).toEqual([
+    308,
+    '/courses/106106126/week/1/answers?utm_source=x',
+  ]);
+  expect(await go('/ABOUT')).toEqual([308, '/about']);
+  expect(await go('/subjects')).toEqual([308, '/courses']);
+  expect(await go('/professors')).toEqual([308, '/institutes']);
 });

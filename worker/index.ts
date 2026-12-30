@@ -197,6 +197,14 @@ const worker = {
 export default worker;
 
 function legacyRoute(url: URL) {
+  const lower = url.pathname.toLowerCase();
+  if (
+    lower !== url.pathname &&
+    /^\/(?:about|courses|guides|institutes|professors|subjects)(?:\/|$)/.test(lower)
+  )
+    return lower + url.search;
+  if (/^\/subjects\/?$/.test(lower)) return '/courses';
+  if (/^\/professors\/?$/.test(lower)) return '/institutes';
   const rawSubject = url.searchParams.get('subject') ?? '';
   const subject = subjectOf(rawSubject) ?? subjectFrom(rawSubject.toLowerCase());
   if (url.pathname === '/courses' && subject)
