@@ -3018,6 +3018,10 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     padding: 14px 0;
     border-bottom: 1px solid #ccc;
   }
+  /* A long first question would otherwise leave the title alone on its page. */
+  .read .wrongs > li:first-child {
+    break-inside: auto;
+  }
   .read .ro {
     margin-top: 8px;
   }
