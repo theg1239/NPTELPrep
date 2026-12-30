@@ -9,21 +9,29 @@ export type StudyTask = {
   notes: string;
 };
 
+export function calendarDate(raw: string) {
+  const date = raw.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}(?:T.+)?$/.test(raw) || !Number.isFinite(Date.parse(raw))) return;
+  if (new Date(date).toISOString().slice(0, 10) === date) return date;
+}
+
 export function loadTasks(courseCode: string): StudyTask[] {
   const saved = readStorage('studyPlan_' + courseCode);
   if (!record(saved) || !Array.isArray(saved['tasks'])) return [];
-  return saved['tasks'].filter(
-    (task: unknown): task is StudyTask =>
-      record(task) &&
-      typeof task['id'] === 'string' &&
-      typeof task['materialId'] === 'string' &&
-      typeof task['title'] === 'string' &&
-      typeof task['completed'] === 'boolean' &&
-      typeof task['notes'] === 'string' &&
-      typeof task['dueDate'] === 'string' &&
-      /^\d{4}-\d{2}-\d{2}$/.test(task['dueDate']) &&
-      Number.isFinite(Date.parse(task['dueDate']))
-  );
+  return saved['tasks'].flatMap((task: unknown): StudyTask[] => {
+    if (!record(task)) return [];
+    const { id, materialId, title, completed, notes, dueDate } = task;
+    if (
+      typeof id !== 'string' ||
+      typeof materialId !== 'string' ||
+      typeof title !== 'string' ||
+      typeof completed !== 'boolean' ||
+      typeof notes !== 'string'
+    )
+      return [];
+    const raw = typeof dueDate === 'string' ? dueDate : '';
+    return [{ id, materialId, title, completed, notes, dueDate: calendarDate(raw) ?? raw }];
+  });
 }
 
 export function saveTasks(courseCode: string, tasks: StudyTask[]) {

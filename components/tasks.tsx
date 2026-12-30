@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Action, Field, Segments } from './controls';
 import { Sheet, Toast, value } from './sheet';
 import { Mark } from './icon';
-import { loadTasks, saveTasks, type StudyTask } from '@/lib/study-plan';
+import { calendarDate, loadTasks, saveTasks, type StudyTask } from '@/lib/study-plan';
 export type TaskSource = { id: string; title: string };
 function day(offset: number) {
   const date = new Date();
@@ -67,7 +67,11 @@ export function TaskSheet({
         <input name="title" value={title} onChange={e => set(e.target.value)} />
       </Field>
       <Field label="Due">
-        <input type="date" name="due" defaultValue={task?.dueDate ?? day(1)} />
+        <input
+          type="date"
+          name="due"
+          defaultValue={task ? (calendarDate(task.dueDate) ?? '') : day(1)}
+        />
       </Field>
       <Field label="Notes">
         <textarea name="notes" rows={2} defaultValue={task?.notes} />
@@ -109,7 +113,8 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
       {show.length ? (
         <ul className="rows tasks">
           {show.map(t => {
-            const late = !t.completed && t.dueDate < day(0);
+            const date = calendarDate(t.dueDate);
+            const late = !t.completed && date && date < day(0);
             return (
               <li className="row" key={t.id}>
                 <button
@@ -131,10 +136,12 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
                   {t.notes && <small>{t.notes}</small>}
                   <span className={'due ' + (late ? 'late' : '')}>
                     {late ? 'Overdue, ' : ''}
-                    {new Date(t.dueDate + 'T12:00').toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                    })}
+                    {date
+                      ? new Date(date + 'T12:00').toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                        })
+                      : 'Date unknown'}
                   </span>
                 </span>
                 <Action name="edit" label="Edit" click={() => open(t)} />
