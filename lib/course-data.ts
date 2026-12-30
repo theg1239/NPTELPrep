@@ -55,6 +55,8 @@ export interface ChoiceQuestion {
   text: string;
   /** Shown after the text, in order. */
   figures?: Figure[];
+  /** NPTEL showed checkboxes, so several options could be right even when only one is. */
+  multiple: boolean;
   options: Option[];
   /** Labels of the correct options. Never empty, and each one exists in `options`. */
   answers: string[];
