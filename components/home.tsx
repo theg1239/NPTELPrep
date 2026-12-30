@@ -170,7 +170,12 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
   const code = /^(?:noc\d|[\d\s]*$)/i.test(asked);
   const wanted =
     courses && !hits.length && !code && asked.length > 2 && !namesNoCourse(asked) ? asked : '';
-  const { rows: questions, settled, failed: unsearched } = useQuestions(wanted);
+  const {
+    rows: questions,
+    settled,
+    failed: unsearched,
+    retry: retryQuestions,
+  } = useQuestions(wanted);
   const close = useMemo(
     () =>
       courses && wanted && settled && (!questions.length || wanted.split(/\s+/).length <= 3)
@@ -178,12 +183,12 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
         : [],
     [courses, wanted, settled, questions.length]
   );
-  const ready = !!courses && deferredQuery === query && settled;
+  const ready = !!courses && deferredQuery === query && settled && !unsearched;
   useEffect(() => {
-    if (!submitted.current || !(ready || failed)) return;
+    if (!submitted.current || !(ready || failed || unsearched)) return;
     submitted.current = false;
     if (ready) results.current?.querySelector('a')?.click();
-  }, [ready, failed]);
+  }, [ready, failed, unsearched]);
   const first = hits[0]?.code ?? questions[0]?.text ?? close[0]?.code;
   const quoted = '“' + (asked.length > 60 ? asked.slice(0, 60).trimEnd() + '…' : asked) + '”.';
   const note = hits.length
@@ -260,7 +265,8 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
               if (ready) results.current?.querySelector('a')?.click();
               else {
                 submitted.current = true;
-                void load();
+                if (unsearched) retryQuestions();
+                else void load();
               }
             }}
           />
@@ -313,9 +319,13 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
           ) : (
             <>
               <p className="none">{note}</p>
-              {failed && (
+              {(failed || unsearched) && (
                 <div className="acts">
-                  <button type="button" className="btn quiet" onClick={() => void load()}>
+                  <button
+                    type="button"
+                    className="btn quiet"
+                    onClick={() => (failed ? void load() : retryQuestions())}
+                  >
                     Try again
                   </button>
                 </div>
