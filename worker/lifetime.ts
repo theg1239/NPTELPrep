@@ -3,7 +3,10 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { PrismaClient } from '@/prisma/generated/client';
 
 export class RequestLifetime {
-  constructor(readonly clientIp = 'unknown') {}
+  constructor(
+    readonly clientIp = 'unknown',
+    readonly signal = new AbortController().signal
+  ) {}
   client?: PrismaClient;
   catalog?: Catalog;
   course?: CourseDocument;

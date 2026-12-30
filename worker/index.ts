@@ -67,7 +67,10 @@ const worker = {
       const hit = await edge.match(anonymous.url);
       if (hit) return hit;
     }
-    const scope = new RequestLifetime(request.headers.get('cf-connecting-ip') ?? 'unknown');
+    const scope = new RequestLifetime(
+      request.headers.get('cf-connecting-ip') ?? 'unknown',
+      request.signal
+    );
     return lifetime.run(scope, async () => {
       let sent: Promise<void> | undefined;
       try {

@@ -94,3 +94,19 @@ it('keeps valid rows and the first valid question per week and number without lo
     warn.mockRestore();
   }
 });
+
+it('bounds both R2 lookup and body reads', async () => {
+  vi.useFakeTimers();
+  try {
+    const stalled = new Promise<never>(() => {});
+    get.mockReturnValueOnce(stalled).mockResolvedValueOnce({ json: () => stalled });
+    const checks = Promise.all([
+      expect(getCatalog()).rejects.toThrow('timed out'),
+      expect(getCourse(courses[0].code)).rejects.toThrow('timed out'),
+    ]);
+    await vi.advanceTimersByTimeAsync(5000);
+    await checks;
+  } finally {
+    vi.useRealTimers();
+  }
+});

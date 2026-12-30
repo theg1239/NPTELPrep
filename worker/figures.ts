@@ -1,3 +1,4 @@
+import { readR2 } from './r2';
 import { isFigureKey } from '@/lib/validate';
 
 export async function serveFigure(
@@ -13,16 +14,24 @@ export async function serveFigure(
   const cache = await caches.open('figures');
   const hit = await cache.match(request.url);
   if (hit) return request.method === 'GET' ? hit : new Response(null, { headers: hit.headers });
-  const object = await bucket.get(key);
+  let object;
+  try {
+    object = await readR2(() => bucket.get(key));
+  } catch {
+    return new Response(null, { status: 503, headers: { 'cache-control': 'no-store' } });
+  }
   if (!object) return new Response(null, { status: 404 });
-  const response = new Response(object.body, {
-    headers: {
-      'Content-Type': 'image/webp',
-      'Cache-Control': 'public, max-age=31536000, immutable',
-      'X-Content-Type-Options': 'nosniff',
-      ETag: object.httpEtag,
-    },
-  });
+  const response = new Response(
+    object.body.pipeThrough(new TransformStream(), { signal: AbortSignal.timeout(5000) }),
+    {
+      headers: {
+        'Content-Type': 'image/webp',
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        'X-Content-Type-Options': 'nosniff',
+        ETag: object.httpEtag,
+      },
+    }
+  );
   ctx.waitUntil(cache.put(request.url, response.clone()));
   return request.method === 'GET' ? response : new Response(null, { headers: response.headers });
 }
