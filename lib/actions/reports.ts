@@ -1,5 +1,3 @@
-'use server';
-
 import { env } from 'cloudflare:workers';
 import { session } from '@/lib/auth';
 import { database } from '@/lib/prisma';
@@ -8,10 +6,10 @@ import { count, isCourseCode } from '@/lib/validate';
 import { lifetime } from '@/worker/lifetime';
 
 export async function reportQuestion(
-  courseCode: string,
-  week: number,
-  number: number,
-  reason: string
+  courseCode: unknown,
+  week: unknown,
+  number: unknown,
+  reason: unknown
 ) {
   const invalid = { success: false, message: 'Invalid course, question or reason.' };
   if (
