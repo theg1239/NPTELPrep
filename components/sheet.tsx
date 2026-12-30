@@ -16,7 +16,8 @@ export function Sheet({
   onSubmit: (form: FormData) => Promise<string | void> | string | void;
   close: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useRef<HTMLDialogElement>(null),
+    heading = useRef<HTMLHeadingElement>(null);
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   const dismiss = useRef(close);
@@ -28,6 +29,8 @@ export function Sheet({
     if (!el) return;
     const opener = document.activeElement;
     el.showModal();
+    // Safari would draw a focus ring around the Close button after a tap.
+    heading.current?.focus();
     const marker = crypto.randomUUID();
     history.pushState({ ...history.state, sheet: marker }, '');
     function back() {
@@ -81,7 +84,9 @@ export function Sheet({
         }}
       >
         <div className="dh">
-          <h2 id="sheet-title">{title}</h2>
+          <h2 id="sheet-title" ref={heading} tabIndex={-1}>
+            {title}
+          </h2>
           <button className="ib" type="button" aria-label="Close" onClick={close}>
             <Mark name="no" />
           </button>

@@ -141,7 +141,8 @@ small {
   outline: 3px solid var(--hi);
   outline-offset: 2px;
 }
-h1:focus {
+h1:focus,
+h2:focus {
   outline: 0;
 }
 .sr {
