@@ -2075,6 +2075,33 @@ textarea {
     background: var(--soft);
     color: var(--fg);
   }
+  .tabs a:not([aria-current]):hover,
+  .seg button:not([aria-pressed='true']):hover {
+    color: var(--fg);
+  }
+  .hasnav .tabs a:not([aria-current]):hover {
+    background: var(--soft);
+  }
+  .wks button:not([aria-pressed='true']):hover {
+    border-color: var(--hi);
+  }
+  .wks button[aria-pressed='true']:hover {
+    background: var(--hi2);
+    border-color: var(--hi2);
+  }
+  select:hover {
+    border-color: var(--dim);
+  }
+  .byweek a:hover,
+  .languages a:hover,
+  .prog a:hover,
+  .ph a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .tick:not(.on):hover::after {
+    border-color: var(--fg);
+  }
 }
 
 /* A press answers at once, on the way down. Nothing here moves or fades. */
