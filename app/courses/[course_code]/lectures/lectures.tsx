@@ -1,6 +1,6 @@
 'use client';
 import { useState, useLayoutEffect, useMemo, useRef } from 'react';
-import { loadBookmarks, saveBookmarks } from '@/lib/storage';
+import { loadBookmarks, saveBookmarks, watchStorage } from '@/lib/storage';
 import { lectures, taskSources, videoEmbed, videoId } from '@/lib/materials';
 import type { Material } from '@/lib/course-data';
 import { Icon } from '@/components/icon';
@@ -59,7 +59,10 @@ export function Lectures({
     [message, say] = useState('');
   const list = useRef<HTMLUListElement>(null),
     held = useRef<{ row: Element; top: number } | null>(null);
-  useLayoutEffect(() => set(loadBookmarks(code, materials)), [code, materials]);
+  useLayoutEffect(
+    () => watchStorage('bookmarks_' + code, () => set(loadBookmarks(code, materials))),
+    [code, materials]
+  );
   // Opening one row closes another. When that one was above, this keeps the clicked row still.
   useLayoutEffect(() => {
     if (held.current)
@@ -79,10 +82,11 @@ export function Lectures({
     return saved.includes(row.item.id) || (!!row.transcript && saved.includes(row.transcript.id));
   }
   function toggle(row: Row) {
-    const on = bookmark(row),
+    const latest = loadBookmarks(code, materials),
+      on = bookmark(row),
       next = on
-        ? saved.filter(id => id !== row.item.id && id !== row.transcript?.id)
-        : [...saved, row.item.id];
+        ? latest.filter(id => id !== row.item.id && id !== row.transcript?.id)
+        : [...new Set([...latest, row.item.id])];
     if (!saveBookmarks(code, next)) return say('Could not save the change on this device.');
     set(next);
     say(on ? 'Removed from saved' : 'Saved');

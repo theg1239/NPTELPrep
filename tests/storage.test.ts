@@ -9,6 +9,7 @@ import {
   viewedWeeks,
   loadBookmarks,
   saveStorage,
+  watchStorage,
 } from '@/lib/storage';
 import { courses } from './fixtures';
 import { loadTasks, saveTasks } from '@/lib/study-plan';
@@ -38,6 +39,24 @@ it('isolates corrupt records and ignores malformed JSON or blocked storage', () 
   vi.stubGlobal('localStorage', undefined);
   expect(() => saveStorage('quizProgress', {})).not.toThrow();
   expect(quizProgress()).toEqual({});
+});
+
+it('refreshes a planner when another tab changes it or clears storage', () => {
+  const tab = new EventTarget();
+  vi.stubGlobal('window', tab);
+  const refresh = vi.fn();
+  const stop = watchStorage('studyPlan_a', refresh);
+  const change = (key: string | null) =>
+    tab.dispatchEvent(Object.assign(new Event('storage'), { key }));
+  expect(refresh).toHaveBeenCalledOnce();
+  change('studyPlan_b');
+  expect(refresh).toHaveBeenCalledOnce();
+  change('studyPlan_a');
+  change(null);
+  expect(refresh).toHaveBeenCalledTimes(3);
+  stop();
+  change('studyPlan_a');
+  expect(refresh).toHaveBeenCalledTimes(3);
 });
 
 it('keeps the best percentage and migrates old missed text once, across weeks and courses', async () => {

@@ -21,6 +21,19 @@ export function saveStorage(key: string, value: Record<string, unknown> | unknow
   }
 }
 
+export function watchStorage(key: string, refresh: () => void) {
+  function changed(event: StorageEvent) {
+    if (event.key === null || event.key === key) refresh();
+  }
+  refresh();
+  window.addEventListener('storage', changed);
+  window.addEventListener('pageshow', refresh);
+  return () => {
+    window.removeEventListener('storage', changed);
+    window.removeEventListener('pageshow', refresh);
+  };
+}
+
 function entries<T>(key: string, valid: (value: unknown, id: string) => value is T) {
   const input = readStorage(key);
   const result: Record<string, T> = {};
