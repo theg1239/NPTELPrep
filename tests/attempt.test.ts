@@ -1,7 +1,7 @@
 import { expect, it, vi, afterEach } from 'vitest';
 import { courses } from './fixtures';
 import { saveAttempt, restoreAttempt, watchAttempt } from '@/lib/saved-attempt';
-import { advance, start } from '@/lib/attempt';
+import { advance, start, timeNotice } from '@/lib/attempt';
 import { questionVersion } from '@/lib/quiz';
 import {
   continuation,
@@ -19,6 +19,20 @@ const questions = courses[0].assignments.flatMap(a =>
 );
 const code = courses[0].code;
 afterEach(() => vi.unstubAllGlobals());
+it('says how long is left once as an exam clock passes each mark', () => {
+  const notices = Array.from({ length: 600 }, (_, i) => timeNotice(600 - i, 599 - i)).filter(
+    Boolean
+  );
+  expect(notices).toEqual([
+    '5 minutes left',
+    '1 minute left',
+    '30 seconds left',
+    '10 seconds left',
+  ]);
+  // A tab that slept through a mark says what is left now.
+  expect(timeNotice(200, 41)).toBe('41 seconds left');
+  expect(timeNotice(60, 60)).toBeUndefined();
+});
 it('locks practice answers, waits for multi-select and retries only wrong answers', () => {
   let state = advance(start(questions, 'practice', 0), { type: 'pick', index: 0 }, 1);
   expect(state.answers['1-1']?.correct).toBe(false);

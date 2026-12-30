@@ -12,6 +12,8 @@ export type QuestionView = Question & {
   choices: ReactNode[];
   /** The typed answer. Choices show their own right options. */
   solution: ReactNode;
+  /** The right options in words, for a screen reader. */
+  right: string;
 };
 
 // Browsers space a minus as subtraction unless it starts a row. After an opening bracket, a
@@ -205,7 +207,13 @@ export function presentQuestion(input: Question): QuestionView {
     prompt
   );
   if (question.kind === 'text')
-    return { ...question, content, choices: [], solution: courseText(answerText(question)) };
+    return {
+      ...question,
+      content,
+      choices: [],
+      solution: courseText(answerText(question)),
+      right: '',
+    };
   const choices = question.options.map(option =>
     option.figure ? (
       <>
@@ -216,23 +224,30 @@ export function presentQuestion(input: Question): QuestionView {
       courseText(option.text)
     )
   );
-  return { ...question, content, choices, solution: null };
+  const right = question.options
+    .filter(o => question.answers.includes(o.label))
+    .map(o => o.label + ' ' + words(o.text || o.figure?.alt || ''))
+    .join(question.multiple ? ' and ' : ' or ');
+  return { ...question, content, choices, solution: null, right };
+}
+
+function words(text: string) {
+  return raisedText(
+    text.replace(formula, (whole: string, source?: string) => {
+      if (!source) return '$';
+      try {
+        return sayMath(mathml(source));
+      } catch {
+        return whole.replace(/[$\\]/g, '');
+      }
+    })
+  );
 }
 
 /** A question and its answer as one line to read aloud. */
 export function spoken(question: Question) {
-  const text = question.text + '. Answer: ' + answerText(question);
   return {
     number: question.number,
-    text: raisedText(
-      text.replace(formula, (whole: string, source?: string) => {
-        if (!source) return '$';
-        try {
-          return sayMath(mathml(source));
-        } catch {
-          return whole.replace(/[$\\]/g, '');
-        }
-      })
-    ),
+    text: words(question.text + '. Answer: ' + answerText(question)),
   };
 }

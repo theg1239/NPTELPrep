@@ -54,6 +54,13 @@ export function start<Q extends QuizQuestion>(
           : { kind: 'practice' },
   };
 }
+/** What to say aloud as an exam clock passes 5 minutes, 1 minute, 30 seconds and 10 seconds. */
+export function timeNotice(before: number, left: number) {
+  if (left <= 0 || ![300, 60, 30, 10].some(mark => left <= mark && mark < before)) return;
+  const minutes = Math.round(left / 60);
+  if (left < 60) return left + (left === 1 ? ' second left' : ' seconds left');
+  return minutes + (minutes === 1 ? ' minute left' : ' minutes left');
+}
 export function filled(answer?: ResponseValue) {
   return Boolean(answer?.text.trim() || answer?.selectedOptions.length);
 }
