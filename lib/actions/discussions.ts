@@ -1,5 +1,6 @@
 'use server';
 
+import { env } from 'cloudflare:workers';
 import { database } from '@/lib/prisma';
 import { session } from '@/lib/auth';
 import { getCourse, isCourseCode } from '@/lib/course-store';
@@ -15,6 +16,11 @@ async function actor(courseCode: string) {
   const user = (await session())?.user;
   if (!user?.id || !isCourseCode(courseCode)) throw new Error('Unauthorized');
   return user;
+}
+
+async function checkPostingLimit(userId: string) {
+  const { success } = await env.REPORT_LIMIT.limit({ key: 'discussion:' + userId });
+  if (!success) throw new Error('Too many posts. Try again in a minute.');
 }
 
 async function checkTarget(
@@ -51,6 +57,7 @@ export async function createPost({
   tags: string[];
 }) {
   const user = await actor(courseCode);
+  await checkPostingLimit(user.id);
   const course = await getCourse(courseCode);
   if (
     !Array.isArray(tags) ||
@@ -86,6 +93,7 @@ export async function createReply({
 }) {
   const user = await checkTarget('post', postId, courseCode, false);
 
+  await checkPostingLimit(user.id);
   const reply = await database().reply.create({
     data: {
       content: requiredText(content),
