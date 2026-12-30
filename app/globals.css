@@ -542,18 +542,24 @@ input::-webkit-search-cancel-button {
 .ask p + p {
   margin-top: 0.6em;
 }
-.ask pre {
+pre,
+code {
   font:
     0.8824rem/1.55 ui-monospace,
     Menlo,
     Consolas,
     monospace;
   letter-spacing: 0;
-  margin-top: 14px;
+}
+pre {
+  margin-block: 6px;
   padding: 16px;
   border-radius: 12px;
   background: var(--soft);
-  overflow-x: auto;
+}
+.opt pre {
+  margin: 0;
+  padding: 10px 12px;
 }
 .fig {
   display: block;
@@ -2044,7 +2050,9 @@ main {
 }
 /* The cut edge fades while there is more to scroll to. */
 @supports (animation-timeline: scroll()) {
-  .math:is(.wide, .long) {
+  .math:is(.wide, .long),
+  .overflow-x-auto,
+  pre {
     animation: more linear both;
     animation-timeline: scroll(self inline);
   }

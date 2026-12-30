@@ -99,3 +99,37 @@ it('spaces a leading minus as a sign and boxes only a formula that may not fit',
   ).toContain('math wide');
   expect(html('$' + 'a + '.repeat(40) + 'b$')).toContain('math wide');
 });
+
+it('keeps the indentation and line breaks of a program', () => {
+  const html = renderToStaticMarkup(
+    <>
+      {courseText(
+        'What does this print?\n\ndef f(x):\n    if x > 1: # Line 2\n        return **x\n    return 0\n\nPick one.'
+      )}
+    </>
+  );
+  expect(html).toContain(
+    '<pre>def f(x):\n    if x &gt; 1: # Line 2\n        return **x\n    return 0</pre>'
+  );
+  expect(html).toContain('Pick one.');
+  const sets = 'Let\nL1 = {w | w is even}\nL2 = {w | w is odd}\nWhich is regular?';
+  expect(renderToStaticMarkup(<>{courseText(sets)}</>)).not.toContain('<pre>');
+});
+
+it('draws rows that are split by tabs, and a table whose rule is short', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  expect(html('Data:\nArea 1\tArea 2\nBase\t500\t600\nLoad\t1\t2\nFind x.')).toContain(
+    '<tr><td></td><td>Area 1</td><td>Area 2</td></tr><tr><td>Base</td>'
+  );
+  expect(html('| x | 1 | 2 |\n|---|---| \n| y | 3 | 4 |')).toContain('<td>4</td>');
+  expect(html('one\ttwo\nthree')).not.toContain('<table>');
+});
+
+it('draws Markdown bold and code but leaves powers and shell quotes', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  expect(html('Use **x[ (x > 1) ]** in `df` now')).toBe(
+    'Use <b>x[ (x &gt; 1) ]</b> in <code>df</code> now'
+  );
+  for (const text of ['f**2 + d**2', 'i=`expr i + 1`', '**kwargs, **args'])
+    expect(html(text)).toBe(text);
+});
