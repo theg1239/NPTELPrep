@@ -853,6 +853,14 @@ textarea,
   border-radius: 12px;
   background: var(--card);
 }
+/* An iPhone otherwise sizes a date field to its text and ignores the padding. */
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+}
 textarea {
   padding: 10px 14px;
   resize: vertical;
