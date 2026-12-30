@@ -2742,6 +2742,7 @@ main {
   .tabs [aria-current],
   .hasnav .tabs [aria-current],
   .wks [aria-pressed='true'],
+  .talk[aria-pressed='true'],
   .weeks .now,
   .opt.on,
   .strip [aria-current],

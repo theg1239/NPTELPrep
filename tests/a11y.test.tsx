@@ -96,6 +96,7 @@ it('gives answers pages a quiz link in the top toolbar', () => {
   const toolbar = html.split('<ol class="wrongs">')[0] ?? '';
   expect(toolbar).toContain(`href="/courses/${course.code}/week/${week.week}"`);
   expect(toolbar).toContain('Take quiz');
+  expect(toolbar).toMatch(/class="btn quiet talk"[^>]*aria-pressed="false"/);
 });
 
 it('gives repeated report and lecture action buttons distinct accessible names', () => {

@@ -124,7 +124,8 @@ export function Reader({
           </select>
         </label>
         <button
-          className="btn quiet talk"
+          className={speaking ? 'btn talk' : 'btn quiet talk'}
+          aria-pressed={speaking}
           onClick={() => (speaking ? stop() : speak(cards ? at : 0))}
         >
           <Icon name="speak" />
