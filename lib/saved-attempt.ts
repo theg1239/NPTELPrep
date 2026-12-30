@@ -74,3 +74,26 @@ export function restoreAttempt<Q extends QuizQuestion>(
   }
   return result;
 }
+
+export function watchAttempt<Q extends QuizQuestion>(
+  key: string,
+  initial: Attempt<Q>,
+  update: (state: Attempt<Q>) => void
+) {
+  function refresh() {
+    const saved = restoreAttempt(key, initial);
+    if (saved) update(saved);
+  }
+  function changed(event: StorageEvent) {
+    if (event.key === storageKey && snapshots()[0]?.['key'] === key) refresh();
+  }
+  function shown(event: PageTransitionEvent) {
+    if (event.persisted) refresh();
+  }
+  window.addEventListener('storage', changed);
+  window.addEventListener('pageshow', shown);
+  return () => {
+    window.removeEventListener('storage', changed);
+    window.removeEventListener('pageshow', shown);
+  };
+}

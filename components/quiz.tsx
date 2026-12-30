@@ -2,7 +2,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
 import { advance, filled, marked, start, type Attempt, type Event } from '@/lib/attempt';
 import { answerText, needsContext, questionId } from '@/lib/quiz';
-import { saveAttempt, restoreAttempt } from '@/lib/saved-attempt';
+import { saveAttempt, restoreAttempt, watchAttempt } from '@/lib/saved-attempt';
 import { persist, loadMarks, rememberWeek } from '@/lib/progress';
 import type { QuestionView } from '@/lib/question-view';
 import { Go } from './go';
@@ -179,11 +179,13 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       if (resumed !== saved) persist(code, weeks.length, resumed, saved);
       saveAttempt(attemptKey, resumed);
       update(resumed);
+      return watchAttempt(attemptKey, initial, update);
     }
   });
   useLayoutEffect(() => {
-    initialize();
+    const stop = initialize();
     settle(true);
+    return stop;
   }, []);
   function send(event: Event) {
     const next = advance(state, event, Date.now());
@@ -276,7 +278,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       <header className="qhead">
         <Back code={code} name={name} />
         <b>{title}</b>
-        {!ended && <Report code={code} week={q.week} number={q.number} />}
+        {!ended && <Report key={questionId(q)} code={code} week={q.week} number={q.number} />}
       </header>
       <Strip state={state} send={send} />
       {ended ? (

@@ -1,6 +1,6 @@
 import { expect, it, vi, afterEach } from 'vitest';
 import { courses } from './fixtures';
-import { saveAttempt, restoreAttempt } from '@/lib/saved-attempt';
+import { saveAttempt, restoreAttempt, watchAttempt } from '@/lib/saved-attempt';
 import { advance, start } from '@/lib/attempt';
 import { continuation, loadMarks, misses, persist, recent, rememberWeek } from '@/lib/progress';
 import { courseProgress, reviewIds, saveStorage } from '@/lib/storage';
@@ -115,4 +115,33 @@ it('keeps a correction from another tab when checking or finishing an older week
   expect(loadMarks(code)['1-1']?.correct).toBe(true);
   persist(code, 2, advance(result, { type: 'restart' }, 8), result);
   expect(loadMarks(code)).toEqual({});
+});
+
+it('updates an open exam when another tab answers or submits the same attempt', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const tab = new EventTarget();
+  vi.stubGlobal('window', tab);
+  function notify() {
+    tab.dispatchEvent(Object.assign(new Event('storage'), { key: 'quizAttempts' }));
+  }
+  const exam = start(questions, 'exam', 100);
+  const update = vi.fn();
+  saveAttempt('a', exam);
+  const stop = watchAttempt('a', exam, update);
+  const answer = advance(exam, { type: 'pick', index: 1 }, 101);
+  saveAttempt('b', answer);
+  notify();
+  expect(update).not.toHaveBeenCalled();
+  saveAttempt('a', answer);
+  notify();
+  expect(update).toHaveBeenCalledWith(answer);
+  const result = advance(answer, { type: 'finish' }, 102);
+  saveAttempt('a', result);
+  notify();
+  expect(update).toHaveBeenLastCalledWith(result);
+  stop();
+  saveAttempt('a', exam);
+  notify();
+  expect(update).toHaveBeenCalledTimes(2);
 });
