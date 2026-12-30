@@ -4,6 +4,7 @@ const origin = 'http://127.0.0.1:' + (process.argv[2] || 4173);
 const course = '/courses/106106126';
 const checks = [
   ['/', 'Explore Courses'],
+  ['/about', 'Course Catalog'],
   ['/courses', 'Programming and Data Structures'],
   [course, 'Quiz Options'],
   [course + '/practice', 'first in, first out'],
@@ -13,6 +14,7 @@ const checks = [
     'first in, first out',
   ]),
   [course + '/quiz/weekly?weeks=2', 'How many bits'],
+  [course + '/quiz/progress?review=2-1', 'How many bits'],
   [course + '/materials', 'Introduction transcript'],
   [course + '/materials/transcript-1', 'lecture.pdf'],
   [course + '/videos', 'Introduction to programming'],

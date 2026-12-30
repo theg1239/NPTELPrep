@@ -28,7 +28,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { answerText, toggleOption, type Answer, type QuizQuestion } from '@/lib/quiz';
+import { answerText, questionId, toggleOption, type Answer, type QuizQuestion } from '@/lib/quiz';
 import { useQuiz, type QuizProps } from './use-quiz';
 import ReportQuestion from '@/components/report-question';
 const PowerUp = ({
@@ -702,19 +702,19 @@ const ResultScreen = ({
 };
 
 export default function InteractiveQuiz(props: QuizProps) {
-  const { questions, courseCode, quizType } = props;
-  const [review, setReview] = useState<QuizQuestion[]>();
+  const { courseCode, quizType } = props;
+  const router = useRouter();
   useEffect(() => {
-    if (quizType !== 'progress') return;
+    if (quizType !== 'progress' || new URLSearchParams(window.location.search).has('review'))
+      return;
     const previous = JSON.parse(localStorage.getItem('quizProgress') || '{}')[courseCode];
-    const missed = questions.filter(q => previous?.incorrectQuestions?.includes(q.text));
-    setReview((missed.length ? missed : questions).slice(0, 20));
-  }, [courseCode, questions, quizType]);
-  if (quizType === 'progress' && !review) return null;
+    if (previous?.missed?.length)
+      router.replace('?review=' + encodeURIComponent(previous.missed.slice(0, 20).join(',')));
+  }, [courseCode, quizType, router]);
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 p-4 text-gray-100">
       <div className="z-10 w-full max-w-4xl">
-        <Quiz {...props} questions={review ?? questions} />
+        <Quiz key={props.questions.map(questionId).join(',')} {...props} />
       </div>
     </div>
   );

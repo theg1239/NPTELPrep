@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { grade, type Answer, type QuizQuestion, type QuizType } from '@/lib/quiz';
+import { grade, questionId, type Answer, type QuizQuestion, type QuizType } from '@/lib/quiz';
 
 export interface QuizProps {
   quizType: QuizType;
@@ -46,7 +46,7 @@ export function useQuiz({ questions, courseCode, quizTime, totalWeeks }: QuizPro
     if (!quizEnded) return;
     const progress = JSON.parse(localStorage.getItem('quizProgress') || '{}');
     progress[courseCode] = {
-      incorrectQuestions: questions.filter((_, i) => !userAnswers[i].correct).map(q => q.text),
+      missed: questions.filter((_, i) => !userAnswers[i].correct).map(questionId),
       score,
       total: questions.length,
     };

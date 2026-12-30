@@ -24,3 +24,16 @@ it('grades typed alternatives and omits unanswerable text from quizzes', () => {
     questions: [expect.anything()],
   });
 });
+
+it('sends at most twenty progress questions and can target previous misses', () => {
+  const many = [
+    {
+      week: 1,
+      title: 'week',
+      questions: Array.from({ length: 40 }, (_, i) => ({ ...single, number: i + 1 })),
+    },
+  ];
+  expect(selectQuiz(many, 'progress', {}).questions).toHaveLength(20);
+  const { questions } = selectQuiz(many, 'progress', { review: '1-33' });
+  expect(questions.map(q => q.number)).toEqual([33]);
+});

@@ -97,17 +97,15 @@ export default function AboutClient() {
               <Card className="flex h-full flex-col border-blue-800 bg-blue-950/50 p-4 shadow-xl sm:p-6">
                 <div className="mb-3 flex items-center sm:mb-4">
                   <Code className="mr-2 h-5 w-5 text-blue-400 sm:h-6 sm:w-6" />
-                  <h2 className="text-lg font-bold text-blue-300 sm:text-xl">NPTELPrep API</h2>
+                  <h2 className="text-lg font-bold text-blue-300 sm:text-xl">Course Catalog</h2>
                 </div>
                 <p className="mb-2 flex-grow text-sm text-gray-200 sm:mb-3 sm:text-base">
-                  Our platform is powered by the open-source NPTELPrep API, providing access to
-                  NPTEL course data, questions, and study materials.
+                  Search by course name or code to find practice questions, video lectures and study
+                  materials.
                 </p>
-                <div className="mb-3 rounded-md border border-blue-700 bg-blue-900/50 p-2 sm:p-3">
-                  <code className="break-all text-xs text-blue-200 sm:text-sm">
-                    https://api.nptelprep.in
-                  </code>
-                </div>
+                <Link href="/courses" className="mb-3 text-blue-200 underline">
+                  Browse courses
+                </Link>
                 <div className="flex flex-wrap gap-1 sm:gap-2">
                   <Badge className="bg-blue-600 text-xs sm:text-sm">Free to Use</Badge>
                   <Badge className="bg-blue-600 text-xs sm:text-sm">Non-commercial use only</Badge>

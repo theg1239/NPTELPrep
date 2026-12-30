@@ -37,6 +37,10 @@ export function toggleOption(question: Question, selected: number[], index: numb
   return selected.includes(index) ? selected.filter(i => i !== index) : [...selected, index];
 }
 
+export function questionId(question: QuizQuestion) {
+  return question.week + '-' + question.number;
+}
+
 export function selectQuiz(
   assignments: Assignment[],
   type: QuizType,
@@ -46,6 +50,11 @@ export function selectQuiz(
   const questions = assignments
     .filter(a => type !== 'weekly' || !weeks || weeks.includes(a.week))
     .flatMap(a => a.questions.filter(gradable).map(q => ({ ...q, week: a.week })));
+  if (type === 'progress') {
+    const ids = new Set(typeof params.review === 'string' ? params.review.split(',') : []);
+    const missed = questions.filter(q => ids.has(questionId(q)));
+    return { questions: (missed.length ? missed : questions).slice(0, 20), minutes: 0 };
+  }
   if (type === 'quick' || type === 'timed') {
     for (let i = questions.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
