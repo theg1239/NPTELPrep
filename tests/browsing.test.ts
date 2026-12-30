@@ -14,6 +14,7 @@ import {
   languageLabel,
   lectures,
   lectureMaterial,
+  searchLectures,
   taskSources,
 } from '@/lib/materials';
 import { dueLabel, loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
@@ -103,6 +104,20 @@ it('tells apart lectures with the same title in the planner', () => {
     'Lecture 2: Beams (Contd.)',
     'Lecture 3: Beams (Contd.)',
   ]);
+  const audioFirst = [
+    {
+      id: 'audio-1',
+      type: 'audio' as const,
+      title: 'Lecture 1 Intro',
+      links: [{ language: 'English', url: 'https://example.org/a1.mp3' }],
+    },
+    named(1, 'Lecture 1 Intro'),
+  ];
+  expect(lectures(audioFirst).map(r => r.item.id)).toEqual(['lecture-1', 'audio-1']);
+  expect(taskSources([], audioFirst)).toEqual([
+    { id: 'lecture-1', title: 'Lecture 1: Intro' },
+    { id: 'audio-1', title: 'Lecture 1 audio: Intro' },
+  ]);
 });
 
 it('round-trips compact listings and matches unordered terms across fields', () => {
@@ -124,6 +139,45 @@ it('shows the document students search for, including transcripts paired with vi
   expect(matches('audio', true)).toEqual([]);
   expect(matches('audio', false)).toEqual(['audio-1']);
   expect(matches('transcript', false)).toEqual(['lecture-1']);
+});
+
+it('matches lecture searches across half words, numbers, languages and misspellings', () => {
+  const video = (id: string, title: string) => ({
+    id,
+    title,
+    type: 'video' as const,
+    url: 'https://example.org/' + id + '.mp4',
+  });
+  const rows = lectures([
+    video('lecture-1', 'Motivation for Counting'),
+    video('lecture-3', "Rubik's Cube Example"),
+    video('lecture-5', 'Counting in Computer Science'),
+    video('lecture-12', 'Pigeonhole Principle'),
+    video('lecture-101', 'Lagrange\u2019s theorem'),
+    {
+      id: 'transcript-5',
+      title: 'Counting in Computer Science',
+      type: 'transcript',
+      links: [
+        { language: 'English-Verified', url: 'https://example.org/5-en.pdf' },
+        { language: 'Hindi', url: 'https://example.org/5-hi.pdf' },
+      ],
+    },
+  ]);
+  const find = (query: string, docs = false) =>
+    searchLectures(rows, query, docs).map(({ doc }) => doc.id);
+  expect(find('count')).toEqual(['lecture-1', 'lecture-5']);
+  expect(find('counting science')).toEqual(['lecture-5']);
+  expect(find('lagrange theorem')).toEqual(['lecture-101']);
+  expect(find('rubiks')).toEqual(['lecture-3']);
+  expect(find('01')).toEqual(['lecture-1']);
+  expect(find('lec 12')).toEqual(['lecture-12']);
+  expect(find('l12')).toEqual(['lecture-12']);
+  expect(find('hindi')).toEqual(['lecture-5']);
+  expect(find('hindi', true)).toEqual(['transcript-5']);
+  expect(find('pigeonhloe')).toEqual(['lecture-12']);
+  expect(find('motivaton')).toEqual(['lecture-1']);
+  expect(find('zzzzz')).toEqual([]);
 });
 
 it('finds misspelled course names and ranks exact teacher matches ahead of loose ones', () => {
@@ -326,12 +380,16 @@ it('strips redundant lecture prefixes without mangling bare or range titles', ()
     video('lecture-2', 'L2-Early development of flights'),
     video('lecture-3', 'Lecture 3 Types of Mooring Masts'),
     video('lecture-4', 'Lecture-04-05'),
+    video('lecture-5', 'Lecture 5 | Origin of the Earth'),
+    video('lecture-6', 'Lecture-06.Instability of Flows'),
   ]);
   expect(rows.map(r => r.title)).toEqual([
     'Introduction',
     'Early development of flights',
     'Types of Mooring Masts',
     'Lecture-04-05',
+    'Origin of the Earth',
+    'Instability of Flows',
   ]);
 });
 

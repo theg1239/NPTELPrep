@@ -1,3 +1,4 @@
+import { slips, words } from './catalog';
 import type { Material } from './course-data';
 
 export function videoId(url: string) {
@@ -61,7 +62,7 @@ export function materialTitle(m: Material) {
     .replace(/\s+([?,:])/g, '$1')
     .trim();
   const stripped = base
-    .replace(/^(?:Lecture|Lec\.?)\s*[-:]?\s*\d+\s*(?:[:\-–—_]+|\s+(?=[A-Za-z]))\s*/i, '')
+    .replace(/^(?:Lecture|Lec\.?)\s*[-:]?\s*\d+\s*(?:[:\-–—_|.]+|\s+(?=[A-Za-z]))\s*/i, '')
     .replace(/^L\s*\d+\s*[:\-–—]\s*/i, '')
     .trim();
   if (stripped && !/^(?:\d+|new|old|part\s*\w+|\(?contd\.?\)?|[a-z]|\(.*\))$/i.test(stripped))
@@ -152,19 +153,75 @@ export function lectures(materials: Material[]) {
     .sort(
       (a, b) =>
         Number(b.item.type === 'book') - Number(a.item.type === 'book') ||
-        Number(a.number ?? Infinity) - Number(b.number ?? Infinity)
+        Number(a.number ?? Infinity) - Number(b.number ?? Infinity) ||
+        Number(a.item.type === 'audio') - Number(b.item.type === 'audio')
     );
 }
-export function lectureMaterial(
-  row: ReturnType<typeof lectures>[number],
-  query: string,
-  documents: boolean
-) {
+type LectureRow = ReturnType<typeof lectures>[number];
+
+function queryTerms(query: string) {
+  return words(query)
+    .split(' ')
+    .flatMap(term => {
+      const short = term.match(/^(?:lec|l)0*(\d+)$/);
+      if (short?.[1]) return ['lecture', short[1]];
+      return term ? [term] : [];
+    });
+}
+
+function rowTokens(row: LectureRow, item: Material, documents: boolean) {
+  const label = row.number ? 'Lecture ' + row.number : '';
+  const links = documents
+    ? item.type === 'video'
+      ? []
+      : item.links
+    : [...(item.type === 'video' ? [] : item.links), ...(row.transcript?.links ?? [])];
+  const languages = links.map(link => languageLabel(link.language));
+  const raw = [
+    row.title,
+    label,
+    item.type,
+    documents ? '' : (row.transcript?.type ?? ''),
+    ...languages,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const plain = words(raw);
+  const joined = /['’]/.test(row.title) ? words(row.title.replace(/['’]/g, '')) : '';
+  const tokens = (joined ? plain + ' ' + joined : plain).split(' ').filter(Boolean);
+  return { raw: raw.toLowerCase(), tokens };
+}
+
+function termMatches(term: string, tokens: string[], number: string | undefined, fuzzy: boolean) {
+  if (/^\d+$/.test(term)) {
+    const stripped = term.replace(/^0+(?=\d)/, '');
+    if (stripped !== term) return number === stripped || tokens.includes(stripped);
+    return number === term || tokens.some(t => t.startsWith(term));
+  }
+  if (tokens.some(t => t.includes(term))) return true;
+  if (!fuzzy || term.length < 4) return false;
+  return tokens.some(t => slips(term, t) !== undefined);
+}
+
+export function lectureMaterial(row: LectureRow, query: string, documents: boolean, fuzzy = false) {
   const item = documents && row.transcript ? row.transcript : row.item;
   if (documents && item.type !== 'book' && item.type !== 'transcript') return;
-  const label = row.number ? 'Lecture ' + row.number : '';
-  const fields = [row.title, label, item.type, row.transcript?.type];
-  if (fields.join(' ').toLowerCase().includes(query.trim().toLowerCase())) return item;
+  const trimmed = query.trim();
+  if (!trimmed) return item;
+  const terms = queryTerms(trimmed);
+  const { raw, tokens } = rowTokens(row, item, documents);
+  if (!terms.length) return raw.includes(trimmed.toLowerCase()) ? item : undefined;
+  if (terms.every(term => termMatches(term, tokens, row.number, fuzzy))) return item;
+}
+
+export function searchLectures(rows: LectureRow[], query: string, documents: boolean) {
+  const pick = (fuzzy: boolean) =>
+    rows.flatMap(row => {
+      const doc = lectureMaterial(row, query, documents, fuzzy);
+      return doc ? [{ row, doc }] : [];
+    });
+  const exact = pick(false);
+  return exact.length || !query.trim() ? exact : pick(true);
 }
 
 /** Some courses give many lectures the same title, so those also get their number. */
@@ -175,9 +232,19 @@ export function taskSources(weeks: number[], materials: Material[]) {
   for (const { title } of rows) (seen.has(title) ? repeated : seen).add(title);
   return [
     ...weeks.map(week => ({ id: 'week-' + week, title: 'Week ' + week + ' questions' })),
-    ...rows.map(({ item, title, number }) => ({
-      id: item.id,
-      title: number && repeated.has(title) ? 'Lecture ' + number + ': ' + title : title,
-    })),
+    ...rows.map(({ item, title, number }) => {
+      const audio = item.type === 'audio';
+      return {
+        id: item.id,
+        title:
+          audio && number
+            ? 'Lecture ' + number + ' audio: ' + title
+            : audio
+              ? title + ' (audio)'
+              : number && repeated.has(title)
+                ? 'Lecture ' + number + ': ' + title
+                : title,
+      };
+    }),
   ];
 }

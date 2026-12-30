@@ -131,7 +131,7 @@ export function many(n: number, word: string) {
 const ascii = /^[\x00-\x7f]*$/;
 const asciiWord = /[a-z0-9]+(?:\+\+|#)?/g;
 const unicodeWord = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\+\+|#)?/gu;
-function words(text: string) {
+export function words(text: string) {
   const plain = ascii.test(text);
   // Hindi writes the same nasal sound two ways, as in हिन्दी and हिंदी.
   const lower = (plain ? text : text.normalize('NFC').replace(/[नम]्(?=[क-भ])/g, 'ं')).toLowerCase();
@@ -188,7 +188,7 @@ function sameLetters(a: string, b: string) {
   return [...a].sort().join('') === [...b].sort().join('');
 }
 /** How many slips turn p into w or into its start, or undefined when they are different words. */
-function slips(p: string, w: string) {
+export function slips(p: string, w: string) {
   if (w.startsWith(p)) return 0;
   if (p.length < 4 || w.length < 4) return undefined;
   const limit = p.length >= 7 && w.length >= 7 ? 2 : 1,

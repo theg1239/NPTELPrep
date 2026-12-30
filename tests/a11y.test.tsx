@@ -62,7 +62,12 @@ import { savingData } from '@/components/go';
 import { enterAdvances, Quiz } from '@/components/quiz';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
-import { Lectures, revealOffset } from '@/app/courses/[course_code]/lectures/lectures';
+import {
+  keepOffset,
+  Lectures,
+  revealOffset,
+  Unplayable,
+} from '@/app/courses/[course_code]/lectures/lectures';
 import { Forum } from '@/app/courses/[course_code]/discussions/forum';
 import { Practice } from '@/app/courses/[course_code]/practice-grid';
 import { CoursePage } from '@/components/site';
@@ -368,6 +373,20 @@ it('tells a screen reader which question it is on and how many answers it takes'
   expect(html).toContain('id="hint">Pick every right answer.');
 });
 
+it('offers a retry button and offline message when a lecture video fails to load', () => {
+  const offline = renderToStaticMarkup(<Unplayable code="106106126" offline onRetry={() => {}} />);
+  expect(offline).toContain('role="status"');
+  expect(offline).toContain('You’re offline.');
+  expect(offline).toContain('>Try again<');
+  expect(offline).toContain('href="https://nptel.ac.in/courses/106106126"');
+
+  const broken = renderToStaticMarkup(
+    <Unplayable code="106106126" offline={false} onRetry={() => {}} />
+  );
+  expect(broken).toContain('This video didn’t load.');
+  expect(broken).toContain('>Try again<');
+});
+
 it('lets Enter submit after a mouse click on an option without breaking Tab + Enter', () => {
   const match =
     (...selectors: string[]) =>
@@ -385,6 +404,12 @@ it('scrolls an opened lecture player into view without pushing its title off the
   expect(revealOffset(589, 1149, 720)).toBe(445);
   expect(revealOffset(120, 900, 720)).toBe(104);
   expect(revealOffset(10, 800, 720)).toBe(0);
+  // Above a fixed phone bottom navigation bar (top at 779px on an 844px screen).
+  expect(revealOffset(539, 828, 779)).toBe(65);
+  // Rotation moves an open player below or above the landscape screen.
+  expect(keepOffset(484, 810, 390)).toBe(436);
+  expect(keepOffset(-120, 200, 390)).toBe(-136);
+  expect(keepOffset(40, 350, 390)).toBe(0);
 });
 
 it('hides discussion search and filters when there are no posts or no weeks', () => {
