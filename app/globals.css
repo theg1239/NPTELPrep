@@ -2275,6 +2275,10 @@ main {
 .media {
   overflow-anchor: none;
 }
+.media > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 68px;
+}
 .media li > .row {
   scroll-margin-top: 16px;
 }
