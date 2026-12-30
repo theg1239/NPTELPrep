@@ -210,3 +210,13 @@ it('skips tables and fenced code in descriptions, tidies structured data and use
   expect(coursePage(single).description).toContain('Take it as a quiz or read the answer, free.');
   expect(answersPage(single, 4, [messy]).description).toContain('1 question with its answer');
 });
+
+it('only writes a week range when the course has every week in between', () => {
+  expect(coursePage({ ...course, weeks: [1, 2, 3, 4] }).description).toContain('Weeks 1 to 4.');
+  expect(coursePage({ ...course, weeks: [0, 10] }).description).toContain('Weeks 0 and 10.');
+  expect(coursePage({ ...course, weeks: [2, 3, 12] }).description).toContain('Weeks 2, 3 and 12.');
+  expect(coursePage({ ...course, weeks: [2, 3, 7, 8, 9, 12] }).description).toContain('6 weeks.');
+  expect(coursePage({ ...course, weeks: [2, 3, 7, 8, 9, 12] }).description).not.toContain(
+    'Weeks 2 to 12'
+  );
+});

@@ -41,7 +41,11 @@ function coded(title: string, course: Listing) {
 function span(weeks: number[]) {
   const first = weeks[0],
     last = weeks.at(-1);
-  return first === last ? 'Week ' + first : 'Weeks ' + first + ' to ' + last;
+  if (first === undefined || last === undefined) return '';
+  if (first === last) return 'Week ' + first;
+  if (last - first + 1 === weeks.length) return 'Weeks ' + first + ' to ' + last;
+  if (weeks.length <= 3) return 'Weeks ' + weeks.slice(0, -1).join(', ') + ' and ' + last;
+  return many(weeks.length, 'week');
 }
 
 export function coursePage(course: CourseDocument) {
