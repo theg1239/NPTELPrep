@@ -93,7 +93,7 @@ export function Sheet({
           </p>
         )}
         <div className="df">
-          <button className="btn" disabled={busy}>
+          <button className="btn" aria-disabled={busy}>
             {busy ? busyText : submit}
           </button>
         </div>
@@ -106,6 +106,12 @@ export function value(data: FormData, key: string) {
   return typeof v === 'string' ? v.trim() : '';
 }
 export function Toast({ message, clear }: { message: string; clear: () => void }) {
+  const [shown, show] = useState('');
+  // Screen readers miss words that arrive with their box, or while a sheet still covers the page.
+  useEffect(() => {
+    const timer = setTimeout(() => show(message), message ? 100 : 0);
+    return () => clearTimeout(timer);
+  }, [message]);
   useEffect(() => {
     if (message) {
       const timer = setTimeout(clear, 2600);
@@ -113,8 +119,8 @@ export function Toast({ message, clear }: { message: string; clear: () => void }
     }
   }, [message, clear]);
   return (
-    <div role="status" id="toast" className={message ? 'up' : ''}>
-      {message}
+    <div role="status" id="toast" className={shown ? 'up' : ''}>
+      {shown}
     </div>
   );
 }

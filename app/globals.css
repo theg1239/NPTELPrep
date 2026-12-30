@@ -1229,13 +1229,11 @@ dialog .none {
   color: var(--bg);
   font-weight: 600;
   opacity: 0;
-  visibility: hidden;
   pointer-events: none;
   max-width: calc(100% - 32px);
 }
 #toast.up {
   opacity: 1;
-  visibility: visible;
 }
 .qhead .back {
   flex: 1;
