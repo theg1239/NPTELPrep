@@ -293,14 +293,15 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
           {hits.length ? (
             <Listings
               courses={hits.slice(0, 20)}
+              eager={3}
               week={askedWeek(deferredQuery)}
               answers={asksForAnswers(deferredQuery)}
             />
           ) : questions.length ? (
             <ul className="rows list">
-              {questions.map(({ code, course, week, number, text }) => (
+              {questions.map(({ code, course, week, number, text }, i) => (
                 <li key={code + '-' + week + '-' + number}>
-                  <Go soon href={`/courses/${code}/week/${week}/answers#q${number}`}>
+                  <Go soon={i < 3} href={`/courses/${code}/week/${week}/answers#q${number}`}>
                     <span className="t">
                       {text || 'Question ' + number}
                       <small>{`${course}, week ${week}, question ${number}`}</small>

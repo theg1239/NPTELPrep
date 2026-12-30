@@ -64,7 +64,7 @@ export function CoursePage({
           {shown.map(([slug, label, icon]) => (
             <Go
               key={slug}
-              soon={section !== slug && (slug === '' || slug === 'lectures' || 'later')}
+              soon={section !== slug && (slug === '' || slug === 'lectures')}
               href={path + (slug ? '/' + slug : '')}
               aria-current={section === slug ? 'page' : undefined}
             >

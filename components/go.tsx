@@ -34,7 +34,9 @@ export function Go({
 }) {
   const router = useRouter(),
     link = useRef<HTMLAnchorElement>(null);
-  const warm = () => router.prefetch(href, { kind: 'full' });
+  const warm = () => {
+    if (navigator.onLine) router.prefetch(href, { kind: 'full' });
+  };
   useEffect(() => {
     if (!soon || !link.current || savingData()) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -44,7 +46,7 @@ export function Go({
       timer = setTimeout(
         () => {
           seen.disconnect();
-          if (document.querySelector('.going')) return;
+          if (document.querySelector('.going') || !navigator.onLine) return;
           router.prefetch(href, { kind: 'full' });
         },
         soon === 'later' ? 2000 : 100
