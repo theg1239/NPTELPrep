@@ -125,10 +125,6 @@ export function courseProgress() {
   );
 }
 
-export function announcements() {
-  return entries('feature-announcements', count);
-}
-
 function bookmarkId(value: unknown): value is string {
   return typeof value === 'string' && /^[\w-]+$/.test(value);
 }

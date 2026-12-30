@@ -1,25 +1,30 @@
-import type { Metadata } from 'next';
-import AboutClient from './about-client';
-
-export const metadata: Metadata = {
-  title: 'About NPTELPrep | Free NPTEL Learning Resources',
-  description:
-    'Learn about NPTELPrep, our mission to provide free NPTEL learning resources, and our course catalog.',
-  keywords: [
-    'NPTELPrep',
-    'NPTEL courses',
-    'open source NPTEL',
-    'free NPTEL resources',
-    'NPTEL learning platform',
-  ],
-  openGraph: {
-    title: 'About NPTELPrep',
-    description: 'Learn about NPTELPrep, our mission, and our course catalog.',
-    type: 'website',
-    url: 'https://nptelprep.in/about',
-  },
-};
-
-export default function AboutPage() {
-  return <AboutClient />;
+import { Page, github } from '@/components/site';
+export const metadata = { title: 'About' };
+export default function About() {
+  return (
+    <Page>
+      <h1 className="solo">About NPTELPrep</h1>
+      <div className="prose">
+        <p>
+          NPTELPrep helps students practise for NPTEL courses with past assignment questions,
+          lecture videos, transcripts and discussions. It is free, for non-commercial use.
+        </p>
+        <p>
+          It is open source. You can report a problem, suggest a feature or send code on{' '}
+          <a href={github} target="_blank" rel="noopener">
+            GitHub
+          </a>
+          .
+        </p>
+        <p>It is not run by NPTEL.</p>
+        <p>
+          Icons are from{' '}
+          <a href="https://www.streamlinehq.com" target="_blank" rel="noopener">
+            Streamline
+          </a>
+          , under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+        </p>
+      </div>
+    </Page>
+  );
 }

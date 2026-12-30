@@ -1,0 +1,107 @@
+'use client';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Mark } from './icon';
+export function Sheet({
+  title,
+  children,
+  submit,
+  onSubmit,
+  close,
+}: {
+  title: string;
+  children: ReactNode;
+  submit: string;
+  onSubmit: (form: FormData) => Promise<string | void> | string | void;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [error, setError] = useState(''),
+    [busy, setBusy] = useState(false);
+  const dismiss = useRef(close);
+  useEffect(() => {
+    dismiss.current = close;
+  }, [close]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.showModal();
+    const marker = crypto.randomUUID();
+    history.pushState({ ...history.state, sheet: marker }, '');
+    function back() {
+      el?.close();
+      dismiss.current();
+    }
+    window.addEventListener('popstate', back);
+    return () => {
+      window.removeEventListener('popstate', back);
+      el.close();
+      if (history.state?.sheet === marker) history.back();
+    };
+  }, []);
+  return (
+    <dialog
+      aria-labelledby="sheet-title"
+      ref={ref}
+      onCancel={e => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={e => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <form
+        onSubmit={async e => {
+          e.preventDefault();
+          if (busy) return;
+          setBusy(true);
+          setError('');
+          try {
+            const message = await onSubmit(new FormData(e.currentTarget));
+            if (message) setError(message);
+            else close();
+          } catch {
+            setError('Could not save. Try again.');
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <div className="dh">
+          <h2 id="sheet-title">{title}</h2>
+          <button className="ib" type="button" aria-label="Close" onClick={close}>
+            <Mark name="no" />
+          </button>
+        </div>
+        {children}
+        {error && (
+          <p role="alert" className="none">
+            {error}
+          </p>
+        )}
+        <div className="df">
+          <button className="btn" disabled={busy}>
+            {busy ? 'Saving…' : submit}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+export function value(data: FormData, key: string) {
+  const v = data.get(key);
+  return typeof v === 'string' ? v.trim() : '';
+}
+export function Toast({ message, clear }: { message: string; clear: () => void }) {
+  useEffect(() => {
+    if (message) {
+      const timer = setTimeout(clear, 2600);
+      return () => clearTimeout(timer);
+    }
+  }, [message, clear]);
+  return (
+    <div role="status" id="toast" className={message ? 'up' : ''}>
+      {message}
+    </div>
+  );
+}

@@ -2,7 +2,6 @@ import type { CourseSummary } from './course-data';
 import { count, isCourseCode } from './validate';
 
 export type Listing = Omit<CourseSummary, 'weeks'>;
-export const pageSize = 9;
 
 export function indexRow(course: Listing) {
   const {
@@ -82,6 +81,58 @@ export function filterCourses(courses: Listing[], search: string, sort: 'popular
   );
 }
 
-export function searchCatalog(courses: Listing[], search: string) {
-  return search.trim() ? matching(courses, search).slice(0, 5) : [];
+export function clean(text: string) {
+  return text
+    .replace(/^\s*NOC\s*:\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([?,:])/g, '$1')
+    .replace(/([,:])(?=[A-Za-z])/g, '$1 ')
+    .trim();
+}
+export function people(c: Listing) {
+  const professor = c.professor?.replace(/Prof\.(?=\S)/g, 'Prof. ').trim() ?? '';
+  return [
+    professor.split(',').length > 2 ? professor.split(',')[0] + ' and others' : professor,
+    c.institute,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+export function many(n: number, word: string) {
+  return n.toLocaleString('en-IN') + ' ' + word + (n === 1 ? '' : 's');
+}
+function words(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+export function searchCatalog(courses: Listing[], query: string) {
+  const t = words(query);
+  if (!t) return [];
+  const terms = t.split(' ');
+  return courses
+    .flatMap(c => {
+      const name = words(clean(c.name)),
+        all = [name, c.code, c.professor, c.institute].join(' ').toLowerCase();
+      const initials = name
+        .split(' ')
+        .filter(x => !/^(and|of|to|the|in|for|a|an|on|with|its|their)$/.test(x))
+        .map(x => x[0])
+        .join('');
+      const score = c.code.startsWith(t)
+        ? 4
+        : name.startsWith(t)
+          ? 3
+          : t.length > 1 && initials.startsWith(t)
+            ? 2.5
+            : terms.every(p => (' ' + name).includes(' ' + p))
+              ? 2
+              : t.length > 2 && terms.every(p => all.includes(p))
+                ? 1
+                : 0;
+      return score ? [{ c, rank: score + (c.questionCount ? 0.2 : 0) }] : [];
+    })
+    .sort((a, b) => b.rank - a.rank || b.c.popularity - a.c.popularity)
+    .map(hit => hit.c);
 }
