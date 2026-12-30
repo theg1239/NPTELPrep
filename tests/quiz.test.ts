@@ -1,4 +1,5 @@
 import { it, expect } from 'vitest';
+import type { TypedAnswer } from '@/lib/course-data';
 import { courses } from './fixtures';
 import { grade, answerText, gradable, practiceWeek, selectQuiz, toggleOption } from '@/lib/quiz';
 
@@ -165,4 +166,41 @@ it('grades grouped decimals, Unicode signs and text with variable whitespace', (
   expect(check(1000, '1,000.01')).toBe(false);
   expect(check(1000, '1,0,00')).toBe(false);
   expect(check(1000, '1 0 00')).toBe(false);
+});
+
+it('reads units, fractions and powers of ten, and rejects a unit the question did not ask for', () => {
+  const check = (text: string, answer: TypedAnswer, typed: string) =>
+    grade(
+      { kind: 'text', number: 1, text, answers: [answer] },
+      { text: typed, selectedOptions: [] }
+    );
+  const load = 'A 2 m bar carries a load. Find the elongation (in mm).';
+  const number = { type: 'number' as const, value: 8.5 };
+  for (const typed of ['8.5', '8.5 mm', '8.5mm', '17/2', '0.85 x 10^1', '85×10⁻¹', '= 8.50'])
+    expect(check(load, number, typed)).toBe(true);
+  for (const typed of ['8.5 m', '8.5 to 9', '8.5 8.5', '17/0', '8'])
+    expect(check(load, number, typed)).toBe(false);
+  const range = { type: 'range' as const, min: 70, max: 75 };
+  expect(check('The phase shift (in degrees) is', range, '72°')).toBe(true);
+  expect(check('The share in percent is', range, '72 %')).toBe(true);
+  expect(check('The inductance in $\\mu\\text{H}$ is', range, '72 µH')).toBe(true);
+  expect(check('The spring force is ____ kN', range, '72 KN')).toBe(true);
+  expect(check('The spring force is ____ kN', range, '72 N')).toBe(false);
+});
+
+it('compares a number stored as text by value, and takes short forms of true and no', () => {
+  const check = (value: string, typed: string) =>
+    grade(
+      { kind: 'text', number: 1, text: 'Test', answers: [{ type: 'text', value }] },
+      { text: typed, selectedOptions: [] }
+    );
+  expect(check('14.14 mm', '14.14')).toBe(true);
+  expect(check('14.14 mm', '14.142 mm')).toBe(true);
+  expect(check('14.14 mm', '14.14 cm')).toBe(false);
+  expect(check('0.0042', '.0042')).toBe(true);
+  expect(check('True', 't')).toBe(true);
+  expect(check('True', 'f')).toBe(false);
+  expect(check('No', 'no.')).toBe(true);
+  expect(check('[2, 1, 0]', '2,1,0')).toBe(true);
+  expect(check('decreases', 'd')).toBe(false);
 });
