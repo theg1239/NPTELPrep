@@ -97,6 +97,18 @@ it('opens lectures directly when a listed course has no practice weeks', () => {
   const html = renderToStaticMarkup(<Listings courses={courses} />);
   expect(html).toContain('href="/courses/106106126"');
   expect(html).toContain('href="/courses/106106127/lectures"');
+  expect(html).toContain('Course book');
+});
+
+it('shows course codes when two listed courses share the same name and credit', () => {
+  const first = { ...courses[0], code: '105104167', professor: 'Prof. Javed N. Malik' };
+  const second = { ...first, code: '105104177' };
+  const lecturesOnly = { ...courses[1], code: '108106083', videoCount: 40 };
+  const html = renderToStaticMarkup(<Listings courses={[first, second, lecturesOnly]} />);
+  expect(html).toContain('Prof. Javed N. Malik, IIT Madras · 105104167');
+  expect(html).toContain('Prof. Javed N. Malik, IIT Madras · 105104177');
+  expect(html).toContain('Lectures only');
+  expect(html).not.toContain('108106083</small>');
 });
 
 it('keeps quiz answers unavailable while saved progress is loading', () => {
