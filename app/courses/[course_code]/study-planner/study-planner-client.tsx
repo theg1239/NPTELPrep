@@ -355,7 +355,10 @@ export default function StudyPlannerClient({
                               <div className="mt-3 flex items-center text-sm">
                                 <Calendar className="mr-1 h-4 w-4 text-indigo-400" />
                                 <span className="text-gray-300">
-                                  Due: {new Date(task.dueDate).toLocaleDateString()}
+                                  Due:{' '}
+                                  {new Date(task.dueDate).toLocaleDateString('en-IN', {
+                                    timeZone: 'UTC',
+                                  })}
                                 </span>
 
                                 {new Date(task.dueDate) < new Date() && (
@@ -438,7 +441,10 @@ export default function StudyPlannerClient({
                             <div className="mt-3 flex items-center text-sm">
                               <Calendar className="mr-1 h-4 w-4 text-gray-500" />
                               <span className="text-gray-500">
-                                Completed: {new Date(task.dueDate).toLocaleDateString()}
+                                Completed:{' '}
+                                {new Date(task.dueDate).toLocaleDateString('en-IN', {
+                                  timeZone: 'UTC',
+                                })}
                               </span>
                             </div>
                           </div>
