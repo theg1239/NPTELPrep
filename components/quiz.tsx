@@ -18,8 +18,10 @@ import {
   listAttempt,
   restoreAttempt,
   saveAttempt,
+  saveDrafts,
   unfinished,
   watchAttempt,
+  withDrafts,
 } from '@/lib/saved-attempt';
 import { many } from '@/lib/catalog';
 import { opened, persist, rememberWeek, resumeWeek, syncWeek, watchWeek } from '@/lib/progress';
@@ -253,7 +255,8 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey, short }: 
     let savedStorage = true;
     if (mode === 'week') savedStorage = rememberWeek(code, name, week) && savedStorage;
     const now = Date.now();
-    const initial = mode === 'week' ? resumeWeek(code, questions) : start(questions, mode, now);
+    const initial =
+      mode === 'week' ? withDrafts(code, resumeWeek(code, questions)) : start(questions, mode, now);
     const restored = restoreAttempt(attemptKey, initial);
     // After a change to the course, this address picks other questions than the ones being answered.
     if (!restored && elsewhere) return router.replace(elsewhere);
@@ -281,6 +284,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey, short }: 
     const next = advance(state, event, Date.now());
     if (next === state) return;
     let saved = saveAttempt(attemptKey, next, name);
+    if (next.mode === 'week') saved = saveDrafts(code, next, state) && saved;
     // Mistakes retried on a week's page have no address, so each week's are listed under one.
     if (!attemptKey && next.mode === 'mistakes')
       saved = listAttempt(code + ':' + String(q?.week).padStart(8, '0'), next, name) && saved;

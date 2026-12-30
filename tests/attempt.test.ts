@@ -4,10 +4,12 @@ import {
   listAttempt,
   restoreAttempt,
   saveAttempt,
+  saveDrafts,
   unfinished,
   watchAttempt,
+  withDrafts,
 } from '@/lib/saved-attempt';
-import { advance, start, stray, timeNotice } from '@/lib/attempt';
+import { advance, start, stray, timeNotice, type Event } from '@/lib/attempt';
 import { gradable, markable, questionId, questionVersion, selectQuiz } from '@/lib/quiz';
 import {
   continuation,
@@ -22,7 +24,7 @@ import {
   syncWeek,
   watchWeek,
 } from '@/lib/progress';
-import { courseProgress, reviewIds, saveStorage } from '@/lib/storage';
+import { courseProgress, readStorage, reviewIds, saveStorage } from '@/lib/storage';
 const questions = courses[0].assignments.flatMap(a =>
   a.questions.map(q => ({ ...q, week: a.week }))
 );
@@ -455,6 +457,30 @@ it('keeps the other answers when a question is taken out of an unfinished quiz',
   expect(
     restoreAttempt('a', start(questions.slice(1).toReversed(), 'practice', 3))
   ).toBeUndefined();
+});
+
+it('keeps an answer that was picked but not checked when the tab is closed', () => {
+  browserStorage();
+  const week = () => withDrafts(code, resumeWeek(code, questions));
+  let state = week();
+  const send = (event: Event) => {
+    const next = advance(state, event, 1);
+    saveDrafts(code, next, state);
+    persist(code, 1, next, state);
+    state = next;
+  };
+  send({ type: 'go', at: 1 });
+  send({ type: 'pick', index: 0 });
+  const [id = ''] = Object.keys(state.answers);
+  expect(week().answers[id]).toEqual(state.answers[id]);
+  expect(week().at).toBe(0);
+  expect(loadMarks(code)).toEqual({});
+  send({ type: 'pick', index: 0 });
+  expect(week().answers).toEqual({});
+  send({ type: 'pick', index: 0 });
+  send({ type: 'check' });
+  expect(readStorage('drafts_' + code)).toEqual({});
+  expect(week().answers[id]?.correct).toBeTypeOf('boolean');
 });
 
 it('syncs weekly quiz answers, completion and restart across tabs while keeping local drafts', () => {
