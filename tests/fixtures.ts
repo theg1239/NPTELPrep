@@ -1,5 +1,5 @@
 import type { Catalog, CourseDocument } from '../lib/course-data';
-export const courses: CourseDocument[] = [
+export const courses: [CourseDocument, CourseDocument] = [
   {
     code: '106106126',
     name: 'Programming and Data Structures',
@@ -17,6 +17,7 @@ export const courses: CourseDocument[] = [
         questions: [
           {
             kind: 'choice',
+            multiple: false,
             number: 1,
             text: 'Which data structure uses first in, first out order?',
             options: [
@@ -29,6 +30,7 @@ export const courses: CourseDocument[] = [
           },
           {
             kind: 'choice',
+            multiple: true,
             number: 2,
             text: 'Which of these numbers are prime? Select all that apply.',
             options: [
@@ -49,9 +51,19 @@ export const courses: CourseDocument[] = [
             kind: 'text',
             number: 1,
             text: 'How many bits are in a byte?',
-            answers: ['8', 'eight'],
+            answers: [
+              { type: 'number', value: 8 },
+              { type: 'text', value: 'eight' },
+            ],
           },
-          { kind: 'text', number: 2, text: 'Explain your solution. '.repeat(160), answers: [] },
+          {
+            kind: 'choice',
+            multiple: false,
+            number: 2,
+            text: 'Only one option',
+            options: [{ label: 'A', text: 'Only' }],
+            answers: ['A'],
+          },
         ],
       },
     ],

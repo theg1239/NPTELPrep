@@ -31,3 +31,47 @@ it('distinguishes missing documents and storage failures', async () => {
   await expect(getCourse('106106126')).rejects.toThrow('storage offline');
   await expect(getCatalog()).rejects.toThrow('storage offline');
 });
+
+it('rejects invalid documents before any page or action can use them', async () => {
+  for (const invalid of [
+    { ...courses[0], code: '123456789' },
+    {
+      ...courses[0],
+      materials: [
+        {
+          id: 'book',
+          type: 'book',
+          title: 'Book',
+          links: [{ language: 'en', url: 'javascript:alert(1)' }],
+        },
+      ],
+    },
+    {
+      ...courses[0],
+      assignments: [
+        {
+          week: 1,
+          title: 'Week',
+          questions: [
+            { kind: 'text', number: 1, text: 'Test', answers: [{ type: 'range', min: 5, max: 4 }] },
+          ],
+        },
+      ],
+    },
+    {
+      ...courses[0],
+      assignments: [
+        {
+          week: 1,
+          title: 'Week',
+          questions: [{ kind: 'choice', number: 1, text: 'Test', answers: ['A'], options: [] }],
+        },
+      ],
+    },
+  ]) {
+    get.mockResolvedValueOnce({ json: async () => invalid });
+    await expect(getCourse(courses[0].code)).rejects.toThrow('mismatch');
+  }
+  get.mockResolvedValueOnce({ json: async () => ({ ...catalog, courses: [{ code: 'bogus' }] }) });
+  await expect(getCatalog()).rejects.toThrow('Invalid course catalog');
+});
