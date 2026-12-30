@@ -1,7 +1,7 @@
 import { MoreCourses } from '@/components/more-courses';
 import { Data } from '@/components/data';
 import { CoursePage, type CourseParams, type Query } from '@/components/site';
-import { courseTrail, graph, lecturesPage } from '@/lib/seo';
+import { courseNode, courseTrail, graph, lecturesPage } from '@/lib/seo';
 import { getCourse } from '@/lib/course-store';
 import { Lectures } from './lectures';
 export async function generateMetadata({ params }: CourseParams) {
@@ -16,7 +16,10 @@ export default async function Page({
   return (
     <CoursePage course={course} section="lectures">
       <Data
-        json={graph(courseTrail(course, ['Lectures', '/courses/' + course.code + '/lectures']))}
+        json={graph(
+          ...(!course.weeks.length ? [courseNode(course)] : []),
+          courseTrail(course, ['Lectures', '/courses/' + course.code + '/lectures'])
+        )}
       />
       <Lectures
         code={course.code}

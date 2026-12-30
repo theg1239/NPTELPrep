@@ -29,6 +29,7 @@ vi.mock('next/link', () => ({
   useLinkStatus: () => ({ pending: false }),
 }));
 
+import { Listings } from '@/components/listings';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
 import { Lectures } from '@/app/courses/[course_code]/lectures/lectures';
@@ -61,4 +62,10 @@ it('gives repeated report and lecture action buttons distinct accessible names',
   );
   expect(lecturesHtml).toContain('aria-label="Add Introduction to programming to planner"');
   expect(lecturesHtml).toContain('aria-label="Save Introduction to programming"');
+});
+
+it('opens lectures directly when a listed course has no practice weeks', () => {
+  const html = renderToStaticMarkup(<Listings courses={courses} />);
+  expect(html).toContain('href="/courses/106106126"');
+  expect(html).toContain('href="/courses/106106127/lectures"');
 });

@@ -1,6 +1,14 @@
 import { expect, it } from 'vitest';
 import type { CourseDocument, Question } from '@/lib/course-data';
-import { answersPage, courseNode, coursePage, graph, lecturesPage, quizNode } from '@/lib/seo';
+import {
+  answersPage,
+  courseNode,
+  coursePage,
+  graph,
+  institutePage,
+  lecturesPage,
+  quizNode,
+} from '@/lib/seo';
 import { subjectFrom, subjectPath, subjects } from '@/lib/subjects';
 
 const course: CourseDocument = {
@@ -71,4 +79,17 @@ it('distinguishes different courses with identical names and credits in search r
     expect(metadata(course).title).not.toEqual(metadata(other).title);
     expect(metadata(course).description).not.toEqual(metadata(other).description);
   }
+});
+
+it('only promises study materials that a course or institute offers', () => {
+  const empty = { ...course, weeks: [], questionCount: 0, videoCount: 3 };
+  expect(courseNode(empty)).toMatchObject({
+    url: 'https://nptelprep.in/courses/106106126/lectures',
+  });
+  expect(courseNode(empty)['description']).not.toMatch(/assignment|transcript/i);
+  expect(courseNode(course)['description']).not.toMatch(/lecture|transcript/i);
+  expect(
+    institutePage({ name: 'IIT Madras', path: '/institutes/iit-madras', courses: [empty] })
+      .description
+  ).not.toMatch(/assignment/i);
 });

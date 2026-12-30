@@ -3,6 +3,10 @@ import { count, isCourseCode } from './validate';
 
 export type Listing = Omit<CourseSummary, 'weeks'>;
 
+export function coursePath(course: Listing) {
+  return '/courses/' + course.code + (course.questionCount ? '' : '/lectures');
+}
+
 export function indexRow(course: Listing) {
   const {
     code,

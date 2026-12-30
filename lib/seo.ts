@@ -1,7 +1,7 @@
 import type { Guide } from './guides';
 import { instructors, type Institute, type Professor } from './directory';
 import type { Metadata } from 'next';
-import { clean, many, people, type Listing } from './catalog';
+import { clean, coursePath, many, people, type Listing } from './catalog';
 import type { CourseDocument, Question } from './course-data';
 import { answerText, untagged } from './quiz';
 import { subjectOf, subjects, subjectPath } from './subjects';
@@ -137,19 +137,24 @@ export function courseTrail(course: Listing, ...steps: [name: string, path: stri
     ...(id && course.questionCount
       ? [[subjects[id].title, subjectPath(id)] satisfies [string, string]]
       : []),
-    [clean(course.name), '/courses/' + course.code],
-    ...steps
+    [clean(course.name), coursePath(course)],
+    ...steps.filter(([, path]) => path !== coursePath(course))
   );
 }
 
 export function courseNode(course: Listing): Node {
   const teachers = instructors(course.professor);
+  const materials = [
+    course.questionCount && 'assignment answers',
+    course.videoCount && 'lecture videos',
+    course.transcriptCount && 'transcripts',
+  ].filter(Boolean);
   return {
     '@type': 'Course',
     name: clean(course.name),
     courseCode: course.code,
-    description: 'Past NPTEL assignment questions, lectures and transcripts' + by(course) + '.',
-    url: site + '/courses/' + course.code,
+    description: 'NPTEL ' + (materials.join(', ') || 'course book') + by(course) + '.',
+    url: site + coursePath(course),
     isAccessibleForFree: true,
     provider: { '@type': 'Organization', name: 'NPTEL', sameAs: 'https://nptel.ac.in' },
     ...(teachers.length ? { instructor: teachers.map(name => ({ '@type': 'Person', name })) } : {}),
@@ -192,10 +197,10 @@ export function institutePage({ name, path, courses }: Institute) {
   return page(
     path,
     'NPTEL courses from ' + name,
-    many(courses.length, 'course') +
+    many(courses.length, 'NPTEL course') +
       ' from ' +
       name +
-      ', with past assignment answers and lectures. Pick a course to start.'
+      '. Choose a course to see its study materials.'
   );
 }
 
