@@ -21,8 +21,8 @@ NPTEL grades every weekly assignment out of 100 marks and scales the best weeks 
 
 ```text
 Assignment score (out of 25) = Average of best assignments (out of 100) x 0.25
-Exam score (out of 75)       = Proctored exam score (out of 100) x 0.75
-Final score (out of 100)     = Assignment score + Exam score
+Exam score (out of 75) = Proctored exam score (out of 100) x 0.75
+Final score (out of 100) = Assignment score + Exam score
 ```
 
 How many assignments go into the average depends on the course length:

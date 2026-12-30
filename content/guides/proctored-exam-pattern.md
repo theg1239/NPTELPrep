@@ -26,7 +26,7 @@ Your course instructor sets the exact number of questions, marks per question, a
 
 ## Negative marking and question paper access
 
-NPTEL does not publish final exam question papers or answer keys after the test. Because marking schemes vary by course instructor, read the instructions on the first screen of your exam carefully before you begin. Many objective NPTEL papers have no negative marking, but do not assume this for every course without checking your paper's instruction screen.
+NPTEL does not publish final exam question papers or answer keys after the test. Because marking schemes vary by course instructor, read the instructions on the first screen of your exam carefully before you begin. NPTEL's exam pages do not give one rule on negative marking for every course, so do not assume there is none.
 
 If you spot a subject-related issue in a question during the test, NPTEL advises answering to the best of your knowledge and raising the doubt on the course discussion forum after the exam.
 

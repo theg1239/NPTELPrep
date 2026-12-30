@@ -5,8 +5,12 @@ updated: 2026-12-30
 sources:
   - title: NPTEL FAQ
     url: https://nptel.ac.in/faq
-  - title: NPTEL About Us
-    url: https://nptel.ac.in/aboutus
+  - title: NPTEL course announcement with certificate types (2019)
+    url: https://onlinecourses-archive.nptel.ac.in/noc19_cs06/announcements
+  - title: NPTEL criteria and calculation for toppers
+    url: https://archive.nptel.ac.in/content/college_assets/spoc_refdocs/CriteriaandcalculationfortoppersfortheNPTELOnlineCertificationExams.pdf
+  - title: NPTEL Recommendations for Credit Transfer (Certificate)
+    url: https://drive.google.com/open?id=1qW6zHLybZYfPo0T-rgnef5ZIdVXkWWtM
   - title: NPTEL Domain Certification
     url: https://nptel.ac.in/domains
   - title: NPTEL STARS
@@ -32,7 +36,7 @@ If you only watch lectures and submit assignments on SWAYAM without writing the 
 
 ## NPTEL certificate types and badges
 
-NPTEL course statistics pages list four passing certificate levels, plus a Topper tag for the highest scorers in a course:
+NPTEL prints one of four levels on a certificate, plus a Topper stamp for the highest scorers in a course:
 
 | Final consolidated score | Certificate category   |
 | ------------------------ | ---------------------- |
@@ -41,11 +45,13 @@ NPTEL course statistics pages list four passing certificate levels, plus a Toppe
 | 75 to 89                 | Elite + Silver         |
 | 90 and above             | Elite + Gold           |
 
-NPTEL's official course pages show these categories (Success, Elite, Silver, Gold, and Toppers) in course statistics. The exact score cutoffs can vary by course or term, so confirm the certificate criteria printed on your own SWAYAM course announcement page.
+These bands come from NPTEL's own course announcements. A course can set its own rule, so check the certificate criteria on your course's announcement page.
 
 ### Topper stamp
 
-Top-scoring certified learners in a course also get a **Topper** stamp on their e-certificate (such as top 1%, 2%, or 5% depending on how many students pass the course). NPTEL's internship page notes that course toppers and Elite + Gold certificate holders are eligible to apply for summer and winter internships with NPTEL course faculty, subject to seat availability.
+The highest scorers in a course get a **Topper** stamp of 1%, 2% or 5%, counted from the number of learners certified in that course. You need a final score of at least 60. In a course with 100 or fewer certified learners, NPTEL names one, two or five toppers instead.
+
+NPTEL's internship page notes that course toppers and Elite + Gold certificate holders are eligible to apply for summer and winter internships with NPTEL course faculty, subject to seat availability.
 
 ## What appears on an NPTEL e-certificate
 
@@ -53,7 +59,6 @@ NPTEL issues only digital e-certificates and does not print hard copies. Accordi
 
 - Your name, roll number, and the photo uploaded during exam registration
 - Your assignment score, proctored exam score, and consolidated final score
-- The total number of learners certified in that course run
 - Signatures of the NPTEL coordinator and the offering institute's authorised signatory, along with the institute logo
 - A QR code that employers or colleges can scan to verify the original certificate on NPTEL's server
 

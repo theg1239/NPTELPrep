@@ -8,6 +8,8 @@ import './guide.css';
 
 type Props = { params: Promise<{ slug: string }> };
 
+const date = new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'UTC' });
+
 async function read({ params }: Props) {
   const path = '/guides/' + (await params).slug;
   const guide = guides.find(g => g.path === path);
@@ -31,7 +33,7 @@ export default async function Guide(props: Props) {
         <p>
           <small>
             <Go href="/guides">All guides</Go> · Updated{' '}
-            <time dateTime={guide.updated}>{guide.updated}</time>
+            <time dateTime={guide.updated}>{date.format(new Date(guide.updated))}</time>
           </small>
         </p>
         <div dangerouslySetInnerHTML={{ __html: guide.html }} />

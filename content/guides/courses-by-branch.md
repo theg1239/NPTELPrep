@@ -39,7 +39,7 @@ Official NPTEL Domains in this area include VLSI Design, Communication and Signa
 
 Mechanical students have strong options for thermal sciences, design, manufacturing, and robotics. Many papers include formula-based numericals, so practise solving problems with an on-screen calculator before exam day.
 
-- **Core thermal and mechanics:** [Concepts Of Thermodynamics](/courses/112105266) (IIT Kharagpur), [Introduction to Fluid Mechanics](/courses/112105269) (IIT Kharagpur), and [Strength Of Materials](/courses/112106319) (IIT Madras and IIT Guwahati).
+- **Core thermal and mechanics:** [Concepts Of Thermodynamics](/courses/112105266) (IIT Kharagpur), [Introduction to Fluid Mechanics](/courses/112105269) (IIT Kharagpur), and [Strength Of Materials](/courses/112106319) (IIT Madras, IIT Guwahati).
 - **Manufacturing and design:** [Joining Technologies For Metals](/courses/112107213) (IIT Roorkee) and [Product Engineering and Design Thinking](/courses/112105316) (IIT Kharagpur).
 - **Vibrations and robotics:** [Introduction To Mechanical Vibration](/courses/112107212) (IIT Roorkee) and [Advanced Robotics](/courses/112104316) (IIT Kanpur).
 

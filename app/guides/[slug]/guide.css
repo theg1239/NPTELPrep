@@ -1,10 +1,10 @@
 .guide {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .guide.prose a {
   display: inline;
 }
-.guide :is(p, ul, ol, h3, table) {
+.guide :is(p, ul, ol, h3, table, pre) {
   margin-top: 14px;
 }
 .guide :is(ul, ol) {
@@ -14,13 +14,24 @@
 .guide li + li {
   margin-top: 8px;
 }
+.guide code {
+  font-size: 0.9em;
+}
+.guide pre {
+  display: block;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--soft);
+  white-space: pre-wrap;
+}
 .guide table {
   display: block;
   overflow-x: auto;
   border-collapse: collapse;
 }
 .guide :is(td, th) {
-  padding: 8px;
+  padding: 8px 10px;
   border: 1px solid var(--line);
   text-align: left;
+  overflow-wrap: normal;
 }
