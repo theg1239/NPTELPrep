@@ -176,7 +176,11 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
                 ? 'Could not load courses. Try again.'
                 : !courses
                   ? 'Loading…'
-                  : 'No courses match “' + query.trim() + '”.'}
+                  : /^noc\d/i.test(query.trim())
+                    ? 'No courses match “' +
+                      query.trim() +
+                      '”. Try the course name instead of the SWAYAM code.'
+                    : 'No courses match “' + query.trim() + '”.'}
             </p>
           )}
         </div>

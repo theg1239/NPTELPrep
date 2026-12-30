@@ -96,7 +96,7 @@ export function clean(text: string) {
 export function teacherCredit(credit: string) {
   return credit
     .trim()
-    .replace(/Prof\s*\.\s*/g, 'Prof. ')
+    .replace(/(?:Prof\s*\.\s*)+/g, 'Prof. ')
     .replace(
       /\b[a-z]+(?=(?: [a-z]+)*\s*(?:,|$))/g,
       word => word.charAt(0).toUpperCase() + word.slice(1)
@@ -169,20 +169,23 @@ function editDistance(a: string, b: string, limit: number) {
   }
   return prev[bl] ?? limit + 1;
 }
+function fuzzyTokenMatch(p: string, w: string) {
+  if (w.startsWith(p)) return true;
+  if (p.length < 4 || w.length < 4) return false;
+  const limit = p.length >= 7 && w.length >= 7 ? 2 : 1;
+  if (Math.abs(p.length - w.length) <= limit && editDistance(p, w, limit) <= limit) return true;
+  return (
+    p.length >= 5 &&
+    w.length > p.length + 1 &&
+    (p.charCodeAt(0) === w.charCodeAt(0) ||
+      p.charCodeAt(1) === w.charCodeAt(0) ||
+      p.charCodeAt(0) === w.charCodeAt(1)) &&
+    editDistance(p, w.slice(0, p.length + 1), 1) <= 1
+  );
+}
 function fuzzyMatch(terms: string[], tokens: string[]) {
   if (!terms.some(p => p.length >= 4)) return false;
-  return terms.every(p => {
-    const limit = p.length >= 7 ? 2 : p.length >= 4 ? 1 : 0;
-    return tokens.some(
-      w =>
-        w.startsWith(p) ||
-        (limit > 0 &&
-          (editDistance(p, w, limit) <= limit ||
-            (p.length >= 5 &&
-              w.length > p.length + 1 &&
-              editDistance(p, w.slice(0, p.length + 1), 1) <= 1)))
-    );
-  });
+  return terms.every(p => tokens.some(w => fuzzyTokenMatch(p, w)));
 }
 /** Short forms students type, which no course name spells out. */
 const shortForms = new Map([
@@ -202,13 +205,70 @@ const shortForms = new Map([
   ['nlp', 'natural language processing'],
   ['se', 'software engineering'],
 ]);
+const honorifics = /^(?:prof|dr|mr|ms|mrs)$/;
+const queryNoise =
+  /^(?:nptel|swayam|answers?|solutions?|assignments?|mcqs?|quiz(?:zes)?|exams?|questions?|notes?|lectures?|mein|me|week)$/;
+function singular(word: string) {
+  if (word.length < 4) return word;
+  if (word.endsWith('ies') && word.length > 4) return word.slice(0, -3) + 'y';
+  if (word.endsWith('ices') && word.length > 5) return word.slice(0, -4) + 'ix';
+  if (/(?:s|x|z|ch|sh)es$/.test(word) && word.length > 4) return word.slice(0, -2);
+  if (word.endsWith('s') && !/[aius]$/.test(word.slice(0, -1)) && !word.endsWith('ics'))
+    return word.slice(0, -1);
+  return word;
+}
+function stemText(text: string) {
+  return text ? text.split(' ').map(singular).join(' ') : '';
+}
+function instituteText(text: string) {
+  if (!text) return '';
+  const tags: string[] = [];
+  for (const [, kind, place] of text.matchAll(/(?:^| )(i{2,3}t|iiser|nit) ([a-z]+)/g)) {
+    if (!kind || !place) continue;
+    if (place === 'kharagpur') tags.push(kind + 'kgp', 'kgp');
+    else if (place.length <= 3) tags.push(kind + place);
+    else tags.push(kind + place[0]);
+  }
+  return tags.length ? text + ' ' + tags.join(' ') : text;
+}
+function teacherText(text: string) {
+  if (!text) return '';
+  const plain = text
+    .split(' ')
+    .filter(w => !honorifics.test(w))
+    .join(' ');
+  const collapsed = plain.replace(/\b([a-z]) (?=[a-z]\b)/g, '$1');
+  return collapsed === plain ? plain : plain + ' ' + collapsed;
+}
+function stripNoise(terms: string[]) {
+  const kept: string[] = [];
+  for (let i = 0; i < terms.length; i++) {
+    const term = terms[i] ?? '';
+    if (queryNoise.test(term)) {
+      if (
+        (term === 'week' || term.startsWith('assignment')) &&
+        /^\d{1,2}$/.test(terms[i + 1] ?? '')
+      )
+        i++;
+      continue;
+    }
+    kept.push(term);
+  }
+  return kept;
+}
 type SearchText = {
   name: string;
+  stemmedName: string;
+  paddedName: string;
   joined: string;
   initials: string;
+  paddedTeacher: string;
+  paddedInstitute: string;
+  paddedEvery: string;
   teacher: string;
-  every: string;
-  tokens?: string[];
+  institute: string;
+  nameTokens?: string[];
+  allTokens?: string[];
   raw: string;
 };
 const searchTexts = new WeakMap<Listing, SearchText>();
@@ -216,30 +276,34 @@ function searchText(c: Listing): SearchText {
   const known = searchTexts.get(c);
   if (known) return known;
   const name = words(clean(c.name)),
-    teacher = words(c.professor ?? ''),
-    every = [name, c.code, teacher, words(c.institute ?? '')].join(' ');
+    stemmedName = stemText(name),
+    teacher = teacherText(words(c.professor ?? '')),
+    institute = instituteText(words(c.institute ?? '')),
+    every = [stemmedName, c.code, teacher, institute].filter(Boolean).join(' ');
   const text: SearchText = {
     name,
-    joined: name.replaceAll(' ', ''),
+    stemmedName,
+    paddedName: ' ' + stemmedName + ' ',
+    joined: stemmedName.replaceAll(' ', ''),
     initials: name
       .split(' ')
       .filter(x => !/^(and|of|to|the|in|for|a|an|on|with|its|their)$/.test(x))
       .map(x => x[0])
       .join(''),
     teacher,
-    every,
+    institute,
+    paddedTeacher: ' ' + teacher + ' ',
+    paddedInstitute: ' ' + institute + ' ',
+    paddedEvery: ' ' + every + ' ',
     raw: [name, c.code, c.professor, c.institute].join(' ').toLowerCase(),
   };
   searchTexts.set(c, text);
   return text;
 }
 export function searchCatalog(courses: Listing[], query: string) {
-  const t = words(query);
-  if (!t) return [];
-  const terms = t.split(' '),
-    joined = terms.join(''),
-    meant = shortForms.get(t)?.split(' ');
-  const inside = (text: string, all = terms) => all.every(p => (' ' + text).includes(' ' + p));
+  const rawQuery = words(query);
+  if (!rawQuery) return [];
+  const hasAll = (padded: string, needles: string[]) => needles.every(n => padded.includes(n));
   function rank(score: (c: Listing, text: SearchText) => number) {
     return courses
       .flatMap(c => {
@@ -249,37 +313,125 @@ export function searchCatalog(courses: Listing[], query: string) {
       .sort((a, b) => b.rank - a.rank || b.c.popularity - a.c.popularity)
       .map(hit => hit.c);
   }
-  const hits = rank((c, { name, joined: whole, initials, teacher, every, raw }) =>
-    c.code.startsWith(t)
-      ? 4
-      : meant && (inside(name, meant) || whole.includes(meant.join('')))
-        ? 3.5
-        : name.startsWith(t) || (joined.length > 5 && whole.startsWith(joined))
-          ? 3
-          : t.length > 1 && initials.startsWith(t)
-            ? 2.5
-            : inside(name) || (joined.length > 5 && whole.includes(joined))
-              ? 2
-              : t.length < 3
-                ? 0
-                : inside(teacher)
-                  ? 1.8
-                  : inside(every)
-                    ? 1.5
-                    : terms.every(p => raw.includes(p))
-                      ? 1
-                      : 0
-  );
+  function exact(terms: string[]) {
+    const t = terms.join(' '),
+      tSpace = t + ' ',
+      stemmed = terms.map(singular),
+      st = stemmed.join(' '),
+      stSpace = st + ' ',
+      joined = stemmed.join(''),
+      pStem = stemmed.map(p => ' ' + p),
+      wStem = stemmed.map(p => ' ' + p + ' '),
+      hasExpansion = terms.some(p => shortForms.has(p)),
+      expanded = hasExpansion
+        ? terms.flatMap(p => shortForms.get(p)?.split(' ').map(singular) ?? [singular(p)])
+        : [],
+      pExpanded = hasExpansion ? expanded.map(p => ' ' + p) : [],
+      expandedPhrase = expanded.join(' '),
+      expandedSpace = expandedPhrase + ' ',
+      expandedJoined = expanded.join(''),
+      teacherTerms = terms.filter(p => !honorifics.test(p)),
+      effectiveTeacher = teacherTerms.length ? teacherTerms : terms,
+      pTeacher = effectiveTeacher.map(p => ' ' + p),
+      wTeacher = effectiveTeacher.map(p => ' ' + p + ' '),
+      rawChecks = terms.map(p => ({ p, prefix: ' ' + p })),
+      initialsRest =
+        terms.length > 1
+          ? terms
+              .map((p, i) => ({ p, rest: pStem.filter((_, j) => j !== i) }))
+              .filter(({ p }) => p.length >= 2)
+          : [];
+    return rank(
+      (
+        c,
+        {
+          name,
+          stemmedName,
+          paddedName,
+          joined: whole,
+          initials,
+          paddedTeacher,
+          paddedInstitute,
+          paddedEvery,
+          raw,
+        }
+      ) => {
+        if (c.code.startsWith(t)) return 4;
+        if (hasExpansion) {
+          if (stemmedName === expandedPhrase || stemmedName.startsWith(expandedSpace)) return 3.7;
+          if (hasAll(paddedName, pExpanded) || whole.includes(expandedJoined)) return 3.5;
+          if (hasAll(paddedEvery, pExpanded)) return 2.8;
+        }
+        if (
+          name === t ||
+          name.startsWith(tSpace) ||
+          stemmedName === st ||
+          stemmedName.startsWith(stSpace) ||
+          (joined.length > 5 && whole.startsWith(joined))
+        )
+          return 3;
+        if (t.length > 1 && initials === t) return 2.7;
+        if (name.startsWith(t) || stemmedName.startsWith(st)) return 2.6;
+        if (t.length > 1 && initials.startsWith(t)) return 2.4;
+        if (hasAll(paddedName, wStem) || (joined.length > 5 && whole.includes(joined))) return 2.1;
+        if (
+          initialsRest.some(
+            ({ p, rest }) =>
+              (p.length === 2 ? initials === p : initials.startsWith(p)) &&
+              hasAll(paddedEvery, rest)
+          )
+        )
+          return 2.05;
+        if (hasAll(paddedInstitute, wStem)) return 1.9;
+        if (t.length >= 3 && hasAll(paddedTeacher, wTeacher)) return 1.9;
+        if (hasAll(paddedName, pStem)) return 1.85;
+        if (t.length < 3) return 0;
+        if (hasAll(paddedTeacher, pTeacher)) return 1.65;
+        if (hasAll(paddedInstitute, pStem)) return 1.6;
+        if (hasAll(paddedEvery, pStem)) return 1.5;
+        if (
+          rawChecks.every(({ p, prefix }) =>
+            p.length >= 4 ? raw.includes(p) : paddedEvery.includes(prefix)
+          )
+        )
+          return 1;
+        return 0;
+      }
+    );
+  }
+  const baseTerms = rawQuery.split(' ');
+  const hits = exact(baseTerms);
+  if (hits.length) return hits;
+  const cleaned = stripNoise(baseTerms);
+  if (!cleaned.length) return [];
+  if (cleaned.length < baseTerms.length) {
+    const cleanedHits = exact(cleaned);
+    if (cleanedHits.length) return cleanedHits;
+  }
+  const fuzzyTerms = cleaned.map(singular);
   // Guess at a misspelling only when nothing matches as typed.
-  return hits.length
-    ? hits
-    : rank((_, text) => {
-        // "database" is two words in some names, so neighbours count as one word too.
-        const list = text.every.split(' ');
-        const tokens = (text.tokens ??= [
-          ...list,
-          ...list.slice(1).map((word, i) => list[i] + word),
-        ]);
-        return fuzzyMatch(terms, tokens) ? 1 : 0;
-      });
+  return rank((_, text) => {
+    // "database" is two words in some names, so neighbours in the title count as one word too.
+    const nameTokens = (text.nameTokens ??= (() => {
+      const list = text.stemmedName ? text.stemmedName.split(' ') : [];
+      const set = new Set(list);
+      for (let i = 1; i < list.length; i++) set.add((list[i - 1] ?? '') + (list[i] ?? ''));
+      return [...set];
+    })());
+    if (fuzzyMatch(fuzzyTerms, nameTokens)) {
+      const first = fuzzyTerms[0] ?? '';
+      const head =
+        (nameTokens[0] && fuzzyTokenMatch(first, nameTokens[0])) ||
+        (nameTokens[1] && fuzzyTokenMatch(first, (nameTokens[0] ?? '') + nameTokens[1]));
+      return head ? 2.5 : 2;
+    }
+    const allTokens = (text.allTokens ??= [
+      ...new Set([
+        ...nameTokens,
+        ...(text.teacher ? text.teacher.split(' ') : []),
+        ...(text.institute ? text.institute.split(' ') : []),
+      ]),
+    ]);
+    return fuzzyMatch(fuzzyTerms, allTokens) ? 1 : 0;
+  });
 }
