@@ -1,6 +1,6 @@
 ---
 title: NPTEL proctored exam pattern and hall rules
-description: Standard NPTEL exams are 3-hour in-person tests at an allotted centre. Check the CBT and paper formats, what to carry, login steps, and hall rules.
+description: Standard NPTEL exams are 3-hour in-person tests at an allotted centre. Know the computer and paper formats, what to bring, and the browser rules.
 updated: 2026-12-30
 sources:
   - title: NPTEL Examination Code of Conduct and Instructions
@@ -17,19 +17,19 @@ Every standard NPTEL exam is a 3-hour in-person proctored test at an allotted ce
 
 Your instructor decides whether the paper is computer-based or written on paper.
 
-Most courses use a computer-based test where you read questions and type or pick your answers on screen. Papers can mix multiple choice, multiple select, fill-in-the-blank, short answer, and essay questions.
+Most courses use a computer-based test where you read questions and type or pick your answers on screen. Papers can mix multiple choice, fill-in-the-blank, short answer, and essay questions.
 
 In a pen-and-paper exam, you still read the questions on a computer screen at the centre, then write your answers on sheets the invigilator hands out, tie them up, and submit them.
 
-Each instructor sets the question count, marks per question, and section layout. Every question is mandatory unless the paper gives optional sections.
+Each instructor sets the question count, marks per question, and section layout. All questions are mandatory, with no optional sections.
 
-NPTEL never releases past final papers or answer keys. There's also no single negative-marking rule across courses, so read the instructions on screen before you start instead of assuming there's no negative marking. If a question looks wrong during the exam, give your best answer and post about it on the course forum once you're out.
+NPTEL never releases past final papers or answer keys. It also doesn't publish one marking scheme for every course, so read the instructions on screen before you start. If a question looks wrong during the exam, give your best answer and post about it on the course forum once you're out.
 
 ## What to carry and what stays outside
 
 Bring only two things into the exam hall:
 
-- A clean printed hall ticket with nothing written on it, which you hand back if the invigilator asks.
+- A clean printed hall ticket with nothing written on it, which you return to the invigilator.
 - An original government photo ID showing your name, date of birth, photo, and signature. Centres turn you away without an original ID that matches your details.
 
 Leave everything else outside, even if switched off: physical calculators, log tables, phones, wristwatches, electronic diaries, other electronic gadgets, blank paper, clipboards, snacks, and water. The test screen has a built-in on-screen calculator, and invigilators give you rough sheets that you return before leaving.
