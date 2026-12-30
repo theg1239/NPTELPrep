@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { site } from '@/lib/seo';
+import { early } from '@/lib/early';
 import { stay } from '@/lib/stay';
+import { Ready } from '@/components/ready';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -73,7 +75,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: saved + retry + '\n' + stay }} />
+        <script dangerouslySetInnerHTML={{ __html: [saved, retry, stay, early].join('\n') }} />
         <link
           rel="preload"
           href="/source.woff2"
@@ -91,6 +93,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </div>
         {children}
         <div role="status" id="offline" className="toast" />
+        <Ready />
       </body>
     </html>
   );
