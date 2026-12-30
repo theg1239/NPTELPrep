@@ -22,8 +22,11 @@ export function Go({
   ...props
 }: Omit<ComponentProps<typeof Link>, 'href' | 'prefetch' | 'ref'> & {
   href: string;
-  /** Fetch once the link has been on screen for a moment, not only on hover or touch. */
-  soon?: boolean;
+  /**
+   * Fetch once the link has been on screen for a moment, not only on hover or touch.
+   * `later` waits until the page's own downloads are done.
+   */
+  soon?: boolean | 'later';
 }) {
   const router = useRouter(),
     link = useRef<HTMLAnchorElement>(null);
@@ -34,11 +37,14 @@ export function Go({
     const seen = new IntersectionObserver(([entry]) => {
       clearTimeout(timer);
       if (!entry?.isIntersecting) return;
-      timer = setTimeout(() => {
-        seen.disconnect();
-        if (document.querySelector('.going')) return;
-        router.prefetch(href, { kind: 'full' });
-      }, 100);
+      timer = setTimeout(
+        () => {
+          seen.disconnect();
+          if (document.querySelector('.going')) return;
+          router.prefetch(href, { kind: 'full' });
+        },
+        soon === 'later' ? 2000 : 100
+      );
     });
     seen.observe(link.current);
     return () => {

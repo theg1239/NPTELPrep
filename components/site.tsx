@@ -54,7 +54,7 @@ export function CoursePage({
           {tabs.map(([slug, label, icon]) => (
             <Go
               key={slug}
-              soon={section !== slug && (slug === '' || slug === 'lectures')}
+              soon={section !== slug && (slug === '' || slug === 'lectures' || 'later')}
               href={path + (slug ? '/' + slug : '')}
               aria-current={section === slug ? 'page' : undefined}
             >

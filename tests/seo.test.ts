@@ -40,7 +40,7 @@ const choice = (number: number, text: string): Question => ({
 it('names the course and week, and points to one address', () => {
   const about = answersPage(course, 2, [choice(1, 'Find $x$'), choice(2, 'Which one is FIFO?')]);
   expect(about.title).toEqual({
-    absolute: 'Data Structures (106106126) Week 2 assignment answers | NPTEL',
+    absolute: 'Data Structures Week 2 NPTEL assignment answers (106106126)',
   });
   expect(about.description).toContain('Which one is FIFO?');
   expect(about.alternates?.canonical).toBe('/courses/106106126/week/2/answers');

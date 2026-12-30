@@ -32,8 +32,9 @@ function by(course: Listing) {
   return who ? ' by ' + who : '';
 }
 
-function courseLabel(course: Listing) {
-  return clean(course.name) + ' (' + course.code + ')';
+/** Two courses can share a name. The code comes last, so a title cut short in search loses only that. */
+function coded(title: string, course: Listing) {
+  return title + ' (' + course.code + ')';
 }
 
 function span(weeks: number[]) {
@@ -43,15 +44,15 @@ function span(weeks: number[]) {
 }
 
 export function coursePage(course: CourseDocument) {
-  const name = courseLabel(course),
+  const name = clean(course.name),
     path = '/courses/' + course.code;
   return course.weeks.length
     ? page(
         path,
-        name + ': NPTEL assignment answers and quizzes',
+        coded(name + ': NPTEL assignment answers and quizzes', course),
         many(course.questionCount, 'past NPTEL assignment question') +
           ' with answers for ' +
-          name +
+          coded(name, course) +
           by(course) +
           '. ' +
           span(course.weeks) +
@@ -62,15 +63,15 @@ export function coursePage(course: CourseDocument) {
 
 /** A course without questions has the same content on both pages, so both name this one. */
 export function lecturesPage(course: CourseDocument) {
-  const name = courseLabel(course),
+  const name = clean(course.name),
     { videoCount: videos, transcriptCount: transcripts } = course;
   const kinds = [videos && 'videos', transcripts && 'transcripts'].filter(Boolean).join(' and '),
     counts = [videos && many(videos, 'video'), transcripts && many(transcripts, 'transcript')];
   return page(
     '/courses/' + course.code + '/lectures',
-    name + ': NPTEL ' + (kinds ? 'lecture ' + kinds : 'course book'),
+    coded(name + ': NPTEL ' + (kinds ? 'lecture ' + kinds : 'course book'), course),
     'NPTEL lectures for ' +
-      name +
+      coded(name, course) +
       by(course) +
       (kinds ? ': ' + counts.filter(Boolean).join(' and ') + ' in one list' : '') +
       '.'
@@ -94,14 +95,14 @@ function short(text: string, length: number) {
 }
 
 export function answersPage(course: CourseDocument, week: number, questions: Question[]) {
-  const name = courseLabel(course),
+  const name = clean(course.name),
     first = questions.find(q => q.text && !q.text.includes('$'));
   return page(
     answersPath(course.code, week),
-    name + ' Week ' + week + ' assignment answers | NPTEL',
+    coded(name + ' Week ' + week + ' NPTEL assignment answers', course),
     many(questions.length, 'question') +
       ' with answers from the NPTEL ' +
-      name +
+      coded(name, course) +
       ' Week ' +
       week +
       ' assignment.' +
