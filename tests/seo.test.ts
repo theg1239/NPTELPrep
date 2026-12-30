@@ -7,9 +7,13 @@ import {
   coursePage,
   courseTrail,
   graph,
+  guideIndex,
+  instituteIndex,
   institutePage,
   lecturesPage,
   subjectPage,
+  toolPage,
+  weekQuizPage,
   answersNode,
 } from '@/lib/seo';
 import { subjectCounts, subjectFrom, subjectPath, subjects } from '@/lib/subjects';
@@ -209,4 +213,72 @@ it('skips tables and fenced code in descriptions, tidies structured data and use
   );
   expect(coursePage(single).description).toContain('Take it as a quiz or read the answer, free.');
   expect(answersPage(single, 4, [messy]).description).toContain('1 question with its answer');
+});
+
+it('only writes a week range when the course has every week in between', () => {
+  expect(coursePage({ ...course, weeks: [1, 2, 3, 4] }).description).toContain('Weeks 1 to 4.');
+  expect(coursePage({ ...course, weeks: [0, 10] }).description).toContain('Weeks 0 and 10.');
+  expect(coursePage({ ...course, weeks: [2, 3, 12] }).description).toContain('Weeks 2, 3 and 12.');
+  expect(coursePage({ ...course, weeks: [2, 3, 7, 8, 9, 12] }).description).toContain('6 weeks.');
+  expect(coursePage({ ...course, weeks: [2, 3, 7, 8, 9, 12] }).description).not.toContain(
+    'Weeks 2 to 12'
+  );
+});
+
+it('gives week quiz and tool pages link previews, course codes and accurate descriptions', () => {
+  const quiz = weekQuizPage(course, 2, 10);
+  expect(quiz.title).toEqual({ absolute: 'Data Structures Week 2 NPTEL quiz (106106126)' });
+  expect(quiz.description).toContain('10 questions');
+  expect(quiz.alternates?.canonical).toBe('/courses/106106126/week/2/answers');
+  expect(quiz.openGraph).toMatchObject({
+    url: '/courses/106106126/week/2',
+    title: 'Data Structures Week 2 NPTEL quiz (106106126)',
+    images: [{ url: '/share.png', width: 1200, height: 630, alt: 'NPTELPrep' }],
+  });
+  expect(quiz.twitter).toEqual({ card: 'summary_large_image' });
+  expect(quiz.title).not.toEqual(weekQuizPage({ ...course, code: '106106127' }, 2, 10).title);
+
+  const custom = toolPage(course, 'quiz');
+  expect(custom.title).toEqual({ absolute: 'Data Structures Quiz (106106126)' });
+  expect(custom.description).toContain('12 past NPTEL questions');
+  expect(custom.robots).toEqual({ index: false, follow: true });
+  expect(custom.openGraph).toMatchObject({ url: '/courses/106106126/quiz' });
+  expect(custom.alternates).toBeUndefined();
+
+  const empty = { ...course, weeks: [], questionCount: 0 };
+  expect(toolPage(empty, 'quiz').description).toMatch(/No past assignment questions/i);
+  expect(toolPage(empty, 'flashcards').title).toEqual({
+    absolute: 'Data Structures Flashcards (106106126)',
+  });
+  expect(toolPage(empty, 'flashcards').description).toMatch(/No flashcards/i);
+});
+
+it('strips markdown italics and extra spaces, and skips unfenced programs in snippets and structured data', () => {
+  const program = choice(
+    1,
+    'What does this print?\n#include <iostream>\nint main() {\n  return 0;\n}'
+  );
+  const italic = choice(2, 'Every prime ideal in a commutative ring  *B*  is maximal.');
+  const about = answersPage(course, 3, [program, italic]);
+  expect(about.description).toContain('Every prime ideal in a commutative ring B is maximal.');
+  expect(about.description).not.toContain('*B*');
+  expect(about.description).not.toContain('#include');
+
+  expect(answersNode(course, 3, [program, italic])).toMatchObject([
+    {
+      '@type': 'LearningResource',
+      hasPart: [
+        {
+          '@type': 'Question',
+          text: 'Every prime ideal in a commutative ring B is maximal.',
+        },
+      ],
+    },
+  ]);
+});
+
+it('matches institute and guide index descriptions to what those pages show', () => {
+  expect(instituteIndex.description).not.toMatch(/each subject/i);
+  expect(guideIndex.description).not.toMatch(/check the sources/i);
+  expect(guideIndex.description).toMatch(/exams|assignment/i);
 });

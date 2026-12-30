@@ -5,7 +5,7 @@ import type { Listing } from '@/lib/catalog';
 import { getPosts } from '@/lib/posts';
 import { googleEnabled, session } from '@/lib/auth';
 import { Forum } from './forum';
-export const generateMetadata = courseMetadata('Discussion');
+export const generateMetadata = courseMetadata('discussions');
 type Course = Listing & { weeks: number[] };
 export default async function Discussion({ params }: CourseParams) {
   const course = await getCourse((await params).course_code);

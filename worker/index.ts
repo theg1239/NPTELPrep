@@ -40,12 +40,23 @@ async function checkPage(url: URL) {
     if (section === 'quiz' && resource)
       return ['practice', 'quick', 'weekly', 'timed', 'progress'].includes(resource);
     if (section === 'week') {
+      const weekPath = /^\/courses\/\d{9}\/week\/([^/]+)(\/answers)?\/?$/i.exec(url.pathname);
+      if (!weekPath) return false;
+      const [, raw, answers] = weekPath;
+      if (raw && /^0\d{1,8}$/.test(raw)) {
+        const normalized = String(Number(raw));
+        if (practiceWeek(course, normalized))
+          return '/courses/' + code + '/week/' + normalized + (answers ? '/answers' : '');
+        return lostWeek(normalized) && { meanwhile: coursePath(course) };
+      }
       if (resource !== undefined && practiceWeek(course, resource)) return true;
       return lostWeek(resource) && { meanwhile: coursePath(course) };
     }
     // Reading with answers has its own address for each week.
     if (section === 'practice' && !resource) {
-      const week = practiceWeek(course, url.searchParams.get('week') ?? undefined)?.week;
+      const raw = url.searchParams.get('week');
+      const requested = raw ? raw.replace(/^0+(?=\d)/, '') : undefined;
+      const week = practiceWeek(course, requested)?.week;
       return week === undefined ? coursePath(course) : answersPath(code, week);
     }
     if (section === 'flashcards') {
@@ -219,45 +230,47 @@ export default worker;
 
 function legacyRoute(url: URL) {
   const lower = url.pathname.toLowerCase();
+  const trimmed = lower.length > 1 ? lower.replace(/\/+$/, '') : lower;
+  if (trimmed === '/subjects') return '/courses';
+  if (trimmed === '/professors') return '/institutes';
+  const rawSubject = url.searchParams.get('subject') ?? '';
+  const subject = subjectOf(rawSubject) ?? subjectFrom(rawSubject.toLowerCase());
+  if (trimmed === '/courses' && subject)
+    return (
+      subjectPath(subject) + (url.searchParams.get('sort') === 'questions' ? '?sort=questions' : '')
+    );
+  const match = trimmed.match(/^\/courses\/(\d{9})\/(materials|videos|quiz)(?:\/([\w-]+))?$/);
+  if (match) {
+    const [, code, section, id] = match;
+    const path = '/courses/' + code;
+    if (section !== 'quiz') return path + '/lectures' + (id ? '?material=' + id : '');
+    if (id) {
+      const query = new URLSearchParams();
+      const weeks = url.searchParams.get('weeks'),
+        review = url.searchParams.get('review');
+      if (id === 'progress')
+        return review ? path + '/quiz?review=' + encodeURIComponent(review) : path;
+      if (id === 'weekly' && weeks && /^\d{1,9}$/.test(weeks))
+        return path + '/week/' + String(Number(weeks));
+      if (weeks) query.set('weeks', weeks);
+      if (id === 'quick' || id === 'timed') query.set('style', 'exam');
+      const count = url.searchParams.get('count');
+      query.set(
+        'count',
+        id === 'timed'
+          ? count && ['10', '20', '50', 'all'].includes(count)
+            ? count
+            : '50'
+          : id === 'quick'
+            ? '10'
+            : 'all'
+      );
+      return path + '/quiz?' + query;
+    }
+  }
   if (
     lower !== url.pathname &&
     /^\/(?:about|courses|guides|institutes|professors|subjects)(?:\/|$)/.test(lower)
   )
-    return lower + url.search;
-  if (/^\/subjects\/?$/.test(lower)) return '/courses';
-  if (/^\/professors\/?$/.test(lower)) return '/institutes';
-  const rawSubject = url.searchParams.get('subject') ?? '';
-  const subject = subjectOf(rawSubject) ?? subjectFrom(rawSubject.toLowerCase());
-  if (url.pathname === '/courses' && subject)
-    return (
-      subjectPath(subject) + (url.searchParams.get('sort') === 'questions' ? '?sort=questions' : '')
-    );
-  const match = url.pathname.match(
-    /^\/courses\/(\d{9})\/(materials|videos|quiz)(?:\/([\w-]+))?\/?$/
-  );
-  if (!match) return;
-  const [, code, section, id] = match;
-  const path = '/courses/' + code;
-  if (section !== 'quiz') return path + '/lectures' + (id ? '?material=' + id : '');
-  if (!id) return;
-  const query = new URLSearchParams();
-  const weeks = url.searchParams.get('weeks'),
-    review = url.searchParams.get('review');
-  if (id === 'progress') return review ? path + '/quiz?review=' + encodeURIComponent(review) : path;
-  if (id === 'weekly' && weeks && /^\d{1,9}$/.test(weeks))
-    return path + '/week/' + String(Number(weeks));
-  if (weeks) query.set('weeks', weeks);
-  if (id === 'quick' || id === 'timed') query.set('style', 'exam');
-  const count = url.searchParams.get('count');
-  query.set(
-    'count',
-    id === 'timed'
-      ? count && ['10', '20', '50', 'all'].includes(count)
-        ? count
-        : '50'
-      : id === 'quick'
-        ? '10'
-        : 'all'
-  );
-  return path + '/quiz?' + query;
+    return trimmed + url.search;
 }

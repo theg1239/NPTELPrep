@@ -5,26 +5,35 @@ import { clean, coursePath, many, people, type Listing } from './catalog';
 import type { CourseDocument, Question } from './course-data';
 import { answerText, untagged } from './quiz';
 import { subjectOf, subjects, subjectPath, type Subject } from './subjects';
+import { textBlocks } from './text-blocks';
 import { tidy } from './tidy-question';
 
 export const site = 'https://nptelprep.in';
 
-/** The tags every indexed page needs. The title is used whole, so the course name comes first. */
-export function page(path: string, title: string, description: string): Metadata {
+const share = { url: '/share.png', width: 1200, height: 630, alt: 'NPTELPrep' };
+
+function preview(url: string, title: string, description: string): Metadata {
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: path },
     openGraph: {
       type: 'website',
       siteName: 'NPTELPrep',
       locale: 'en_IN',
-      url: path,
+      url,
       title,
       description,
-      images: [{ url: '/share.png', width: 1200, height: 630, alt: 'NPTELPrep' }],
+      images: [share],
     },
     twitter: { card: 'summary_large_image' },
+  };
+}
+
+/** The tags every indexed page needs. The title is used whole, so the course name comes first. */
+export function page(path: string, title: string, description: string): Metadata {
+  return {
+    ...preview(path, title, description),
+    alternates: { canonical: path },
   };
 }
 
@@ -41,7 +50,11 @@ function coded(title: string, course: Listing) {
 function span(weeks: number[]) {
   const first = weeks[0],
     last = weeks.at(-1);
-  return first === last ? 'Week ' + first : 'Weeks ' + first + ' to ' + last;
+  if (first === undefined || last === undefined) return '';
+  if (first === last) return 'Week ' + first;
+  if (last - first + 1 === weeks.length) return 'Weeks ' + first + ' to ' + last;
+  if (weeks.length <= 3) return 'Weeks ' + weeks.slice(0, -1).join(', ') + ' and ' + last;
+  return many(weeks.length, 'week');
 }
 
 export function coursePage(course: CourseDocument) {
@@ -107,8 +120,17 @@ export function plain(text: string) {
     .replace(/\\\$/g, '$')
     .replace(/(?<![\w*)\]])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*])/g, '$1')
     .replace(/(?<=^|[\s(])`([^`\n]+)`(?![\w`])/g, '$1')
-    .replace(/\s*\n\s*/g, ' ')
+    .replace(
+      /(?<=^|[\s([{])\*(?![A-Z]{3,}\*)([A-Za-z](?:[^*\n]*[^\s*])?)\*(?=$|[\s.,;:?!()\]}<'’])/g,
+      (whole, italic: string) =>
+        italic.split('(').length === italic.split(')').length ? italic : whole
+    )
+    .replace(/\s+/g, ' ')
     .trim();
+}
+
+function hasBlock(text: string) {
+  return /[\r\n]/.test(text) && textBlocks(text).some(block => block.type !== 'line');
 }
 
 export function short(text: string, length: number) {
@@ -119,7 +141,7 @@ export function short(text: string, length: number) {
 export function answersPage(course: CourseDocument, week: number, questions: Question[]) {
   const name = clean(course.name),
     tidied = questions.map(tidy),
-    first = tidied.find(q => q.text && !/[$|]|```/.test(q.text));
+    first = tidied.find(q => q.text && !/[$|]|```/.test(q.text) && !hasBlock(q.text));
   return page(
     answersPath(course.code, week),
     coded(name + ' Week ' + week + ' NPTEL assignment answers', course),
@@ -133,6 +155,68 @@ export function answersPage(course: CourseDocument, week: number, questions: Que
       ' assignment.' +
       (first ? ' ' + short(plain(first.text), 90) : '')
   );
+}
+
+/** The answers page holds the full text for search engines; shared links still preview the quiz. */
+export function weekQuizPage(course: CourseDocument, week: number, questionCount: number) {
+  const name = clean(course.name);
+  return {
+    ...preview(
+      '/courses/' + course.code + '/week/' + week,
+      coded(name + ' Week ' + week + ' NPTEL quiz', course),
+      'Practise ' +
+        many(questionCount, 'question') +
+        ' from the NPTEL ' +
+        coded(name, course) +
+        ' Week ' +
+        week +
+        ' assignment as a quiz, free.'
+    ),
+    alternates: { canonical: answersPath(course.code, week) },
+  };
+}
+
+export type ToolSection = 'quiz' | 'flashcards' | 'study-planner' | 'discussions';
+
+export function toolPage(course: CourseDocument, section: ToolSection): Metadata {
+  const name = clean(course.name),
+    named = coded(name, course);
+  const label =
+    section === 'quiz'
+      ? 'Quiz'
+      : section === 'flashcards'
+        ? 'Flashcards'
+        : section === 'study-planner'
+          ? 'Planner'
+          : 'Discussion';
+  const description =
+    section === 'quiz'
+      ? course.questionCount
+        ? 'Take a practice quiz or timed exam from ' +
+          many(course.questionCount, 'past NPTEL question') +
+          ' for ' +
+          named +
+          '.'
+        : 'No past assignment questions are listed for ' + named + ' yet.'
+      : section === 'flashcards'
+        ? course.questionCount
+          ? 'Study ' +
+            many(course.questionCount, 'past NPTEL question') +
+            ' as flashcards for ' +
+            named +
+            '.'
+          : 'No flashcards are listed for ' + named + ' yet.'
+        : section === 'study-planner'
+          ? 'Plan your weeks and lectures for ' + named + '.'
+          : 'Read student posts and questions about ' + named + '.';
+  return {
+    ...preview(
+      '/courses/' + course.code + '/' + section,
+      coded(name + ' ' + label, course),
+      description
+    ),
+    robots: { index: false, follow: true },
+  };
 }
 
 type Node = { '@type': string; [key: string]: unknown };
@@ -213,6 +297,7 @@ export function answersNode(course: Listing, week: number, questions: Question[]
         q.text &&
         !q.figures?.length &&
         !/[$|]|```/.test(q.text + answerText(q)) &&
+        !hasBlock(q.text) &&
         (q.kind === 'text' || q.options.every(o => !o.figure))
     );
   if (!shown.length) return [];
@@ -266,7 +351,7 @@ export function subjectPage(id: Subject, courses: Listing[]) {
 export const instituteIndex = page(
   '/institutes',
   'NPTEL courses by institute',
-  'Browse NPTEL courses by institute and see how many courses each offers in each subject.'
+  'Browse NPTEL courses by institute: IITs, IISc, IISERs and partner institutes.'
 );
 
 export function institutePage({ name, path, courses }: Institute) {
@@ -295,7 +380,7 @@ export function professorPage({ name, path, courses, institute }: Professor) {
 export const guideIndex = page(
   '/guides',
   'NPTEL student guides',
-  'Find NPTEL student guides and check the sources for each guide.'
+  'Plain guides to NPTEL exams, assignment rules, scores, certificates and credit transfer.'
 );
 
 export function guidePage(guide: Guide) {

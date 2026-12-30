@@ -38,6 +38,8 @@ type Props = {
   name: string;
   mode: State['mode'];
   attemptKey?: string | undefined;
+  backHref?: string | undefined;
+  fallbackLabel?: string | undefined;
   weeks: number[];
   questions: Item[];
   /** More questions were asked for than there are. */
@@ -243,7 +245,17 @@ export function optionGrid(options: { figure?: { width: number } }[]) {
   if (widest > 160) return 'opts pics mid';
   return 'opts pics';
 }
-export function Quiz({ code, name, questions, mode, weeks, attemptKey, short }: Props) {
+export function Quiz({
+  code,
+  name,
+  questions,
+  mode,
+  weeks,
+  attemptKey,
+  short,
+  backHref,
+  fallbackLabel,
+}: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now())),
     [ready, settle] = useState(false),
     [restored, act] = useState(true),
@@ -399,18 +411,28 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey, short }: 
     viewport?.addEventListener('resize', keepVisible);
     return () => viewport?.removeEventListener('resize', keepVisible);
   }, []);
-  if (!q)
+  if (!q) {
+    const destination = backHref ?? '/courses/' + code;
+    const action = fallbackLabel ?? (weeks.length > 0 ? 'Open practice' : undefined);
     return (
       <main className="quiz">
         <header className="qhead">
-          <Back code={code} name={name} />
+          <Back code={code} name={name} href={destination} />
           <h1>
             <span className="sr">{name} </span>Quiz
           </h1>
         </header>
         <p className="none">No questions here.</p>
+        {action && (
+          <div className="acts">
+            <Go className="btn quiet" href={destination}>
+              {action}
+            </Go>
+          </div>
+        )}
       </main>
     );
+  }
   const title =
     state.mode === 'week'
       ? 'Week ' + q.week

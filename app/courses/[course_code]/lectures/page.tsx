@@ -13,12 +13,16 @@ export default async function Page({
 }: CourseParams & { searchParams: Query }) {
   const course = await getCourse((await params).course_code);
   const target = (await searchParams)['material'];
+  const bookOnly = course.materials.length > 0 && course.materials.every(m => m.type === 'book');
   return (
     <CoursePage course={course} section="lectures">
       <Data
         json={graph(
           ...(!course.weeks.length ? [courseNode(course)] : []),
-          courseTrail(course, ['Lectures', '/courses/' + course.code + '/lectures'])
+          courseTrail(course, [
+            bookOnly ? 'Course book' : 'Lectures',
+            '/courses/' + course.code + '/lectures',
+          ])
         )}
       />
       <Lectures

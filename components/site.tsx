@@ -6,6 +6,7 @@ import { clean, people } from '@/lib/catalog';
 import type { CourseDocument } from '@/lib/course-data';
 import { subjectOf, subjectPath, subjects } from '@/lib/subjects';
 import { getCourse } from '@/lib/course-store';
+import { toolPage, type ToolSection } from '@/lib/seo';
 export { Page, github } from './shell';
 const tabs = [
   ['', 'Practice', 'list'],
@@ -17,11 +18,9 @@ type Section = (typeof tabs)[number][0];
 export type CourseParams = { params: Promise<{ course_code: string }> };
 export type Query = Promise<Record<string, string | string[] | undefined>>;
 /** For the pages that are tools, not something to land on from a search. */
-export function courseMetadata(title: string) {
-  return async ({ params }: CourseParams) => {
-    const course = await getCourse((await params).course_code);
-    return { title: clean(course.name) + ' ' + title, robots: { index: false, follow: true } };
-  };
+export function courseMetadata(section: ToolSection) {
+  return async ({ params }: CourseParams) =>
+    toolPage(await getCourse((await params).course_code), section);
 }
 export function CoursePage({
   course,
