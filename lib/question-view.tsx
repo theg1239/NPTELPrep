@@ -121,9 +121,14 @@ function styled(text: string): ReactNode {
   return start ? [...parts, marked(text.slice(start))] : marked(text);
 }
 
+// In n + _{1}^{2}H the numbers belong to the H. TeX would hang them on the plus.
+function isotopes(source: string) {
+  return source.replace(/(\\to|\\(?:right|left|longright)arrow|[+=])\s+(?=[_^])/g, '$1 {}');
+}
+
 function mathml(source: string) {
   return signs(
-    renderToString(source.replace(/<sup>([^<]*)<\/sup>/g, '^{$1}'), {
+    renderToString(isotopes(source.replace(/<sup>([^<]*)<\/sup>/g, '^{$1}')), {
       output: 'mathml',
       trust: false,
       throwOnError: true,

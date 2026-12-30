@@ -28,6 +28,10 @@ it('uses accents that Safari keeps close to the letter', () => {
   expect(draw('\\vec{F}')).toContain('>→</mo></mover>');
   expect(draw('\\underline{x}')).toContain('‾</mo></munder>');
 });
+it('hangs the numbers of an isotope on the element, not on the sign before it', () => {
+  expect(draw('_{0}^{1}n + _{1}^{2}H \\to _{1}^{3}H')).not.toMatch(/<msubsup><mo/);
+  expect(draw('T^+_1')).toContain('<msubsup><mi>T</mi>');
+});
 it('draws the bar over a whole term as a border', () => {
   expect(draw('\\overline{AB}')).toContain(
     '<mrow class="over"><mrow><mi>A</mi><mi>B</mi></mrow></mrow>'
