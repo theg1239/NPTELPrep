@@ -1,5 +1,5 @@
 import { indexRow } from '@/lib/catalog';
-import { attemptSeed, practiceWeek } from '@/lib/quiz';
+import { attemptSeed, practiceWeek, weekNumber } from '@/lib/quiz';
 import { publicLoad, publicRequest, canStore } from './cache';
 import { answersPath } from '@/lib/seo';
 import { subjectFrom, subjectOf, subjectPath } from '@/lib/subjects';
@@ -36,8 +36,12 @@ async function checkPage(url: URL) {
     }
     if (section === 'quiz' && resource)
       return ['practice', 'quick', 'weekly', 'timed', 'progress'].includes(resource);
-    if (section === 'week')
-      return resource !== undefined && practiceWeek(course, resource) !== null;
+    if (section === 'week') {
+      if (resource !== undefined && practiceWeek(course, resource)) return true;
+      // A week can lose its questions until they are read again, so its address is kept for now.
+      const week = weekNumber(resource);
+      return week !== undefined && week <= 16 && { meanwhile: '/courses/' + code };
+    }
     // Reading with answers has its own address for each week.
     if (section === 'practice' && !resource) {
       const week = practiceWeek(course, url.searchParams.get('week') ?? undefined)?.week;
@@ -146,10 +150,12 @@ const worker = {
                 },
               });
             }
-            const redirect = typeof page === 'string' ? page : page && legacyRoute(url);
+            const meanwhile = typeof page === 'object' ? page.meanwhile : null;
+            const redirect =
+              meanwhile ?? (typeof page === 'string' ? page : page && legacyRoute(url));
             if (redirect)
               return new Response(null, {
-                status: 308,
+                status: meanwhile ? 307 : 308,
                 headers: { location: redirect, 'cache-control': 'private, no-store' },
               });
           } catch (error) {

@@ -86,4 +86,7 @@ it('redirects legacy subject slugs, leading-zero weekly links and timed week fil
     308,
     '/courses/106106126/quiz?weeks=1%2C2&style=exam&count=20',
   ]);
+  // A week without questions leads to its course for now. A number that is no week is still missing.
+  expect(await go('/courses/106106126/week/11/answers')).toEqual([307, '/courses/106106126']);
+  expect((await go('/courses/106106126/week/40'))[0]).toBe(404);
 });
