@@ -8,10 +8,10 @@ function normalize(text: string) {
   return text.trim().replaceAll('−', '-').replace(/\s+/g, ' ').toLowerCase();
 }
 
-/** Lists such as [2, 1, 0] mean the same without the spaces or the outer brackets. */
+/** Lists such as [2, 1, 0] and formulas such as (Q + R)' mean the same without the spaces, and a list without its outer brackets. */
 function unspaced(text: string) {
   return normalize(text)
-    .replace(/ ?([,=[\]]) ?/g, '$1')
+    .replace(/ ?([,=+*/'()[\]]) ?/g, '$1')
     .replace(/^\[([^[\]]*)\]$/, '$1')
     .replace(/(\w)\.$/, '$1');
 }

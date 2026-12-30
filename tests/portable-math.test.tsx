@@ -26,7 +26,10 @@ it('uses accents that Safari keeps close to the letter', () => {
   );
   expect(draw('\\ddot{x}')).toContain('>..</mo><mspace depth="0.08em">');
   expect(draw('\\vec{F}')).toContain('>→</mo></mover>');
-  expect(draw('\\underline{x}')).toContain('‾</mo></munder>');
+});
+it('hangs the numbers of an isotope on the element, not on the sign before it', () => {
+  expect(draw('_{0}^{1}n + _{1}^{2}H \\to _{1}^{3}H')).not.toMatch(/<msubsup><mo/);
+  expect(draw('T^+_1')).toContain('<msubsup><mi>T</mi>');
 });
 it('draws the bar over a whole term as a border', () => {
   expect(draw('\\overline{AB}')).toContain(
@@ -36,6 +39,10 @@ it('draws the bar over a whole term as a border', () => {
   expect(nested.match(/<mrow class="over">/g)).toHaveLength(2);
   expect(nested.match(/<mover/g)).toHaveLength(1);
   expect(nested).not.toContain('‾');
+  expect(draw('\\underline{\\text{two words}}')).toContain(
+    '<mrow class="under"><mtext>two\u00a0words</mtext></mrow>'
+  );
+  expect(draw('\\underset{k}{\\underline{x}}')).toContain('<mi>k</mi></munder>');
 });
 it('stacks what is written above and below another symbol', () => {
   for (const formula of ['\\dddot{x}', '\\overset{k_1}{\\underset{k_2}{\\rightleftharpoons}}'])
