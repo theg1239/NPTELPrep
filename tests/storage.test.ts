@@ -1,11 +1,16 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import {
+  readStorage,
+  reviewIds,
+  recordStudy,
+  saveBookmarks,
   courseProgress,
   quizProgress,
   viewedWeeks,
   loadBookmarks,
   saveStorage,
 } from '@/lib/storage';
+import { courses } from './fixtures';
 import { loadTasks } from '@/lib/study-plan';
 
 afterEach(() => {
@@ -33,4 +38,59 @@ it('isolates corrupt records and ignores malformed JSON or blocked storage', () 
   vi.stubGlobal('localStorage', undefined);
   expect(() => saveStorage('quizProgress', {})).not.toThrow();
   expect(quizProgress()).toEqual({});
+});
+
+it('keeps the best percentage and migrates old missed text once, across weeks and courses', async () => {
+  const course = courses[0].code;
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const other = { incorrectQuestions: ['Another course'] };
+  saveStorage('courseProgress', { [course]: 76 });
+  saveStorage('quizProgress', {
+    [course]: { incorrectQuestions: [' How MANY bits  are in a byte? ', 'Missing'] },
+    '106106127': other,
+  });
+  recordStudy(course, 4, 1);
+  expect(courseProgress()[course]).toBe(76);
+  const load = vi.fn(async () => [{ id: '2-1', text: 'How many bits are in a byte?' }]);
+  expect(await reviewIds(course, load)).toEqual(['2-1']);
+  expect(await reviewIds(course, load)).toEqual(['2-1']);
+  expect(load).toHaveBeenCalledTimes(1);
+  recordStudy(course, 4, { score: 0, total: 1, missed: ['1-2'] });
+  expect(courseProgress()[course]).toBe(76);
+  expect(readStorage('quizProgress')).toMatchObject({
+    [course]: { unmatchedQuestions: ['Missing'] },
+    '106106127': other,
+  });
+  recordStudy(course, 4, { score: 1, total: 1, missed: [] });
+  recordStudy(course, 4, 2);
+  expect(courseProgress()[course]).toBe(80);
+});
+
+it('matches old bookmark IDs with study-plan titles and links, retaining unknowns on edit', () => {
+  const { code, materials } = courses[0];
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  saveStorage('studyPlan_' + code, {
+    courseCode: code,
+    tasks: [
+      {
+        id: '1',
+        materialId: '78',
+        title: 'Introduction  transcript',
+        completed: false,
+        dueDate: '2026-12-31',
+        notes: '',
+      },
+    ],
+  });
+  const key = 'bookmarks_' + code;
+  saveStorage(key, ['78', '99', 'https://youtu.be/8mAITcNt710', 'Unknown title']);
+  const ids = loadBookmarks(code, materials);
+  expect(ids).toEqual(['transcript-1', '99', 'lecture-1']);
+  saveBookmarks(
+    code,
+    ids.filter(id => id !== 'lecture-1')
+  );
+  expect(readStorage(key)).toEqual(['transcript-1', '99', 'Unknown title']);
 });

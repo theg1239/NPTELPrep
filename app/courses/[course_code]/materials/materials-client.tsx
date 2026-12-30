@@ -1,6 +1,6 @@
 'use client';
 
-import { saveStorage, loadBookmarks } from '@/lib/storage';
+import { saveBookmarks, loadBookmarks } from '@/lib/storage';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -50,8 +50,8 @@ export default function MaterialsClient({
   }, []);
 
   useEffect(() => {
-    setBookmarks(loadBookmarks(courseCode));
-  }, [courseCode]);
+    setBookmarks(loadBookmarks(courseCode, materials));
+  }, [courseCode, materials]);
   const getMaterialTypeIcon = (type: string) => {
     switch (type) {
       case 'video':
@@ -73,7 +73,7 @@ export default function MaterialsClient({
         ? prev.filter(id => id !== materialId)
         : [...prev, materialId];
 
-      saveStorage(`bookmarks_${courseCode}`, newBookmarks);
+      saveBookmarks(courseCode, newBookmarks);
       return newBookmarks;
     });
   };

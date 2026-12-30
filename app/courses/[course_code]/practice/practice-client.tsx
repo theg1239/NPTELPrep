@@ -1,6 +1,6 @@
 'use client';
 
-import { saveStorage, quizProgress, courseProgress, viewedWeeks } from '@/lib/storage';
+import { recordStudy } from '@/lib/storage';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -476,16 +476,7 @@ function usePractice({ courseCode, weeks, selectedWeek, questions }: Props) {
   const currentWeekIndex = weeks.indexOf(selectedWeek);
   const flashcard = questions[currentFlashcardIndex] ?? questions[0];
   useEffect(() => {
-    const viewed = viewedWeeks(courseCode);
-    viewed['Week ' + selectedWeek] = true;
-    saveStorage('weekProgress_' + courseCode, viewed);
-    const previous = quizProgress()[courseCode];
-    const performance = previous?.total ? previous.score / previous.total : 0;
-    const progress = courseProgress();
-    progress[courseCode] = Math.round(
-      40 * Math.min(Object.keys(viewed).length / totalWeeks, 1) + 60 * performance
-    );
-    saveStorage('courseProgress', progress);
+    recordStudy(courseCode, totalWeeks, selectedWeek);
   }, [courseCode, selectedWeek, totalWeeks]);
 
   const handleWeekSelect = (week: number) => {

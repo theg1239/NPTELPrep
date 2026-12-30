@@ -1,6 +1,6 @@
 'use client';
 
-import { saveStorage, loadBookmarks } from '@/lib/storage';
+import { saveBookmarks, loadBookmarks } from '@/lib/storage';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -29,15 +29,15 @@ export default function MaterialViewClient({
   const [bookmarked, setBookmarked] = useState(false);
 
   useEffect(() => {
-    setBookmarked(loadBookmarks(courseCode).includes(material.id));
-  }, [courseCode, material.id]);
+    setBookmarked(loadBookmarks(courseCode, [material]).includes(material.id));
+  }, [courseCode, material]);
   const toggleBookmark = () => {
     if (!material) return;
 
     setBookmarked(prev => {
       const newState = !prev;
 
-      let bookmarks = loadBookmarks(courseCode);
+      let bookmarks = loadBookmarks(courseCode, [material]);
 
       if (newState) {
         if (!bookmarks.includes(material.id)) {
@@ -47,7 +47,7 @@ export default function MaterialViewClient({
         bookmarks = bookmarks.filter(id => id !== material.id);
       }
 
-      saveStorage(`bookmarks_${courseCode}`, bookmarks);
+      saveBookmarks(courseCode, bookmarks);
       return newState;
     });
   };

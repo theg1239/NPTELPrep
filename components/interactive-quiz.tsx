@@ -1,6 +1,7 @@
 'use client';
 
-import { quizProgress } from '@/lib/storage';
+import { reviewIndex } from '@/lib/actions/review';
+import { reviewIds } from '@/lib/storage';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -725,9 +726,16 @@ export default function InteractiveQuiz(props: QuizProps) {
   useEffect(() => {
     if (quizType !== 'progress' || new URLSearchParams(window.location.search).has('review'))
       return;
-    const previous = quizProgress()[courseCode];
-    if (previous?.missed?.length)
-      router.replace('?review=' + encodeURIComponent(previous.missed.slice(0, 20).join(',')));
+    let active = true;
+    reviewIds(courseCode, reviewIndex)
+      .then(ids => {
+        if (active && ids.length)
+          router.replace('?review=' + encodeURIComponent(ids.slice(0, 20).join(',')));
+      })
+      .catch(() => console.warn('Could not load previous questions'));
+    return () => {
+      active = false;
+    };
   }, [courseCode, quizType, router]);
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 p-4 text-gray-100">
