@@ -17,7 +17,7 @@ export function Page({
   return (
     <>
       <header className="bar">
-        <Go className="logo" href="/">
+        <Go className="logo" href="/" soon={!home}>
           <svg className="n" width="29" height="24" viewBox="0 0 34 28" aria-hidden="true">
             <path d="M0 26 7 2h7l7 13 4-13h8l-7 24h-7l-7-13-4 13z" />
           </svg>
