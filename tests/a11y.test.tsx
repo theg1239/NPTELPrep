@@ -451,8 +451,24 @@ it('hides Previous and Next on single-question flashcards and gives empty quizze
   expect(cardsHtml).not.toContain('>Next<');
 
   const emptyQuiz = renderToStaticMarkup(
-    <Quiz code={course.code} name={course.name} weeks={[]} mode="practice" questions={[]} />
+    <Quiz
+      code={course.code}
+      name={course.name}
+      weeks={[]}
+      mode="practice"
+      backHref={'/courses/' + course.code + '/lectures'}
+      fallbackLabel="Open lectures"
+      questions={[]}
+    />
   );
   expect(emptyQuiz).toContain(`<h1><span class="sr">${course.name} </span>Quiz</h1>`);
   expect(emptyQuiz).toContain('No questions here.');
+  expect(emptyQuiz).toContain(`href="/courses/${course.code}/lectures"`);
+  expect(emptyQuiz).toContain('Open lectures');
+
+  const filteredEmpty = renderToStaticMarkup(
+    <Quiz code={course.code} name={course.name} weeks={[1, 2]} mode="practice" questions={[]} />
+  );
+  expect(filteredEmpty).toContain(`href="/courses/${course.code}"`);
+  expect(filteredEmpty).toContain('Open practice');
 });

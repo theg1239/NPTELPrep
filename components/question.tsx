@@ -7,9 +7,17 @@ import { Go } from './go';
 import { Mark } from './icon';
 import { Action, Field } from './controls';
 import { Sheet, value, Toast } from './sheet';
-export function Back({ code, name }: { code: string; name: string }) {
+export function Back({
+  code,
+  name,
+  href = '/courses/' + code,
+}: {
+  code: string;
+  name: string;
+  href?: string | undefined;
+}) {
   return (
-    <Go soon className="back" href={'/courses/' + code}>
+    <Go soon className="back" href={href}>
       <Mark name="back" />
       <span>{name}</span>
     </Go>
