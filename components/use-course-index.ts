@@ -1,26 +1,29 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback } from 'react';
 import { parseIndex, type Listing } from '@/lib/catalog';
 
+// Kept for as long as the tab is open, so Back to a search has its results at once.
+let loaded: Listing[] | undefined, pending: Promise<Listing[]> | undefined;
+
+async function get() {
+  const response = await fetch('/course-index.json', { credentials: 'omit' });
+  if (!response.ok) throw new Error('Course index unavailable');
+  loaded = parseIndex(await response.json());
+  return loaded;
+}
+
 export function useCourseIndex() {
-  const [courses, setCourses] = useState<Listing[]>();
+  const [courses, setCourses] = useState(loaded);
   const [failed, setFailed] = useState(false);
-  const pending = useRef<Promise<boolean> | null>(null);
-  const load = useCallback(() => {
-    if (!pending.current) {
-      setFailed(false);
-      pending.current = fetch('/course-index.json', { credentials: 'omit' })
-        .then(async response => {
-          if (!response.ok) throw new Error('Course index unavailable');
-          setCourses(parseIndex(await response.json()));
-          return true;
-        })
-        .catch(() => {
-          pending.current = null;
-          setFailed(true);
-          return false;
-        });
+  const load = useCallback(async () => {
+    if (loaded) return setCourses(loaded);
+    if (!pending) setFailed(false);
+    pending ??= get();
+    try {
+      setCourses(await pending);
+    } catch {
+      pending = undefined;
+      setFailed(true);
     }
-    return pending.current;
   }, []);
   return { courses, load, failed };
 }
