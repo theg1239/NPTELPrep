@@ -232,6 +232,12 @@ export function practiceWeek(course: CourseDocument, requested: unknown) {
   return questions.length ? { week, questions } : null;
 }
 
+/** A week can lose its questions until they are read again, so its address leads to its course for now. */
+export function lostWeek(requested: unknown) {
+  const week = weekNumber(requested);
+  return week !== undefined && week <= 16;
+}
+
 // "as in Q. 12", "for the case described in Question-5", "answer from Q2 to Q4".
 const byNumber = [
   /\b(?:in|from|to|for|as|with|of|on|per|by|and|given|refer|following|using|consider|considering|continuing|revisit|solve)\s+(?:the\s+)?(?:data\s+)?(?:questions?|problems?)\s*(?:no\.?|numbers?|#)?[\s.(-]*\d{1,3}\b/i,

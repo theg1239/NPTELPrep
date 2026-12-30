@@ -1,8 +1,9 @@
 import { env } from 'cloudflare:workers';
 import { readR2 } from '@/worker/r2';
 import { lifetime } from '@/worker/lifetime';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { CATALOG_KEY, courseKey } from './course-data';
+import { lostWeek, practiceWeek } from './quiz';
 import { isCourseCode, parseCatalog, parseCourse } from './validate';
 export { isCourseCode };
 
@@ -40,4 +41,13 @@ export async function getCourse(code: string) {
   const course = await readCourse(code);
   if (!course) notFound();
   return course;
+}
+
+/** One week and its questions. The worker sends full page loads on in the same way. */
+export async function getWeek(code: string, requested: unknown) {
+  const course = await getCourse(code),
+    part = practiceWeek(course, requested);
+  if (part) return { course, ...part };
+  if (lostWeek(requested)) redirect('/courses/' + code);
+  notFound();
 }
