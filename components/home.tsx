@@ -68,6 +68,20 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     if (courses) results.current?.querySelector('a')?.click();
   }, [courses, failed]);
   const hits = courses ? searchCatalog(courses, query) : [];
+  const first = hits[0]?.code;
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    if (!first || !viewport) return;
+    const keepVisible = () => {
+      if (document.activeElement !== input.current) return;
+      const link = results.current?.querySelector('a');
+      if (link && link.getBoundingClientRect().bottom > viewport.offsetTop + viewport.height)
+        input.current?.closest('label')?.scrollIntoView({ block: 'start' });
+    };
+    keepVisible();
+    viewport.addEventListener('resize', keepVisible);
+    return () => viewport.removeEventListener('resize', keepVisible);
+  }, [first]);
   return (
     <>
       <div className="top">
