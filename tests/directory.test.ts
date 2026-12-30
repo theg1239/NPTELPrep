@@ -89,3 +89,11 @@ it('ranks shared title words within the subject, ignoring repeated words and the
     '106106004',
   ]);
 });
+
+it('capitalizes lowercase surnames without changing initials or surname particles', () => {
+  const rows = taught('Prof. A. sarkar, Prof. B van Meer');
+  expect(courseLinks(courses[0], rows).teachers.map(t => t.name)).toEqual([
+    'A Sarkar',
+    'B van Meer',
+  ]);
+});

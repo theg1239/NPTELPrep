@@ -1,4 +1,4 @@
-import { clean, type Listing } from './catalog';
+import { clean, teacherCredit, type Listing } from './catalog';
 import { subjectOf, subjects } from './subjects';
 
 /** Fewer courses than this is too short a list for a page of its own. */
@@ -89,7 +89,7 @@ export type Professor = { name: string; path: string; institute: Institute; cour
 export function instructors(credit: string | null) {
   if (!credit) return [];
   const title = /^(?:Prof|Dr)\b\s*\.?\s*/i;
-  const names = credit.split(/\s*,\s*/);
+  const names = teacherCredit(credit).split(/\s*,\s*/);
   if (names.length > 1 && !names.every(n => title.test(n))) return [];
   return names
     .map(n => n.replace(title, '').replace(/\.\s*/g, ' ').trim().replace(/\s+/g, ' '))
