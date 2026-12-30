@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => ({
     entrypoint: './worker/index.ts',
     compatibilityDate: '2026-12-17',
     compatibilityFlags: ['nodejs_compat'],
-    assets: { notFoundHandling: 'none' },
+    assets: { htmlHandling: 'none', notFoundHandling: 'none' },
     domains: ['nptelprep.in', 'www.nptelprep.in'],
     workersDev: true,
     env: {
