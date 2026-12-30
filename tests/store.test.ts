@@ -1,5 +1,5 @@
 import { beforeEach, it, expect, vi } from 'vitest';
-import { getCatalog, getCourse } from '@/lib/course-store';
+import { getCatalog, getCourse, getWeek } from '@/lib/course-store';
 import { catalog, courses } from './fixtures';
 
 const get = vi.hoisted(() => vi.fn());
@@ -23,6 +23,14 @@ it.each(['../catalog', '12345678', '1234567890', '123456789/', ''])(
     expect(get).not.toHaveBeenCalled();
   }
 );
+it('leads a week that lost its questions to its course, inside the app too', async () => {
+  get.mockResolvedValue({ json: async () => courses[0] });
+  expect(await getWeek('106106126', '2')).toMatchObject({ week: 2, questions: [{ number: 1 }] });
+  await expect(getWeek('106106126', '11')).rejects.toMatchObject({
+    digest: expect.stringMatching(/^NEXT_REDIRECT;.*;\/courses\/106106126;/),
+  });
+  await expect(getWeek('106106126', '40')).rejects.toThrow(/404/);
+});
 it('distinguishes missing documents and storage failures', async () => {
   get.mockResolvedValue(null);
   await expect(getCourse('999999999')).rejects.toThrow(/404/);

@@ -5,7 +5,7 @@ import {
   answerText,
   gradable,
   grade,
-  keptWeek,
+  lostWeek,
   needsContext,
   practiceWeek,
   questionVersion,
@@ -302,6 +302,6 @@ it('gives a question a new version only when its words, options or their order c
 });
 
 it('keeps the address of a week whose questions are being read again', () => {
-  expect(['0', '7', '16'].every(keptWeek)).toBe(true);
-  expect(['17', '-1', 'x', undefined].some(keptWeek)).toBe(false);
+  expect(['0', '7', '16'].every(lostWeek)).toBe(true);
+  expect(['17', '-1', 'x', undefined].some(lostWeek)).toBe(false);
 });

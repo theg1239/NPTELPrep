@@ -18,8 +18,21 @@ import { Toast } from '@/components/sheet';
 
 type Row = ReturnType<typeof lectures>[number];
 const kinds = { transcript: 'Transcript', book: 'Book', audio: 'Audio' };
+/** NPTEL no longer has the file for some lectures. */
+function Video({ code, url }: { code: string; url: string }) {
+  const [failed, fail] = useState(false);
+  if (!failed) return <video controls preload="metadata" src={url} onError={() => fail(true)} />;
+  return (
+    <p className="unplayable" role="status">
+      This video didn’t load.{' '}
+      <a href={'https://nptel.ac.in/courses/' + code} target="_blank" rel="noopener">
+        Find it on NPTEL
+      </a>
+    </p>
+  );
+}
 /** Opens under its own row. */
-function Player({ row, item }: { row: Row; item: Material }) {
+function Player({ code, row, item }: { code: string; row: Row; item: Material }) {
   const { title, transcript } = row;
   const doc = item.type === 'video' ? transcript : item;
   return (
@@ -28,11 +41,7 @@ function Player({ row, item }: { row: Row; item: Material }) {
         (videoId(item.url) ? (
           <iframe src={videoEmbed(item.url)} title={title} allowFullScreen />
         ) : (
-          <video controls preload="metadata" src={item.url} />
-        ))}
-      {item.type === 'audio' &&
-        item.links.map(link => (
-          <audio key={link.url} aria-label={link.language} controls preload="none" src={link.url} />
+          <Video code={code} url={item.url} />
         ))}
       {doc && (
         <p className="languages">
@@ -48,6 +57,7 @@ function Player({ row, item }: { row: Row; item: Material }) {
   );
 }
 const LectureRow = memo(function LectureRow({
+  code,
   row,
   doc,
   active,
@@ -56,6 +66,7 @@ const LectureRow = memo(function LectureRow({
   onPlan,
   onToggle,
 }: {
+  code: string;
   row: Row;
   doc: Material;
   active: boolean;
@@ -91,7 +102,7 @@ const LectureRow = memo(function LectureRow({
       </span>
     </>
   );
-  const file = !video && doc.type !== 'audio' && doc.links.length === 1 ? doc.links[0] : undefined;
+  const file = !video && doc.links.length === 1 ? doc.links[0] : undefined;
   return (
     <li>
       <div className="row">
@@ -127,7 +138,7 @@ const LectureRow = memo(function LectureRow({
           click={() => onToggle(row)}
         />
       </div>
-      {active && !file && <Player row={row} item={doc} />}
+      {active && !file && <Player code={code} row={row} item={doc} />}
     </li>
   );
 });
@@ -225,6 +236,7 @@ export function Lectures({
           {show.map(({ row, doc }) => (
             <LectureRow
               key={row.item.id}
+              code={code}
               row={row}
               doc={doc}
               active={row === active}

@@ -1,5 +1,5 @@
 import { indexRow } from '@/lib/catalog';
-import { attemptSeed, keptWeek, practiceWeek } from '@/lib/quiz';
+import { attemptSeed, lostWeek, practiceWeek } from '@/lib/quiz';
 import { publicLoad, publicRequest, canStore } from './cache';
 import { answersPath } from '@/lib/seo';
 import { subjectFrom, subjectOf, subjectPath } from '@/lib/subjects';
@@ -18,7 +18,8 @@ async function checkPage(url: URL) {
     url.pathname === '/courses' ||
     url.pathname === '/sitemap.xml' ||
     root === 'institutes' ||
-    root === 'professors'
+    root === 'professors' ||
+    root === 'subjects'
   ) {
     await getCatalog();
   } else if (root === 'courses' && code) {
@@ -38,7 +39,7 @@ async function checkPage(url: URL) {
       return ['practice', 'quick', 'weekly', 'timed', 'progress'].includes(resource);
     if (section === 'week') {
       if (resource !== undefined && practiceWeek(course, resource)) return true;
-      return keptWeek(resource) && { meanwhile: '/courses/' + code };
+      return lostWeek(resource) && { meanwhile: '/courses/' + code };
     }
     // Reading with answers has its own address for each week.
     if (section === 'practice' && !resource) {
@@ -48,7 +49,9 @@ async function checkPage(url: URL) {
     if (section === 'flashcards') {
       const weeks = url.searchParams.getAll('week');
       if (!course.weeks.length && !weeks.length) return true;
-      return weeks.length <= 1 && practiceWeek(course, weeks[0]) !== null;
+      if (weeks.length > 1) return false;
+      if (practiceWeek(course, weeks[0])) return true;
+      return lostWeek(weeks[0]) && { meanwhile: '/courses/' + code };
     }
   }
   return true;
@@ -173,9 +176,11 @@ const worker = {
         );
         // The test address must not compete with nptelprep.in in search results.
         if (url.hostname.endsWith('.workers.dev')) headers.set('X-Robots-Tag', 'noindex');
-        const init = missing
-          ? { status: 404, headers }
-          : { status: response.status, statusText: response.statusText, headers };
+        // A redirect that drops a trailing slash still has to arrive, or the browser shows a blank page.
+        const init =
+          missing && !headers.has('location')
+            ? { status: 404, headers }
+            : { status: response.status, statusText: response.statusText, headers };
         if (!response.body) return new Response(null, init);
         const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
         sent = response.body.pipeTo(writable);
@@ -193,6 +198,14 @@ const worker = {
 export default worker;
 
 function legacyRoute(url: URL) {
+  const lower = url.pathname.toLowerCase();
+  if (
+    lower !== url.pathname &&
+    /^\/(?:about|courses|guides|institutes|professors|subjects)(?:\/|$)/.test(lower)
+  )
+    return lower + url.search;
+  if (/^\/subjects\/?$/.test(lower)) return '/courses';
+  if (/^\/professors\/?$/.test(lower)) return '/institutes';
   const rawSubject = url.searchParams.get('subject') ?? '';
   const subject = subjectOf(rawSubject) ?? subjectFrom(rawSubject.toLowerCase());
   if (url.pathname === '/courses' && subject)

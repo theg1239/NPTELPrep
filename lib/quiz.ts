@@ -240,12 +240,6 @@ export function weekNumber(value: unknown) {
   return typeof value === 'string' && /^(0|[1-9]\d{0,8})$/.test(value) ? Number(value) : undefined;
 }
 
-/** A week can lose its questions until they are read again, so its address is kept for now. */
-export function keptWeek(value: unknown) {
-  const week = weekNumber(value);
-  return week !== undefined && week <= 16;
-}
-
 export function practiceWeek(course: CourseDocument, requested: unknown) {
   const week = requested === undefined ? playableWeeks(course)[0] : weekNumber(requested);
   if (week === undefined || !course.weeks.includes(week)) return null;
@@ -253,6 +247,12 @@ export function practiceWeek(course: CourseDocument, requested: unknown) {
     .filter(a => a.week === week)
     .flatMap(a => a.questions.filter(gradable));
   return questions.length ? { week, questions } : null;
+}
+
+/** A week can lose its questions until they are read again, so its address leads to its course for now. */
+export function lostWeek(requested: unknown) {
+  const week = weekNumber(requested);
+  return week !== undefined && week <= 16;
 }
 
 // "as in Q. 12", "for the case described in Question-5", "answer from Q2 to Q4".

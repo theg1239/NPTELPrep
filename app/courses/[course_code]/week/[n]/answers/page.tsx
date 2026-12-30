@@ -1,20 +1,16 @@
-import { notFound } from 'next/navigation';
 import { Data } from '@/components/data';
 import { Mark } from '@/components/icon';
 import { Report, Solution } from '@/components/question';
 import { Reader } from '@/components/reader';
 import { clean } from '@/lib/catalog';
-import { getCourse } from '@/lib/course-store';
+import { getWeek } from '@/lib/course-store';
 import { presentQuestion } from '@/lib/question-view';
-import { practiceWeek, spoken } from '@/lib/quiz';
+import { spoken } from '@/lib/quiz';
 import { answersPage, answersPath, courseTrail, graph, answersNode } from '@/lib/seo';
 type Props = { params: Promise<{ course_code: string; n: string }> };
 async function read({ params }: Props) {
-  const { course_code, n } = await params,
-    course = await getCourse(course_code),
-    part = practiceWeek(course, n);
-  if (!part) notFound();
-  return { course, ...part };
+  const { course_code, n } = await params;
+  return getWeek(course_code, n);
 }
 export async function generateMetadata(props: Props) {
   const { course, week, questions } = await read(props);
