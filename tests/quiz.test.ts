@@ -66,6 +66,40 @@ it('selects only requested mistakes and limits custom quizzes', () => {
   expect(questions.map(q => q.number)).toEqual([33]);
 });
 
+it('keeps dependent questions in their week and in mistakes but skips them in mixed quizzes', () => {
+  const questions = [
+    'Using the data from Question 8, find x',
+    'In the above question, what changes?',
+    'For the previous problem, find y',
+    'Question 4: Count the items.',
+    'What is the previous value?',
+    'Question 6 has two parts.',
+  ].map((text, i) => ({ ...single, number: i + 1, text }));
+  const group = [{ week: 1, title: '', questions }];
+  expect(
+    selectQuiz(group, { count: 'all' })
+      .questions.map(q => q.number)
+      .sort()
+  ).toEqual([4, 5, 6]);
+  expect(selectQuiz(group, { review: '1-1,1-2,1-3' }).questions).toHaveLength(3);
+  expect(practiceWeek({ ...courses[0], assignments: group }, '1')?.questions).toEqual(questions);
+});
+
+it('draws a stable set in order for each attempt', () => {
+  const group = [
+    {
+      week: 1,
+      title: '',
+      questions: Array.from({ length: 60 }, (_, i) => ({ ...single, number: i + 1 })),
+    },
+  ];
+  const draw = (attempt: string) => selectQuiz(group, { attempt }).questions.map(q => q.number);
+  const a = draw('4ea12345');
+  expect(draw('4ea12345')).toEqual(a);
+  expect(draw('4ea12346')).not.toEqual(a);
+  expect(new Set(a).size).toBe(10);
+});
+
 it('uses the input mode even if a checkbox question has one correct label', () => {
   const q = { ...single, multiple: true };
   expect(toggleOption(q, [1], 2)).toEqual([1, 2]);

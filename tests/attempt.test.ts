@@ -1,5 +1,6 @@
 import { expect, it, vi, afterEach } from 'vitest';
 import { courses } from './fixtures';
+import { saveAttempt, restoreAttempt } from '@/lib/saved-attempt';
 import { advance, start } from '@/lib/attempt';
 import { continuation, loadMarks, misses, persist, recent, rememberWeek } from '@/lib/progress';
 import { courseProgress, reviewIds, saveStorage } from '@/lib/storage';
@@ -64,4 +65,32 @@ it('resumes a week with checked answers and keeps unrelated migrated misses and 
   persist(code, 2, advance(state, { type: 'finish' }, 3));
   expect(courseProgress()[code]).toBe(84);
   expect(await reviewIds(code, async () => [])).toEqual(['2-1']);
+});
+
+it('resumes answers and marks at the same position and expires an exam only once', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const exam = start(questions.slice(0, 3), 'exam', 100);
+  let state = advance(exam, { type: 'pick', index: 1 }, 101);
+  state = advance(state, { type: 'go', at: 2 }, 102);
+  state = advance(state, { type: 'type', value: 'eight' }, 103);
+  saveAttempt('a', state);
+  expect(restoreAttempt('b', exam)).toBeUndefined();
+  expect(restoreAttempt('a', start(exam.questions, 'exam', 5000))).toEqual(state);
+  const reloaded = restoreAttempt('a', exam);
+  if (!reloaded) throw Error('Missing saved attempt');
+  const result = advance(reloaded, { type: 'tick' }, 180100);
+  expect(result.phase).toEqual({ kind: 'result', expired: true });
+  expect(result.answers['2-1']?.correct).toBe(true);
+  saveAttempt('a', result);
+  expect(restoreAttempt('a', exam)).toEqual(result);
+  const practice = start(questions, 'practice', 100);
+  const answer = advance(practice, { type: 'pick', index: 0 }, 101);
+  saveAttempt('p', answer);
+  expect(restoreAttempt('p', practice)).toEqual(answer);
+  expect(restoreAttempt('p', start(questions.toReversed(), 'practice', 1))).toBeUndefined();
+  for (let i = 0; i < 20; i++) saveAttempt('new' + i, exam);
+  expect(restoreAttempt('a', exam)).toBeUndefined();
+  expect(restoreAttempt('new19', exam)).toEqual(exam);
+  expect(saved.size).toBe(1);
 });
