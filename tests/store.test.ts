@@ -95,6 +95,16 @@ it('keeps valid rows and the first valid question per week and number without lo
   }
 });
 
+it('removes weeks without playable questions from all course menus', async () => {
+  const course = courses[0];
+  const assignments = course.assignments.map(a => ({
+    ...a,
+    questions: a.week === 1 ? [] : a.questions,
+  }));
+  get.mockResolvedValueOnce({ json: async () => ({ ...course, assignments }) });
+  expect((await getCourse(course.code)).weeks).toEqual([2]);
+});
+
 it('bounds both R2 lookup and body reads', async () => {
   vi.useFakeTimers();
   try {

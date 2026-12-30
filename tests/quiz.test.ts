@@ -35,6 +35,22 @@ it('plays the same questions in Practice and weekly quizzes and rejects empty we
   expect(practiceWeek(empty, '1')).toBeNull();
 });
 
+it('defaults to the first playable week and skips empty weeks between lessons', () => {
+  const unusable = multiple.options.slice(0, 1);
+  const course = {
+    ...courses[0],
+    weeks: [0, 1, 2, 3],
+    assignments: [
+      { week: 0, title: '', questions: [{ ...multiple, options: unusable }] },
+      ...assignments,
+      { week: 3, title: '', questions: [] },
+    ],
+  };
+  expect(practiceWeek(course, undefined)?.week).toBe(1);
+  expect(practiceWeek(course, '0')).toBeNull();
+  expect(practiceWeek(course, '3')).toBeNull();
+});
+
 it('selects only requested mistakes and limits custom quizzes', () => {
   const many = [
     {
