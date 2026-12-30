@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { useEffect, useState, useRef, type ReactNode } from 'react';
 import { useCourseIndex } from './use-course-index';
 import { searchCatalog, many } from '@/lib/catalog';
-import { recent, loadMarks } from '@/lib/progress';
+import { weekIndex } from '@/lib/actions/review';
+import { recent, loadMarks, continuation } from '@/lib/progress';
 import { Mark } from './icon';
 import { Listings } from './listings';
 export function More({ count }: { count: number }) {
@@ -27,21 +28,31 @@ export function Search({ children }: { children: ReactNode }) {
     results = useRef<HTMLDivElement>(null);
   const [query, set] = useState('');
   const { load, courses, failed } = useCourseIndex();
-  const [resume, update] = useState<ReturnType<typeof recent>>();
-  const [at, position] = useState(0);
+  const [resume, update] = useState<{
+    course: string;
+    name: string;
+    week: number;
+    at: number;
+    total: number;
+  }>();
   useEffect(() => {
     if (location.hash === '#search') input.current?.focus();
-    const item = recent();
-    if (item) {
+    let active = true;
+    async function refresh() {
+      const item = recent();
+      if (!item) return;
       const marks = loadMarks(item.course);
-      position(
-        Math.max(
-          0,
-          item.ids.findIndex(id => !marks[id])
-        )
-      );
-      update(item);
+      const next =
+        continuation([item], item.week, marks) ??
+        continuation(await weekIndex(item.course).catch(() => []), item.week, marks);
+      if (active) update(next ? { ...next, course: item.course, name: item.name } : undefined);
     }
+    void refresh();
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('pageshow', refresh);
+    };
   }, []);
   const hits = courses ? searchCatalog(courses, query) : [];
   return (
@@ -96,7 +107,7 @@ export function Search({ children }: { children: ReactNode }) {
               <span className="t">
                 <b>{resume.name}</b>
                 <span>
-                  Week {resume.week}, question {at + 1} of {resume.ids.length}
+                  Week {resume.week}, question {resume.at + 1} of {resume.total}
                 </span>
               </span>
               <span className="cont">Continue</span>

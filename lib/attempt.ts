@@ -36,19 +36,18 @@ export function start<Q extends QuizQuestion>(
         saved = marks[id];
       if (saved) answers[id] = { ...saved, correct: grade(q, saved) };
     }
-  const at = Math.max(
-    0,
-    questions.findIndex(q => !answers[questionId(q)])
-  );
+  const at = questions.findIndex(q => !answers[questionId(q)]);
   return {
     questions,
-    at,
+    at: Math.max(0, at),
     answers,
     mode,
     phase:
-      mode === 'exam'
-        ? { kind: 'exam', ends: now + questions.length * 60000 }
-        : { kind: 'practice' },
+      mode === 'week' && at === -1
+        ? { kind: 'result', expired: false }
+        : mode === 'exam'
+          ? { kind: 'exam', ends: now + questions.length * 60000 }
+          : { kind: 'practice' },
   };
 }
 export function filled(answer?: ResponseValue) {

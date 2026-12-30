@@ -4,6 +4,17 @@ import { marked, type Attempt, type Marks } from './attempt';
 import { questionId, type QuizQuestion } from './quiz';
 
 export type Week = { week: number; ids: string[] };
+export function continuation(weeks: Week[], current: number, marks: Marks) {
+  const start = Math.max(
+    0,
+    weeks.findIndex(w => w.week === current)
+  );
+  for (const { week, ids } of [...weeks.slice(start), ...weeks.slice(0, start)]) {
+    const at = ids.findIndex(id => !marks[id]);
+    if (at !== -1) return { week, at, total: ids.length };
+  }
+}
+
 export function loadMarks(code: string) {
   const input = readStorage('answers_' + code),
     marks: Marks = {};
