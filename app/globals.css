@@ -1002,7 +1002,8 @@ textarea:focus-visible,
 .player {
   margin-bottom: 18px;
 }
-.player video {
+.player video,
+.player .unplayable {
   display: block;
   width: 100%;
   aspect-ratio: 16/9;
