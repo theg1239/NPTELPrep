@@ -1,5 +1,5 @@
 const publicPage =
-  /^\/(?:about|subjects\/[a-z-]+|courses(?:\/\d{9}(?:\/(?:flashcards|lectures|study-planner|week\/\d{1,9}(?:\/answers)?))?)?|sitemap\.xml|robots\.txt)?$/;
+  /^\/(?:about|(?:institutes|guides)(?:\/[a-z0-9-]+)?|professors\/[a-z0-9-]+|subjects\/[a-z-]+|courses(?:\/\d{9}(?:\/(?:flashcards|lectures|study-planner|week\/\d{1,9}(?:\/answers)?))?)?|sitemap\.xml|robots\.txt)?$/;
 
 // What vinext varies an in-app page load on. The key carries them, so one page's answer can never
 // serve another layout state.

@@ -13,7 +13,13 @@ declare const __WORKER_BUILD_ID__: string;
 // Resolve R2 before vinext flushes its loading boundary and commits the HTTP status.
 async function checkPage(url: URL) {
   const [, root, code, section, resource] = url.pathname.split('/');
-  if (url.pathname === '/' || url.pathname === '/courses' || url.pathname === '/sitemap.xml') {
+  if (
+    url.pathname === '/' ||
+    url.pathname === '/courses' ||
+    url.pathname === '/sitemap.xml' ||
+    root === 'institutes' ||
+    root === 'professors'
+  ) {
     await getCatalog();
   } else if (root === 'courses' && code) {
     const course = await readCourse(code);

@@ -83,3 +83,17 @@ it('shares subject and answer pages, and not a sorted list', () => {
   for (const path of ['/subjects/computer-science?sort=questions', '/courses?subject=106'])
     expect(publicRequest(new Request(site + path))).toBeNull();
 });
+
+it('shares public institute, teacher and guide pages without private query strings', () => {
+  for (const path of [
+    '/institutes',
+    '/institutes/iit-madras',
+    '/professors/a-rao-iit-madras',
+    '/guides',
+    '/guides/week-1',
+  ]) {
+    const url = 'https://example.com' + path;
+    expect(publicRequest(new Request(url))?.url).toBe(url);
+    expect(publicRequest(new Request(url + '?preview=1'))).toBeNull();
+  }
+});
