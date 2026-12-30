@@ -54,7 +54,7 @@ import { savingData } from '@/components/go';
 import { enterAdvances, Quiz } from '@/components/quiz';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
-import { Lectures } from '@/app/courses/[course_code]/lectures/lectures';
+import { Lectures, revealOffset } from '@/app/courses/[course_code]/lectures/lectures';
 import { Practice } from '@/app/courses/[course_code]/practice-grid';
 
 it('gives flashcards an h1 heading and pressed state on the card button', () => {
@@ -300,4 +300,12 @@ it('lets Enter submit after a mouse click on an option without breaking Tab + En
   expect(enterAdvances({ matches: match('input') })).toBe(true);
   expect(enterAdvances({ matches: match('button,a') }, true)).toBe(true);
   expect(enterAdvances({ matches: match('button,a') }, false)).toBe(false);
+});
+
+it('scrolls an opened lecture player into view without pushing its title off the top', () => {
+  expect(revealOffset(200, 650, 720)).toBe(0);
+  expect(revealOffset(240, 800, 720)).toBe(96);
+  expect(revealOffset(589, 1149, 720)).toBe(445);
+  expect(revealOffset(120, 900, 720)).toBe(104);
+  expect(revealOffset(10, 800, 720)).toBe(0);
 });

@@ -165,6 +165,11 @@ const LectureRow = memo(function LectureRow({
     </li>
   );
 });
+/** How far to scroll down so a newly opened lecture player fits on screen without hiding its row. */
+export function revealOffset(top: number, bottom: number, viewportHeight: number, margin = 16) {
+  const overflow = bottom - viewportHeight + margin;
+  return overflow > 0 && top > margin ? Math.min(overflow, top - margin) : 0;
+}
 export function Lectures({
   code,
   weeks,
@@ -191,11 +196,19 @@ export function Lectures({
     () => watchStorage('bookmarks_' + code, () => set(loadBookmarks(code, materials))),
     [code, materials]
   );
-  // Opening one row closes another. When that one was above, this keeps the clicked row still.
+  // Opening one row closes another. When that one was above, keep the clicked row still,
+  // then scroll just enough so a newly opened player does not sit below the screen.
   useLayoutEffect(() => {
-    if (held.current)
-      window.scrollBy(0, held.current.row.getBoundingClientRect().top - held.current.top);
+    const prior = held.current;
     held.current = null;
+    if (!prior) return;
+    window.scrollBy(0, prior.row.getBoundingClientRect().top - prior.top);
+    if (!current) return;
+    const item = prior.row.closest('li');
+    if (!item) return;
+    const { top, bottom } = item.getBoundingClientRect();
+    const delta = revealOffset(top, bottom, window.innerHeight);
+    if (delta) window.scrollBy(0, delta);
   }, [current]);
   // A link to one lecture opens it, wherever it is in the list.
   useLayoutEffect(() => {
