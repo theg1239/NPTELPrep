@@ -1,8 +1,9 @@
 import { readGuides } from './scripts/guides';
+import { iconsAddress } from './scripts/icons';
 import { defineConfig } from 'vitest/config';
 import { fileURLToPath } from 'node:url';
 export default defineConfig({
-  define: { __GUIDES__: JSON.stringify(readGuides()) },
+  define: { __GUIDES__: JSON.stringify(readGuides()), __ICONS__: JSON.stringify(iconsAddress()) },
   plugins: [
     {
       name: 'workerd-wasm',
