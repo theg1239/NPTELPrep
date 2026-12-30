@@ -7,6 +7,8 @@ import {
   coursePage,
   courseTrail,
   graph,
+  guideIndex,
+  instituteIndex,
   institutePage,
   lecturesPage,
   subjectPage,
@@ -273,4 +275,10 @@ it('strips markdown italics and extra spaces, and skips unfenced programs in sni
       ],
     },
   ]);
+});
+
+it('matches institute and guide index descriptions to what those pages show', () => {
+  expect(instituteIndex.description).not.toMatch(/each subject/i);
+  expect(guideIndex.description).not.toMatch(/check the sources/i);
+  expect(guideIndex.description).toMatch(/exams|assignment/i);
 });

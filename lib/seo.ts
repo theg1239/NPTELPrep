@@ -351,7 +351,7 @@ export function subjectPage(id: Subject, courses: Listing[]) {
 export const instituteIndex = page(
   '/institutes',
   'NPTEL courses by institute',
-  'Browse NPTEL courses by institute and see how many courses each offers in each subject.'
+  'Browse NPTEL courses by institute: IITs, IISc, IISERs and partner institutes.'
 );
 
 export function institutePage({ name, path, courses }: Institute) {
@@ -380,7 +380,7 @@ export function professorPage({ name, path, courses, institute }: Professor) {
 export const guideIndex = page(
   '/guides',
   'NPTEL student guides',
-  'Find NPTEL student guides and check the sources for each guide.'
+  'Plain guides to NPTEL exams, assignment rules, scores, certificates and credit transfer.'
 );
 
 export function guidePage(guide: Guide) {
