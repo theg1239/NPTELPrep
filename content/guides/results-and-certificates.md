@@ -1,6 +1,6 @@
 ---
-title: How to Check NPTEL Results and Download Your E-Certificate
-description: Official NPTEL result timelines (2 to 6 weeks), how to use Candidate Login, download your QR e-certificate, and report score errors in time.
+title: Check NPTEL results and download your e-certificate
+description: When NPTEL results publish after 2 to 6 weeks, how Candidate Login works, downloading your QR PDF, and the 3-day window to contest a score.
 updated: 2026-12-30
 sources:
   - title: NPTEL FAQ (Post Exam)
@@ -13,38 +13,31 @@ sources:
     url: https://docs.google.com/document/d/e/2PACX-1vTtsEKVs2VU0dFbQMVE9AYxz-7ZZyUhMz66YvTJwE8vt6En92GMceCJidbjGzOmoT9QsyRkrHQKS6Rj/pub
 ---
 
-NPTEL publishes objective online exam results and e-certificates about 2 to 3 weeks after the exam date, and pen-and-paper subjective exam results about 5 to 6 weeks after the exam. Once NPTEL notifies you by email or SMS, sign in to Candidate Login on the NPTEL NOC portal with your exam-registered email ID to view your score and download your PDF e-certificate.
+Objective NPTEL exam results and e-certificates publish **2 to 3 weeks** after your exam date, while pen-and-paper subjective results take **5 to 6 weeks**. Once NPTEL alerts you by email or SMS, sign in to Candidate Login with your exam email ID to view your marks and download your PDF certificate.
 
-NPTEL issues only digital e-certificates and does not print or mail hard copies.
+## Why your friend's result came out first
 
-## When results come out
+NPTEL does not release every course on one date. Each course publishes as soon as its instructor signs off the scores. Check your registered inbox, spam folder, and Promotions tab for the alert.
 
-Results are not released for all courses on the same day. NPTEL publishes each course's scores as soon as the course instructor signs them off.
+Candidate Login stays locked until your own exam result is live. If you only enrolled on SWAYAM and skipped the proctored exam, Candidate Login will not open for you.
 
-- **Objective online exams (CBT):** Approximately 2 to 3 weeks after the exam date.
-- **Pen-and-paper subjective exams:** Approximately 5 to 6 weeks after the exam date.
+## How to download your e-certificate
 
-Check your registered email inbox, spam folder, and Promotions tab for the official result alert. NPTEL notes in its FAQ that Candidate Login opens for you **only after** your exam results are published. If you only joined a course and did not appear for the proctored exam, you will not have Candidate Login access.
+1. Open [archive.nptel.ac.in/noc/](https://archive.nptel.ac.in/noc/) and select Candidate Login, which goes to [archive.nptel.ac.in/noc/B2C/](https://archive.nptel.ac.in/noc/B2C/).
+2. Sign in with the **exact email ID** from your exam registration form, either through Google or with a 6-digit verification code emailed to you.
+3. Open your semester and course row to view your assignment mark, proctored exam mark, and consolidated score.
+4. Download the e-certificate PDF if you cleared the passing cutoffs.
 
-## How to check results and download your e-certificate
+NPTEL never mails printed certificates. If your college or an employer wants a physical copy, print the downloaded PDF. Every e-certificate carries a QR code that verifies directly against NPTEL's server.
 
-1. Open the official NPTEL NOC portal at [archive.nptel.ac.in/noc/](https://archive.nptel.ac.in/noc/) and click **Candidate Login** (which leads to [archive.nptel.ac.in/noc/B2C/](https://archive.nptel.ac.in/noc/B2C/)).
-2. Sign in using the **exact email ID** you used for exam registration. You can either click **Continue with Google** or request a **6-digit verification code** sent to your email.
-3. Open your semester and course entry on the dashboard to see your assignment score, proctored exam score, and consolidated final score.
-4. If you met the passing criteria, click the download button to save your e-certificate as a PDF.
+## Contesting a score within 3 days
 
-If you need a printed copy for college credit transfer or a job interview, NPTEL's FAQ states that you can print the downloaded PDF. Every e-certificate carries a QR code that colleges and employers can scan to verify the original record on NPTEL's server.
+Open your result the day the alert lands. NPTEL's semester guidelines give you **3 days** after scores and certificates publish to flag a scoring error.
 
-## Reporting score errors or contesting marks
+To contest a mark, email `support@nptel.iitm.ac.in` with your course name, exam date, roll number, registered email ID, and the exact issue. NPTEL sends valid queries to the course instructor, whose decision is final. Because NPTEL withholds exam papers and answer keys, re-evaluation does not include a copy of your marked script.
 
-Check your marks as soon as the result notification arrives:
+## Name or photo typos cannot be fixed after release
 
-- **3-day verification window:** NPTEL's semester guidelines state that candidates are given **3 days** after scores and e-certificates are released to verify scores and report errors.
-- **Contesting a score:** If you believe there is an evaluation error, NPTEL's FAQ advises writing to NPTEL support (`support@nptel.iitm.ac.in`) with your course name, exam date, roll number, registered email ID, and the specific reason. NPTEL forwards valid queries to the course instructor, whose decision is final.
-- **No final question paper release:** NPTEL normally does not publish final exam question papers or answer keys, so re-evaluation does not include sending you a marked script.
+Your e-certificate pulls your name, date of birth, photo, and signature straight from the exam registration form. Once the certificate is published for download, NPTEL allows **zero edits**.
 
-## Fixing mistakes in your name or photo
-
-NPTEL prints the exact name, date of birth, photo, and signature you submitted in the exam registration form. Once the e-certificate is published for download, NPTEL's FAQ states that **no changes or corrections are permitted**.
-
-To avoid this problem in future semesters, always double-check your hall ticket details before the data-change deadline in [nptel.ac.in/semester](https://nptel.ac.in/semester). If you are checking results because you did not clear the exam, note that NPTEL does not hold supplementary exams; see our [exam registration guide](/guides/exam-registration-and-fees) or [low assignment score guide](/guides/low-assignment-score) to plan a retake.
+If your score fell short of passing, check the [low assignment score guide](/guides/low-assignment-score) for how next-semester score carry-forward works, or review [exam registration rules](/guides/exam-registration-and-fees) before the next term opens.

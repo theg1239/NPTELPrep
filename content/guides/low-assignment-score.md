@@ -1,6 +1,6 @@
 ---
-title: What to Do After a Low NPTEL Assignment Score
-description: Missed weeks or low NPTEL assignment scores? Check if 10/25 is still reachable, whether to cancel for a refund, and how retake rules work.
+title: Can you pass NPTEL with a low assignment score?
+description: Check if your NPTEL assignment score can still reach 10 out of 25, when to cancel for a refund, and how next-semester carry-forward works.
 updated: 2026-12-30
 sources:
   - title: NPTEL FAQ
@@ -11,54 +11,51 @@ sources:
     url: https://docs.google.com/document/d/e/2PACX-1vTtsEKVs2VU0dFbQMVE9AYxz-7ZZyUhMz66YvTJwE8vt6En92GMceCJidbjGzOmoT9QsyRkrHQKS6Rj/pub
 ---
 
-If your NPTEL assignment score is low, first check whether you can still reach 10 out of 25 using your remaining weeks and the best-of drop rule. If 10 out of 25 is mathematically impossible in your course, you will not get a certificate even if you score 100 in the proctored exam.
+If your best weekly assignments cannot reach **10 out of 25**, you will not get an NPTEL certificate in this run, even with 100 in the proctored exam. Before you cancel your exam, check your remaining weeks, because NPTEL drops your lowest scores automatically.
 
-Do not guess or panic. Five minutes of arithmetic tells you whether to push through or save your exam fee.
+## Check whether 10 out of 25 is still possible
 
-## Step 1: Check if 10 out of 25 is still reachable
+Standard courses require a 40% average across your counted weeks, so your highest scores must add up to these totals:
 
-For most standard courses, you need an average of at least 40 out of 100 across your best counted assignments. That equals a minimum total sum across those best weeks:
+| Course length | Counted | Total needed |
+| ------------- | ------- | ------------ |
+| 4 weeks       | Best 3  | 120 / 300    |
+| 8 weeks       | Best 6  | 240 / 600    |
+| 12 weeks      | Best 8  | 320 / 800    |
 
-| Course length | Counted weeks | Minimum sum needed across best weeks |
-| ------------- | ------------- | ------------------------------------ |
-| 4 weeks       | Best 3 of 4   | 120 out of 300                       |
-| 8 weeks       | Best 6 of 8   | 240 out of 600                       |
-| 12 weeks      | Best 8 of 12  | 320 out of 800                       |
+Open the Progress tab on SWAYAM, note your graded scores so far, add 100 for each week still open, and take the top 3, 6, or 8 numbers. Leave out Week 0 unless your course announcement grades it. If a submitted week shows zero, check whether you used a second email ID on SWAYAM, because NPTEL does not merge scores across accounts.
 
-Add up your highest scores so far (from the **Progress** tab on SWAYAM). Then assume you score 90 to 100 on every remaining week and take the top 3, 6, or 8 scores.
+Suppose you skipped Weeks 1 to 4 of a 12-week course during college internals and got 55 in Week 5. If you average 65 across Weeks 6 to 12, your top 8 scores add up to 55 + 455 = 510 out of 800, which scales to 15.94 out of 25.
 
-### Example: Can you recover in a 12-week course?
+With all 12 weeks closed, a top-8 sum of 290 out of 800 averages 36.25, and 36.25 × 0.25 = 9.06 out of 25. That misses the 10-mark cutoff.
 
-- **Scenario A:** You missed Weeks 1 to 4 and scored 60 in Week 5. You still have 7 weeks left (Weeks 6 to 12). Your best 8 will use Week 5 plus Weeks 6 to 12. Even averaging 65 across those 7 remaining weeks gives `60 + (7 x 65) = 515`, which is `16.09 / 25`. You can pass easily.
-- **Scenario B:** All 12 weeks are done, and your best 8 scores sum to 290. That gives `(290 / 8) x 0.25 = 9.06 / 25`. Because 9.06 is below 10 out of 25, you cannot earn a certificate in this run under standard rules.
+Courses with separate programming tests or medical grading may follow different rules, so check your SWAYAM course page first. For how drop buffers work, read the [best 8 of 12 assignments guide](/guides/best-8-of-12-assignments).
 
-Remember that some courses (such as programming or medical courses) have separate passing criteria. Always verify your own course's announcement page on SWAYAM.
+## If you can still reach 10 out of 25
 
-## Step 2: If you can reach 10 out of 25 (or already did)
+Barely crossing 10 out of 25 does not lock you into a low grade. The proctored exam carries 75% of your final score, and once your assignments hit 10, the exam pass bar stays fixed at 40 out of 100. Elite starts at 60 overall.
 
-Even a modest assignment score like 11 or 12 out of 25 still lets you pass and even earn Elite if you prepare properly for the proctored exam:
+| Assignments | Exam to pass | Exam for Elite |
+| ----------- | ------------ | -------------- |
+| 10 / 25     | 40 / 100     | 67 / 100       |
+| 12 / 25     | 40 / 100     | 64 / 100       |
+| 15 / 25     | 40 / 100     | 60 / 100       |
 
-| Your assignment score (out of 25) | Exam score (out of 100) to pass (40+) | Exam score (out of 100) for Elite (60+) |
-| --------------------------------- | ------------------------------------- | --------------------------------------- |
-| 10 / 25                           | 40 / 100                              | 67 / 100                                |
-| 12 / 25                           | 40 / 100                              | 64 / 100                                |
-| 15 / 25                           | 40 / 100                              | 60 / 100                                |
+Finish the remaining weekly deadlines first. After assignments close, follow the [last-week exam plan](/guides/last-week-exam-preparation) and drill past quizzes from [the course catalog](/courses).
 
-Notice that once you clear 10 out of 25, the exam pass bar stays fixed at 40 out of 100 (30 out of 75). Follow our [last-week exam preparation plan](/guides/last-week-exam-preparation) to focus on weekly assignments and transcripts rather than rewatching full lectures.
+## If 10 out of 25 is out of reach
 
-## Step 3: If you cannot reach 10 out of 25
+Check the cancellation deadline in your term's Timelines and Guidelines sheet on [nptel.ac.in/semester](https://nptel.ac.in/semester). Cancel before that deadline to get a refund, which NPTEL processes in 2 to 3 weeks. Once the window closes, NPTEL refunds nothing, even if you stay home.
 
-If you are locked below 10 out of 25, you have three practical choices:
+If you missed the refund deadline, low assignment scores do not bar you from the exam hall. You can write the paper to see the real question style and test interface before retaking, or skip exam day and focus on your college papers.
 
-1. **Cancel before the refund deadline:** Check the cancellation deadline on your semester's Timelines and Guidelines sheet at [nptel.ac.in/semester](https://nptel.ac.in/semester). If the cancellation window is still open, cancel your exam registration to get a refund (usually processed within 2 to 3 weeks). After the deadline closes, NPTEL does not refund exam fees.
-2. **Use the exam as practice if the refund deadline has passed:** Missing assignments does not block you from sitting the exam. If you already paid and cannot get a refund, you can still appear to see the exam format, or skip it and plan for the next term.
-3. **Retake the course in the next semester:** NPTEL does **not** conduct supplementary exams. If you need the course for college credits, inform your department or Local Chapter SPOC early.
+NPTEL holds **no supplementary exams**. If you need this course for college credits this semester, tell your department or Local Chapter SPOC now.
 
-## What if you re-register in the next semester?
+## Retaking the course next semester
 
-NPTEL's semester Timelines and Guidelines describe a carry-forward rule when a course runs again in the immediate next semester:
+When the same course runs in the immediate next semester, NPTEL's guidelines give you two options under the **same email ID**:
 
-- If you enrol again in the new semester with the **same email ID** and submit the new assignments, NPTEL considers the **best assignment scores** between the current semester and the immediate previous semester.
-- If you do not re-enrol and only register for the exam with the same email ID, only the immediate previous semester's assignment scores are used, so you must already have enough assignment marks from that run.
+- Re-enrol and submit new assignments. NPTEL uses the best assignment scores from this run and the one just before it. Pick this if your old score was under 10 out of 25.
+- Register only for the exam. NPTEL reuses your assignment score from the immediate previous run. This only works if your old score already passed 10 out of 25 and you missed or failed the exam.
 
-Because NPTEL updates guidelines each term, always confirm this carry-forward rule in the new semester's Timelines and Guidelines document on [nptel.ac.in/semester](https://nptel.ac.in/semester).
+NPTEL publishes fresh rules each semester, so confirm the carry-forward clause on [nptel.ac.in/semester](https://nptel.ac.in/semester) before paying again.
