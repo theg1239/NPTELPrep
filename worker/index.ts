@@ -18,7 +18,8 @@ async function checkPage(url: URL) {
     url.pathname === '/courses' ||
     url.pathname === '/sitemap.xml' ||
     root === 'institutes' ||
-    root === 'professors'
+    root === 'professors' ||
+    root === 'subjects'
   ) {
     await getCatalog();
   } else if (root === 'courses' && code) {

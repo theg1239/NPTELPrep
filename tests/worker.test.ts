@@ -3,15 +3,18 @@ import { env } from 'cloudflare:workers';
 import worker from '@/worker';
 import { catalog, courses } from './fixtures';
 
+const storage = vi.hoisted(() => ({ down: false }));
 vi.mock('cloudflare:workers', () => ({
   env: {
     COURSE_DATA: {
-      get: async (key: string) =>
-        key === 'courses/106106126.json'
+      get: async (key: string) => {
+        if (storage.down) throw new Error('storage offline');
+        return key === 'courses/106106126.json'
           ? { json: async () => courses[0] }
           : key === 'catalog.json'
             ? { json: async () => catalog }
-            : null,
+            : null;
+      },
     },
   },
 }));
@@ -28,6 +31,7 @@ vi.mock('vinext/server/app-router-entry', () => ({
   },
 }));
 afterEach(() => {
+  storage.down = false;
   vi.unstubAllGlobals();
 });
 
@@ -111,4 +115,11 @@ it('sends capital letters and shortened addresses to a real page', async () => {
   expect(await go('/ABOUT')).toEqual([308, '/about']);
   expect(await go('/subjects')).toEqual([308, '/courses']);
   expect(await go('/professors')).toEqual([308, '/institutes']);
+});
+
+it('says that courses are not loading on every page that lists them', async () => {
+  storage.down = true;
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  for (const path of ['/', '/courses', '/subjects/physics', '/institutes', '/courses/106106126'])
+    expect((await go(path))[0], path).toBe(503);
 });
