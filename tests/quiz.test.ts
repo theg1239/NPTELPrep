@@ -174,6 +174,9 @@ it('grades grouped decimals, Unicode signs and text with variable whitespace', (
   expect(check(' New   Delhi ', 'new\u00a0 Delhi')).toBe(true);
   expect(check('[2, 1, 0]', '[2,1,0]')).toBe(true);
   expect(check('[2, 1, 0]', '[2, 1, 1]')).toBe(false);
+  expect(check("(Q+R)'", "( Q + R ) '")).toBe(true);
+  expect(check("(Q+R)'", '(Q + R)')).toBe(false);
+  expect(check('ln(n)', 'ln (n)')).toBe(true);
   expect(check(0.333, '0.3333')).toBe(true);
   expect(check(0.333, '0.3325')).toBe(true);
   expect(check(0.333, '0.3335')).toBe(false);
