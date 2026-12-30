@@ -112,6 +112,11 @@ it('keeps the indentation and line breaks of a program', () => {
     '<pre>def f(x):\n    if x &gt; 1: # Line 2\n        return **x\n    return 0</pre>'
   );
   expect(html).toContain('Pick one.');
+  const fenced = renderToStaticMarkup(
+    <>{courseText('Trace:\n\n```cpp\nint x = 1;\n\nreturn x;\n```\n\nOutput?')}</>
+  );
+  expect(fenced).toContain('<pre>int x = 1;\n\nreturn x;</pre>');
+  expect(fenced).not.toContain('```');
   const sets = 'Let\nL1 = {w | w is even}\nL2 = {w | w is odd}\nWhich is regular?';
   expect(renderToStaticMarkup(<>{courseText(sets)}</>)).not.toContain('<pre>');
 });

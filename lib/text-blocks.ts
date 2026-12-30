@@ -113,6 +113,14 @@ export function textBlocks(text: string): Block[] {
   for (let i = 0; i < lines.length;) {
     const line = lines[i] ?? '';
     const next = lines[i + 1] ?? '';
+    if (/^\s*```[\w+#-]*\s*$/.test(line)) {
+      const close = lines.findIndex((l, j) => j > i && /^\s*```\s*$/.test(l));
+      if (close > i + 1) {
+        blocks.push({ type: 'code', text: lines.slice(i + 1, close).join('\n') });
+        i = close + 1;
+        continue;
+      }
+    }
     if (line.includes('|') && next.includes('|') && /^[\s|:-]*-[\s|:-]*$/.test(next)) {
       const header = pipeCells(line);
       const rows = rowsFrom(lines, i + 2, header.length, pipeCells);
