@@ -1390,10 +1390,11 @@ dialog .none {
 }
 .card {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   width: 100%;
   min-height: min(340px, max(0px, calc(100svh - 280px)));
-  margin-top: 20px;
+  margin: 20px 0 16px;
   padding: 24px;
   border: 2px solid var(--line);
   border-radius: 20px;
@@ -2409,7 +2410,6 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     margin-top: 0;
   }
   .cards .card {
-    flex: 1;
     margin-bottom: 24px;
   }
 }
@@ -2842,6 +2842,28 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
   :is(.play, .cards) > .foot {
     padding-block: 6px max(6px, env(safe-area-inset-bottom));
+  }
+  .cards .tools {
+    margin-bottom: 6px;
+  }
+  .cards .card {
+    margin: 4px 0 8px;
+    padding: 12px 18px;
+    font-size: 1.0588rem;
+  }
+  .cards .ct {
+    padding: 8px 0;
+  }
+  .cards .ct:has(.co) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 24px;
+    align-items: center;
+  }
+  .cards .co {
+    margin-top: 0;
+    gap: 4px;
+    font-size: 0.9412rem;
   }
   .play .foot .typed-feedback {
     flex-basis: auto;
