@@ -1,6 +1,7 @@
 import { MoreCourses } from '@/components/more-courses';
 import { getCourse } from '@/lib/course-store';
 import { weekIndex } from '@/lib/actions/review';
+import { packWeeks } from '@/lib/progress';
 import { Data } from '@/components/data';
 import { CoursePage, type CourseParams } from '@/components/site';
 import { courseNode, coursePage, courseTrail, graph } from '@/lib/seo';
@@ -17,7 +18,7 @@ export default async function Course({ params }: CourseParams) {
       <Practice
         key={course.code}
         code={course.code}
-        weeks={weeks}
+        weeks={packWeeks(weeks)}
         hasLectures={course.materials.length > 0}
         bookOnly={course.materials.length > 0 && course.materials.every(m => m.type === 'book')}
       />

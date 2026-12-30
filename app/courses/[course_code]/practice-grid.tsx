@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   continuation,
@@ -7,7 +7,9 @@ import {
   misses,
   currentMarks,
   currentMissed,
+  unpackWeeks,
   type IndexedWeek,
+  type PackedWeek,
 } from '@/lib/progress';
 import { reviewIds, quizProgress, courseProgress, watchStorage } from '@/lib/storage';
 import { unfinished } from '@/lib/saved-attempt';
@@ -136,15 +138,16 @@ function Way({
 }
 export function Practice({
   code,
-  weeks,
+  weeks: packed,
   hasLectures,
   bookOnly = false,
 }: {
   code: string;
-  weeks: IndexedWeek[];
+  weeks: readonly PackedWeek[];
   hasLectures: boolean;
   bookOnly?: boolean;
 }) {
+  const weeks = useMemo(() => unpackWeeks(packed), [packed]);
   const [marks, set] = useState<ReturnType<typeof currentMarks>>({}),
     [legacy, load] = useState<string[]>([]),
     [summary, old] = useState('');

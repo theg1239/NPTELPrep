@@ -239,10 +239,48 @@ export function questionVersion(question: Question) {
   return (hash >>> 0).toString(36);
 }
 
-/** What it takes to mark an answer. Only a typed one needs the wording of its question. */
+// No lookbehind: this module ships to Safari before 16.4.
+const unitClause = new RegExp(
+  `(?=((?:\\bin(?: the)?|${blank}) *\\(? *[^\\s,.;:!?()]{1,20}(?:[ .·*-][^\\s,.;:!?()]{1,16}){0,2}|\\([^()]{1,36}\\)))|(?:^|\\D)(?=(\\d+ *[^\\s,.;:!?()]{1,20}(?:[ .·*-][^\\s,.;:!?()]{1,16})?))`,
+  'gi'
+);
+/** Keeps only the fragments of a question that `allows` or `printedPower` can match. */
+function unitContext(question: string) {
+  const parts: string[] = [];
+  if (/%|\bper ?cent(?:age)?\b/i.test(question)) parts.push('%');
+  const power = /_{2,}[\s$]*(?:\\times|\\mathrm\{x\}|[x×])\s*10\s*\^\s*\{?[+-]?\d+\}?/.exec(
+    question
+  );
+  if (power) parts.push(power[0]);
+  const clean = question
+    .replace(/\bin an? /g, ' ')
+    .replace(/\\mu\b/g, 'μ')
+    .replace(/\\Omega\b/g, 'ω')
+    .replace(/\\(?:text|mathrm)\b|[$\\{}^]/g, '')
+    .normalize('NFKC');
+  for (const match of clean.matchAll(unitClause)) {
+    const part = match[1] ?? match[2];
+    if (part) parts.push(part);
+  }
+  const kept = parts.join(' ; ');
+  return kept.length < question.length ? kept : question;
+}
+
+/** What it takes to mark an answer. Only a numeric typed one needs unit hints from its wording. */
 export function markable(question: Question, week: number): QuizQuestion {
   const version = questionVersion(question);
-  if (question.kind === 'text') return { ...question, week, version };
+  if (question.kind === 'text') {
+    const numeric = question.answers.some(a => a.type !== 'text' || readNumber(a.value) !== null);
+    const { kind, number, answers } = question;
+    return {
+      kind,
+      number,
+      text: numeric ? unitContext(question.text) : '?',
+      answers,
+      week,
+      version,
+    };
+  }
   const { kind, number, multiple, options, answers } = question;
   const labels = options.map(({ label }) => ({ label, text: '' }));
   return { kind, number, text: '?', multiple, options: labels, answers, week, version };
