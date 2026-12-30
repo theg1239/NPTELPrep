@@ -1295,18 +1295,14 @@ dialog .none {
   padding: 24px 0;
 }
 .rq {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
+  display: flow-root;
   font-size: 1.1176rem;
   font-weight: 600;
 }
-.rq > p,
-.rq > pre {
-  min-width: 0;
-}
+/* Text runs around the flag. A table or program too wide to sit beside it starts below it. */
 .rq .ib {
-  margin: -8px -10px 0 auto;
+  float: right;
+  margin: -8px -10px 0 12px;
 }
 .ro {
   display: grid;
@@ -1693,12 +1689,35 @@ pre {
   overflow: auto;
 }
 table {
+  margin-block: 6px;
   border-collapse: collapse;
+  font-size: 0.9412rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
 }
 td,
 th {
-  padding: 5px 8px;
-  border: 1px solid var(--line);
+  padding: 9px 16px 9px 0;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  text-align: left;
+}
+th {
+  font-weight: 600;
+  vertical-align: bottom;
+}
+:is(td, th):last-child {
+  padding-right: 0;
+}
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+/* Short cells stay on one line. Only long ones wrap. */
+:is(td, th).wraps {
+  min-width: 7.5em;
+  white-space: normal;
   overflow-wrap: break-word;
 }
 .ask img {

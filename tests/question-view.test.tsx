@@ -123,6 +123,9 @@ it('draws rows that are split by tabs, and a table whose rule is short', () => {
     '<tr><td></td><td>Area 1</td><td>Area 2</td></tr><tr><td>Base</td>'
   );
   expect(html('| x | 1 | 2 |\n|---|---| \n| y | 3 | 4 |')).toContain('<td>4</td>');
+  expect(html('| A | B |\n|---|---|\n| Total ground truth pixels | 4 |')).toContain(
+    '<td class="wraps">Total ground truth pixels</td><td>4</td>'
+  );
   expect(html('one\ttwo\nthree')).not.toContain('<table>');
 });
 

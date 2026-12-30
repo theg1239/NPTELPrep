@@ -116,7 +116,9 @@ function inline(text: string, plain = styled) {
 }
 
 function cells(row: string[], tag: 'td' | 'th') {
-  return row.map((cell, i) => createElement(tag, { key: i }, inline(cell)));
+  return row.map((cell, i) =>
+    createElement(tag, { key: i, className: cell.length > 16 ? 'wraps' : undefined }, inline(cell))
+  );
 }
 
 export function courseText(text: string): ReactNode {

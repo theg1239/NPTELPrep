@@ -213,8 +213,8 @@ export function Reader({
             {questions.map(item => (
               <li key={item.number} id={'q' + item.number}>
                 <div className="rq">
-                  <div className="t">{item.content}</div>
                   <Report code={code} week={week} number={item.number} />
+                  <div className="t">{item.content}</div>
                 </div>
                 {item.kind === 'choice' ? (
                   <ul className="ro">
