@@ -127,6 +127,13 @@ function spacedCells(line: string) {
 function plainTable(lines: string[], from: number) {
   const header = spacedCells(lines[from] ?? '');
   const columns = spacedCells(lines[from + 1] ?? '').length;
+  if (header.length === 2 && columns === 2) {
+    const rows = rowsFrom(lines, from + 1, 2, spacedCells);
+    const all = [header, ...rows];
+    if (rows.length < 2 || all.some(row => row.some(cell => !cell || /[{}]/.test(cell))))
+      return null;
+    return { header, rows };
+  }
   if (header.length < 3 || columns < 3) return null;
   if (header.length === columns - 1) header.unshift('');
   else if (header.length === columns + 1 && !header[0]) header.shift();

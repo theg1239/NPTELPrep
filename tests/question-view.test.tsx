@@ -257,10 +257,14 @@ it('draws a table that has bars but no rule, and leaves grammars and |x| alone',
     html('ID | A | B\n1 | 2 | 3')
   );
   expect(html('| a | b | c |\n1 | 2 | 3 | 4')).toContain('<th></th><th>a</th>');
+  expect(html('Dest | Next Hop\nA | D\nB | C')).toContain(
+    '<th>Dest</th><th>Next Hop</th></tr></thead><tbody><tr><td>A</td><td>D</td></tr>'
+  );
   for (const text of [
     'A→aAa | aAb | b\nB→BaB | bBa | b',
     '0.18 for |X| <= 2,\n0.15 for 2 < |X| <= 4',
     '||x + y|| = ||x|| + ||y||\n||x|| = ||y|| + ||z||',
+    'A = {x | x is even}\nB = {x | x is odd}\nC = {x | x is prime}',
   ])
     expect(html(text)).not.toContain('<table>');
 });
