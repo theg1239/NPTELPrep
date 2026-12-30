@@ -2478,7 +2478,7 @@ main {
     text-decoration: underline;
   }
 }
-.browse[data-searching] + .body {
+.body:has(+ .browse[data-searching]) {
   display: flow-root;
 }
 @media (max-width: 999px) {
