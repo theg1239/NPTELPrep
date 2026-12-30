@@ -1,6 +1,6 @@
 import { count, isCourseCode, record } from './validate';
 import { readStorage, saveStorage, recordMissed, recordStudy, missedIds } from './storage';
-import { changed, marked, start, type Attempt, type Marks } from './attempt';
+import { changed, filled, marked, start, type Attempt, type Marks } from './attempt';
 import { questionId, type QuizQuestion } from './quiz';
 
 export type Week = { week: number; ids: string[] };
@@ -69,6 +69,62 @@ export function resumeWeek<Q extends QuizQuestion>(code: string, questions: Q[])
   if (edited) saveStorage('answers_' + code, marks);
   return week;
 }
+export function syncWeek<Q extends QuizQuestion>(
+  state: Attempt<Q>,
+  marks: Marks,
+  now: number
+): Attempt<Q> {
+  if (state.mode !== 'week') return state;
+  const fresh = start(state.questions, 'week', now, marks);
+  const freshIds = Object.keys(fresh.answers);
+  const hadMarks = Object.values(state.answers).some(marked);
+  if (
+    fresh.phase.kind === 'result' ||
+    (freshIds.length === 0 && (hadMarks || state.phase.kind === 'result'))
+  )
+    return fresh;
+  const answers: Attempt<Q>['answers'] = { ...fresh.answers };
+  for (const [id, entry] of Object.entries(state.answers)) {
+    if (!answers[id] && !marked(entry) && filled(entry)) answers[id] = entry;
+  }
+  const same =
+    state.phase.kind === 'practice' &&
+    Object.keys(answers).length === Object.keys(state.answers).length &&
+    Object.entries(answers).every(([id, entry]) => {
+      const prev = state.answers[id];
+      return (
+        prev?.correct === entry.correct &&
+        prev?.text === entry.text &&
+        prev?.selectedOptions.length === entry.selectedOptions.length &&
+        prev.selectedOptions.every((v, i) => v === entry.selectedOptions[i])
+      );
+    });
+  if (same) return state;
+  return {
+    ...state,
+    phase: { kind: 'practice' },
+    at: state.phase.kind === 'result' ? fresh.at : state.at,
+    answers,
+  };
+}
+export function watchWeek(code: string, update: (marks: Marks) => void) {
+  const key = 'answers_' + code;
+  function refresh() {
+    update(loadMarks(code));
+  }
+  function changed(event: StorageEvent) {
+    if (event.key === null || event.key === key) refresh();
+  }
+  function shown(event: PageTransitionEvent) {
+    if (event.persisted) refresh();
+  }
+  window.addEventListener('storage', changed);
+  window.addEventListener('pageshow', shown);
+  return () => {
+    window.removeEventListener('storage', changed);
+    window.removeEventListener('pageshow', shown);
+  };
+}
 export function recent(code?: string) {
   const input = readStorage('recentWeek');
   if (!record(input)) return;
@@ -95,7 +151,7 @@ export function recent(code?: string) {
 export function rememberWeek(course: string, name: string, week: Week) {
   const input = readStorage('recentWeek'),
     next = { course, name, ...week, opened: Date.now() };
-  saveStorage('recentWeek', { ...(record(input) ? input : {}), last: next, [course]: next });
+  return saveStorage('recentWeek', { ...(record(input) ? input : {}), last: next, [course]: next });
 }
 export function misses(marks: Marks, legacy: string[]) {
   const ids = new Set(legacy);
@@ -119,7 +175,8 @@ export function persist(
   };
   // Starting a week over clears its answers, but not what is still to retry.
   const over = previous.phase.kind === 'result' && state.mode === 'week';
-  if (over) recordMissed(code, left());
+  let saved = true;
+  if (over) saved = recordMissed(code, left()) && saved;
   let score = 0;
   for (const q of state.questions) {
     const id = questionId(q),
@@ -130,11 +187,13 @@ export function persist(
       if (entry.correct) score++;
     }
   }
-  saveStorage('answers_' + code, marks);
+  saved = saveStorage('answers_' + code, marks) && saved;
   if (state.phase.kind === 'result')
-    recordStudy(code, totalWeeks, {
-      score,
-      total: state.questions.length,
-      missed: left(),
-    });
+    saved =
+      recordStudy(code, totalWeeks, {
+        score,
+        total: state.questions.length,
+        missed: left(),
+      }) && saved;
+  return saved;
 }

@@ -17,6 +17,8 @@ import { unfinished } from '@/lib/saved-attempt';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
 import { Listings } from './listings';
+const resumeKey = (key: string) =>
+  key === 'recentWeek' || key === 'quizAttempts' || key.startsWith('answers_');
 /** The course studied last, or the quiz or exam left unfinished since. */
 function latest() {
   const week = recent(),
@@ -85,20 +87,19 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       update(shown =>
         next
           ? weekCard(item.course, item.name, next)
-          : shown?.course === item?.course
+          : shown && shown.course === item?.course && !shown.href.includes('/quiz?')
             ? shown
             : undefined
       );
     }
-    const stops = ['recentWeek', 'quizAttempts'].map(key => watchStorage(key, refresh));
-    return () => {
-      for (const stop of stops) stop();
-    };
+    return watchStorage(resumeKey, refresh);
   }, [load]);
   // With the last week finished, the server says which one follows. That needs a mounted router.
   useEffect(() => {
-    let active = true;
+    let active = true,
+      turn = 0;
     async function refresh() {
+      const mine = ++turn;
       const item = latest().week;
       if (!item) return;
       const { course, name, week } = item;
@@ -106,9 +107,17 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       const weeks = await weekIndex(course).catch(() => undefined);
       const next = weeks && continuation(weeks, week, currentMarks(course, weeks).marks);
       const done = weeks?.length ? 'Every week done' : 'Week ' + week + ' done';
-      if (active && latest().week) update(weekCard(course, name, next, done));
+      const current = latest().week;
+      if (
+        active &&
+        mine === turn &&
+        current?.course === course &&
+        current.week === week &&
+        !continuation([current], week, loadMarks(course))
+      )
+        update(weekCard(course, name, next, done));
     }
-    const stop = watchStorage('recentWeek', () => void refresh());
+    const stop = watchStorage(resumeKey, () => void refresh());
     return () => {
       active = false;
       stop();

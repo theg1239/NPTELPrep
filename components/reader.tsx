@@ -38,8 +38,13 @@ export function Reader({
   const next = weeks[weeks.indexOf(week) + 1],
     q = cards?.[at];
   useEffect(() => {
-    recordStudy(code, weeks.length, week);
+    let active = true;
+    if (!recordStudy(code, weeks.length, week))
+      queueMicrotask(() => {
+        if (active) say('Could not save your progress on this device.');
+      });
     return () => {
+      active = false;
       utterance.current = null;
       window.speechSynthesis?.cancel();
     };

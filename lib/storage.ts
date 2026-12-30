@@ -28,9 +28,10 @@ export function saveStorage(
 }
 
 /** Also runs when the page is shown again, as a phone can keep one open for days. */
-export function watchStorage(key: string, refresh: () => void) {
+export function watchStorage(key: string | ((key: string) => boolean), refresh: () => void) {
   function changed(event: StorageEvent) {
-    if (event.key === null || event.key === key) refresh();
+    if (event.key === null || (typeof key === 'string' ? event.key === key : key(event.key)))
+      refresh();
   }
   function shown() {
     if (document.visibilityState === 'visible') refresh();
@@ -123,26 +124,27 @@ export async function reviewIds(
 
 export function recordMissed(course: string, missed: string[]) {
   const { all, entry } = quizRecord(course);
-  saveStorage('quizProgress', { ...all, [course]: { ...entry, missed } });
+  return saveStorage('quizProgress', { ...all, [course]: { ...entry, missed } });
 }
 
 export function recordStudy(course: string, totalWeeks: number, activity: number | Progress) {
   const viewed = viewedWeeks(course);
+  let saved = true;
   if (typeof activity === 'number') {
     viewed['Week ' + activity] = true;
-    saveStorage('weekProgress_' + course, viewed);
+    saved = saveStorage('weekProgress_' + course, viewed);
   } else {
     const { all, entry } = quizRecord(course);
-    saveStorage('quizProgress', { ...all, [course]: { ...entry, ...activity } });
+    saved = saveStorage('quizProgress', { ...all, [course]: { ...entry, ...activity } });
   }
   const quiz = typeof activity === 'number' ? quizProgress()[course] : activity;
   // Reading answers is not a score, so without a quiz there is no progress to show.
-  if (!quiz) return;
+  if (!quiz) return saved;
   const performance = quiz.score / quiz.total;
   const coverage = Math.min(Object.keys(viewed).length / Math.max(1, totalWeeks), 1);
   const progress = courseProgress();
   progress[course] = Math.max(progress[course] ?? 0, Math.round(40 * coverage + 60 * performance));
-  saveStorage('courseProgress', progress);
+  return saveStorage('courseProgress', progress) && saved;
 }
 
 export function viewedWeeks(course: string) {
