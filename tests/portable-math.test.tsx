@@ -49,3 +49,19 @@ it('keeps the two signs of >> and << together', () => {
   expect(draw('a << b')).toContain('>&lt;&lt;</mo>');
   expect(draw('a < b > c')).not.toMatch(/(&[lg]t;){2}/);
 });
+it('leaves a thin space around the name of a function, but none before a bracket', () => {
+  const spaced = (formula: string) =>
+    draw(formula)
+      .replace(/<mspace width="0.1667em">/g, ' ')
+      .replace(/<[^>]+>|\u2061/g, '');
+  expect(spaced('l_1\\cos\\theta_1')).toBe('l1 cos θ1');
+  expect(spaced('\\cos(x)\\sin x')).toBe('cos(x) sin x');
+  expect(spaced('\\sin^2 x')).toBe('sin2 x');
+  expect(spaced('\\sin^{2}(x)')).toBe('sin2(x)');
+  expect(spaced('\\arg\\min_L x')).toBe('arg minL x');
+  expect(spaced('\\frac{1}{\\log_2 n}')).toBe('1log2 n');
+  expect(spaced('\\frac{a}{\\log_2}')).toBe('alog2');
+  expect(spaced('\\ln\\left(\\frac{a}{b}\\right)')).toBe('ln(ab)');
+  expect(spaced('\\left(a\\right)\\cos x')).toBe('(a) cos x');
+  expect(spaced('xy + z')).toBe('xy+z');
+});
