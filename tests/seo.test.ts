@@ -250,3 +250,27 @@ it('gives week quiz and tool pages link previews, course codes and accurate desc
   });
   expect(toolPage(empty, 'flashcards').description).toMatch(/No flashcards/i);
 });
+
+it('strips markdown italics and extra spaces, and skips unfenced programs in snippets and structured data', () => {
+  const program = choice(
+    1,
+    'What does this print?\n#include <iostream>\nint main() {\n  return 0;\n}'
+  );
+  const italic = choice(2, 'Every prime ideal in a commutative ring  *B*  is maximal.');
+  const about = answersPage(course, 3, [program, italic]);
+  expect(about.description).toContain('Every prime ideal in a commutative ring B is maximal.');
+  expect(about.description).not.toContain('*B*');
+  expect(about.description).not.toContain('#include');
+
+  expect(answersNode(course, 3, [program, italic])).toMatchObject([
+    {
+      '@type': 'LearningResource',
+      hasPart: [
+        {
+          '@type': 'Question',
+          text: 'Every prime ideal in a commutative ring B is maximal.',
+        },
+      ],
+    },
+  ]);
+});

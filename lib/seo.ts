@@ -5,6 +5,7 @@ import { clean, coursePath, many, people, type Listing } from './catalog';
 import type { CourseDocument, Question } from './course-data';
 import { answerText, untagged } from './quiz';
 import { subjectOf, subjects, subjectPath, type Subject } from './subjects';
+import { textBlocks } from './text-blocks';
 import { tidy } from './tidy-question';
 
 export const site = 'https://nptelprep.in';
@@ -119,8 +120,17 @@ export function plain(text: string) {
     .replace(/\\\$/g, '$')
     .replace(/(?<![\w*)\]])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*])/g, '$1')
     .replace(/(?<=^|[\s(])`([^`\n]+)`(?![\w`])/g, '$1')
-    .replace(/\s*\n\s*/g, ' ')
+    .replace(
+      /(?<=^|[\s([{])\*(?![A-Z]{3,}\*)([A-Za-z](?:[^*\n]*[^\s*])?)\*(?=$|[\s.,;:?!()\]}<'’])/g,
+      (whole, italic: string) =>
+        italic.split('(').length === italic.split(')').length ? italic : whole
+    )
+    .replace(/\s+/g, ' ')
     .trim();
+}
+
+function hasBlock(text: string) {
+  return /[\r\n]/.test(text) && textBlocks(text).some(block => block.type !== 'line');
 }
 
 export function short(text: string, length: number) {
@@ -131,7 +141,7 @@ export function short(text: string, length: number) {
 export function answersPage(course: CourseDocument, week: number, questions: Question[]) {
   const name = clean(course.name),
     tidied = questions.map(tidy),
-    first = tidied.find(q => q.text && !/[$|]|```/.test(q.text));
+    first = tidied.find(q => q.text && !/[$|]|```/.test(q.text) && !hasBlock(q.text));
   return page(
     answersPath(course.code, week),
     coded(name + ' Week ' + week + ' NPTEL assignment answers', course),
@@ -287,6 +297,7 @@ export function answersNode(course: Listing, week: number, questions: Question[]
         q.text &&
         !q.figures?.length &&
         !/[$|]|```/.test(q.text + answerText(q)) &&
+        !hasBlock(q.text) &&
         (q.kind === 'text' || q.options.every(o => !o.figure))
     );
   if (!shown.length) return [];
