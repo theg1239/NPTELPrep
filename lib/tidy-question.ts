@@ -11,15 +11,19 @@ function withoutLabel(text: string, label: string) {
   );
 }
 
-// "a) Yes" beside its own A. "a. and b." only starts with a letter, so every option must match.
+// "a) Yes" beside its own A. "a. and b." only starts with a letter, so options must agree.
 function unlabelled(question: ChoiceQuestion) {
   const texts = question.options.map(o => withoutLabel(o.text, o.label));
-  const plain = question.options.findIndex((o, i) => texts[i] === o.text);
-  const named = plain < 0 ? texts.length : plain;
+  const matched = question.options.filter((o, i) => texts[i] !== o.text);
+  const unmatched = question.options.filter((o, i) => texts[i] === o.text);
   const repeats =
-    named > 2 &&
-    texts.slice(named).every(text => !/^\s*\(?[a-z][.):]/i.test(text)) &&
-    texts.slice(0, named).every(text => !/^(?:and|or|only|&|,)(?!\w)/i.test(text));
+    (matched.length >= 3 || (matched.length === 2 && question.options.length === 2)) &&
+    unmatched.every(o => !/^\s*\(?[a-z][.):]/i.test(o.text)) &&
+    texts.every(
+      (text, i) =>
+        text === question.options[i]?.text ||
+        !/^(?:(?:and|or)(?!\w)|only\s*[.)]?$|[&,])/i.test(text)
+    );
   return repeats ? texts : question.options.map(o => o.text);
 }
 

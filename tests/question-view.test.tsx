@@ -118,7 +118,9 @@ it('keeps the indentation and line breaks of a program', () => {
   expect(fenced).toContain('<pre>int x = 1;\n\nreturn x;</pre>');
   expect(fenced).not.toContain('```');
   const sql = renderToStaticMarkup(
-    <>{courseText('Query:\nSELECT name\nFROM student\n    WHERE id = 1;\nSelect the right answer.')}</>
+    <>
+      {courseText('Query:\nSELECT name\nFROM student\n    WHERE id = 1;\nSelect the right answer.')}
+    </>
   );
   expect(sql).toContain('<pre>SELECT name\nFROM student\n    WHERE id = 1;</pre>');
   expect(sql).toContain('<br/>Select the right answer.');
@@ -187,6 +189,19 @@ it('drops labels and choices that the scan printed twice', () => {
     const kept = view('Pick', options);
     expect(kept.kind === 'choice' && kept.options.map(o => o.text)).toEqual(options);
   }
+  const two = view('Pick', ['(a) True', '(b) False'], ['A', 'B']);
+  expect(two.kind === 'choice' && two.options.map(o => o.text)).toEqual(['True', 'False']);
+  const onlyPhrase = view('Pick', ['(a) One', '(b) Only two', '(c) Three'], ['A', 'B', 'C']);
+  expect(onlyPhrase.kind === 'choice' && onlyPhrase.options.map(o => o.text)).toEqual([
+    'One',
+    'Only two',
+    'Three',
+  ]);
+  const onlyLabel = view('Pick', ['a. only', 'b. only'], ['A', 'B']);
+  expect(onlyLabel.kind === 'choice' && onlyLabel.options.map(o => o.text)).toEqual([
+    'a. only',
+    'b. only',
+  ]);
 });
 
 it('breaks the rows of a matrix but not a program that prints \\n', () => {
