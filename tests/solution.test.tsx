@@ -19,12 +19,13 @@ it('shows each right, missed and wrong choice once when reviewing a partial answ
     ],
     answers: ['A', 'C'],
   });
-  const html = renderToStaticMarkup(
+  const markup = renderToStaticMarkup(
     <Solution q={q} mistake={{ selectedOptions: [0, 1], text: '' }} />
-  ).replace(/<[^>]*>/g, '');
-  expect(html).toContain('Right answer: Two');
-  expect(html.match(/Two/g)).toHaveLength(1);
-  expect(html).toContain('Your answer, wrong: Four');
-  expect(html).toContain('Right answer: Five (missed)');
-  expect(html).not.toContain('Six');
+  );
+  const words = Array.from(markup.matchAll(/>([^<]+)/g), match => match[1]).join('');
+  expect(words).toContain('Right answer: Two');
+  expect(words.match(/Two/g)).toHaveLength(1);
+  expect(words).toContain('Your answer, wrong: Four');
+  expect(words).toContain('Right answer: Five (missed)');
+  expect(words).not.toContain('Six');
 });

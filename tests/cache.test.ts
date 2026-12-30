@@ -48,9 +48,9 @@ it('accepts only the exact content-addressed WebP path', () => {
     key.slice(1),
     key + '/',
     key.toUpperCase(),
-    key.replace('a', '%2f'),
-    key.replace('a', ''),
-    key.replace('a', 'g'),
+    'figures/%2f' + 'a'.repeat(63) + '.webp',
+    'figures/' + 'a'.repeat(63) + '.webp',
+    'figures/g' + 'a'.repeat(63) + '.webp',
   ])
     expect(isFigureKey(invalid)).toBe(false);
 });

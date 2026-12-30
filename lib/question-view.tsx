@@ -23,8 +23,11 @@ function signs(math: string) {
 // A formula never wraps, so one that may not fit gets a box to scroll in. The count is close to
 // twice the width in ems: a cell of a matrix and a sign such as = take more room than a letter.
 function width(math: string) {
-  const drawn = math.replace(/<annotation[\s\S]*?<\/annotation>/g, '');
-  const symbols = drawn.replace(/<[^>]*>|\s/g, '').replace(/&[^;]+;/g, '.').length;
+  // The source of the formula follows the drawing as an annotation.
+  const [drawn = ''] = math.split('<annotation');
+  const symbols = Array.from(drawn.matchAll(/>([^<]+)/g), ([, text = '']) =>
+    text.replace(/\s/g, '').replace(/&[^;]+;/g, '.')
+  ).join('').length;
   const cells = drawn.match(/<mtd/g)?.length ?? 0;
   const spaced = drawn.match(/<mo[^>]*>(?:[=+−×→↔⇒↦≤≥∈,]|&lt;|&gt;)<\/mo>|<mspace/g)?.length ?? 0;
   const room = symbols + cells * 1.7 + spaced * 0.9;
