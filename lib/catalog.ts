@@ -189,7 +189,7 @@ type SearchText = {
   initials: string;
   teacher: string;
   every: string;
-  tokens: string[];
+  tokens?: string[];
   raw: string;
 };
 const searchTexts = new WeakMap<Listing, SearchText>();
@@ -199,7 +199,7 @@ function searchText(c: Listing): SearchText {
   const name = words(clean(c.name)),
     teacher = words(c.professor ?? ''),
     every = [name, c.code, teacher, words(c.institute ?? '')].join(' ');
-  const text = {
+  const text: SearchText = {
     name,
     initials: name
       .split(' ')
@@ -208,7 +208,6 @@ function searchText(c: Listing): SearchText {
       .join(''),
     teacher,
     every,
-    tokens: every ? every.split(' ') : [],
     raw: [name, c.code, c.professor, c.institute].join(' ').toLowerCase(),
   };
   searchTexts.set(c, text);
@@ -248,5 +247,10 @@ export function searchCatalog(courses: Listing[], query: string) {
                     : 0
   );
   // Guess at a misspelling only when nothing matches as typed.
-  return hits.length ? hits : rank((_, { tokens }) => (fuzzyMatch(terms, tokens) ? 1 : 0));
+  return hits.length
+    ? hits
+    : rank((_, text) => {
+        const tokens = (text.tokens ??= text.every ? text.every.split(' ') : []);
+        return fuzzyMatch(terms, tokens) ? 1 : 0;
+      });
 }
