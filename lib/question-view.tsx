@@ -124,8 +124,17 @@ function inline(text: string, plain = styled) {
   const parts: ReactNode[] = [];
   let start = 0;
   for (const match of text.matchAll(formula)) {
-    parts.push(plain(text.slice(start, match.index)));
     const source = match[1];
+    let end = match.index + match[0].length;
+    let before = '';
+    let after = '';
+    if (source) {
+      // Browsers break a line on either side of a formula, even before a full stop.
+      before = /[([“‘]*$/.exec(text.slice(start, match.index))?.[0] ?? '';
+      after = /^[.,;:?!)\]’”%]*/.exec(text.slice(end))?.[0] ?? '';
+      end += after.length;
+    }
+    parts.push(plain(text.slice(start, match.index - before.length)));
     if (!source) parts.push('$');
     else {
       try {
@@ -134,14 +143,14 @@ function inline(text: string, plain = styled) {
           <span
             key={match.index}
             className={width(math)}
-            dangerouslySetInnerHTML={{ __html: named(math) }}
+            dangerouslySetInnerHTML={{ __html: before + named(math) + after }}
           />
         );
       } catch {
-        parts.push(match[0]);
+        parts.push(before + match[0] + after);
       }
     }
-    start = match.index + match[0].length;
+    start = end;
   }
   if (!start) return plain(text);
   parts.push(plain(text.slice(start)));

@@ -103,6 +103,20 @@ it('spaces a leading minus as a sign and boxes only a formula that may not fit',
   expect(html('$' + 'a + '.repeat(40) + 'b$')).toContain('math wide');
 });
 
+it('keeps the punctuation beside a formula in its box, so that it cannot wrap alone', () => {
+  const html = (text: string) =>
+    renderToStaticMarkup(<>{courseText(text)}</>)
+      .replace(/<span class="katex">(.*?)<\/span>/g, '$1')
+      .replace(/<math.*?<\/math>/g, 'M');
+  expect(html('Area (in $m^2$), of $x$. Next')).toBe(
+    'Area (in <span class="math">M),</span> of <span class="math">M.</span> Next'
+  );
+  expect(html('at ($x$, $y$)')).toBe(
+    'at <span class="math">(M,</span> <span class="math">M)</span>'
+  );
+  expect(html('($\\bad{$, \\$5.')).toBe('($\\bad{$, $5.');
+});
+
 it('keeps the indentation and line breaks of a program', () => {
   const html = renderToStaticMarkup(
     <>
