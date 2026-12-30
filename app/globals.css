@@ -2115,6 +2115,13 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     animation: more linear both;
     animation-timeline: scroll(self inline);
   }
+  /* Firefox measures some formulas a few pixels short, which is not worth a fade. */
+  @supports (-moz-appearance: none) {
+    .math:is(.wide, .long) {
+      animation-timing-function: step-end;
+      animation-range: -14px calc(100% - 14px);
+    }
+  }
   @keyframes more {
     from {
       mask-image: linear-gradient(90deg, #000 calc(100% - 36px), #0000);
