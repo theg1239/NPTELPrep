@@ -164,3 +164,43 @@ it('describes subject pages accurately when some or no courses have questions', 
   expect(mixed.description).toContain('2 NPTEL Computer Science courses');
   expect(mixed.description).toContain('1 course with past assignment answers and quizzes');
 });
+
+it('skips tables and fenced code in descriptions, tidies structured data and uses singular wording', () => {
+  const table = choice(1, 'Match the following\n| A | B |\n| --- | --- |\n| 1 | 2 |');
+  const code = choice(2, 'What does this print?\n```cpp\nint main() {}\n```');
+  const messy: Question = {
+    kind: 'choice',
+    number: 3,
+    text: 'Which **structure** uses `FIFO`?',
+    multiple: false,
+    options: [
+      { label: 'A', text: 'a) **Queue**' },
+      { label: 'B', text: 'b) Stack' },
+    ],
+    answers: ['A'],
+  };
+  const about = answersPage(course, 1, [table, code, messy]);
+  expect(about.description).toContain('Which structure uses FIFO?');
+  expect(about.description).not.toMatch(/\||\*\*|```/);
+
+  const structured = answersNode(course, 1, [table, code, messy]);
+  expect(structured).toMatchObject([
+    {
+      '@type': 'LearningResource',
+      hasPart: [
+        {
+          '@type': 'Question',
+          text: 'Which structure uses FIFO?',
+          acceptedAnswer: { '@type': 'Answer', text: 'Queue' },
+        },
+      ],
+    },
+  ]);
+
+  const single = { ...course, weeks: [4], questionCount: 1 };
+  expect(coursePage(single).description).toContain(
+    '1 past NPTEL assignment question with its answer'
+  );
+  expect(coursePage(single).description).toContain('Take it as a quiz or read the answer, free.');
+  expect(answersPage(single, 4, [messy]).description).toContain('1 question with its answer');
+});

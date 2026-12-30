@@ -5,6 +5,7 @@ import { clean, coursePath, many, people, type Listing } from './catalog';
 import type { CourseDocument, Question } from './course-data';
 import { answerText, untagged } from './quiz';
 import { subjectOf, subjects, subjectPath, type Subject } from './subjects';
+import { tidy } from './tidy-question';
 
 export const site = 'https://nptelprep.in';
 
@@ -45,18 +46,21 @@ function span(weeks: number[]) {
 
 export function coursePage(course: CourseDocument) {
   const name = clean(course.name),
-    path = '/courses/' + course.code;
+    path = '/courses/' + course.code,
+    one = course.questionCount === 1;
   return course.weeks.length
     ? page(
         path,
         coded(name + ': NPTEL assignment answers and quizzes', course),
         many(course.questionCount, 'past NPTEL assignment question') +
-          ' with answers for ' +
+          (one ? ' with its answer for ' : ' with answers for ') +
           coded(name, course) +
           by(course) +
           '. ' +
           span(course.weeks) +
-          '. Take them as a quiz or read the answers, free.'
+          (one
+            ? '. Take it as a quiz or read the answer, free.'
+            : '. Take them as a quiz or read the answers, free.')
       )
     : lecturesPage(course);
 }
@@ -90,6 +94,8 @@ export function answersPath(code: string, week: number) {
 function plain(text: string) {
   return untagged(text)
     .replace(/\\\$/g, '$')
+    .replace(/(?<![\w*)\]])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*])/g, '$1')
+    .replace(/(?<=^|[\s(])`([^`\n]+)`(?![\w`])/g, '$1')
     .replace(/\s*\n\s*/g, ' ')
     .trim();
 }
@@ -101,12 +107,15 @@ function short(text: string, length: number) {
 
 export function answersPage(course: CourseDocument, week: number, questions: Question[]) {
   const name = clean(course.name),
-    first = questions.find(q => q.text && !q.text.includes('$'));
+    tidied = questions.map(tidy),
+    first = tidied.find(q => q.text && !/[$|]|```/.test(q.text));
   return page(
     answersPath(course.code, week),
     coded(name + ' Week ' + week + ' NPTEL assignment answers', course),
     many(questions.length, 'question') +
-      ' with answers from the NPTEL ' +
+      (questions.length === 1
+        ? ' with its answer from the NPTEL '
+        : ' with answers from the NPTEL ') +
       coded(name, course) +
       ' Week ' +
       week +
@@ -186,13 +195,15 @@ export function courseList(courses: Listing[]): Node[] {
 
 /** Questions a search result can show as text: no formula and no picture. */
 export function answersNode(course: Listing, week: number, questions: Question[]): Node[] {
-  const shown = questions.filter(
-    q =>
-      q.text &&
-      !q.figures?.length &&
-      !/[$|]/.test(q.text + answerText(q)) &&
-      (q.kind === 'text' || q.options.every(o => !o.figure))
-  );
+  const shown = questions
+    .map(tidy)
+    .filter(
+      q =>
+        q.text &&
+        !q.figures?.length &&
+        !/[$|]|```/.test(q.text + answerText(q)) &&
+        (q.kind === 'text' || q.options.every(o => !o.figure))
+    );
   if (!shown.length) return [];
   return [
     {
