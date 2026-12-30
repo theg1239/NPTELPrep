@@ -184,7 +184,9 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     const initial = mode === 'week' ? resumeWeek(code, questions) : start(questions, mode, now);
     const saved = restoreAttempt(attemptKey, initial) ?? initial;
     const resumed = advance(saved, { type: 'tick' }, now);
-    if (resumed !== saved) persist(code, weeks.length, resumed, saved);
+    // Going back can bring up answers that Start over has since cleared.
+    const stored = mode === 'week' ? initial : saved;
+    if (resumed !== stored) persist(code, weeks.length, resumed, stored);
     update(resumed);
     if (attemptKey) {
       saveAttempt(attemptKey, resumed);
