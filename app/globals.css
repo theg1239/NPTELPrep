@@ -2385,6 +2385,9 @@ main {
     text-decoration: underline;
   }
 }
+.browse[data-searching] + .body {
+  display: flow-root;
+}
 @media (max-width: 999px) {
   .browse[data-searching] {
     display: none;

@@ -9,7 +9,7 @@ function Pending() {
 }
 
 /** The browser's data saver, which TypeScript's DOM types leave out. */
-function savingData() {
+export function savingData() {
   const link: unknown = 'connection' in navigator ? navigator.connection : null;
   return typeof link === 'object' && link !== null && 'saveData' in link && link.saveData === true;
 }
