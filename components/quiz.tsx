@@ -169,12 +169,20 @@ function Timer({ ends, duration, expire }: { ends: number; duration: number; exp
     </span>
   );
 }
+/** Enter advances after a mouse click on an option, while keeping Tab + Enter on focused controls. */
+export function enterAdvances(
+  el: { matches(selector: string): boolean } | null,
+  clickedOption = false
+) {
+  return clickedOption || !el?.matches('button,a');
+}
 export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now())),
     [ready, settle] = useState(false);
   const router = useRouter();
   const main = useRef<HTMLElement>(null),
-    button = useRef<HTMLButtonElement>(null);
+    button = useRef<HTMLButtonElement>(null),
+    clickedOption = useRef<HTMLButtonElement | null>(null);
   const { at, answers, phase } = state,
     q = state.questions[at],
     current = q ? answers[questionId(q)] : undefined;
@@ -245,7 +253,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       return;
     const el = document.activeElement;
     // Holding the key down must not run through the rest of the quiz.
-    if (e.key === 'Enter' && (e.repeat || !el?.matches('button,a'))) {
+    if (e.key === 'Enter' && (e.repeat || enterAdvances(el, el === clickedOption.current))) {
       e.preventDefault();
       if (!e.repeat) next();
       return;
@@ -379,7 +387,13 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
                       className={'opt ' + s}
                       aria-pressed={selected}
                       disabled={!ready || checked}
-                      onClick={() => send({ type: 'pick', index: i })}
+                      onClick={e => {
+                        clickedOption.current = e.detail ? e.currentTarget : null;
+                        send({ type: 'pick', index: i });
+                      }}
+                      onBlur={() => {
+                        clickedOption.current = null;
+                      }}
                     >
                       <span className="l">
                         {s === 'ok' || s === 'no' ? (

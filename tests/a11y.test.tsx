@@ -51,7 +51,7 @@ vi.mock('next/link', () => ({
 import { Courses } from '@/components/courses';
 import { Listings } from '@/components/listings';
 import { savingData } from '@/components/go';
-import { Quiz } from '@/components/quiz';
+import { enterAdvances, Quiz } from '@/components/quiz';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
 import { Lectures } from '@/app/courses/[course_code]/lectures/lectures';
@@ -289,4 +289,15 @@ it('shows non-English single-file languages, cleans multi-language labels and ma
   );
   expect(openMulti).toContain('>English<');
   expect(openMulti).not.toContain('english-Verified');
+});
+
+it('lets Enter submit after a mouse click on an option without breaking Tab + Enter', () => {
+  const match =
+    (...selectors: string[]) =>
+    (s: string) =>
+      selectors.includes(s);
+  expect(enterAdvances(null)).toBe(true);
+  expect(enterAdvances({ matches: match('input') })).toBe(true);
+  expect(enterAdvances({ matches: match('button,a') }, true)).toBe(true);
+  expect(enterAdvances({ matches: match('button,a') }, false)).toBe(false);
 });
