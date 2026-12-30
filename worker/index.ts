@@ -175,9 +175,11 @@ const worker = {
         );
         // The test address must not compete with nptelprep.in in search results.
         if (url.hostname.endsWith('.workers.dev')) headers.set('X-Robots-Tag', 'noindex');
-        const init = missing
-          ? { status: 404, headers }
-          : { status: response.status, statusText: response.statusText, headers };
+        // A redirect that drops a trailing slash still has to arrive, or the browser shows a blank page.
+        const init =
+          missing && !headers.has('location')
+            ? { status: 404, headers }
+            : { status: response.status, statusText: response.statusText, headers };
         if (!response.body) return new Response(null, init);
         const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
         sent = response.body.pipeTo(writable);
