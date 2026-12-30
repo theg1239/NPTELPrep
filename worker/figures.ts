@@ -1,6 +1,10 @@
 import { isFigureKey } from '@/lib/validate';
 
-export async function serveFigure(request: Request, bucket: R2Bucket, ctx: ExecutionContext) {
+export async function serveFigure(
+  request: Request,
+  bucket: R2Bucket,
+  ctx: Pick<ExecutionContext, 'waitUntil'>
+) {
   const url = new URL(request.url);
   const key = url.pathname.slice(1);
   if (!isFigureKey(key) || url.search) return new Response(null, { status: 404 });

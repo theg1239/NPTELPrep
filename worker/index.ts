@@ -37,7 +37,11 @@ function errorPage(status: number, message: string) {
 }
 
 const worker = {
-  async fetch(request: Request, bindings: Cloudflare.Env, ctx: ExecutionContext) {
+  async fetch(
+    request: Request,
+    bindings: Cloudflare.Env,
+    ctx: Pick<ExecutionContext, 'waitUntil' | 'passThroughOnException'>
+  ) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/figures/'))
       return serveFigure(request, bindings.COURSE_DATA, ctx);
