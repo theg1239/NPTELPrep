@@ -139,6 +139,8 @@ const worker = {
           'Cache-Control',
           shared ? 'public, max-age=0, s-maxage=3600' : 'private, no-store'
         );
+        // The test address must not compete with nptelprep.in in search results.
+        if (url.hostname.endsWith('.workers.dev')) headers.set('X-Robots-Tag', 'noindex');
         const init = { status: response.status, statusText: response.statusText, headers };
         if (!response.body) return new Response(null, init);
         const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
