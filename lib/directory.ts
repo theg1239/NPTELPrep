@@ -54,6 +54,14 @@ function slugify(name: string) {
 
 export type Institute = { name: string; path: string; courses: Listing[] };
 
+function byQuestionsAndPopularity(a: Listing, b: Listing) {
+  return (
+    Number(!a.questionCount) - Number(!b.questionCount) ||
+    b.popularity - a.popularity ||
+    a.code.localeCompare(b.code)
+  );
+}
+
 export function institutes(courses: Listing[]) {
   const groups = new Map<string, Institute>();
   const conflicts = new Set<string>();
@@ -70,6 +78,7 @@ export function institutes(courses: Listing[]) {
   }
   for (const [slug, group] of groups) {
     if (group.courses.length < enough || conflicts.has(slug)) groups.delete(slug);
+    else group.courses.sort(byQuestionsAndPopularity);
   }
   return groups;
 }
@@ -123,6 +132,7 @@ export function professors(groups: Map<string, Institute>) {
   }
   for (const [slug, group] of pages) {
     if (group.courses.length < enough || conflicts.has(slug)) pages.delete(slug);
+    else group.courses.sort(byQuestionsAndPopularity);
   }
   return pages;
 }

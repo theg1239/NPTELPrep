@@ -371,6 +371,11 @@ input::-webkit-search-cancel-button {
   margin-top: 6px;
   color: var(--dim);
 }
+.title p a {
+  color: var(--hi);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .tabs {
   display: flex;
   gap: 4px;

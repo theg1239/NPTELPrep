@@ -97,3 +97,43 @@ it('capitalizes lowercase surnames without changing initials or surname particle
     'B van Meer',
   ]);
 });
+
+it('lists courses with questions first and by popularity on institute and professor pages', () => {
+  const rows = [
+    {
+      ...courses[1],
+      code: '106106001',
+      professor: 'Prof. A Rao',
+      institute: 'IIT Kanpur',
+      popularity: 50,
+      questionCount: 0,
+    },
+    {
+      ...courses[0],
+      code: '106106002',
+      professor: 'Prof. A Rao',
+      institute: 'IIT Kanpur',
+      popularity: 5,
+      questionCount: 10,
+    },
+    {
+      ...courses[0],
+      code: '106106003',
+      professor: 'Prof. A Rao',
+      institute: 'IIT Kanpur',
+      popularity: 20,
+      questionCount: 10,
+    },
+  ];
+  const groups = institutes(rows);
+  expect(groups.get('iit-kanpur')?.courses.map(c => c.code)).toEqual([
+    '106106003',
+    '106106002',
+    '106106001',
+  ]);
+  expect(
+    professors(groups)
+      .get('a-rao-iit-kanpur')
+      ?.courses.map(c => c.code)
+  ).toEqual(['106106003', '106106002', '106106001']);
+});
