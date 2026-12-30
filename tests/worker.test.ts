@@ -122,6 +122,19 @@ it('sends capital letters and shortened addresses to a real page', async () => {
     308,
     '/courses/106106126/week/1/answers?utm_source=x',
   ]);
+  expect(await go('/Courses/106106126/')).toEqual([308, '/courses/106106126']);
+  expect(await go('/Courses/106106126/Videos/')).toEqual([308, '/courses/106106126/lectures']);
+  expect(await go('/courses/?subject=106')).toEqual([308, '/subjects/computer-science']);
+  expect(await go('/courses/106106126/week/01/answers')).toEqual([
+    308,
+    '/courses/106106126/week/1/answers',
+  ]);
+  expect(await go('/courses/106106126/week/01')).toEqual([308, '/courses/106106126/week/1']);
+  expect(await go('/courses/106106126/practice?week=01')).toEqual([
+    308,
+    '/courses/106106126/week/1/answers',
+  ]);
+  expect((await go('/courses/106106126/week/11/typo'))[0]).toBe(404);
   expect(await go('/ABOUT')).toEqual([308, '/about']);
   expect(await go('/subjects')).toEqual([308, '/courses']);
   expect(await go('/professors')).toEqual([308, '/institutes']);
