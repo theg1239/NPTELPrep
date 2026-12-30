@@ -35,10 +35,11 @@ function letter(char: string, style: string) {
 }
 
 // Safari stacks an accent by the full height of its character, so one drawn high in its box floats
-// far above the letter. These are drawn low in theirs.
+// far above the letter. These are drawn low in theirs, and dots need a gap or they touch the letter.
+const gap = '<mspace depth="0.08em"></mspace>';
 const accents: Record<string, string> = {
-  '˙': '<mo lspace="0" rspace="0">.</mo>',
-  '¨': '<mo lspace="0" rspace="0">..</mo>',
+  '˙': `<mrow><mo lspace="0" rspace="0">.</mo>${gap}</mrow>`,
+  '¨': `<mrow><mo lspace="0" rspace="0">..</mo>${gap}</mrow>`,
   '\u20d7': '<mo lspace="0" rspace="0" stretchy="false" mathsize="70%">→</mo>',
 };
 

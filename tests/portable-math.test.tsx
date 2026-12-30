@@ -21,8 +21,10 @@ it('writes styled letters as characters, since Chrome ignores mathvariant', () =
   expect(draw('\\mathrm{d}x')).toContain('<mi mathvariant="normal">d</mi>');
 });
 it('uses accents that Safari keeps close to the letter', () => {
-  expect(draw('\\dot{x}')).toContain('<mi>x</mi><mo lspace="0" rspace="0">.</mo></mover>');
-  expect(draw('\\ddot{x}')).toContain('>..</mo></mover>');
+  expect(draw('\\dot{x}')).toContain(
+    '<mi>x</mi><mrow><mo lspace="0" rspace="0">.</mo><mspace depth="0.08em"></mspace></mrow></mover>'
+  );
+  expect(draw('\\ddot{x}')).toContain('>..</mo><mspace depth="0.08em">');
   expect(draw('\\vec{F}')).toContain('>→</mo></mover>');
   expect(draw('\\underline{x}')).toContain('‾</mo></munder>');
 });
