@@ -3,6 +3,7 @@ import { getCourse } from '@/lib/course-store';
 import PracticeClient from './practice-client';
 
 import Link from 'next/link';
+import { weekNumber } from '@/lib/quiz';
 import { notFound } from 'next/navigation';
 type Params = { params: Promise<{ course_code: string }> };
 
@@ -61,7 +62,7 @@ export async function generateMetadata(
 export default async function Practice({
   params,
   searchParams,
-}: Params & { searchParams: Promise<{ week?: string }> }) {
+}: Params & { searchParams: Promise<{ week?: string | string[] }> }) {
   const course = await getCourse((await params).course_code);
   const { week } = await searchParams;
   if (!course.weeks.length)
@@ -71,7 +72,8 @@ export default async function Practice({
         <Link href={'/courses/' + course.code + '/materials'}>Study Materials</Link>
       </main>
     );
-  const selected = week === undefined ? course.weeks[0] : Number(week);
+  const selected = week === undefined ? course.weeks[0] : weekNumber(week);
+  if (selected === undefined) notFound();
   const questions = course.assignments
     .filter(item => item.week === selected)
     .flatMap(item => item.questions);

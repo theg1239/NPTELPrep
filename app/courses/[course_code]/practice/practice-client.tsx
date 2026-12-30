@@ -51,6 +51,7 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
     currentFlashcardIndex,
     isFlipped,
   } = usePractice({ courseCode, weeks, selectedWeek, questions });
+  if (!flashcard) return null;
   return (
     <div className="flex min-h-screen flex-col items-center bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800 text-gray-100">
       <header className="flex w-full max-w-5xl flex-col items-center space-y-4 p-4 md:p-6">
@@ -493,8 +494,10 @@ function usePractice({ courseCode, weeks, selectedWeek, questions }: Props) {
     setIsReadAloudMode(false);
     router.push('/courses/' + courseCode + '/practice?week=' + week);
   };
-  const navigateWeek = (direction: 'prev' | 'next') =>
-    handleWeekSelect(weeks[currentWeekIndex + (direction === 'prev' ? -1 : 1)]);
+  const navigateWeek = (direction: 'prev' | 'next') => {
+    const week = weeks[currentWeekIndex + (direction === 'prev' ? -1 : 1)];
+    if (week !== undefined) handleWeekSelect(week);
+  };
   useEffect(() => {
     if (!isReadAloudMode || !window.speechSynthesis) return;
     const speech = window.speechSynthesis;

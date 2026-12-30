@@ -96,9 +96,11 @@ const QuizTimer = ({ time, maxTime }: { time: number; maxTime: number }) => {
 };
 
 const QuizSettings = ({
+  allowLives,
   quizSettings,
   onSettingChange,
 }: {
+  allowLives: boolean;
   quizSettings: {
     showFeedback: boolean;
     enablePowerUps: boolean;
@@ -154,18 +156,20 @@ const QuizSettings = ({
           {quizSettings.enablePowerUps ? 'Disable' : 'Enable'} Power‑ups
         </Button>
 
-        <Button
-          onClick={() => onSettingChange('enableLives')}
-          variant={quizSettings.enableLives ? 'default' : 'secondary'}
-          size="sm"
-          className={`w-full justify-start ${
-            quizSettings.enableLives
-              ? 'bg-blue-600 text-white hover:bg-blue-700'
-              : 'bg-gray-700 text-gray-200 hover:bg-gray-600'
-          }`}
-        >
-          {quizSettings.enableLives ? 'Disable' : 'Enable'} Lives
-        </Button>
+        {allowLives && (
+          <Button
+            onClick={() => onSettingChange('enableLives')}
+            variant={quizSettings.enableLives ? 'default' : 'secondary'}
+            size="sm"
+            className={`w-full justify-start ${
+              quizSettings.enableLives
+                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                : 'bg-gray-700 text-gray-200 hover:bg-gray-600'
+            }`}
+          >
+            {quizSettings.enableLives ? 'Disable' : 'Enable'} Lives
+          </Button>
+        )}
       </div>
     </PopoverContent>
   </Popover>
@@ -197,12 +201,14 @@ const QuizContent = ({
   const feedback = quizSettings.showFeedback && answer.locked ? answer : null;
   const cleanedQuestion = currentQuestion.text;
   const weekName = quizType === 'weekly' ? 'Week ' + currentQuestion.week : null;
-  const multiple = currentQuestion.answers.length > 1;
+  const multiple = currentQuestion.kind === 'choice' && currentQuestion.multiple;
   const powerUps = [
     { type: 'fiftyFifty', icon: Zap, name: '50/50' },
     { type: 'extraTime', icon: Clock, name: 'Extra Time' },
     { type: 'shield', icon: Shield, name: 'Shield' },
-  ].map(item => ({ ...item, active: !powerUpUsage.includes(item.type) }));
+  ]
+    .filter(item => quizType !== 'practice' || item.type === 'fiftyFifty')
+    .map(item => ({ ...item, active: !powerUpUsage.includes(item.type) }));
   const questionTextClass =
     cleanedQuestion.length > 100
       ? 'text-lg sm:text-xl'
@@ -436,7 +442,11 @@ function Quiz(props: QuizProps) {
             <ArrowLeft className="mr-2 h-4 w-4" /> Exit
           </Button>
 
-          <QuizSettings quizSettings={quizSettings} onSettingChange={handleSettingsChange} />
+          <QuizSettings
+            allowLives={props.quizType !== 'practice'}
+            quizSettings={quizSettings}
+            onSettingChange={handleSettingsChange}
+          />
         </div>
 
         <div className="flex items-center gap-4">
@@ -537,7 +547,11 @@ function Quiz(props: QuizProps) {
                   className="flex items-center justify-center space-x-2"
                 >
                   <XCircle className="h-5 w-5" />
-                  <span>Incorrect!</span>
+                  <span>
+                    Incorrect!{' '}
+                    {currentQuestion.kind === 'text' &&
+                      'Accepted answer: ' + answerText(currentQuestion)}
+                  </span>
                 </motion.div>
               )}
             </motion.div>
@@ -666,9 +680,11 @@ const ResultScreen = ({
                               <p className="text-red-400">
                                 Your answer:{' '}
                                 {question.kind === 'text'
-                                  ? userAnswers[idx].text
-                                  : userAnswers[idx].selectedOptions
-                                      .map(i => question.options[i].text)
+                                  ? userAnswers[idx]?.text
+                                  : userAnswers[idx]?.selectedOptions
+                                      .map(
+                                        i => question.options[i]?.text || question.options[i]?.label
+                                      )
                                       .join(', ')}
                               </p>
                               <p className="text-green-400">

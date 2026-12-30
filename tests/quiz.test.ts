@@ -1,9 +1,11 @@
 import { it, expect } from 'vitest';
 import { courses } from './fixtures';
-import { grade, selectQuiz, toggleOption } from '@/lib/quiz';
+import { grade, answerText, gradable, selectQuiz, toggleOption } from '@/lib/quiz';
 
 const assignments = courses[0].assignments;
-const [single, multiple] = assignments[0].questions;
+const [single, multiple] = assignments[0]?.questions ?? [];
+if (single?.kind !== 'choice' || multiple?.kind !== 'choice')
+  throw new Error('Missing choice fixture');
 it('replaces a radio choice, toggles checkboxes and grades exact sets only', () => {
   expect(toggleOption(single, [2], 1)).toEqual([1]);
   expect(grade(single, { selectedOptions: [1], text: '' })).toBe(true);
@@ -17,6 +19,7 @@ it('replaces a radio choice, toggles checkboxes and grades exact sets only', () 
 it('grades typed alternatives and omits unanswerable text from quizzes', () => {
   const quiz = selectQuiz(assignments, 'weekly', { weeks: '2' });
   expect(quiz.questions).toHaveLength(1);
+  if (!quiz.questions[0]) throw new Error('Missing typed question');
   expect(grade(quiz.questions[0], { selectedOptions: [], text: ' Eight ' })).toBe(true);
   expect(grade(quiz.questions[0], { selectedOptions: [], text: '7' })).toBe(false);
   expect(selectQuiz(assignments, 'timed', { count: '1', minutes: '4' })).toMatchObject({
@@ -36,4 +39,43 @@ it('sends at most twenty progress questions and can target previous misses', () 
   expect(selectQuiz(many, 'progress', {}).questions).toHaveLength(20);
   const { questions } = selectQuiz(many, 'progress', { review: '1-33' });
   expect(questions.map(q => q.number)).toEqual([33]);
+});
+
+it('uses the input mode even if a checkbox question has one correct label', () => {
+  const q = { ...single, multiple: true };
+  expect(toggleOption(q, [1], 2)).toEqual([1, 2]);
+  const broken = { ...q, options: q.options.slice(1, 2) };
+  expect(gradable(broken)).toBe(false);
+  expect(grade(broken, { selectedOptions: [0], text: '' })).toBe(false);
+  expect(
+    gradable({
+      ...single,
+      text: '',
+      figures: [
+        { key: 'figures/' + 'a'.repeat(64) + '.webp', width: 10, height: 10, alt: 'Chart' },
+      ],
+    })
+  ).toBe(true);
+});
+it('accepts decimal equivalents, closed ranges and case-insensitive words', () => {
+  const q = {
+    kind: 'text' as const,
+    text: 'Test',
+    number: 1,
+    answers: [
+      { type: 'number' as const, value: 250 },
+      { type: 'range' as const, min: -1, max: 0 },
+      { type: 'text' as const, value: ' Yes ' },
+    ],
+  };
+  for (const text of ['250', '250.0', ' 250 ', '-1', '-.25', '0', ' yes '])
+    expect(grade(q, { text, selectedOptions: [] })).toBe(true);
+  for (const text of ['1', '0xfa', '', ' ', '250xyz', 'Infinity', '-1.01'])
+    expect(grade(q, { text, selectedOptions: [] })).toBe(false);
+  expect(answerText(q)).toContain('-1 to 0 (inclusive)');
+});
+it('rejects duplicate, partial and non-decimal query values', () => {
+  expect(selectQuiz(assignments, 'weekly', { weeks: ['1', '2'] }).questions).toEqual([]);
+  expect(selectQuiz(assignments, 'weekly', { weeks: '1,bad' }).questions).toEqual([]);
+  expect(selectQuiz(assignments, 'timed', { minutes: '0x20', count: '1.3' }).minutes).toBe(30);
 });

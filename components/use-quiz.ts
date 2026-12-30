@@ -9,11 +9,17 @@ export interface QuizProps {
   totalWeeks: number;
 }
 
+function current<T>(items: T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) throw new Error('Missing quiz item at index ' + index);
+  return item;
+}
+
 function unanswered(): Answer {
   return { selectedOptions: [], text: '', correct: false, locked: false };
 }
 
-export function useQuiz({ questions, courseCode, quizTime, totalWeeks }: QuizProps) {
+export function useQuiz({ quizType, questions, courseCode, quizTime, totalWeeks }: QuizProps) {
   const [currentQuestionIndex, setIndex] = useState(0);
   const [userAnswers, setAnswers] = useState(() => questions.map(unanswered));
   const [pendingAdvance, setPendingAdvance] = useState(false);
@@ -24,11 +30,11 @@ export function useQuiz({ questions, courseCode, quizTime, totalWeeks }: QuizPro
   const [hiddenOptions, setHidden] = useState<number[]>([]);
   const [quizSettings, setSettings] = useState({
     showFeedback: true,
-    enableLives: true,
+    enableLives: quizType !== 'practice',
     enablePowerUps: true,
   });
-  const currentQuestion = questions[currentQuestionIndex];
-  const answer = userAnswers[currentQuestionIndex];
+  const currentQuestion = current(questions, currentQuestionIndex);
+  const answer = current(userAnswers, currentQuestionIndex);
   const score = userAnswers.filter(value => value.correct).length;
   const endQuiz = useCallback(() => end(true), []);
 
@@ -46,7 +52,7 @@ export function useQuiz({ questions, courseCode, quizTime, totalWeeks }: QuizPro
     if (!quizEnded) return;
     const progress = JSON.parse(localStorage.getItem('quizProgress') || '{}');
     progress[courseCode] = {
-      missed: questions.filter((_, i) => !userAnswers[i].correct).map(questionId),
+      missed: questions.filter((_, i) => !userAnswers[i]?.correct).map(questionId),
       score,
       total: questions.length,
     };
@@ -95,7 +101,7 @@ export function useQuiz({ questions, courseCode, quizTime, totalWeeks }: QuizPro
     const correct = grade(currentQuestion, answer);
     update({ locked: true, correct });
     setPendingAdvance(true);
-    if (!correct && quizSettings.enableLives) {
+    if (!correct && quizType !== 'practice' && quizSettings.enableLives) {
       setLives(lives - 1);
       if (lives === 1) endQuiz();
     }
@@ -116,6 +122,10 @@ export function useQuiz({ questions, courseCode, quizTime, totalWeeks }: QuizPro
   }
 
   function restartQuiz() {
+    if (quizType === 'quick' || quizType === 'timed') {
+      window.location.reload();
+      return;
+    }
     navigate(0);
     setLives(3);
     setTime(quizTime * 60);
