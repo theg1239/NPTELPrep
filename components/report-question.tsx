@@ -151,7 +151,7 @@ export default function ReportQuestion({
         </button>
       </DialogTrigger>
 
-      <DialogContent className="border border-gray-700 bg-gray-900 text-gray-100 shadow-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto border border-gray-700 bg-gray-900 text-gray-100 shadow-xl">
         <DialogHeader>
           <DialogTitle className="text-gray-200">Report Question</DialogTitle>
           <DialogDescription className="text-gray-400">

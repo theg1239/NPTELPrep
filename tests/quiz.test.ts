@@ -16,7 +16,7 @@ it('replaces a radio choice, toggles checkboxes and grades exact sets only', () 
   );
   expect(grade(multiple, { selectedOptions: [0, 1, 2], text: '' })).toBe(false);
 });
-it('grades typed alternatives and omits unanswerable text from quizzes', () => {
+it('grades typed alternatives and omits single-option questions', () => {
   const quiz = selectQuiz(assignments, 'weekly', { weeks: '2' });
   expect(quiz.questions).toHaveLength(1);
   if (!quiz.questions[0]) throw new Error('Missing typed question');

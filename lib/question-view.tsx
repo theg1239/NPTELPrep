@@ -72,7 +72,9 @@ export function courseText(text: string): ReactNode {
               <thead>
                 <tr>
                   {header.map((cell, j) => (
-                    <th key={j}>{inline(cell)}</th>
+                    <th className="border px-2 py-1" key={j}>
+                      {inline(cell)}
+                    </th>
                   ))}
                 </tr>
               </thead>
@@ -80,7 +82,9 @@ export function courseText(text: string): ReactNode {
                 {rows.map((row, k) => (
                   <tr key={k}>
                     {row.map((cell, j) => (
-                      <td key={j}>{inline(cell)}</td>
+                      <td className="border px-2 py-1" key={j}>
+                        {inline(cell)}
+                      </td>
                     ))}
                   </tr>
                 ))}
