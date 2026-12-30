@@ -193,6 +193,7 @@ function say(node: Node): string {
       return large(a) ? say(a) + range(b, c) : say(a) + ' ' + whole('sub', b) + ' ' + raised(c);
     case 'munder':
       if (!a || !b) return '';
+      if (plain(b) === '‾') return 'underlined ' + say(a);
       return large(a) ? say(a) + range(b) : say(a) + ' with ' + say(b) + ' below,';
     case 'munderover':
       if (!a || !b || !c) return '';

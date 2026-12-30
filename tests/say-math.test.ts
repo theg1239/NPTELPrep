@@ -17,6 +17,7 @@ it('puts a formula into words that keep apart what looks alike as plain letters'
   expect(say("f'(x)")).toBe('f prime open bracket x close bracket');
   expect(say('30^\\circ')).toBe('30 degrees');
   expect(say('\\hat{y}')).toBe('y hat');
+  expect(say('\\underline{\\text{fancy}}')).toBe('underlined fancy');
   expect(say('\\sum_{i=1}^{n} i')).toBe('sum from i equals 1 to n, i');
 });
 it('reads the rows of a matrix', () => {

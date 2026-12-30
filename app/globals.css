@@ -2181,6 +2181,10 @@ math .over {
   padding-top: 1px;
   border-top: 1px solid;
 }
+math .under {
+  padding-bottom: 1px;
+  border-bottom: 1px solid;
+}
 /* Only Firefox reads the columnalign of a list of cases or of equations lined up at their signs. */
 mtable[columnalign='left left'] mtd {
   text-align: left;

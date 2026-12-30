@@ -43,17 +43,20 @@ const accents: Record<string, string> = {
   '\u20d7': '<mo lspace="0" rspace="0" stretchy="false" mathsize="70%">→</mo>',
 };
 
-// No one character stretches into a bar over a whole term in every Safari, so the style sheet draws
-// the bar as a border.
-function bars(math: string) {
-  const parts = math.split(/(<mover[^>]*>|(?:<mo stretchy="true">‾<\/mo>)?<\/mover>)/);
+// No one character stretches into a bar over a whole term in every Safari, and in Chrome the bar
+// under a phrase stops short of its end. The style sheet draws both as a border.
+function bars(math: string, side: 'over' | 'under') {
+  const tag = 'm' + side;
+  const parts = math.split(
+    new RegExp(`(<${tag}(?: [^>]*)?>|(?:<mo stretchy="true">‾</mo>)?</${tag}>)`)
+  );
   const open: number[] = [];
   parts.forEach((part, index) => {
-    if (part.startsWith('<mover')) open.push(index);
-    else if (part.endsWith('</mover>')) {
+    if (part.startsWith('<' + tag)) open.push(index);
+    else if (part.endsWith(`</${tag}>`)) {
       const start = open.pop();
       if (start === undefined || !part.includes('‾')) return;
-      parts[start] = '<mrow class="over">';
+      parts[start] = `<mrow class="${side}">`;
       parts[index] = '</mrow>';
     }
   });
@@ -95,7 +98,7 @@ function spaceNames(math: string) {
 
 export function portable(math: string) {
   return (
-    bars(spaceNames(math))
+    bars(bars(spaceNames(math), 'over'), 'under')
       .replace(
         /<(m[ion]|mtext) mathvariant="([\w-]+)">([^<]+)</g,
         (whole, tag: string, style: string, text: string) => {
