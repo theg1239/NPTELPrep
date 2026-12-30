@@ -8,6 +8,7 @@ import type { QuestionView } from '@/lib/question-view';
 import { Go } from './go';
 import { Mark } from './icon';
 import { Segments } from './controls';
+import { Toast } from './sheet';
 import { Back, Report, Solution } from './question';
 type Item = QuestionView & { week: number };
 type State = Attempt<Item>;
@@ -165,6 +166,7 @@ function Timer({ ends, duration, expire }: { ends: number; duration: number; exp
 export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now())),
     [ready, settle] = useState(false);
+  const [offline, warn] = useState(false);
   const main = useRef<HTMLElement>(null),
     button = useRef<HTMLButtonElement>(null);
   const { at, answers, phase } = state,
@@ -285,8 +287,17 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       className={ended ? 'quiz end' : 'quiz play'}
       data-ready={ready || undefined}
       aria-busy={!ready}
+      onClickCapture={event => {
+        if (!navigator.onLine && event.target instanceof Element && event.target.closest('a')) {
+          event.preventDefault();
+          warn(true);
+        }
+      }}
       ref={main}
     >
+      {offline && (
+        <Toast message="You’re offline. Reconnect to open that page." clear={() => warn(false)} />
+      )}
       <header className="qhead">
         <Back code={code} name={name} />
         <b>{title}</b>
