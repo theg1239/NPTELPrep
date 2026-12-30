@@ -9,8 +9,14 @@ import {
   indexRow,
   teacherCredit,
 } from '@/lib/catalog';
-import { filterMaterials, languageLabel, lectures, lectureMaterial } from '@/lib/materials';
-import { loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
+import {
+  filterMaterials,
+  languageLabel,
+  lectures,
+  lectureMaterial,
+  taskSources,
+} from '@/lib/materials';
+import { dueLabel, loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
 
 it('finds materials-only courses and sorts catalog without mutating it', () => {
   expect(searchCatalog(catalog.courses, 'ALGORITHMS')[0]?.code).toBe('106106127');
@@ -78,6 +84,25 @@ it('keeps unreadable task dates through edits and uses the local date of ISO tim
   );
   expect(loadTasks('a').map(t => t.dueDate)).toEqual(['2026-12-20', 'unknown', '2026-02-30', '']);
   vi.unstubAllGlobals();
+});
+
+it('shows the year of a due date unless it is this year', () => {
+  expect(dueLabel('2026-12-31', '2026-12-30')).toBe('31 Dec');
+  expect(dueLabel('2027-01-05', '2026-12-30')).toBe('5 Jan 2027');
+  expect(dueLabel('2026-01-05', '2027-01-01')).toBe('5 Jan 2026');
+});
+
+it('tells apart lectures with the same title in the planner', () => {
+  const [video] = courses[0].materials;
+  if (!video) throw new Error('No lecture');
+  const named = (n: number, title: string) => ({ ...video, id: 'lecture-' + n, title });
+  const items = [named(1, 'Footings'), named(2, 'Beams (Contd.)'), named(3, 'Beams (Contd.)')];
+  expect(taskSources([1], items).map(s => s.title)).toEqual([
+    'Week 1 questions',
+    'Footings',
+    'Lecture 2: Beams (Contd.)',
+    'Lecture 3: Beams (Contd.)',
+  ]);
 });
 
 it('round-trips compact listings and matches unordered terms across fields', () => {

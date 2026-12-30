@@ -21,7 +21,7 @@ import { many } from '@/lib/catalog';
 import type { Material } from '@/lib/course-data';
 import { Icon } from '@/components/icon';
 import { Search, Segments, Action } from '@/components/controls';
-import { TaskSheet, type TaskSource } from '@/components/tasks';
+import { TaskSheet } from '@/components/tasks';
 import { Toast } from '@/components/sheet';
 
 type Row = ReturnType<typeof lectures>[number];
@@ -90,7 +90,7 @@ const LectureRow = memo(function LectureRow({
   active: boolean;
   bookmarked: boolean;
   onOpen: (row: Row, button: Element) => void;
-  onPlan: (source: TaskSource) => void;
+  onPlan: (id: string) => void;
   onToggle: (row: Row) => void;
 }) {
   const { item, title, number, transcript } = row;
@@ -156,7 +156,7 @@ const LectureRow = memo(function LectureRow({
         <Action
           name="calendar"
           label={'Add ' + title + ' to planner'}
-          click={() => onPlan({ id: item.id, title })}
+          click={() => onPlan(item.id)}
         />
         <Action
           name="bookmark"
@@ -187,7 +187,7 @@ export function Lectures({
   const deferredQuery = useDeferredValue(query),
     deferredFilter = useDeferredValue(filter);
   const [saved, set] = useState<string[]>([]),
-    [task, add] = useState<TaskSource>(),
+    [task, add] = useState(''),
     [message, say] = useState('');
   const list = useRef<HTMLUListElement>(null),
     held = useRef<{ row: Element; top: number } | null>(null);
@@ -292,7 +292,7 @@ export function Lectures({
           source={task}
           items={taskSources(weeks, materials)}
           code={code}
-          close={() => add(undefined)}
+          close={() => add('')}
           saved={() => say('Added to your planner')}
         />
       )}

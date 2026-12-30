@@ -4,7 +4,7 @@ import { Action, Field, Segments } from './controls';
 import { Sheet, Toast, value } from './sheet';
 import { watchStorage } from '@/lib/storage';
 import { Mark } from './icon';
-import { calendarDate, loadTasks, saveTasks, type StudyTask } from '@/lib/study-plan';
+import { calendarDate, dueLabel, loadTasks, saveTasks, type StudyTask } from '@/lib/study-plan';
 export type TaskSource = { id: string; title: string };
 function day(offset: number) {
   const date = new Date();
@@ -21,12 +21,12 @@ export function TaskSheet({
 }: {
   code: string;
   items: TaskSource[];
-  source?: TaskSource;
+  source?: string;
   task?: StudyTask | undefined;
   close: () => void;
   saved: () => void;
 }) {
-  const [title, set] = useState(task?.title ?? source?.title ?? '');
+  const [title, set] = useState(task?.title ?? items.find(i => i.id === source)?.title ?? '');
   return (
     <Sheet
       title={task ? 'Edit task' : 'Add a task'}
@@ -55,7 +55,7 @@ export function TaskSheet({
         <Field label="Lecture or week">
           <select
             name="from"
-            defaultValue={source?.id ?? ''}
+            defaultValue={source ?? ''}
             onChange={e => set(items.find(i => i.id === e.target.value)?.title ?? '')}
           >
             <option value="">Something else</option>
@@ -74,6 +74,8 @@ export function TaskSheet({
         <input
           type="date"
           name="due"
+          min="2000-01-01"
+          max="2999-12-31"
           defaultValue={task ? (calendarDate(task.dueDate) ?? '') : day(1)}
         />
       </Field>
@@ -160,12 +162,7 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
                   {t.notes && <small>{t.notes}</small>}
                   <span className={'due ' + (late ? 'overdue' : '')}>
                     {late ? 'Overdue, ' : ''}
-                    {date
-                      ? new Date(date + 'T12:00').toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                        })
-                      : 'Date unknown'}
+                    {date ? dueLabel(date, day(0)) : 'Date unknown'}
                   </span>
                 </span>
                 <Action name="edit" label={'Edit ' + t.title} click={() => open(t)} />

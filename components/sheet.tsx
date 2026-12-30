@@ -77,7 +77,7 @@ export function Sheet({
             if (message) setError(message);
             else close();
           } catch {
-            setError('Could not save. Try again.');
+            setError('Could not send. Try again.');
           } finally {
             setBusy(false);
           }
