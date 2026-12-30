@@ -9,10 +9,32 @@ export type QuestionView = Question & {
   solution: ReactNode;
 };
 
+const formula = /\\\$|\$((?:\\.|[^$\\])+)\$/g;
+
+function splitOutsideMath(text: string, separator: RegExp) {
+  const parts: string[] = [];
+  let start = 0;
+  let plain = 0;
+  function splitUntil(end: number) {
+    for (const match of text.slice(plain, end).matchAll(separator)) {
+      const index = plain + match.index;
+      parts.push(text.slice(start, index));
+      start = index + match[0].length;
+    }
+  }
+  for (const match of text.matchAll(formula)) {
+    splitUntil(match.index);
+    plain = match.index + match[0].length;
+  }
+  splitUntil(text.length);
+  parts.push(text.slice(start));
+  return parts;
+}
+
 function inline(text: string) {
   const parts: ReactNode[] = [];
   let start = 0;
-  for (const match of text.matchAll(/\\\$|\$((?:\\.|[^$\\])+)\$/g)) {
+  for (const match of text.matchAll(formula)) {
     parts.push(text.slice(start, match.index));
     const source = match[1];
     if (!source) parts.push('$');
@@ -39,16 +61,14 @@ function inline(text: string) {
 }
 
 function cells(line: string) {
-  return line
-    .trim()
-    .replace(/^\||\|$/g, '')
-    .split(/(?<!\\)\|/)
-    .map(cell => cell.trim().replaceAll('\\|', '|'));
+  return splitOutsideMath(line.trim().replace(/^\||(?<!\\)\|$/g, ''), /(?<!\\)\|/g).map(cell =>
+    cell.trim().replaceAll('\\|', '|')
+  );
 }
 
 export function courseText(text: string): ReactNode {
   if (!/[\r\n]/.test(text)) return inline(text);
-  const lines = text.split(/\r?\n/);
+  const lines = splitOutsideMath(text, /\r?\n/g);
   const blocks: ReactNode[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';

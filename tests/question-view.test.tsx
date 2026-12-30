@@ -48,3 +48,13 @@ it('renders tables with MathML, text and figure-only choices', () => {
   expect(html).toContain('src="/figures/');
   expect(html).toContain('width="10" height="8" alt="Diagram"');
 });
+
+it('keeps multiline formulas and absolute values inside table cells', () => {
+  const html = renderToStaticMarkup(
+    <div>{courseText('Solve $a +\nb$ now\n| $|a|$ | y |\n|---|---|\n| $|x|$ | a\\|b |')}</div>
+  );
+  expect(html.match(/<math\b/g)).toHaveLength(3);
+  expect(html.match(/<td\b/g)).toHaveLength(2);
+  expect(html).toContain('a|b');
+  expect(html).toContain('now<br/>');
+});
