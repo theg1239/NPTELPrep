@@ -308,13 +308,7 @@ export function selectQuiz(
   const weeks = typeof raw === 'string' && raw.length <= 500 ? raw.split(',').map(weekNumber) : [];
   const questions = assignments
     .filter(a => raw === undefined || (!weeks.includes(undefined) && weeks.includes(a.week)))
-    .flatMap(a =>
-      a.questions
-        .filter(
-          q => gradable(q) && (review !== undefined || resumed !== undefined || !needsContext(q))
-        )
-        .map(q => ({ ...q, week: a.week }))
-    );
+    .flatMap(a => a.questions.filter(gradable).map(q => ({ ...q, week: a.week })));
   if (review !== undefined) {
     const ids = idList(review);
     return { mode: 'mistakes' as const, questions: questions.filter(q => ids.has(questionId(q))) };
@@ -326,21 +320,24 @@ export function selectQuiz(
   }
   if (typeof count !== 'string' || !['10', '20', '50', 'all'].includes(count))
     return { mode, questions: [] };
+  const pool = questions.filter(q => !needsContext(q));
   const limit = count === 'all' ? questions.length : Number(count);
+  // In a few weeks every question builds on the one before, so they only work together and in order.
+  if (!pool.length) return { mode, questions: questions.slice(0, limit) };
   const selected: QuizQuestion[] = [],
     copies = new Set<string>();
   let seed = attemptSeed(params['attempt']) ?? Math.floor(Math.random() * 2 ** 32);
-  while (questions.length && selected.length < limit) {
+  while (pool.length && selected.length < limit) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const index = Math.floor((seed / 2 ** 32) * questions.length),
-      picked = questions[index],
-      last = questions.pop();
+    const index = Math.floor((seed / 2 ** 32) * pool.length),
+      picked = pool[index],
+      last = pool.pop();
     const key = picked && copyKey(picked);
     if (key && !copies.has(key)) {
       copies.add(key);
       selected.push(picked);
     }
-    if (last && index < questions.length) questions[index] = last;
+    if (last && index < pool.length) pool[index] = last;
   }
   return { mode, questions: selected };
 }

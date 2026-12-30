@@ -104,6 +104,19 @@ it('keeps dependent questions in their week and in mistakes but skips them in mi
   expect(practiceWeek({ ...courses[0], assignments: group }, '1')?.questions).toEqual(questions);
 });
 
+it('gives the whole week in order when each of its questions needs another', () => {
+  const questions = Array.from({ length: 12 }, (_, i) => ({
+    ...single,
+    number: i + 1,
+    text: 'Using the data from Question ' + (i + 2) + ', find x',
+  }));
+  const group = [{ week: 3, title: '', questions }];
+  const numbers = (count: string) =>
+    selectQuiz(group, { weeks: '3', count }).questions.map(q => q.number);
+  expect(numbers('10')).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  expect(numbers('all')).toHaveLength(12);
+});
+
 it('draws a stable set in order for each attempt', () => {
   const group = [
     {
