@@ -4,7 +4,7 @@ CREATE TABLE "QuestionReport" (
     "questionText" TEXT NOT NULL,
     "questionHash" TEXT NOT NULL,
     "reason" TEXT NOT NULL,
-    "reportedBy" TEXT NOT NULL,
+    "reportedBy" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

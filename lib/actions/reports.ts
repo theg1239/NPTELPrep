@@ -34,8 +34,9 @@ export async function reportQuestion(
 
   const course = await readCourse(courseCode);
   const question = course?.assignments
-    .find(a => a.week === week)
-    ?.questions.find(q => q.number === number);
+    .filter(a => a.week === week)
+    .flatMap(a => a.questions)
+    .find(q => q.number === number);
   if (!question) return invalid;
 
   const digest = await crypto.subtle.digest(
@@ -49,7 +50,7 @@ export async function reportQuestion(
         questionText: question.text,
         questionHash: Buffer.from(digest).toString('hex'),
         reason: reason.trim(),
-        reportedBy: reporter ?? 'anonymous',
+        reportedBy: reporter ?? null,
       },
     ],
     skipDuplicates: true,

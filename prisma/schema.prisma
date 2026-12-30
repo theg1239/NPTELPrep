@@ -112,7 +112,7 @@ model QuestionReport {
   questionText String @db.Text
   questionHash String
   reason       String
-  reportedBy   String
+  reportedBy   String?
   createdAt    DateTime @default(now())
 
   @@unique([courseCode, questionHash, reportedBy])

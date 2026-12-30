@@ -60,7 +60,7 @@ it('matches only nonempty server-side admin addresses', () => {
   expect(isAdmin(owner.email)).toBe(false);
 });
 
-it('deduplicates per reporter, course and question and respects required sign-in', () =>
+it('retains anonymous reasons and deduplicates signed-in reporters per question', () =>
   lifetime.run(request, async () => {
     state.user = null;
     vi.stubEnv('NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING', 'true');
@@ -68,16 +68,16 @@ it('deduplicates per reporter, course and question and respects required sign-in
     vi.stubEnv('NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING', 'false');
     expect((await reportQuestion(courseCode, 1, 99, 'incorrect')).success).toBe(false);
     expect((await reportQuestion(courseCode, 1, 1, 'incorrect')).success).toBe(true);
-    expect(await reportQuestion(courseCode, 1, 1, 'different reason')).toMatchObject({
-      duplicate: true,
-      message: 'This question has already been reported.',
-    });
+    expect((await reportQuestion(courseCode, 1, 1, 'different reason')).success).toBe(true);
+    const anonymous = await database().questionReport.findMany({ where: { reportedBy: null } });
+    expect(anonymous.map(row => row.reason).sort()).toEqual(['different reason', 'incorrect']);
     expect((await database().questionReport.findFirst())?.questionText).toBe(
       'Which data structure uses first in, first out order?'
     );
     state.user = owner;
     expect((await reportQuestion(courseCode, 1, 1, 'unclear')).success).toBe(true);
-    expect(await database().questionReport.count()).toBe(2);
+    expect(await reportQuestion(courseCode, 1, 1, 'duplicate')).toMatchObject({ duplicate: true });
+    expect(await database().questionReport.count()).toBe(3);
   }));
 
 it('enforces authentication, course membership of targets, ownership and moderation for posts and replies', () =>
