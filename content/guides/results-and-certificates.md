@@ -28,7 +28,7 @@ Candidate Login stays locked until your own exam result is out. If you only enro
 3. Open your semester and course row to see your assignment score, proctored exam score, and final score.
 4. Download the e-certificate PDF if you cleared the passing cutoffs.
 
-NPTEL doesn't post printed certificates. If your college or an employer asks for a hard copy, print the PDF. It has a QR code they can scan to verify it on NPTEL's server.
+NPTEL doesn't mail printed certificates. If your college or an employer asks for a hard copy, print the PDF. It has a QR code they can scan to verify it on NPTEL's server.
 
 ## If you think your score is wrong
 

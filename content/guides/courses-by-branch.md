@@ -37,14 +37,14 @@ Related domains are VLSI Design, Communication and Signal Processing, Control an
 
 Mechanical exams have a lot of formula-based numericals, and physical calculators aren't allowed in the exam hall. Get used to doing weekly numericals with an on-screen calculator and a mouse before exam week.
 
-- Thermal and mechanics: [Concepts Of Thermodynamics](/courses/112105266) from IIT Kharagpur, [Introduction to Fluid Mechanics](/courses/112105269) from IIT Kharagpur, and [Strength Of Materials](/courses/112106319) from IIT Madras, IIT Guwahati.
+- Thermal and mechanics: [Concepts Of Thermodynamics](/courses/112105266) from IIT Kharagpur, [Introduction to Fluid Mechanics](/courses/112105269) from IIT Kharagpur, and [Strength Of Materials](/courses/112106319) from IIT Madras and IIT Guwahati.
 - Manufacturing, design, vibrations, and robotics: [Joining Technologies For Metals](/courses/112107213) from IIT Roorkee, [Product Engineering and Design Thinking](/courses/112105316) from IIT Kharagpur, [Introduction To Mechanical Vibration](/courses/112107212) from IIT Roorkee, and [Advanced Robotics](/courses/112104316) from IIT Kanpur.
 
 Mechanical domains cover Product Design, Manufacturing Processes and Technology, and Energy Systems. All courses are under [Mechanical Engineering](/subjects/mechanical-engineering).
 
 ## Civil engineering
 
-Civil courses cover core structural and geotechnical subjects along with environmental, GIS, and transport electives that work well for credit transfer.
+Civil courses cover core structural and geotechnical subjects along with environmental, GIS, and transport electives.
 
 - Structures and geotechnical engineering: [Structural Analysis-I](/courses/105105166) from IIT Kharagpur, [Design of Reinforced Concrete Structures](/courses/105105105) from IIT Kharagpur, and [Soil Mechanics/Geotechnical Engineering I](/courses/105105168) from IIT Kharagpur.
 - Environment, GIS, and transport: [Wastewater Treatment and Recycling](/courses/105105178) from IIT Kanpur, [Air pollution and Control](/courses/105107213) from IIT Roorkee, [Geographic Information Systems](/courses/105107206) from IIT Roorkee, and [Urban Transportation Systems Planning](/courses/105105208) from IIT Kharagpur.

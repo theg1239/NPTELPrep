@@ -37,7 +37,7 @@ The Ministry of Education runs SWAYAM, short for Study Webs of Active Learning f
 - NITTTR runs teacher training programmes.
 - NCERT and NIOS cover school education from Class 9 onward.
 
-## Which site to use, and what gets mixed up
+## Which site to use
 
 Active semester courses with graded weekly deadlines live on [onlinecourses.nptel.ac.in](https://onlinecourses.nptel.ac.in/) and [swayam.gov.in](https://swayam.gov.in/). If you only want archived videos and transcripts from earlier runs, go to [nptel.ac.in/courses](https://nptel.ac.in/courses), or practise past weekly questions in [the course catalog](/courses).
 

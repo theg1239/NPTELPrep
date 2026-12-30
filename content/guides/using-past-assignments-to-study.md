@@ -1,6 +1,6 @@
 ---
 title: Using past NPTEL assignments to study
-description: Copying old NPTEL answers fails in the exam hall, where 75% of your score is decided. Use archived weeks as closed-book practice instead.
+description: Copying old NPTEL answers won't help you in the exam hall, where 75% of your score is decided. Use archived weeks as closed-book practice instead.
 updated: 2026-12-30
 sources:
   - title: NPTEL FAQ

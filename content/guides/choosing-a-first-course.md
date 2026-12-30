@@ -25,7 +25,7 @@ If you want a core subject for classes or placements, pick an introductory cours
 
 NPTEL's credit transfer documentation puts the minimum effort at about 4 hours a week. Plan for roughly 3 hours of lectures, or 4 to 5 hours if you take notes, plus 1 to 2.5 hours for the weekly assignment. Reading transcripts and checking the discussion forum can add another 1 to 5 hours.
 
-During a regular college semester, stick to one 8-week or 12-week course. Joining three at once usually leads to missed assignment deadlines as soon as mid-terms start.
+During a regular college semester, stick to one 8-week or 12-week course. If you join three at once, you'll probably start missing deadlines when mid-terms come around.
 
 ## What to check before you join
 

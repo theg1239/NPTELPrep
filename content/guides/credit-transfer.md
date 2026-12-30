@@ -40,7 +40,7 @@ Your university has the final say on how many credits a course gets, which cours
 
 ## Which semesters to avoid
 
-In its credit transfer recommendations on [nptel.ac.in/localchapter](https://nptel.ac.in/localchapter), NPTEL advises against taking credit courses in your first or final semester.
+In its credit transfer recommendations on [nptel.ac.in/localchapter](https://nptel.ac.in/localchapter), NPTEL warns about taking credit courses in your first or final semester.
 
 In your final semester, objective results take 2 to 3 weeks and subjective papers take 5 to 6 weeks, which can arrive after your university's graduation cutoff. NPTEL doesn't hold supplementary exams, so failing a required paper can delay your degree.
 

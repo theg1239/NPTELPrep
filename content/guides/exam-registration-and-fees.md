@@ -15,7 +15,7 @@ sources:
     url: https://nptel.ac.in/international
 ---
 
-Joining a course on SWAYAM, watching lectures, and submitting assignments are all free. You only pay if you sign up for the proctored exam, which costs Rs. 1,000 per course for general students, with 50% waivers if you're eligible for SC/ST or PwD concessions.
+Joining a course on SWAYAM, watching lectures, and submitting assignments are all free. You only pay if you sign up for the proctored exam, which costs Rs. 1,000 per course. SC/ST and PwD learners can get half off.
 
 ## What the exam costs
 
