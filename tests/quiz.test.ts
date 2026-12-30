@@ -204,3 +204,33 @@ it('compares a number stored as text by value, and takes short forms of true and
   expect(check('[2, 1, 0]', '2,1,0')).toBe(true);
   expect(check('decreases', 'd')).toBe(false);
 });
+
+it('takes an answer in any usual form of the unit or power of ten', () => {
+  const check = (text: string, value: number | string, typed: string) =>
+    grade(
+      {
+        kind: 'text',
+        number: 1,
+        text,
+        answers: [typeof value === 'string' ? { type: 'text', value } : { type: 'number', value }],
+      },
+      { text: typed, selectedOptions: [] }
+    );
+  for (const typed of ['60 kNm', '60 kN-m', '60 kN m', '60 kN·m'])
+    expect(check('Find the moment in kN-m unit.', 60, typed)).toBe(true);
+  expect(check('Find the current in Ampere at 230 V.', 5.2, '5.2 A')).toBe(true);
+  expect(check('Find the current in Ampere at 230 V.', 5.2, '5.2 V')).toBe(false);
+  expect(check('Find the active power $P$ (W).', 4800, '4800 watts')).toBe(true);
+  expect(check('The cathode is at 3.4 V. What is the voltage?', 2.2, '2.2 V')).toBe(true);
+  expect(check('The cathode is at 3.4 V. What is the voltage?', 2.2, '2.2 mV')).toBe(false);
+  for (const typed of ['10^3', '10³', 'k = 1000']) expect(check('Find k.', 1000, typed)).toBe(true);
+  expect(check('Find n.', '-2147483648', '−2^31')).toBe(true);
+  const density = 'The concentration is ____$\\times10^{12}\\ \\mathrm{cm}^{-3}$.';
+  for (const typed of ['250', '250 x 10^12', '2.5e14 cm^-3'])
+    expect(check(density, 250, typed)).toBe(true);
+  expect(check(density, 250, '2.5e13')).toBe(false);
+  expect(check('What is the probability?', 0.65, '65%')).toBe(true);
+  expect(check('What is the error (%)?', 0.1, '10%')).toBe(false);
+  expect(check('Which grippers are these?', 'chopstick', 'Chopsticks')).toBe(true);
+  expect(check('What is its role?', 'Amplifier', 'an amplifier')).toBe(true);
+});

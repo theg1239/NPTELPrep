@@ -16,6 +16,13 @@ function unspaced(text: string) {
     .replace(/(\w)\.$/, '$1');
 }
 
+/** An answer in words, without its article or plural ending. */
+function word(text: string) {
+  return unspaced(text)
+    .replace(/^(?:an?|the) (?=.)/, '')
+    .replace(/([a-z]{3})s$/, '$1');
+}
+
 function decimals(value: string) {
   const [mantissa = '', exponent = '0'] = value.split('e');
   return Math.max(0, (mantissa.split('.')[1]?.length ?? 0) - Number(exponent));
@@ -24,46 +31,96 @@ function decimals(value: string) {
 const digits =
   '(?:\\d+|\\d{1,3}(?:[, ]\\d{3})+|\\d{1,2}(?:[, ]\\d{2})+[, ]\\d{3})(?:\\.\\d*)?|\\.\\d+';
 const quantity = new RegExp(
-  `^([+-]?) ?(${digits})(?:e([+-]?\\d+)| ?[x*] ?10 ?\\^? ?([+-]?\\d+)| ?/ ?(${digits}))?` +
+  `^([+-]?) ?(${digits})(?:e([+-]?\\d+)| ?[x*·] ?10 ?\\^? ?([+-]?\\d+)| ?\\^ ?([+-]?\\d+)| ?/ ?(${digits}))?` +
     `(?: ?([a-zμω°%][^ ]*(?: [a-zμω°][^ ]*)?))?$`
 );
 
-/** Reads 1,200 N, 3/4, 2.5 x 10^-3 and 72° as numbers. A fraction has no last decimal place. */
+/** Reads 1,200 N, 3/4, 2.5 x 10^-3, 10³ and 72° as numbers. 3/4 and 10³ have no last decimal place. */
 function readNumber(text: string) {
-  const input = normalize(text.normalize('NFKC').replaceAll('×', 'x')).replace(/^[=≈~] ?/, '');
+  const input = normalize(
+    text
+      .replace(/[⁺⁻]?[⁰¹²³⁴-⁹]+/g, '^$&')
+      .normalize('NFKC')
+      .replaceAll('×', 'x')
+  ).replace(/^(?:[a-zμω]\w{0,3} ?)?[=≈~] ?/, '');
   const match = quantity.exec(input);
   if (!match) return null;
-  const [, sign = '', whole = '', e, power, below, unit = ''] = match;
-  const raw = sign + whole.replace(/[, ]/g, '') + 'e' + (e ?? power ?? '0');
+  const [, sign = '', whole = '', e, scale, power, below, unit = ''] = match;
+  const raw = sign + whole.replace(/[, ]/g, '') + 'e' + (e ?? scale ?? '0');
   const divisor = below === undefined ? 1 : Number(below.replace(/[, ]/g, ''));
   if (!divisor) return null;
+  const size = Number(raw.replace(/^[+-]/, '')) ** Number(power ?? 1);
   return {
-    value: Number(raw) / divisor,
-    places: below === undefined ? decimals(raw) : Infinity,
-    unit: unitName(unit),
+    value: ((sign === '-' ? -1 : 1) * size) / divisor,
+    places: below === undefined && power === undefined ? decimals(raw) : Infinity,
+    unit: units(unit)
+      .replace(/\.$/, '')
+      .replace(/[ ^{}]|[-.·*](?=[a-zμω])/g, ''),
   };
 }
 
-function unitName(unit: string) {
-  return unit
-    .replace(/\.$/, '')
-    .replace(/^(?:degrees?|deg)\b/, '°')
-    .replace(/^per ?cent$/, '%')
-    .replace(/[ ^{}]/g, '');
+const symbols: Record<string, string> = {
+  kilo: 'k',
+  mega: 'm',
+  milli: 'm',
+  micro: 'μ',
+  nano: 'n',
+  pico: 'p',
+  volt: 'v',
+  ampere: 'a',
+  amp: 'a',
+  watt: 'w',
+  ohm: 'ω',
+  newton: 'n',
+  hertz: 'hz',
+  joule: 'j',
+  meter: 'm',
+  metre: 'm',
+  second: 's',
+  sec: 's',
+  radian: 'rad',
+  decibel: 'db',
+};
+
+/** Writes the names of units as their symbols: kilo newton as kn, degrees as °. */
+function units(text: string) {
+  return text
+    .replace(/\bdeg(?:ree)?s?\b/g, '°')
+    .replace(/\bper ?cent(?:age)?\b/g, '%')
+    .replace(/\bmicrons?\b/g, 'μm')
+    .replace(/\bu(?=(?:[mhfasvw]|sec)\b)/g, 'μ')
+    .replace(
+      /(?<![a-z])(kilo|mega|milli|micro|nano|pico)?([kmnpμ]?)[ -]?(volt|ampere|amp|watt|ohm|newton|hertz|joule|meter|metre|second|sec|radian|decibel)s?(?![a-z])/g,
+      (_, prefix: string | undefined, letter: string, name: string) =>
+        (prefix ? symbols[prefix] : letter) + (symbols[name] ?? name)
+    );
 }
 
-/** True when the question asks for its answer in this unit, as in "(in kN)" or "____ mm". */
-function asksFor(question: string, unit: string) {
-  const text = question
-    .replace(/\\mu\b/g, 'μ')
-    .replace(/\\Omega\b/g, 'ω')
-    .replace(/\\(?:text|mathrm)\b|[$\\{}^]/g, '')
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/\bdegrees?\b/g, '°');
-  if (unit === '%') return /%|\bper ?cent/.test(text);
-  const name = unit.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
-  return new RegExp(`(?:\\bin(?: the)?|_{2,}|\\.{3,}|…) *\\(? *${name}(?![a-zμω])`).test(text);
+const blank = '_{2,}|\\.{3,}|-{3,}|…';
+const anyUnit = '(?:[kmgμnp]?(?:n[ .·*-]?m|pa|n|v|a|w|hz|m|s|g|j|f|h|ω|ev|var?)|rad|db[vwm]?|pu|°)';
+
+/** Finds what comes right after "in", after a blank or alone in brackets, as in "(in kN)", "R (Ω)" or "____ mm". */
+function asked(name: string) {
+  return new RegExp(`(?:(?:\\bin(?: the)?|${blank}) *\\(? *${name}|\\( *${name} *\\))(?![a-zμω])`);
+}
+
+/** True when the answer may carry this unit: the question asks for it, or only gives quantities in it. */
+function allows(question: string, unit: string) {
+  const text = units(
+    question
+      .replace(/\bin an? /g, ' ')
+      .replace(/\\mu\b/g, 'μ')
+      .replace(/\\Omega\b/g, 'ω')
+      .replace(/\\(?:text|mathrm)\b|[$\\{}^]/g, '')
+      .normalize('NFKC')
+      .toLowerCase()
+  );
+  if (unit === '%') return text.includes('%');
+  const name = Array.from(unit, c => c.replace(/[\\^$.*+?()[\]{}|/]/, '\\$&')).join('[ .·*-]?');
+  return (
+    asked(name).test(text) ||
+    (!asked(anyUnit).test(text) && new RegExp(`\\d *${name}(?![a-zμω])`).test(text))
+  );
 }
 
 function matchesNumber(answer: number, typed: { value: number; places: number }) {
@@ -79,20 +136,40 @@ function matchesNumber(answer: number, typed: { value: number; places: number })
   return Number(rounded) === answer;
 }
 
+/** The power of ten the question prints after its blank, as in "____ × 10^12". */
+function printedPower(question: string) {
+  const match = /_{2,}[\s$]*(?:\\times|\\mathrm\{x\}|[x×])\s*10\s*\^\s*\{?([+-]?\d+)/.exec(
+    question
+  );
+  return match ? Number(match[1]) : 0;
+}
+
 function accepts(answer: TypedAnswer, input: string, question: string) {
   const known = answer.type === 'text' ? readNumber(answer.value) : null;
   if (answer.type === 'text' && !known) {
-    const right = unspaced(answer.value);
-    const given = unspaced(input);
+    const right = word(answer.value);
+    const given = word(input);
     return (
       given === right || (/^(?:true|false|yes|no)$/.test(right) && given === right.slice(0, 1))
     );
   }
   const typed = readNumber(input);
-  if (!typed || (typed.unit && typed.unit !== known?.unit && !asksFor(question, typed.unit)))
-    return false;
-  if (answer.type === 'range') return answer.min <= typed.value && typed.value <= answer.max;
-  return matchesNumber(answer.type === 'number' ? answer.value : (known?.value ?? NaN), typed);
+  if (!typed) return false;
+  const { value, places, unit } = typed;
+  const matches = (value: number, places: number) =>
+    answer.type === 'range'
+      ? answer.min <= value && value <= answer.max
+      : matchesNumber(answer.type === 'number' ? answer.value : (known?.value ?? NaN), {
+          value,
+          places,
+        });
+  if (unit && unit !== known?.unit && !allows(question, unit))
+    return unit === '%' && matches(value / 100, places + 2);
+  const power = printedPower(question);
+  return (
+    matches(value, places) ||
+    (power !== 0 && matches(Number((value / 10 ** power).toPrecision(12)), Infinity))
+  );
 }
 
 export function grade(question: Question, answer: { selectedOptions: number[]; text: string }) {
