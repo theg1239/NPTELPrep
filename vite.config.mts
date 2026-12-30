@@ -6,7 +6,7 @@ export default defineConfig({
   define: {
     __WORKER_BUILD_ID__: JSON.stringify(crypto.randomUUID()),
     'process.env.NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING': JSON.stringify(
-      process.env.REQUIRE_AUTH_FOR_REPORTING ?? 'false'
+      process.env['REQUIRE_AUTH_FOR_REPORTING'] ?? 'false'
     ),
   },
   plugins: [vinext(), cloudflare({ viteEnvironment: { name: 'rsc', childEnvironments: ['ssr'] } })],

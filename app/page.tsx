@@ -1,4 +1,4 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import { Book, FileText, HelpCircle } from 'lucide-react';
 import SearchComponent from '@/components/search';
 import StatCard from '@/components/stat-card';

@@ -84,7 +84,7 @@ export default function StudyPlannerClient({
         </motion.div>
 
         <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-          <Card className="border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md md:col-span-2">
+          <Card className="bg-opacity-50 border-gray-700 bg-gray-800 backdrop-blur-md md:col-span-2">
             <CardHeader>
               <CardTitle className="text-xl text-indigo-300">Your Progress</CardTitle>
             </CardHeader>
@@ -112,7 +112,7 @@ export default function StudyPlannerClient({
             </CardContent>
           </Card>
 
-          <Card className="border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md">
+          <Card className="bg-opacity-50 border-gray-700 bg-gray-800 backdrop-blur-md">
             <CardHeader>
               <CardTitle className="text-xl text-indigo-300">Quick Actions</CardTitle>
             </CardHeader>
@@ -140,7 +140,7 @@ export default function StudyPlannerClient({
             animate={{ opacity: 1, y: 0 }}
             className="mb-6"
           >
-            <Card className="border-indigo-700 bg-indigo-900 bg-opacity-50 backdrop-blur-md">
+            <Card className="bg-opacity-50 border-indigo-700 bg-indigo-900 backdrop-blur-md">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-xl text-indigo-300">Add New Study Task</CardTitle>
@@ -234,7 +234,7 @@ export default function StudyPlannerClient({
         )}
 
         <Tabs defaultValue="upcoming" className="w-full">
-          <TabsList className="mb-6 border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md">
+          <TabsList className="bg-opacity-50 mb-6 border-gray-700 bg-gray-800 backdrop-blur-md">
             <TabsTrigger
               value="upcoming"
               className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white"
@@ -251,7 +251,7 @@ export default function StudyPlannerClient({
 
           <TabsContent value="upcoming">
             {upcomingTasks.length === 0 ? (
-              <Card className="mb-6 border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md">
+              <Card className="bg-opacity-50 mb-6 border-gray-700 bg-gray-800 backdrop-blur-md">
                 <CardContent className="pt-6 text-center">
                   <p className="text-gray-300">No upcoming tasks.</p>
                   <Button
@@ -272,7 +272,7 @@ export default function StudyPlannerClient({
                     transition={{ duration: 0.2 }}
                   >
                     {editingTask && editingTask.id === task.id ? (
-                      <Card className="border-indigo-700 bg-indigo-900 bg-opacity-50 backdrop-blur-md">
+                      <Card className="bg-opacity-50 border-indigo-700 bg-indigo-900 backdrop-blur-md">
                         <CardContent className="pt-6">
                           <div className="space-y-4">
                             <div>
@@ -335,12 +335,12 @@ export default function StudyPlannerClient({
                         </CardContent>
                       </Card>
                     ) : (
-                      <Card className="border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md">
+                      <Card className="bg-opacity-50 border-gray-700 bg-gray-800 backdrop-blur-md">
                         <CardContent className="pt-6">
                           <div className="flex items-start">
                             <button
                               onClick={() => handleToggleComplete(task.id)}
-                              className="mr-3 mt-1 text-gray-400 hover:text-indigo-300"
+                              className="mt-1 mr-3 text-gray-400 hover:text-indigo-300"
                             >
                               <div className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-current" />
                             </button>
@@ -397,7 +397,7 @@ export default function StudyPlannerClient({
 
           <TabsContent value="completed">
             {completedTasks.length === 0 ? (
-              <Card className="mb-6 border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md">
+              <Card className="bg-opacity-50 mb-6 border-gray-700 bg-gray-800 backdrop-blur-md">
                 <CardContent className="pt-6 text-center">
                   <p className="text-gray-300">No completed tasks yet.</p>
                   <p className="mt-1 text-sm text-gray-400">
@@ -414,12 +414,12 @@ export default function StudyPlannerClient({
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <Card className="border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md">
+                    <Card className="bg-opacity-50 border-gray-700 bg-gray-800 backdrop-blur-md">
                       <CardContent className="pt-6">
                         <div className="flex items-start">
                           <button
                             onClick={() => handleToggleComplete(task.id)}
-                            className="mr-3 mt-1 text-green-500"
+                            className="mt-1 mr-3 text-green-500"
                           >
                             <CheckCircle className="h-5 w-5" />
                           </button>
@@ -474,7 +474,7 @@ function useStudyPlan(courseCode: string, materials: Resource[]) {
   const [newTask, setNewTask] = useState({
     materialId: '',
     title: '',
-    dueDate: new Date().toISOString().split('T')[0],
+    dueDate: new Date().toISOString().slice(0, 10),
     notes: '',
   });
   const [showAddForm, setShowAddForm] = useState(false);
@@ -508,7 +508,7 @@ function useStudyPlan(courseCode: string, materials: Resource[]) {
     setNewTask({
       materialId: '',
       title: '',
-      dueDate: new Date().toISOString().split('T')[0],
+      dueDate: new Date().toISOString().slice(0, 10),
       notes: '',
     });
     setShowAddForm(false);
@@ -552,10 +552,7 @@ function useStudyPlan(courseCode: string, materials: Resource[]) {
   const { upcomingTasks, completedTasks, progressPercentage } = summarizeTasks(tasks);
   const materialsByType: Record<string, Resource[]> = {};
   materials.forEach(material => {
-    if (!materialsByType[material.type]) {
-      materialsByType[material.type] = [];
-    }
-    materialsByType[material.type].push(material);
+    (materialsByType[material.type] ??= []).push(material);
   });
 
   return {

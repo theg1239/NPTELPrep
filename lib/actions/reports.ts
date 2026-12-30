@@ -16,7 +16,7 @@ export async function reportQuestion(courseCode: string, questionText: string, r
   }
 
   const reporter = (await session())?.user.email;
-  if (process.env.NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING === 'true' && !reporter) {
+  if (process.env['NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING'] === 'true' && !reporter) {
     return { success: false, message: 'Please sign in to report a question.' };
   }
 

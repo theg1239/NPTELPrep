@@ -15,7 +15,7 @@ export function Providers({
 }) {
   return (
     <GoogleEnabled.Provider value={googleEnabled}>
-      <SessionProvider session={googleEnabled ? undefined : null}>
+      <SessionProvider {...(googleEnabled ? {} : { session: null })}>
         <ToastProvider>
           {children}
           <Toaster />

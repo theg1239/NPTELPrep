@@ -1,7 +1,6 @@
 'use client';
 
-import { ReactNode } from 'react';
-import { v4 as uuidv4 } from 'uuid';
+import type { ReactNode } from 'react';
 
 import type { ToastActionElement, ToastProps } from '@/components/ui/toast';
 import { useToast as useToastContext } from '@/components/ui/toast-provider';
@@ -20,7 +19,7 @@ export function useToast() {
   const { toasts, addToast, removeToast, updateToast } = useToastContext();
 
   function toast(opts: ToastOptions) {
-    const id = opts.id || uuidv4();
+    const id = opts.id || crypto.randomUUID();
     const duration = opts.duration || TOAST_REMOVE_DELAY;
 
     const newToast = {

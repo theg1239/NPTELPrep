@@ -1,6 +1,6 @@
 import { getCatalog } from '@/lib/course-store';
 import CourseListClient from './courses-client';
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'All NPTEL Courses | NPTELPrep - Free Practice',

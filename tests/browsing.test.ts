@@ -5,11 +5,11 @@ import { filterMaterials } from '@/lib/materials';
 import { loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
 
 it('finds materials-only courses and sorts catalog without mutating it', () => {
-  expect(searchCatalog(catalog.courses, 'ALGORITHMS')[0].code).toBe('106106127');
-  expect(filterCourses(catalog.courses, '127', 'questions')[0].code).toBe('106106127');
+  expect(searchCatalog(catalog.courses, 'ALGORITHMS')[0]?.code).toBe('106106127');
+  expect(filterCourses(catalog.courses, '127', 'questions')[0]?.code).toBe('106106127');
   const reversed = catalog.courses.toReversed();
   expect(filterCourses(reversed, '', 'popular')).toEqual(catalog.courses);
-  expect(reversed[0].code).toBe('106106127');
+  expect(reversed[0]?.code).toBe('106106127');
 });
 it('filters materials and bookmarks using stable string IDs', () => {
   const items = courses[0].materials;
@@ -17,7 +17,7 @@ it('filters materials and bookmarks using stable string IDs', () => {
   expect(filterMaterials(items, 'INTRO', 'documents', [])).toEqual([items[1]]);
 });
 it('persists tasks per course and separates completed tasks', () => {
-  const saved = new Map();
+  const saved = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
   const task = {
     id: '1',

@@ -1,6 +1,6 @@
 import QuizPortal from '@/components/quiz-portal';
 import { getCourse } from '@/lib/course-store';
-import { Metadata, ResolvingMetadata } from 'next';
+import type { Metadata, ResolvingMetadata } from 'next';
 
 import { gradable } from '@/lib/quiz';
 export async function generateMetadata(
@@ -31,7 +31,7 @@ export async function generateMetadata(
     'NPTEL practice questions',
     'NPTEL exam preparation',
     'free NPTEL resources',
-  ].filter(Boolean) as string[];
+  ];
 
   return {
     title,

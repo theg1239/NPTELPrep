@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, MotionProps } from 'framer-motion';
+import { motion, type MotionProps } from 'framer-motion';
 import React from 'react';
 
 interface MotionDivWrapperProps extends MotionProps {
@@ -8,21 +8,8 @@ interface MotionDivWrapperProps extends MotionProps {
   className?: string;
 }
 
-const MotionDivWrapper: React.FC<MotionDivWrapperProps> = ({
-  children,
-  className,
-  initial,
-  animate,
-  transition,
-  ...rest
-}) => (
-  <motion.div
-    className={className}
-    initial={initial}
-    animate={animate}
-    transition={transition}
-    {...rest}
-  >
+const MotionDivWrapper: React.FC<MotionDivWrapperProps> = ({ children, className, ...rest }) => (
+  <motion.div className={className} {...rest}>
     {children}
   </motion.div>
 );

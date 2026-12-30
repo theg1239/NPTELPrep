@@ -25,7 +25,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 
-const REQUIRE_AUTH_FOR_REPORTING = process.env.NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING === 'true';
+const REQUIRE_AUTH_FOR_REPORTING = process.env['NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING'] === 'true';
 
 interface ReportQuestionProps {
   questionText: string;

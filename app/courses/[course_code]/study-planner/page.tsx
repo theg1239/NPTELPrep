@@ -1,4 +1,4 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import { getCourse } from '@/lib/course-store';
 import StudyPlannerClient from './study-planner-client';
 

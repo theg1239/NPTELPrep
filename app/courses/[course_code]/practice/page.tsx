@@ -1,4 +1,4 @@
-import { Metadata, ResolvingMetadata } from 'next';
+import type { Metadata, ResolvingMetadata } from 'next';
 import { getCourse } from '@/lib/course-store';
 import PracticeClient from './practice-client';
 

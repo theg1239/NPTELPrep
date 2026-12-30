@@ -1,4 +1,4 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 import { getCatalog } from '@/lib/course-store';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

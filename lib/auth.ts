@@ -13,21 +13,19 @@ declare module 'next-auth' {
 export function isAdmin(email?: string | null) {
   return Boolean(
     email?.trim() &&
-    process.env.ADMIN_EMAILS?.split(',').some(
-      value => value.trim().toLowerCase() === email.trim().toLowerCase()
-    )
+    process.env['ADMIN_EMAILS']
+      ?.split(',')
+      .some(value => value.trim().toLowerCase() === email.trim().toLowerCase())
   );
 }
 
 export function authOptions(): NextAuthOptions {
+  const clientId = process.env['GOOGLE_CLIENT_ID'];
+  const clientSecret = process.env['GOOGLE_CLIENT_SECRET'];
+  if (!clientId || !clientSecret) throw new Error('Google sign-in is disabled');
   return {
     adapter: PrismaAdapter(database()),
-    providers: [
-      GoogleProvider({
-        clientId: process.env.GOOGLE_CLIENT_ID!,
-        clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-      }),
-    ],
+    providers: [GoogleProvider({ clientId, clientSecret })],
     callbacks: {
       session({ session, user }) {
         session.user.id = user.id;
@@ -39,7 +37,7 @@ export function authOptions(): NextAuthOptions {
 }
 
 export function googleEnabled() {
-  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+  return Boolean(process.env['GOOGLE_CLIENT_ID'] && process.env['GOOGLE_CLIENT_SECRET']);
 }
 
 export function session() {

@@ -4,7 +4,7 @@ function hyperdrive(mode?: string) {
   if (!mode || mode === 'preview' || mode === 'development') {
     return bindings.hyperdrive({ id: '0'.repeat(32) });
   }
-  const id = process.env.HYPERDRIVE_ID;
+  const id = process.env['HYPERDRIVE_ID'];
   if (!id || !/^[a-f0-9]{32}$/i.test(id) || /^0+$/.test(id)) {
     throw new Error('Set HYPERDRIVE_ID to a provisioned Hyperdrive ID');
   }
@@ -22,13 +22,13 @@ export default defineConfig(({ mode }) => ({
       ASSETS: bindings.assets(),
       COURSE_DATA: bindings.r2({ name: 'nptelprep-data' }),
       HYPERDRIVE: hyperdrive(mode),
-      ...(process.env.ENABLE_GOOGLE_AUTH === 'true'
+      ...(process.env['ENABLE_GOOGLE_AUTH'] === 'true'
         ? {
             GOOGLE_CLIENT_ID: bindings.secret(),
             GOOGLE_CLIENT_SECRET: bindings.secret(),
             NEXTAUTH_URL: bindings.secret(),
             NEXTAUTH_SECRET: bindings.secret(),
-            ...(process.env.ENABLE_ADMINS === 'true' ? { ADMIN_EMAILS: bindings.secret() } : {}),
+            ...(process.env['ENABLE_ADMINS'] === 'true' ? { ADMIN_EMAILS: bindings.secret() } : {}),
           }
         : {}),
     },

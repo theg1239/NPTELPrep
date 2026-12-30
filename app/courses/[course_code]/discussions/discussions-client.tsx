@@ -154,7 +154,7 @@ export default function DiscussionForumClient({
         <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
           {/* Sidebar */}
           <div className="order-2 md:order-1 md:col-span-1">
-            <Card className="mb-4 border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md">
+            <Card className="bg-opacity-50 mb-4 border-gray-700 bg-gray-800 backdrop-blur-md">
               <CardHeader>
                 <CardTitle className="text-xl text-indigo-300">Filters</CardTitle>
               </CardHeader>
@@ -235,13 +235,13 @@ export default function DiscussionForumClient({
                   placeholder="Search discussions..."
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
-                  className="w-full border-gray-700 bg-gray-800 bg-opacity-50 text-gray-100 focus:border-indigo-500"
+                  className="bg-opacity-50 w-full border-gray-700 bg-gray-800 text-gray-100 focus:border-indigo-500"
                 />
               </div>
             </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
-              <TabsList className="flex w-full bg-gray-800 bg-opacity-50">
+              <TabsList className="bg-opacity-50 flex w-full bg-gray-800">
                 <TabsTrigger value="all" className="flex-1 data-[state=active]:bg-indigo-600">
                   All Discussions
                 </TabsTrigger>
@@ -263,7 +263,7 @@ export default function DiscussionForumClient({
                 animate={{ opacity: 1, y: 0 }}
                 className="mb-6"
               >
-                <Card className="border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md">
+                <Card className="bg-opacity-50 border-gray-700 bg-gray-800 backdrop-blur-md">
                   <CardHeader>
                     <CardTitle className="text-xl text-indigo-300">Create New Discussion</CardTitle>
                   </CardHeader>
@@ -349,8 +349,8 @@ export default function DiscussionForumClient({
                           onKeyDown={e => {
                             if (e.key === 'Enter') {
                               e.preventDefault();
-                              handleAddTag((e.target as HTMLInputElement).value);
-                              (e.target as HTMLInputElement).value = '';
+                              handleAddTag(e.currentTarget.value);
+                              e.currentTarget.value = '';
                             }
                           }}
                         />
@@ -358,8 +358,8 @@ export default function DiscussionForumClient({
                           variant="outline"
                           className="border-indigo-600 text-indigo-300"
                           onClick={e => {
-                            const input = e.currentTarget
-                              .previousElementSibling as HTMLInputElement;
+                            const input = e.currentTarget.previousElementSibling;
+                            if (!(input instanceof HTMLInputElement)) return;
                             handleAddTag(input.value);
                             input.value = '';
                           }}
@@ -390,7 +390,7 @@ export default function DiscussionForumClient({
             )}
 
             {sortedPosts.length === 0 ? (
-              <div className="rounded-lg bg-gray-800 bg-opacity-50 py-10 text-center">
+              <div className="bg-opacity-50 rounded-lg bg-gray-800 py-10 text-center">
                 <MessageSquare className="mx-auto mb-4 h-12 w-12 text-gray-500" />
                 <p className="mb-2 text-gray-400">No discussions found matching your criteria.</p>
                 {googleEnabled && (
@@ -411,7 +411,7 @@ export default function DiscussionForumClient({
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.3 }}
                   >
-                    <Card className="border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md">
+                    <Card className="bg-opacity-50 border-gray-700 bg-gray-800 backdrop-blur-md">
                       <CardHeader className="pb-3">
                         <div className="flex items-start justify-between">
                           <div className="flex items-center gap-3">
@@ -559,7 +559,7 @@ export default function DiscussionForumClient({
                                     </AvatarFallback>
                                   )}
                                 </Avatar>
-                                <div className="flex-1 rounded-md bg-gray-700 bg-opacity-50 p-3">
+                                <div className="bg-opacity-50 flex-1 rounded-md bg-gray-700 p-3">
                                   {editingReply === reply.id ? (
                                     <div className="space-y-2">
                                       <Textarea
@@ -646,7 +646,7 @@ export default function DiscussionForumClient({
                                           )}
                                         </div>
                                       </div>
-                                      <p className="mt-2 whitespace-pre-line text-sm text-gray-300">
+                                      <p className="mt-2 text-sm whitespace-pre-line text-gray-300">
                                         {reply.content}
                                       </p>
                                     </>
@@ -1093,13 +1093,7 @@ function useDiscussions({ courseCode, weeks, initialPosts }: Omit<Props, 'course
   }, [weeks, posts]);
 
   const formatDate = (date: Date) => {
-    return new Date(date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return new Date(date).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
   };
 
   return {

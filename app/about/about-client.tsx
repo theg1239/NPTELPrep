@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ExternalLink, Github, Info, Code, Globe } from 'lucide-react';
+import { ArrowLeft, ExternalLink, GitBranch, Info, Code, Globe } from 'lucide-react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,7 @@ export default function AboutClient() {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 p-4 text-gray-100">
       <div className="z-10 w-full max-w-6xl">
-        <div className="absolute left-4 top-4">
+        <div className="absolute top-4 left-4">
           <Link href="/">
             <Button
               variant="ghost"
@@ -69,7 +69,7 @@ export default function AboutClient() {
             >
               <Card className="flex h-full flex-col border-blue-800 bg-blue-950/50 p-4 shadow-xl sm:p-6">
                 <div className="mb-3 flex items-center sm:mb-4">
-                  <Github className="mr-2 h-5 w-5 text-blue-400 sm:h-6 sm:w-6" />
+                  <GitBranch className="mr-2 h-5 w-5 text-blue-400 sm:h-6 sm:w-6" />
                   <h2 className="text-lg font-bold text-blue-300 sm:text-xl">Open Source</h2>
                 </div>
                 <p className="mb-3 flex-grow text-sm text-gray-200 sm:mb-4 sm:text-base">
@@ -82,7 +82,7 @@ export default function AboutClient() {
                   rel="noopener noreferrer"
                 >
                   <Button className="flex w-full items-center justify-center text-xs sm:text-sm">
-                    <Github className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" /> View on GitHub
+                    <GitBranch className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" /> View on GitHub
                     <ExternalLink className="ml-1 h-2 w-2 sm:ml-2 sm:h-3 sm:w-3" />
                   </Button>
                 </Link>
