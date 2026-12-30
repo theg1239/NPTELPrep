@@ -180,6 +180,8 @@ it('keeps quiz answers unavailable while saved progress is loading', () => {
     );
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain('Loading');
+    const answers = '/courses/' + course.code + '/week/' + week + '/answers';
+    expect(html).toMatch(new RegExp('<noscript>.*href="' + answers + '".*</noscript>'));
     expect(html).toMatch(/<(button|input)[^>]*class="(opt |typed )[^"]*"[^>]*disabled/);
   }
 });

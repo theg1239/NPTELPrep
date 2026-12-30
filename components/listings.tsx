@@ -32,21 +32,23 @@ export function Listings({
         const href = opens
           ? '/courses/' + c.code + '/week/' + week + (answers ? '/answers' : '')
           : coursePath(c);
+        const without = c.questionCount
+          ? undefined
+          : c.videoCount || c.transcriptCount
+            ? 'Lectures only'
+            : 'Course book';
         return (
           <li key={c.code}>
             <Go soon href={href}>
               {!plain && <Tile id={subjectOf(c.code)} />}
               <span className="t">
                 <b>{title}</b>
-                <small>{meta.join(' · ')}</small>
+                <small>
+                  {meta.join(' · ')}
+                  {without && <span className="kind">{(meta.length ? ' · ' : '') + without}</span>}
+                </small>
               </span>
-              <span className="q">
-                {c.questionCount
-                  ? many(c.questionCount, 'question')
-                  : c.videoCount || c.transcriptCount
-                    ? 'Lectures only'
-                    : 'Course book'}
-              </span>
+              <span className="q">{without ?? many(c.questionCount, 'question')}</span>
             </Go>
           </li>
         );

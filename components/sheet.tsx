@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Mark } from './icon';
 export function Sheet({
   title,
@@ -117,12 +117,13 @@ export function Toast({ message, clear }: { message: string; clear: () => void }
     const timer = setTimeout(() => show(message), message ? 100 : 0);
     return () => clearTimeout(timer);
   }, [message]);
+  const done = useEffectEvent(clear);
   useEffect(() => {
     if (message) {
-      const timer = setTimeout(clear, 2600);
+      const timer = setTimeout(() => done(), 2600);
       return () => clearTimeout(timer);
     }
-  }, [message, clear]);
+  }, [message]);
   return (
     <div role="status" className={shown ? 'toast up' : 'toast'}>
       {shown}

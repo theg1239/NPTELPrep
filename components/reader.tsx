@@ -1,7 +1,15 @@
 'use client';
-import { useRef, useState, useEffect, useEffectEvent, type ReactNode } from 'react';
+import {
+  useRef,
+  useState,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  type ReactNode,
+} from 'react';
 import type { QuestionView, spoken } from '@/lib/question-view';
 import { recordStudy } from '@/lib/storage';
+import { count } from '@/lib/validate';
 import { Toast } from './sheet';
 import { Go } from './go';
 import { PageMenu, scrolls } from './controls';
@@ -49,6 +57,17 @@ export function Reader({
       window.speechSynthesis?.cancel();
     };
   }, [code, weeks.length, week]);
+  // Going back to the cards opens the one that was left.
+  const reopen = useEffectEvent(() => {
+    const card: unknown = history.state?.card;
+    if (cards && count(card) && card < cards.length) set(card);
+  });
+  useLayoutEffect(() => reopen(), []);
+  function show(card: number) {
+    set(card);
+    flip(false);
+    history.replaceState({ ...history.state, card }, '');
+  }
   function stop() {
     utterance.current = null;
     window.speechSynthesis?.cancel();
@@ -64,10 +83,8 @@ export function Reader({
       say('This browser cannot read aloud.');
       return;
     }
-    if (cards) {
-      set(i);
-      flip(false);
-    } else document.getElementById('q' + line.number)?.scrollIntoView({ block: 'center' });
+    if (cards) show(i);
+    else document.getElementById('q' + line.number)?.scrollIntoView({ block: 'center' });
     const u = new SpeechSynthesisUtterance(line.text);
     utterance.current = u;
     talk(true);
@@ -85,8 +102,7 @@ export function Reader({
   function move(offset: number) {
     if (speech.length <= 1) return;
     stop();
-    set((at + offset + speech.length) % speech.length);
-    flip(false);
+    show((at + offset + speech.length) % speech.length);
     window.scrollTo(0, 0);
   }
   const keys = useEffectEvent((e: KeyboardEvent) => {

@@ -19,6 +19,7 @@ export default async function Custom({
       code={course.code}
       weeks={course.weeks}
       mode={mode}
+      short={!query['ids'] && !query['review'] && questions.length < Number(query['count'])}
       attemptKey={
         typeof query['attempt'] === 'string' ? course.code + ':' + query['attempt'] : undefined
       }

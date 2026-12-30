@@ -18,9 +18,12 @@ import {
   listAttempt,
   restoreAttempt,
   saveAttempt,
+  saveDrafts,
   unfinished,
   watchAttempt,
+  withDrafts,
 } from '@/lib/saved-attempt';
+import { many } from '@/lib/catalog';
 import { opened, persist, rememberWeek, resumeWeek, syncWeek, watchWeek } from '@/lib/progress';
 import type { QuestionView } from '@/lib/question-view';
 import { Go, savingData } from './go';
@@ -37,6 +40,8 @@ type Props = {
   attemptKey?: string | undefined;
   weeks: number[];
   questions: Item[];
+  /** More questions were asked for than there are. */
+  short?: boolean;
 };
 function Strip({
   state,
@@ -238,7 +243,7 @@ export function optionGrid(options: { figure?: { width: number } }[]) {
   if (widest > 160) return 'opts pics mid';
   return 'opts pics';
 }
-export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
+export function Quiz({ code, name, questions, mode, weeks, attemptKey, short }: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now())),
     [ready, settle] = useState(false),
     [restored, act] = useState(true),
@@ -273,7 +278,8 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     let savedStorage = true;
     if (mode === 'week') savedStorage = rememberWeek(code, name, week) && savedStorage;
     const now = Date.now();
-    const initial = mode === 'week' ? resumeWeek(code, questions) : start(questions, mode, now);
+    const initial =
+      mode === 'week' ? withDrafts(code, resumeWeek(code, questions)) : start(questions, mode, now);
     const restored = restoreAttempt(attemptKey, initial);
     // After a change to the course, this address picks other questions than the ones being answered.
     if (!restored && elsewhere) return router.replace(elsewhere);
@@ -285,6 +291,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       savedStorage = persist(code, weeks.length, resumed, stored) && savedStorage;
     update(resumed);
     settle(true);
+    if (short && !restored) say('Only ' + many(questions.length, 'question') + ' available.');
     if (attemptKey) {
       savedStorage = saveAttempt(attemptKey, resumed, name) && savedStorage;
       if (!savedStorage) warn();
@@ -300,6 +307,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     const next = advance(state, event, Date.now());
     if (next === state) return;
     let saved = saveAttempt(attemptKey, next, name);
+    if (next.mode === 'week') saved = saveDrafts(code, next, state) && saved;
     // Mistakes retried on a week's page have no address, so each week's are listed under one.
     if (!attemptKey && next.mode === 'mistakes')
       saved = listAttempt(code + ':' + String(q?.week).padStart(8, '0'), next, name) && saved;
@@ -409,8 +417,9 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       : state.mode === 'exam'
         ? 'Exam'
         : state.mode === 'mistakes'
-          ? 'Your mistakes'
+          ? 'Mistakes'
           : 'Quiz';
+  const answersPage = '/courses/' + code + '/week/' + q.week + '/answers';
   const hint = q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text);
   return (
     <main
@@ -422,8 +431,25 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       <header className="qhead">
         <Back code={code} name={name} />
         <b>{title}</b>
+        {!ended && state.mode === 'week' && (
+          <Go className="also" href={answersPage}>
+            <span className="sr">{title} </span>
+            Answers
+          </Go>
+        )}
         {!ended && <Report key={questionId(q)} code={code} week={q.week} number={q.number} />}
       </header>
+      <noscript>
+        <p className="none">
+          This quiz needs JavaScript.
+          {mode === 'week' && (
+            <>
+              {' '}
+              You can still <a href={answersPage}>read the answers</a>.
+            </>
+          )}
+        </p>
+      </noscript>
       <Strip ready={ready} state={state} send={send} />
       {ended ? (
         <Result state={state} weeks={weeks} code={code} whole={restored} send={send} />

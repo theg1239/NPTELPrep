@@ -349,6 +349,9 @@ input::-webkit-search-cancel-button {
   color: var(--dim);
   font-size: 0.8824rem;
 }
+.rows .kind {
+  display: none;
+}
 .rows .num {
   width: 28px;
   color: var(--dim);
@@ -492,6 +495,13 @@ input::-webkit-search-cancel-button {
 }
 .qhead b {
   flex: none;
+}
+.also {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--dim);
+  text-decoration: underline;
 }
 .count {
   color: var(--dim);
@@ -772,6 +782,9 @@ sub {
   }
   .rows .q {
     display: none;
+  }
+  .rows .kind {
+    display: inline;
   }
   .weeks {
     gap: 10px;
@@ -2272,6 +2285,17 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   display: none;
 }
 /* Only a slow start says so. A normal one would just flicker. */
+.none a {
+  text-decoration: underline;
+}
+.play noscript .none {
+  margin: 0 0 16px;
+}
+@media (scripting: none) {
+  .play .foot {
+    display: none;
+  }
+}
 .late {
   color: var(--dim);
   visibility: hidden;

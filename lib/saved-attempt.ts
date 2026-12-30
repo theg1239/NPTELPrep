@@ -1,5 +1,5 @@
 import { attemptSeed, questionId, type QuizQuestion } from './quiz';
-import { answered, changed, filled, remark, validResponse, type Attempt } from './attempt';
+import { answered, changed, filled, marked, remark, validResponse, type Attempt } from './attempt';
 import { count, isCourseCode, record } from './validate';
 import { missedIds, readStorage, saveStorage } from './storage';
 
@@ -54,7 +54,7 @@ export function unfinished(code?: string) {
       course,
       name,
       saved,
-      title: exam ? 'Exam' : mode === 'mistakes' ? 'Your mistakes' : 'Quiz',
+      title: exam ? 'Exam' : mode === 'mistakes' ? 'Mistakes' : 'Quiz',
       at,
       total: ids.length,
       expired: exam && count(phase['ends']) && Date.now() >= phase['ends'],
@@ -112,6 +112,40 @@ function response(
     (correct === undefined || typeof correct === 'boolean') &&
     (version === undefined || typeof version === 'string')
   );
+}
+
+/** An answer picked in a week's quiz but not checked yet. Only checked ones are kept as marks. */
+export function saveDrafts(
+  code: string,
+  next: Attempt<QuizQuestion>,
+  previous: Attempt<QuizQuestion>
+) {
+  const raw = readStorage('drafts_' + code),
+    drafts = record(raw) ? raw : {};
+  let edited = false;
+  for (const id of next.questions.map(questionId)) {
+    const entry = next.answers[id];
+    if (entry === previous.answers[id]) continue;
+    if (filled(entry) && !marked(entry)) drafts[id] = entry;
+    else if (id in drafts) delete drafts[id];
+    else continue;
+    edited = true;
+  }
+  return !edited || saveStorage('drafts_' + code, drafts);
+}
+
+export function withDrafts<Q extends QuizQuestion>(code: string, week: Attempt<Q>): Attempt<Q> {
+  const drafts = readStorage('drafts_' + code);
+  if (!record(drafts)) return week;
+  const answers = { ...week.answers };
+  for (const q of week.questions) {
+    const id = questionId(q),
+      draft = drafts[id];
+    if (answers[id] || !response(draft) || changed(q, draft) || !validResponse(q, draft)) continue;
+    const { selectedOptions, text } = draft;
+    answers[id] = answered(q, { selectedOptions, text });
+  }
+  return { ...week, answers };
 }
 
 export function restoreAttempt<Q extends QuizQuestion>(
