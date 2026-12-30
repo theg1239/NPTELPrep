@@ -2,9 +2,9 @@ name: Quality & Security Checks
 
 on:
   push:
-    branches: [futureprep]
+    branches: [staging, prod]
   pull_request:
-    branches: [futureprep]
+    branches: [staging, prod]
 
 jobs:
   quality:

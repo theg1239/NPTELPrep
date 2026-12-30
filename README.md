@@ -39,6 +39,8 @@ Run `node scripts/check-worker.mjs` in a third terminal. It checks the fixture p
 - Search downloads `/course-index.json` on focus. The server renders the first 40 listings and adds 60 for each Show more. Home uses the same page cache as the catalogue. Subject counts include courses with questions and use the first three digits of the course code. The index is public for an hour. Figure URLs use lowercase SHA-256 digests and are immutable.
 - `REPORT_LIMIT` allows ten attempts per minute per client IP at each Cloudflare location. New posts and replies share a separate ten-per-minute limit keyed by signed-in user ID. The Worker looks up the course, week and question number in R2 before writing a report.
 
+Work goes to `staging` first. `prod` is what nptelprep.in runs, and releases are deployed from it.
+
 For an authorized release with existing resources and `HYPERDRIVE_ID` exported, run `npm run deploy:worker`. This runs `prisma generate && cf build --mode production && next typegen && node scripts/keep-scripts.mjs && cf deploy --mode production --prebuilt --no-provision`. `keep-scripts.mjs` first copies the build's scripts and styles to the R2 bucket under `_next/static/`. The Worker serves them from there when a build does not have a file, so open tabs and cities that are still updating keep working. The deploy also attaches the domains listed in `cloudflare.config.ts`. A new domain must have no DNS record of its own first.
 
 ## Assets

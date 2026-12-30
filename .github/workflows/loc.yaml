@@ -3,7 +3,8 @@ name: LOC
 on:
   push:
     branches:
-      - futureprep
+      - staging
+      - prod
   pull_request:
 
 jobs:
