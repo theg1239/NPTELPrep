@@ -48,7 +48,7 @@ function raisedText(text: string) {
 function marked(text: string): ReactNode {
   const parts: ReactNode[] = [];
   let start = 0;
-  for (const open of text.matchAll(/<(sub|sup|i)>/g)) {
+  for (const open of text.matchAll(/<(sub|sup|i|u)>/g)) {
     const name = open[1];
     if (!name || open.index < start) continue;
     const from = open.index + open[0].length;
