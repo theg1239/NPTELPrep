@@ -144,11 +144,12 @@ function Timer({ ends, duration, expire }: { ends: number; duration: number; exp
     else set(time);
   });
   useEffect(() => {
-    tick();
+    const first = requestAnimationFrame(tick);
     const id = setInterval(tick, 500);
     document.addEventListener('visibilitychange', tick);
     window.addEventListener('pageshow', tick);
     return () => {
+      cancelAnimationFrame(first);
       clearInterval(id);
       document.removeEventListener('visibilitychange', tick);
       window.removeEventListener('pageshow', tick);
