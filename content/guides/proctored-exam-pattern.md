@@ -1,6 +1,6 @@
 ---
 title: NPTEL proctored exam pattern and hall rules
-description: Know the 3-hour NPTEL exam format, CBT versus pen-and-paper, negative marking rules, banned items, Chrome login format, and malpractice triggers.
+description: Standard NPTEL exams are 3-hour in-person tests at an allotted centre. Check the CBT and paper formats, what to carry, login steps, and hall rules.
 updated: 2026-12-30
 sources:
   - title: NPTEL Examination Code of Conduct and Instructions
@@ -11,32 +11,36 @@ sources:
     url: https://nptel.ac.in/semester
 ---
 
-Every standard NPTEL certification exam is a **3-hour in-person proctored test** at an allotted centre, held from 9:00 AM to 12:00 PM or 2:00 PM to 5:00 PM. You cannot write the standard exam from home, and you must stay in your seat for at least the first **90 minutes**.
+Every standard NPTEL exam is a 3-hour in-person proctored test at an allotted centre, held from 9:00 AM to 12:00 PM or 2:00 PM to 5:00 PM. You can't take it from home, and you have to stay in your seat for at least the first 90 minutes.
 
-## CBT versus pen-and-paper format
+## Computer-based vs pen-and-paper
 
-Your course instructor decides whether the paper runs on screen or on paper.
+Your instructor decides whether the paper is computer-based or written on paper.
 
-In a computer-based test, which most courses use, you read questions on screen and enter every answer on the computer. Papers can mix multiple choice, multiple select, fill-in-the-blank, short answer, and essay questions.
+Most courses use a computer-based test where you read questions and type or pick your answers on screen. Papers can mix multiple choice, multiple select, fill-in-the-blank, short answer, and essay questions.
 
-In a pen-and-paper exam, you still read the question paper on a computer screen at the centre, then write your answers on sheets supplied by the invigilator, tie them, and hand them in.
+In a pen-and-paper exam, you still read the questions on a computer screen at the centre, then write your answers on sheets the invigilator hands out, tie them up, and submit them.
 
-Instructors set the question count, marks per question, and section layout. NPTEL's exam instructions state that all allotted questions are mandatory unless your paper gives optional sections.
+Each instructor sets the question count, marks per question, and section layout. Every question is mandatory unless the paper gives optional sections.
 
-Final exam papers and answer keys are never released afterward, and NPTEL sets no single negative-marking rule across courses. Read the opening instruction screen before answering instead of assuming there is no negative marking. If a question looks wrong during the test, answer as best you can and post the doubt on the course forum after you leave.
+NPTEL never releases past final papers or answer keys. There's also no single negative-marking rule across courses, so read the instructions on screen before you start instead of assuming there's no negative marking. If a question looks wrong during the exam, give your best answer and post about it on the course forum once you're out.
 
 ## What to carry and what stays outside
 
-Bring only two items into the hall: one clean **printed hall ticket** with nothing written on it, which you return to the invigilator if asked, and an **original government photo ID** showing your name, date of birth, photograph, and signature. Centres deny entry without an original matching ID.
+Bring only two things into the exam hall:
 
-NPTEL bans physical calculators, log tables, mobile phones, wristwatches, electronic diaries, other electronic gadgets, blank paper, clipboards, snacks, and water inside the hall, even if switched off. The exam interface supplies an **on-screen calculator**, and invigilators provide rough sheets that you must hand back before leaving.
+- A clean printed hall ticket with nothing written on it, which you hand back if the invigilator asks.
+- An original government photo ID showing your name, date of birth, photo, and signature. Centres turn you away without an original ID that matches your details.
 
-## Chrome login and malpractice rules
+Leave everything else outside, even if switched off: physical calculators, log tables, phones, wristwatches, electronic diaries, other electronic gadgets, blank paper, clipboards, snacks, and water. The test screen has a built-in on-screen calculator, and invigilators give you rough sheets that you return before leaving.
 
-Computer-based exams run in the latest Chrome browser in **incognito mode** inside one active window. According to [nptel.ac.in/exam](https://nptel.ac.in/exam):
+## Logging in and browser rules
 
-- Log in using the registered email ID on your hall ticket. The default password format on NPTEL's exam page is `nptel` followed by your date of birth as `ddmmyyyy`, such as `nptel01011990`, though you should verify the exact note on your hall ticket.
-- Confirm attendance and enter the exam code announced in your hall.
-- Closing the tab, opening or switching tabs, resizing the browser window, switching to mobile view, or glancing at another candidate's screen counts as malpractice and can disqualify your score.
+Computer-based exams run in the latest Chrome browser in incognito mode, in a single active window. According to [nptel.ac.in/exam](https://nptel.ac.in/exam):
 
-Check your hall ticket and [nptel.ac.in/exam](https://nptel.ac.in/exam) the night before your test for term-specific updates. If your exam is less than a week away, follow the [7-day NPTEL exam plan](/guides/last-week-exam-preparation).
+1. Log in with the email ID on your hall ticket. NPTEL's exam page lists the default password as `nptel` followed by your date of birth in `ddmmyyyy` format, such as `nptel01011990`, though check your hall ticket in case your term uses something else.
+2. Confirm your attendance and type in the exam code announced in the hall.
+
+Don't close the tab, open or switch tabs, resize the browser window, switch to mobile view, or look at another student's screen. Any of those counts as malpractice and can get your score disqualified.
+
+Check your hall ticket and [nptel.ac.in/exam](https://nptel.ac.in/exam) the night before your test for any changes that term. If your exam is less than a week away, use the [last-week exam plan](/guides/last-week-exam-preparation).

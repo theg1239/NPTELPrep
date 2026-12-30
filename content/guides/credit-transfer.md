@@ -1,6 +1,6 @@
 ---
-title: NPTEL credit transfer under UGC rules
-description: How UGC 2021 rules allow up to 40% SWAYAM credits, credit weights for 4, 8, and 12-week NPTEL courses, college approval steps, and final-year traps.
+title: Can you transfer NPTEL credits to your degree?
+description: UGC's 2021 rules let colleges count up to 40% of a semester's courses through SWAYAM. Check credit weights, approval steps, and which semesters to avoid.
 updated: 2026-12-30
 sources:
   - title: UGC (Credit Framework for Online Learning Courses through SWAYAM) Regulations, 2021 (Gazette PDF)
@@ -15,34 +15,33 @@ sources:
     url: https://drive.google.com/open?id=1qW6zHLybZYfPo0T-rgnef5ZIdVXkWWtM
 ---
 
-Yes, NPTEL courses can count toward your degree under UGC's 2021 SWAYAM Regulations, which let universities allow **up to 40% of a semester's courses** through SWAYAM. NPTEL cannot grant credits itself, so your home college must approve the specific course before you pay the exam fee.
+Yes, NPTEL courses can count toward your degree. Under UGC's 2021 SWAYAM Regulations, universities can let you take up to 40% of a semester's courses through SWAYAM. NPTEL can't award credits itself, so your college has to approve the exact course before you pay for the exam.
 
-## What UGC 2021 allows and what NPTEL recommends
+## What UGC allows and what NPTEL recommends
 
-The UGC Credit Framework for Online Learning Courses through SWAYAM Regulations, 2021, notified in the Gazette of India on 25 March 2021, defines one credit as study effort equal to 15 hours of classroom teaching. Each institution's Academic Council, or an authorised Dean or Board of Studies acting on the Head of Department's recommendation, decides which SWAYAM courses fit its syllabus each term.
+UGC notified its Credit Framework for Online Learning Courses through SWAYAM Regulations, 2021 in the Gazette of India on 25 March 2021. It defines one credit as study effort equal to 15 hours of classroom teaching. Each university's Academic Council, or an authorised Dean or Board of Studies acting on the Head of Department's recommendation, decides which SWAYAM courses fit its syllabus each term.
 
-Once you pass the paid proctored exam, your university adds the marks or converted grade to your marks sheet. NPTEL publishes a standard credit recommendation by course length on [nptel.ac.in/faq](https://nptel.ac.in/faq):
+Once you pass the paid proctored exam, your university adds the marks or converted grade to your marks sheet. NPTEL's credit recommendation on [nptel.ac.in/faq](https://nptel.ac.in/faq) goes by course length:
 
-| Course length | NPTEL recommendation |
-| ------------- | -------------------- |
-| 4 weeks       | 1 credit             |
-| 8 weeks       | 2 credits            |
-| 12 weeks      | 3 credits            |
+| Course   | Recommended credits |
+| -------- | ------------------- |
+| 4 weeks  | 1 credit            |
+| 8 weeks  | 2 credits           |
+| 12 weeks | 3 credits           |
 
-Your university has the final say on credit weight, whether 4-week courses qualify, and how your NPTEL percentage maps to letter grades.
+Your university has the final say on how many credits a course gets, which courses qualify, and how your NPTEL score converts to letter grades.
 
-## How to get credits approved without losing a semester
+## How to get credits approved
 
-1. Ask your Head of Department, academic advisor, or NPTEL Local Chapter SPOC for the approved list of open electives, discipline electives, or honours courses before enrolling.
-2. Enrol on SWAYAM with one email ID and check whether your college requires your university roll number or Academic Bank of Credits ID on the registration form.
-3. Sit and pass the paid proctored exam. Watching lectures alone earns zero credits; check the cutoffs in [NPTEL passing marks and certificate types](/guides/passing-criteria-and-certificates).
-4. Download your QR-verifiable PDF after results arrive and submit it to your department or exam cell before your college deadline. At Local Chapter colleges, your SPOC also receives candidate marks and certificates through the SPOC login.
+1. Ask your Head of Department, academic advisor, or NPTEL Local Chapter SPOC for the approved list of open electives, discipline electives, or honours courses before you enrol.
+2. Join on SWAYAM with one email ID and check if your college needs your university roll number or Academic Bank of Credits ID on the registration form.
+3. Pass the paid proctored exam. Watching lectures alone earns zero credits. The cutoffs are in [passing marks and certificate types](/guides/passing-criteria-and-certificates).
+4. Download your QR-verifiable PDF once results come out and submit it to your department or exam cell before your college deadline. At Local Chapter colleges, your SPOC also gets student marks and certificates through the SPOC login.
 
-## Two timing traps NPTEL warns against
+## Which semesters to avoid
 
-In its university credit transfer recommendations on [nptel.ac.in/localchapter](https://nptel.ac.in/localchapter), NPTEL flags two semesters where students frequently get stuck:
+In its credit transfer recommendations on [nptel.ac.in/localchapter](https://nptel.ac.in/localchapter), NPTEL advises against taking credit courses in your first or final semester.
 
-- **Your final semester.** Objective exam results take 2 to 3 weeks and subjective papers take 5 to 6 weeks, which can arrive after your university's graduation cutoff. Because NPTEL conducts **no supplementary exams**, failing a mandatory final-semester paper can delay your degree.
-- **Your first semester.** Juggling university rules, SWAYAM weekly deadlines, and credit paperwork in term one is a lot to handle at once.
+In your final semester, objective results take 2 to 3 weeks and subjective papers take 5 to 6 weeks, which can arrive after your university's graduation cutoff. NPTEL doesn't hold supplementary exams, so failing a required paper can delay your degree.
 
-A second-year or third-year elective is safer. Ask whether your department accepts a course such as [Introduction to Database Systems](/courses/106106220) or [Principles of Management](/courses/110107150).
+In your first semester, sorting out university rules, weekly SWAYAM deadlines, and credit paperwork all at once is a lot to handle. Taking a credit course in your second or third year is safer. Ask if your department approves a course like [Introduction to Database Systems](/courses/106106220) or [Principles of Management](/courses/110107150).

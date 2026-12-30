@@ -1,6 +1,6 @@
 ---
-title: Check NPTEL results and download your e-certificate
-description: When NPTEL results publish after 2 to 6 weeks, how Candidate Login works, downloading your QR PDF, and the 3-day window to contest a score.
+title: Checking NPTEL results and downloading your certificate
+description: Objective NPTEL results come out in 2 to 3 weeks and written papers take 5 to 6 weeks. See how Candidate Login works and how to contest a score.
 updated: 2026-12-30
 sources:
   - title: NPTEL FAQ (Post Exam)
@@ -13,31 +13,31 @@ sources:
     url: https://docs.google.com/document/d/e/2PACX-1vTtsEKVs2VU0dFbQMVE9AYxz-7ZZyUhMz66YvTJwE8vt6En92GMceCJidbjGzOmoT9QsyRkrHQKS6Rj/pub
 ---
 
-Objective NPTEL exam results and e-certificates publish **2 to 3 weeks** after your exam date, while pen-and-paper subjective results take **5 to 6 weeks**. Once NPTEL alerts you by email or SMS, sign in to Candidate Login with your exam email ID to view your marks and download your PDF certificate.
+Objective NPTEL results and e-certificates come out 2 to 3 weeks after the exam. Pen-and-paper subjective papers take 5 to 6 weeks. When yours is ready, NPTEL sends an email or SMS, and you sign in to Candidate Login with your exam email ID to see your marks and download the PDF.
 
 ## Why your friend's result came out first
 
-NPTEL does not release every course on one date. Each course publishes as soon as its instructor signs off the scores. Check your registered inbox, spam folder, and Promotions tab for the alert.
+NPTEL doesn't publish every course on the same day. Each course goes live as soon as its instructor signs off the marks. Check your registered inbox, spam folder, and Promotions tab for the alert.
 
-Candidate Login stays locked until your own exam result is live. If you only enrolled on SWAYAM and skipped the proctored exam, Candidate Login will not open for you.
+Candidate Login stays locked until your own exam result is out. If you only enrolled on SWAYAM and didn't write the proctored exam, it won't open for you at all.
 
-## How to download your e-certificate
+## Downloading your e-certificate
 
-1. Open [archive.nptel.ac.in/noc/](https://archive.nptel.ac.in/noc/) and select Candidate Login, which goes to [archive.nptel.ac.in/noc/B2C/](https://archive.nptel.ac.in/noc/B2C/).
-2. Sign in with the **exact email ID** from your exam registration form, either through Google or with a 6-digit verification code emailed to you.
-3. Open your semester and course row to view your assignment mark, proctored exam mark, and consolidated score.
+1. Go to [archive.nptel.ac.in/noc/](https://archive.nptel.ac.in/noc/) and open Candidate Login, which takes you to [archive.nptel.ac.in/noc/B2C/](https://archive.nptel.ac.in/noc/B2C/).
+2. Sign in with the exact email ID you used on your exam registration form, either through Google or with a 6-digit verification code sent to your email.
+3. Open your semester and course row to see your assignment score, proctored exam score, and final score.
 4. Download the e-certificate PDF if you cleared the passing cutoffs.
 
-NPTEL never mails printed certificates. If your college or an employer wants a physical copy, print the downloaded PDF. Every e-certificate carries a QR code that verifies directly against NPTEL's server.
+NPTEL doesn't post printed certificates. If your college or an employer asks for a hard copy, print the PDF. It has a QR code they can scan to verify it on NPTEL's server.
 
-## Contesting a score within 3 days
+## If you think your score is wrong
 
-Open your result the day the alert lands. NPTEL's semester guidelines give you **3 days** after scores and certificates publish to flag a scoring error.
+Check your marks as soon as the alert arrives. NPTEL's semester guidelines give you 3 days from when scores and certificates publish to flag a scoring error.
 
-To contest a mark, email `support@nptel.iitm.ac.in` with your course name, exam date, roll number, registered email ID, and the exact issue. NPTEL sends valid queries to the course instructor, whose decision is final. Because NPTEL withholds exam papers and answer keys, re-evaluation does not include a copy of your marked script.
+Email `support@nptel.iitm.ac.in` with your course name, exam date, roll number, registered email ID, and the exact issue. NPTEL sends valid queries to the course instructor, and their decision is final. Because NPTEL doesn't release exam papers or answer keys, you won't get a copy of your marked script back.
 
-## Name or photo typos cannot be fixed after release
+## Can you fix a typo on your certificate?
 
-Your e-certificate pulls your name, date of birth, photo, and signature straight from the exam registration form. Once the certificate is published for download, NPTEL allows **zero edits**.
+Your certificate pulls your name, date of birth, photo, and signature straight from your exam registration form. Once the PDF is published, NPTEL won't change any of those details.
 
-If your score fell short of passing, check the [low assignment score guide](/guides/low-assignment-score) for how next-semester score carry-forward works, or review [exam registration rules](/guides/exam-registration-and-fees) before the next term opens.
+If you didn't pass this time, check the [low assignment score guide](/guides/low-assignment-score) for how scores carry over to the next semester, or review [exam registration and fees](/guides/exam-registration-and-fees) before the next term opens.

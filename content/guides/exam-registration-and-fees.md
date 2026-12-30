@@ -1,6 +1,6 @@
 ---
-title: NPTEL exam fees, waivers, refunds and form traps
-description: Official NPTEL exam fees of Rs. 1,000, Rs. 500, and Rs. 250, SC/ST and PwD waivers, refund cutoffs, Rs. 200 late edits, and daily exam limits.
+title: NPTEL exam fees, waivers, refunds and form rules
+description: NPTEL exam fees are Rs. 1,000, or Rs. 500 and Rs. 250 with waivers. Check refund deadlines, locked form fields, late edit fees, and daily exam limits.
 updated: 2026-12-30
 sources:
   - title: NPTEL FAQ
@@ -15,9 +15,9 @@ sources:
     url: https://nptel.ac.in/international
 ---
 
-Enrolling on SWAYAM, watching lectures, and submitting assignments are all free. You pay only if you register for the in-person proctored exam, which costs **Rs. 1,000 per course** for general candidates, with 50% waivers for eligible SC/ST and PwD learners.
+Joining a course on SWAYAM, watching lectures, and submitting assignments are all free. You only pay if you sign up for the proctored exam, which costs Rs. 1,000 per course for general students, with 50% waivers if you're eligible for SC/ST or PwD concessions.
 
-## Official exam fees
+## What the exam costs
 
 | Category               | Fee per course |
 | ---------------------- | -------------- |
@@ -26,25 +26,27 @@ Enrolling on SWAYAM, watching lectures, and submitting assignments are all free.
 | SC/ST and PwD combined | Rs. 250        |
 | Faculty AICTE FDP      | Fee + Rs. 100  |
 
-The SC/ST and PwD combined rate applies the 50% waiver twice. Payments happen online inside the NPTEL exam registration form, and fees are reconfirmed each semester in the Timelines and Guidelines sheet on [nptel.ac.in/semester](https://nptel.ac.in/semester).
+If you qualify under both SC/ST and PwD, the 50% waiver applies twice, bringing the fee down to Rs. 250. You pay online inside the exam registration form. NPTEL confirms the fees every semester in the Timelines and Guidelines sheet on [nptel.ac.in/semester](https://nptel.ac.in/semester).
 
-If your college has an NPTEL Local Chapter, ask your SPOC before paying whether CSR fee waivers or college reimbursements apply that term.
+If your college has an NPTEL Local Chapter, ask your SPOC before you pay. Some colleges offer CSR fee waivers or reimburse the exam fee.
 
-## Form mistakes that cost money or cancel seats
+## Filling out the form carefully
 
-Most exam headaches happen while filling the registration form, not in the exam hall.
+Check these four things before you pay, because mistakes here can cost extra or get your seat cancelled:
 
-- Use one email ID across SWAYAM enrolment, weekly assignments, and the exam form. Assignments submitted under another email ID will not attach to your certificate, and separate email IDs can place two exams in different cities.
-- Upload a clean photo and valid category proof. Your photo prints directly on your hall ticket and e-certificate, and an invalid photo, SC/ST certificate, or PwD proof lets NPTEL cancel your seat with no refund.
-- Empty your course cart before editing category or role details. Six fields lock as soon as a course sits in your cart: SC/ST status, SC/ST proof, PwD status, above-40% disability, disability proof, and role. Remove unpaid courses first, or cancel before the cancellation deadline if you already paid.
-- Fix typos before the data-change deadline. After it closes, NPTEL charges **Rs. 200 per change** to edit your name, date of birth, photo, signature, or category proofs during the pre-hall-ticket window. Once your e-certificate is published, zero edits are permitted.
+- Use the same email ID you used on SWAYAM and for weekly assignments. Assignments from a second account won't link to your certificate, and using two email IDs can put your exams in different cities.
+- Upload a clear photo and valid category proof. That photo prints straight onto your hall ticket and e-certificate. If your photo, SC/ST certificate, or PwD proof is invalid, NPTEL can cancel your seat with no refund.
+- Empty your course cart before editing your category or role. Six fields lock the moment a course sits in your cart: SC/ST status, SC/ST proof, PwD status, above-40% disability, disability proof, and role. Remove unpaid courses first, or cancel before the cancellation deadline if you've already paid.
+- Fix any typos before the data-change deadline. After that closes, NPTEL charges Rs. 200 per change to update your name, date of birth, photo, signature, or category proofs before hall tickets come out. Once your e-certificate is published, you can't edit it at all.
 
-## Exam limits, cancellations and refunds
+## Exam slots, changes and refunds
 
-You can write up to **2 exams on one day**, one in the forenoon slot from 9:00 AM to 12:00 PM and one in the afternoon slot from 2:00 PM to 5:00 PM. Registering under the same email ID lets NPTEL allot non-clashing sessions. Total exam days vary by term, with recent semesters running across 6 to 8 days. Once the registration form closes, you cannot change your exam date, session, or allotted centre.
+You can write up to 2 exams in one day, one in the morning from 9:00 AM to 12:00 PM and one in the afternoon from 2:00 PM to 5:00 PM. Registering with one email ID lets NPTEL schedule them in non-clashing slots. Recent semesters have run across 6 to 8 exam days in total, though the count varies by term.
 
-To cancel a paid seat and get a refund, cancel **before the cancellation deadline** listed in your term's Timelines and Guidelines sheet. Valid refunds arrive in 2 to 3 weeks. After that deadline passes, the fee is non-refundable even if you skip the exam, and NPTEL does not accept bank chargebacks.
+Once the registration form closes, you can't change your exam date, slot, or allotted centre.
+
+If you need to drop out after paying, cancel before the cancellation deadline in your semester's Timelines and Guidelines sheet. Valid refunds come back in 2 to 3 weeks. After that deadline, you won't get your money back even if you don't show up, and NPTEL doesn't accept bank chargebacks.
 
 ## Writing the exam outside India
 
-Learners outside India can study free on SWAYAM and request a remote proctored exam or an overseas centre by emailing `outside-india@nptel.iitm.ac.in` with their country and city. Proof of stay outside India and an extra facilitation fee apply; check [nptel.ac.in/international](https://nptel.ac.in/international) for current steps.
+If you're outside India, you can still study free on SWAYAM and request a remote proctored exam or an overseas centre. Email `outside-india@nptel.iitm.ac.in` with your country and city. You'll need proof of stay outside India and an extra facilitation fee. Current steps are on [nptel.ac.in/international](https://nptel.ac.in/international).

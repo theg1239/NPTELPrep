@@ -1,6 +1,6 @@
 ---
-title: How the NPTEL best 8 of 12 assignments rule works
-description: See how many weekly NPTEL assignments you can miss in 4, 8, and 12-week courses, how Week 0 and resubmissions count, and what each week is worth.
+title: How NPTEL's best 8 of 12 assignment rule works
+description: NPTEL drops your lowest weekly assignments automatically. See how many weeks you can miss, what each week is worth, and how resubmissions work.
 updated: 2026-12-30
 sources:
   - title: NPTEL Recommendations for Credit Transfer (Pass Criteria)
@@ -11,38 +11,38 @@ sources:
     url: https://nptel.ac.in/semester
 ---
 
-In a standard 12-week NPTEL course, only your **8 highest weekly assignment scores** count toward your final grade. Your 4 lowest scores, including missed weeks, drop automatically.
+In a standard 12-week NPTEL course, only your 8 highest weekly assignment scores count. Your 4 lowest scores don't go into your grade at all, whether you scored badly or skipped those weeks.
 
-Shorter courses use the same best-of rule with smaller drop buffers.
+Shorter courses work the same way, with fewer weeks dropped.
 
-## Counted weeks by course length
+## How many weeks count
 
-NPTEL grades each weekly assignment out of 100, averages your best counted weeks, and multiplies that average by 0.25 to get your assignment mark out of 25.
+Each weekly assignment is marked out of 100. NPTEL takes the average of your best weeks and multiplies it by 0.25 to get your assignment score out of 25.
 
-| Course length | Counted weeks | Value of one 100% week |
-| ------------- | ------------- | ---------------------- |
-| 4 weeks       | Best 3 of 4   | 8.33 / 25              |
-| 8 weeks       | Best 6 of 8   | 4.17 / 25              |
-| 12 weeks      | Best 8 of 12  | 3.125 / 25             |
+| Course   | Weeks that count | One 100% week |
+| -------- | ---------------- | ------------- |
+| 4 weeks  | Best 3 of 4      | 8.33 / 25     |
+| 8 weeks  | Best 6 of 8      | 4.17 / 25     |
+| 12 weeks | Best 8 of 12     | 3.125 / 25    |
 
-In a 12-week course, a full 100 in one week adds 100 ÷ 8 × 0.25 = 3.125 marks to your final score out of 100.
+In a 12-week course, getting 100 in a single week adds 100 ÷ 8 × 0.25 = 3.125 to your final score out of 100.
 
-## How missed weeks affect your score
+## What happens when you miss weeks
 
-Missing weeks inside your drop buffer costs you zero marks. Once you miss more than the buffer, NPTEL fills the missing slots with zeros.
+If you miss up to 4 weeks in a 12-week course, those weeks are dropped and cost you nothing. Say you submit 8 weeks and average 80 across them. Your assignment score is 80 × 0.25 = 20 out of 25.
 
-- Miss 1 to 4 weeks in a 12-week course: your 8 submitted weeks become your best 8. If they average 80%, you get 80 × 0.25 = 20 out of 25.
-- Miss 5 weeks in a 12-week course: you only have 7 scores, so one zero enters the top 8. Even with 100 in all 7 submitted weeks, your average is 700 ÷ 8 = 87.5, which gives 21.88 out of 25.
-- Submit only 3 weeks in a 12-week course: your highest possible total is 300 out of 800, an average of 37.5, which gives 9.38 out of 25. That falls below the 10-mark minimum, so you cannot earn a certificate.
+Once you miss a fifth week, zeros start going into your top 8. If you submit 7 weeks and get 100 in all 7, your average is 700 ÷ 8 = 87.5, which gives 87.5 × 0.25 = 21.88 out of 25.
 
-To clear 10 out of 25 in a 12-week course, your best 8 weeks must add up to 320 out of 800. That takes at least 4 weeks, with 80 in each. If you are already worried about falling short, check [whether you can still pass with a low assignment score](/guides/low-assignment-score).
+If you only submit 3 weeks out of 12, the most you can get is 300 out of 800. That averages 37.5, or 9.38 out of 25, which is below the 10 you need for a certificate. To reach 10 out of 25, your best 8 weeks have to add up to 320, which takes at least 4 weeks averaging 80 each.
 
-## Quirks that catch students out
+If you're already behind and want to check whether you can still make 10, read the [low assignment score guide](/guides/low-assignment-score).
 
-Most courses post a **Week 0** quiz or self-assessment so you can test your background. Do not count Week 0 toward your 8 graded weeks unless your course announcement states that it is graded.
+## Other assignment rules
 
-Weekly assignments normally stay open for 7 to 10 days. On most objective quizzes, you can resubmit before the deadline and NPTEL grades your **last submission**, not your highest one. Scores appear in SWAYAM's Progress tab once the due date closes.
+Most courses put up a Week 0 quiz at the start so you can check your basics. Don't count it toward your 8 graded weeks unless your course announcement says it's graded.
 
-Submit every week from the **same email ID** you use to enrol on SWAYAM and register for the exam. NPTEL ignores assignments sent from a second account.
+Weekly assignments usually stay open for 7 to 10 days, and your marks show up in SWAYAM's Progress tab after the deadline closes. On most objective quizzes you can submit more than once before the deadline, and NPTEL grades your last submission, not your highest one.
 
-Courses with programming tasks, subjective grading, or unproctored coding tests may weight assignments differently. Read your course's SWAYAM announcements early, especially in coding papers such as [Programming in Modern C++](/courses/106105234) or [Introduction to Database Systems](/courses/106106220).
+Use the same email ID for SWAYAM, every assignment, and the exam form. NPTEL ignores anything submitted from another account.
+
+Courses with programming tasks, subjective grading, or unproctored coding tests often split assignment marks differently. Check the announcements tab on SWAYAM early, especially in courses like [Programming in Modern C++](/courses/106105234) or [Introduction to Database Systems](/courses/106106220).
