@@ -1405,7 +1405,8 @@ dialog .none {
     border-radius: 22px 22px 0 0;
     padding-bottom: max(22px, env(safe-area-inset-bottom));
   }
-  .qhead b {
+  .qhead b,
+  .qhead h1 {
     font-size: 16px;
   }
   .foot .btn {

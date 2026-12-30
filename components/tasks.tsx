@@ -145,10 +145,10 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
                       : 'Date unknown'}
                   </span>
                 </span>
-                <Action name="edit" label="Edit" click={() => open(t)} />
+                <Action name="edit" label={'Edit ' + t.title} click={() => open(t)} />
                 <Action
                   name="bin"
-                  label="Delete"
+                  label={'Delete ' + t.title}
                   click={() =>
                     update(
                       tasks.filter(x => x.id !== t.id),
