@@ -6,7 +6,7 @@ import { Data } from '@/components/data';
 import { Page } from '@/components/site';
 import { Go } from '@/components/go';
 import { Tile } from '@/components/icon';
-import { Search, Subjects } from '@/components/home';
+import { Search } from '@/components/home';
 export const metadata = page(
   '/',
   'NPTELPrep: NPTEL assignment answers, quizzes and lectures',
@@ -31,20 +31,23 @@ export default async function Home() {
       />
       <Search
         side={
-          <Subjects count={counts.length}>
-            {counts.map(([id, n]) => (
-              <li key={id}>
-                <Go soon href={subjectPath(id)}>
-                  <Tile id={id} />
-                  <b>{subjects[id].name}</b>
-                  <small>
-                    {n}
-                    <span className="sr"> courses</span>
-                  </small>
-                </Go>
-              </li>
-            ))}
-          </Subjects>
+          <nav className="subjects" aria-label="Subjects">
+            <h2>Subjects</h2>
+            <ul>
+              {counts.map(([id, n]) => (
+                <li key={id}>
+                  <Go soon href={subjectPath(id)}>
+                    <Tile id={id} />
+                    <b>{subjects[id].name}</b>
+                    <small>
+                      {n}
+                      <span className="sr"> courses</span>
+                    </small>
+                  </Go>
+                </li>
+              ))}
+            </ul>
+          </nav>
         }
       >
         <div className="shelves">

@@ -2290,9 +2290,6 @@ main {
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
-.subjects .btn {
-  margin-top: 12px;
-}
 .shelves h2 {
   margin: 0 0 6px;
 }
@@ -2336,14 +2333,31 @@ main {
   }
 }
 @media (max-width: 999px) {
-  .side[data-searching],
-  .subjects ul:not([data-all]) li:nth-child(n + 9) {
+  .browse[data-searching] {
     display: none;
   }
 }
+/* Phones get search, the last course and the main subjects. The rest is a tap away. */
 @media (max-width: 639px) {
-  .shelves section:nth-child(n + 4) {
+  .shelves,
+  .subjects :is(h2, small),
+  .subjects li:nth-child(n + 9) {
     display: none;
+  }
+  .top:has(input:not(:placeholder-shown)) .held {
+    display: none;
+  }
+  .subjects ul {
+    gap: 2px 0;
+    margin-top: 20px;
+  }
+  .subjects a {
+    min-height: 52px;
+    font-size: 16px;
+  }
+  .shelves + .btn {
+    display: flex;
+    margin-top: 16px;
   }
 }
 @media (min-width: 640px) {
@@ -2365,7 +2379,7 @@ main {
     gap: 0 clamp(40px, 5vw, 72px);
     padding-top: 28px;
   }
-  .side {
+  .browse {
     grid-area: 1 / 1 / 3 / 2;
   }
   .top {
@@ -2387,8 +2401,5 @@ main {
   .subjects a {
     min-height: 42px;
     padding: 0 14px;
-  }
-  .subjects .btn {
-    display: none;
   }
 }
