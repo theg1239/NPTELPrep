@@ -486,6 +486,17 @@ it.each([
   expect(searchCatalog(popular, query)[0]?.code).toBe(code);
 });
 
+it('puts a popular course that holds the word ahead of a rare one that starts with it', () => {
+  const rare = {
+    ...courses[0],
+    code: '103105782',
+    name: 'Introduction to Python and Petroleum Data Analytics',
+    questionCount: 0,
+    popularity: 2603,
+  };
+  expect(searchCatalog([rare, ...popular], 'python').at(-1)?.code).toBe(rare.code);
+});
+
 it('gives the same results once the courses are prepared', () => {
   vi.useFakeTimers();
   const rows = popular.map(c => ({ ...c }));

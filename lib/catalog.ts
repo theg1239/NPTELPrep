@@ -360,15 +360,15 @@ function scorer(terms: string[]): Score {
     if (!hasAll(text.every, stemmed)) {
       if (letters.length > 1 && text.initials.startsWith(letters))
         return text.initials === letters ? 3.1 : 2.2;
-      if (holdsJoined(text, joined)) return 2.7;
+      if (holdsJoined(text, joined)) return 2.85;
       return initialsAndRest(text) ? 1.7 : 0;
     }
     if (key && (text.key ??= contentKey(text.core.trim().split(' '))) === key) return 3.3;
     if (text.core.startsWith(' ' + phrase + ' ') || text.name.startsWith(' ' + phrase + ' '))
       return 3.1;
     if (letters.length > 1 && text.initials === letters) return 3.1;
-    if (hasAll(text.name, whole)) return 2.7;
-    if (holdsJoined(text, joined)) return 2.7;
+    if (hasAll(text.name, whole)) return 2.85;
+    if (holdsJoined(text, joined)) return 2.85;
     if (text.core.startsWith(' ' + phrase) || text.name.startsWith(' ' + phrase)) return 2.6;
     if (hasAll(text.institute, whole)) return 2.3;
     if (long && hasAll(text.teacher, teacherWhole)) return 2.3;
