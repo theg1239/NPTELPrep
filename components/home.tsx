@@ -106,6 +106,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
             aria-label="Search by course, teacher or code"
             placeholder="Search by course, teacher or code"
             autoComplete="off"
+            autoCorrect="off"
             spellCheck={false}
             enterKeyHint="go"
             value={query}
