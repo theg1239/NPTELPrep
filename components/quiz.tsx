@@ -76,15 +76,18 @@ function Strip({
     </ol>
   );
 }
+const step = 8;
 function Result({
   code,
   weeks,
   state,
+  whole,
   send,
 }: {
   code: string;
   weeks: number[];
   state: State;
+  whole: boolean;
   send: (event: Event) => void;
 }) {
   const wrong = state.questions.filter(q => state.answers[questionId(q)]?.correct === false);
@@ -95,6 +98,14 @@ function Result({
   const week = state.questions[0]?.week;
   const next = state.mode === 'week' && week !== undefined ? weeks.find(w => w > week) : undefined;
   const rows = view === 'all' ? state.questions : wrong;
+  // Drawing hundreds of questions holds up the tap that asked for them. The first ones fill the
+  // screen, and the rest follow a few at a time. After Back they are all needed to find the place.
+  const [shown, grow] = useState(whole ? rows.length : step);
+  useEffect(() => {
+    if (shown >= rows.length) return;
+    const timer = setTimeout(() => grow(shown + step));
+    return () => clearTimeout(timer);
+  }, [shown, rows.length]);
   return (
     <>
       <h1 tabIndex={-1} aria-describedby="sum">
@@ -127,7 +138,10 @@ function Result({
         <Segments
           label="Review"
           value={view}
-          choose={set}
+          choose={next => {
+            set(next);
+            grow(Math.max(step, Math.min(shown, rows.length)));
+          }}
           options={[
             ['mistakes', 'Mistakes'],
             ['all', 'Every question'],
@@ -136,7 +150,7 @@ function Result({
       </div>
       {rows.length ? (
         <ol className="wrongs">
-          {rows.map(q => {
+          {rows.slice(0, shown).map(q => {
             const id = questionId(q),
               a = state.answers[id];
             return (
@@ -227,6 +241,7 @@ export function optionGrid(options: { figure?: { width: number } }[]) {
 export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now())),
     [ready, settle] = useState(false),
+    [restored, act] = useState(true),
     [message, say] = useState('');
   const router = useRouter();
   const main = useRef<HTMLElement>(null),
@@ -289,6 +304,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     if (!attemptKey && next.mode === 'mistakes')
       saved = listAttempt(code + ':' + String(q?.week).padStart(8, '0'), next, name) && saved;
     update(next);
+    act(false);
     const entry = q ? next.answers[questionId(q)] : undefined;
     const grading = marked(entry) && !checked;
     if (
@@ -410,7 +426,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       </header>
       <Strip ready={ready} state={state} send={send} />
       {ended ? (
-        <Result state={state} weeks={weeks} code={code} send={send} />
+        <Result state={state} weeks={weeks} code={code} whole={restored} send={send} />
       ) : (
         <>
           {(state.mode !== 'week' || state.questions.length > 12) && (

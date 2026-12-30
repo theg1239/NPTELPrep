@@ -324,6 +324,37 @@ export function Lectures({
         : rows;
     return searchLectures(pool, deferredQuery, deferredFilter === 'docs');
   }, [rows, deferredFilter, deferredQuery, savedSet]);
+  // The browser skips rows far from the screen, or every tap in a long list redraws them all. Each is
+  // laid out before that, so it keeps its height and nothing moves on the way back to it.
+  useEffect(() => {
+    const items = [...(list.current?.children ?? [])];
+    const watch = new IntersectionObserver(
+      seen => {
+        for (const { target, isIntersecting } of seen)
+          target.classList.toggle('far', !isIntersecting);
+      },
+      { rootMargin: '100% 0px' }
+    );
+    let width = 0,
+      live = true;
+    function measure() {
+      // The address bar of a phone changes the height while scrolling.
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      watch.disconnect();
+      for (const item of items) item.classList.remove('far');
+      void document.fonts.ready.then(() => {
+        if (live) for (const item of items) watch.observe(item);
+      });
+    }
+    measure();
+    window.addEventListener('resize', measure);
+    return () => {
+      live = false;
+      watch.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [deferredQuery, deferredFilter, show.length]);
   const empty =
     !deferredQuery && deferredFilter === 'saved'
       ? 'Nothing saved yet. Use the bookmark beside a lecture.'
