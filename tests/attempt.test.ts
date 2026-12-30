@@ -1,7 +1,7 @@
 import { expect, it, vi, afterEach } from 'vitest';
 import { courses } from './fixtures';
 import { advance, start } from '@/lib/attempt';
-import { loadMarks, misses, persist, recent, rememberWeek } from '@/lib/progress';
+import { continuation, loadMarks, misses, persist, recent, rememberWeek } from '@/lib/progress';
 import { courseProgress, reviewIds, saveStorage } from '@/lib/storage';
 const questions = courses[0].assignments.flatMap(a =>
   a.questions.map(q => ({ ...q, week: a.week }))
@@ -21,6 +21,21 @@ it('locks practice answers, waits for multi-select and retries only wrong answer
   state = advance(state, { type: 'finish' }, 7);
   expect(advance(state, { type: 'retry' }, 8).questions).toEqual(questions.slice(0, 1));
 });
+it('continues at the next unanswered question, wrapping once then hiding completed courses', () => {
+  const weeks = [
+    { week: 0, ids: ['0-1'] },
+    { week: 2, ids: ['2-1'] },
+    { week: 4, ids: ['4-1', '4-3'] },
+  ];
+  const answer = { selectedOptions: [0], text: '', correct: false };
+  const marks = { '2-1': answer, '4-1': answer };
+  expect(continuation(weeks, 2, marks)).toEqual({ week: 4, at: 1, total: 2 });
+  const more = { ...marks, '4-3': answer };
+  expect(continuation(weeks, 2, more)?.week).toBe(0);
+  expect(continuation(weeks, 0, { ...more, '0-1': answer })).toBeUndefined();
+  expect(start(questions.slice(0, 1), 'week', 1, { '1-1': answer }).phase.kind).toBe('result');
+});
+
 it('grades at the absolute exam deadline even when the next event is an edit', () => {
   const exam = start(questions.slice(0, 3), 'exam', 100);
   let state = advance(exam, { type: 'pick', index: 1 }, 101);
