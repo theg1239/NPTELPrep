@@ -418,13 +418,7 @@ export function searchCatalog(courses: Listing[], query: string) {
       for (let i = 1; i < list.length; i++) set.add((list[i - 1] ?? '') + (list[i] ?? ''));
       return [...set];
     })());
-    if (fuzzyMatch(fuzzyTerms, nameTokens)) {
-      const first = fuzzyTerms[0] ?? '';
-      const head =
-        (nameTokens[0] && fuzzyTokenMatch(first, nameTokens[0])) ||
-        (nameTokens[1] && fuzzyTokenMatch(first, (nameTokens[0] ?? '') + nameTokens[1]));
-      return head ? 2.5 : 2;
-    }
+    if (fuzzyMatch(fuzzyTerms, nameTokens)) return 2;
     const allTokens = (text.allTokens ??= [
       ...new Set([
         ...nameTokens,
