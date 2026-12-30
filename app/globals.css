@@ -2807,6 +2807,39 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 
 /* A phone held sideways: short and wide, so the answers go side by side under the question. */
 @media (max-height: 500px) and (min-width: 540px) {
+  .bar {
+    min-height: 48px;
+    padding-block: 2px;
+  }
+  .title {
+    align-items: center;
+    gap: 12px;
+    margin: 6px 0 12px;
+  }
+  .title .tile {
+    width: 38px;
+    height: 38px;
+  }
+  h1 {
+    font-size: 1.4706rem;
+  }
+  .solo {
+    margin: 8px 0 10px;
+  }
+  .tabs {
+    margin-bottom: 12px;
+  }
+  .notice {
+    padding: 20px 0 24px;
+  }
+  .notice .ic {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 12px;
+  }
+  :is(.play, .cards) {
+    padding-bottom: 0;
+  }
   .qhead {
     min-height: 48px;
     padding-block: 2px;
@@ -2816,6 +2849,18 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
   .play .ask {
     margin-block: 0;
+    font-size: 1.1765rem;
+  }
+  .play .ask.long {
+    font-size: 1.0588rem;
+  }
+  .play .fig {
+    margin-bottom: 10px;
+  }
+  .play .ask img {
+    margin-top: 8px;
+    max-height: 42dvh;
+    width: auto;
   }
   .play .pair,
   .play:not(:has(.typed-feedback)) .pair:has(.typed) {
