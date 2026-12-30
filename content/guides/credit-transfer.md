@@ -23,11 +23,11 @@ The UGC Credit Framework for Online Learning Courses through SWAYAM Regulations,
 
 Once you pass the paid proctored exam, your university adds the marks or converted grade to your marks sheet. NPTEL publishes a standard credit recommendation by course length on [nptel.ac.in/faq](https://nptel.ac.in/faq):
 
-| Course length | NPTEL recommendation | Typical college use                |
-| ------------- | -------------------- | ---------------------------------- |
-| 4 weeks       | 1 credit             | Often skipped for credit transfer  |
-| 8 weeks       | 2 credits            | Open or department elective        |
-| 12 weeks      | 3 credits            | Sometimes mapped to 3 or 4 credits |
+| Course length | NPTEL recommendation |
+| ------------- | -------------------- |
+| 4 weeks       | 1 credit             |
+| 8 weeks       | 2 credits            |
+| 12 weeks      | 3 credits            |
 
 Your university has the final say on credit weight, whether 4-week courses qualify, and how your NPTEL percentage maps to letter grades.
 
@@ -43,6 +43,6 @@ Your university has the final say on credit weight, whether 4-week courses quali
 In its university credit transfer recommendations on [nptel.ac.in/localchapter](https://nptel.ac.in/localchapter), NPTEL flags two semesters where students frequently get stuck:
 
 - **Your final semester.** Objective exam results take 2 to 3 weeks and subjective papers take 5 to 6 weeks, which can arrive after your university's graduation cutoff. Because NPTEL conducts **no supplementary exams**, failing a mandatory final-semester paper can delay your degree.
-- **Your first semester.** Juggling university rules, SWAYAM weekly deadlines, and credit paperwork in term one leads to missed assignments and unapproved picks.
+- **Your first semester.** Juggling university rules, SWAYAM weekly deadlines, and credit paperwork in term one is a lot to handle at once.
 
-For reliable second-year or third-year electives that many colleges recognise, check whether your department accepts courses such as [Introduction to Database Systems](/courses/106106220) or [Principles of Management](/courses/110107150).
+A second-year or third-year elective is safer. Ask whether your department accepts a course such as [Introduction to Database Systems](/courses/106106220) or [Principles of Management](/courses/110107150).

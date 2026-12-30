@@ -26,7 +26,7 @@ You can use [the course catalog](/courses) on this site to take past weeks as qu
 ## How to work through a past week
 
 1. Finish the lectures or transcript first. Jumping straight to questions trains answer recognition instead of understanding.
-2. Attempt the past week closed-book and work out every step on paper before revealing the key. For algorithm or numerical courses such as the [Design and analysis of algorithms quiz](/courses/106106131/quiz) or the [Introduction to Fluid Mechanics quiz](/courses/112105269/quiz), trace loops and units by hand.
+2. Attempt the past week closed-book and work out every step on paper before revealing the key. For algorithm or numerical courses such as [Design and analysis of algorithms](/courses/106106131) or [Introduction to Fluid Mechanics](/courses/112105269), trace loops and units by hand.
 3. Interrogate the wrong options instead of moving on after spotting the right letter. Ask why the right option holds, and what small change in the question would make another option true instead.
 4. Retry only your misses three days later. In exam week, shuffle questions from every week into a timed quiz so you practise switching topics quickly.
 

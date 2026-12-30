@@ -25,17 +25,17 @@ NPTEL grades each weekly assignment out of 100, averages your best counted weeks
 | 8 weeks       | Best 6 of 8   | 4.17 / 25              |
 | 12 weeks      | Best 8 of 12  | 3.125 / 25             |
 
-In a 12-week course, a full 100 in one week adds 100 divided by 8 times 0.25, which is 3.125 marks to your final score out of 100.
+In a 12-week course, a full 100 in one week adds 100 ÷ 8 × 0.25 = 3.125 marks to your final score out of 100.
 
 ## How missed weeks affect your score
 
 Missing weeks inside your drop buffer costs you zero marks. Once you miss more than the buffer, NPTEL fills the missing slots with zeros.
 
-- Miss 1 to 4 weeks in a 12-week course: your 8 submitted weeks become your best 8. If they average 80%, you get 80 times 0.25 = 20 out of 25.
-- Miss 5 weeks in a 12-week course: you only have 7 scores, so one zero enters the top 8. Even with 100 in all 7 submitted weeks, your average is 700 divided by 8 = 87.5, which gives 21.88 out of 25.
+- Miss 1 to 4 weeks in a 12-week course: your 8 submitted weeks become your best 8. If they average 80%, you get 80 × 0.25 = 20 out of 25.
+- Miss 5 weeks in a 12-week course: you only have 7 scores, so one zero enters the top 8. Even with 100 in all 7 submitted weeks, your average is 700 ÷ 8 = 87.5, which gives 21.88 out of 25.
 - Submit only 3 weeks in a 12-week course: your highest possible total is 300 out of 800, an average of 37.5, which gives 9.38 out of 25. That falls below the 10-mark minimum, so you cannot earn a certificate.
 
-To clear 10 out of 25 in a 12-week course, you must submit at least 4 weeks and average at least 80% across them, adding up to 320 out of 800. If you are already worried about falling short, check [whether you can still pass with a low assignment score](/guides/low-assignment-score).
+To clear 10 out of 25 in a 12-week course, your best 8 weeks must add up to 320 out of 800. That takes at least 4 weeks, with 80 in each. If you are already worried about falling short, check [whether you can still pass with a low assignment score](/guides/low-assignment-score).
 
 ## Quirks that catch students out
 

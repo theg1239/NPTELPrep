@@ -21,17 +21,17 @@ Standard 4-week, 8-week, and 12-week courses count your best 3, best 6, or best 
 
 ## Three realistic score checks
 
-**Clean pass in a 12-week course.** Suppose your best 8 assignments average 84 out of 100, and you score 68 out of 100 in the exam hall. Your assignment part is 84 times 0.25 = 21 out of 25, your exam part is 68 times 0.75 = 51 out of 75, and your final score is 21 + 51 = 72 out of 100. Both minimums are met, so you earn an Elite certificate.
+**Clean pass in a 12-week course.** Suppose your best 8 assignments average 84 out of 100, and you score 68 out of 100 in the exam hall. Your assignment part is 84 × 0.25 = 21 out of 25, your exam part is 68 × 0.75 = 51 out of 75, and your final score is 21 + 51 = 72 out of 100. Both minimums are met, so you earn an Elite certificate.
 
-**Strong exam, weak assignments.** Suppose missed weeks drop your best 8 average to 32 out of 100, and you score 76 out of 100 in the exam. Your assignment part is 32 times 0.25 = 8 out of 25, and your exam part is 76 times 0.75 = 57 out of 75. Your total is 65 out of 100, yet you get no certificate because 8 is below 10.
+**Strong exam, weak assignments.** Suppose missed weeks drop your best 8 average to 32 out of 100, and you score 76 out of 100 in the exam. Your assignment part is 32 × 0.25 = 8 out of 25, and your exam part is 76 × 0.75 = 57 out of 75. Your total is 65 out of 100, yet you get no certificate because 8 is below 10.
 
-**Full assignments, low exam.** Suppose your best 8 assignments average 100 out of 100, and you score 36 out of 100 in the exam. Your assignment part is 25 out of 25, and your exam part is 36 times 0.75 = 27 out of 75. Your total reaches 52 out of 100, yet you still fail because 27 is below 30.
+**Full assignments, low exam.** Suppose your best 8 assignments average 100 out of 100, and you score 36 out of 100 in the exam. Your assignment part is 25 out of 25, and your exam part is 36 × 0.75 = 27 out of 75. Your total reaches 52 out of 100, yet you still fail because 27 is below 30.
 
 ## Work out the exam score you need
 
 Once your weekly assignments close, subtract your assignment score out of 25 from your target final score, then divide the result by 0.75.
 
-Suppose you finish assignments with 20 out of 25 and want 75 overall for Elite + Silver. You need 55 marks from the exam portion, and 55 divided by 0.75 is 73.33, so you need 74 out of 100 in whole exam marks.
+Suppose you finish assignments with 20 out of 25 and want 75 overall for Elite + Silver. You need 55 marks from the exam portion, and 55 ÷ 0.75 = 73.33, so you need 74 out of 100 in whole exam marks.
 
 | If assignments are | Exam for Elite 60 | Exam for Silver 75 |
 | ------------------ | ----------------- | ------------------ |
@@ -39,7 +39,7 @@ Suppose you finish assignments with 20 out of 25 and want 75 overall for Elite +
 | 20 / 25            | 54 / 100          | 74 / 100           |
 | 24 / 25            | 48 / 100          | 68 / 100           |
 
-Two hidden ceilings catch students off guard. First, no matter how high your assignment score is, you still need at least **40 out of 100** in the exam hall to clear 30 out of 75. Second, because the exam tops out at 75 marks, scoring below **15 out of 25** in assignments makes Elite + Gold at 90 overall mathematically impossible even with a 100 in the exam.
+Two hidden ceilings catch students off guard. First, no matter how high your assignment score is, you still need at least **40 out of 100** in the exam hall to clear 30 out of 75. Second, because the exam tops out at 75 marks, scoring below **15 out of 25** in assignments puts Elite + Gold at 90 out of reach, even with 100 in the exam.
 
 ## Courses that do not use 25 and 75
 

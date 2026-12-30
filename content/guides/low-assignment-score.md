@@ -27,7 +27,7 @@ Open the Progress tab on SWAYAM, note your graded scores so far, add 100 for eac
 
 Suppose you skipped Weeks 1 to 4 of a 12-week course during college internals and got 55 in Week 5. If you average 65 across Weeks 6 to 12, your top 8 scores add up to 55 + 455 = 510 out of 800, which scales to 15.94 out of 25.
 
-With all 12 weeks closed, a top-8 sum of 290 out of 800 averages 36.25, and 36.25 times 0.25 is 9.06 out of 25. That misses the 10-mark cutoff.
+With all 12 weeks closed, a top-8 sum of 290 out of 800 averages 36.25, and 36.25 × 0.25 = 9.06 out of 25. That misses the 10-mark cutoff.
 
 Courses with separate programming tests or medical grading may follow different rules, so check your SWAYAM course page first. For how drop buffers work, read the [best 8 of 12 assignments guide](/guides/best-8-of-12-assignments).
 
@@ -55,7 +55,7 @@ NPTEL holds **no supplementary exams**. If you need this course for college cred
 
 When the same course runs in the immediate next semester, NPTEL's guidelines give you two options under the **same email ID**:
 
-- Re-enrol and submit new assignments. NPTEL compares your new assignment score with the immediate previous run and keeps the higher one. Pick this if your old score was under 10 out of 25.
+- Re-enrol and submit new assignments. NPTEL uses the best assignment scores from this run and the one just before it. Pick this if your old score was under 10 out of 25.
 - Register only for the exam. NPTEL reuses your assignment score from the immediate previous run. This only works if your old score already passed 10 out of 25 and you missed or failed the exam.
 
 NPTEL publishes fresh rules each semester, so confirm the carry-forward clause on [nptel.ac.in/semester](https://nptel.ac.in/semester) before paying again.

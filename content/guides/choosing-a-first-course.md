@@ -17,7 +17,7 @@ For your first NPTEL term, pick **one 4-week or 8-week course** with few prerequ
 
 ## Match the course to why you are taking it
 
-If you need college credits, ask your department or Local Chapter SPOC for the approved list before browsing, because some colleges reject 4-week courses. If you want a core subject for class or placements, pick an introductory course in your branch rather than an upper-semester seminar. If you just want to learn how weekly deadlines and proctored exams feel alongside college labs and mid-terms, a short 4-week or 8-week course keeps your schedule light.
+If you need college credits, ask your department or Local Chapter SPOC for the approved list before browsing, because your college decides which courses and lengths earn credit. If you want a core subject for class or placements, pick an introductory course in your branch rather than an upper-semester seminar. If you just want to learn how weekly deadlines and proctored exams feel alongside college labs and mid-terms, a short 4-week or 8-week course keeps your schedule light.
 
 ## Know the actual weekly hours
 
