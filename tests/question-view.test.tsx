@@ -133,3 +133,38 @@ it('draws Markdown bold and code but leaves powers and shell quotes', () => {
   for (const text of ['f**2 + d**2', 'i=`expr i + 1`', '**kwargs, **args'])
     expect(html(text)).toBe(text);
 });
+
+it('drops labels and choices that the scan printed twice', () => {
+  const view = (text: string, options: string[], labels = ['a.', 'b.', 'c.']) =>
+    presentQuestion({
+      kind: 'choice',
+      number: 1,
+      text,
+      multiple: false,
+      answers: [labels[1] ?? ''],
+      options: options.map((option, i) => ({ label: labels[i] ?? '', text: option })),
+    });
+  const q = view('Pick\na) x\nb) y\nc) z', ['a) x', 'b) y', 'c) z']);
+  if (q.kind !== 'choice') throw new Error('Expected choices');
+  expect(q.text).toBe('Pick');
+  expect(q.options.map(o => o.label + o.text)).toEqual(['ax', 'by', 'cz']);
+  expect(q.answers).toEqual(['b']);
+  const pairs = ['a. and b.', 'b. and c.', 'c. and a.'];
+  for (const options of [pairs, ['A. Zewail', 'Porter', 'Evans']]) {
+    const kept = view('Pick', options);
+    expect(kept.kind === 'choice' && kept.options.map(o => o.text)).toEqual(options);
+  }
+});
+
+it('breaks the rows of a matrix but not a program that prints \\n', () => {
+  const text = (value: string) =>
+    presentQuestion({
+      kind: 'text',
+      number: 1,
+      text: value,
+      answers: [{ type: 'number', value: 1 }],
+    }).text;
+  expect(text('A = [5 3]\\n[-3 1]')).toBe('A = [5 3]\n[-3 1]');
+  expect(text('printf("%d\\n", 1)')).toBe('printf("%d\\n", 1)');
+  expect(text('$\\nabla f \\neq 0$')).toBe('$\\nabla f \\neq 0$');
+});
