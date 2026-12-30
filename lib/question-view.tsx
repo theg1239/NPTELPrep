@@ -83,7 +83,7 @@ function inline(text: string, plain = styled) {
     else {
       try {
         const math = signs(
-          renderToString(source, {
+          renderToString(source.replace(/<sup>([^<]*)<\/sup>/g, '^{$1}'), {
             output: 'mathml',
             trust: false,
             throwOnError: true,

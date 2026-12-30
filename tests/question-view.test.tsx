@@ -22,6 +22,7 @@ it('draws subscripts and superscripts, and leaves other tags as written', () => 
   expect(html('e<sup>-x<sup>2</sup></sup> + <i>L</i><sub>a</sub>')).toBe(
     'e<sup>-x<sup>2</sup></sup> + <i>L</i><sub>a</sub>'
   );
+  expect(html('$\\nabla<sup>2</sup>U$')).toContain('<msup>');
   expect(html('The <sub> tag, a <b>b and <sup onclick=x>1</sup>')).toBe(
     'The &lt;sub&gt; tag, a &lt;b&gt;b and &lt;sup onclick=x&gt;1&lt;/sup&gt;'
   );
