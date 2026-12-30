@@ -266,11 +266,13 @@ it('keeps checked answers and a running exam in the current tab when storage is 
   tabHistory();
   const week = start(questions, 'week', 0);
   const checked = advance(week, { type: 'pick', index: 1 }, 1);
-  saveAttempt(undefined, checked);
+  expect(rememberWeek(code, 'Course', { week: 1, ids: ['1-1', '1-2'] })).toBe(false);
+  expect(persist(code, 2, checked, week)).toBe(false);
+  expect(saveAttempt(undefined, checked)).toBe(true);
   expect(restoreAttempt(undefined, week)).toEqual(checked);
   const exam = start(questions, 'exam', 10);
   const answered = advance(exam, { type: 'pick', index: 0 }, 11);
-  saveAttempt('one', answered);
+  expect(saveAttempt('one', answered)).toBe(false);
   expect(restoreAttempt('one', start(questions, 'exam', 20))).toEqual(answered);
   expect(restoreAttempt('two', exam)).toBeUndefined();
 });

@@ -24,6 +24,7 @@ import { Go, savingData } from './go';
 import { Mark } from './icon';
 import { scrolls, Segments } from './controls';
 import { Back, Report, Solution } from './question';
+import { Toast } from './sheet';
 type Item = QuestionView & { week: number };
 type State = Attempt<Item>;
 type Props = {
@@ -189,7 +190,8 @@ function Timer({ ends, duration, expire }: { ends: number; duration: number; exp
 }
 export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now())),
-    [ready, settle] = useState(false);
+    [ready, settle] = useState(false),
+    [message, say] = useState('');
   const router = useRouter();
   const main = useRef<HTMLElement>(null),
     button = useRef<HTMLButtonElement>(null);
@@ -202,8 +204,11 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
   const initialize = useEffectEvent(() => {
     const first = questions[0];
     if (!first) return;
+    let savedStorage = true;
     if (mode === 'week')
-      rememberWeek(code, name, { week: first.week, ids: questions.map(questionId) });
+      savedStorage =
+        rememberWeek(code, name, { week: first.week, ids: questions.map(questionId) }) &&
+        savedStorage;
     const now = Date.now();
     const initial = mode === 'week' ? resumeWeek(code, questions) : start(questions, mode, now);
     const restored = restoreAttempt(attemptKey, initial);
@@ -214,13 +219,16 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     const resumed = advance(saved, { type: 'tick' }, now);
     // Going back can bring up answers that Start over has since cleared.
     const stored = mode === 'week' ? initial : saved;
-    if (resumed !== stored) persist(code, weeks.length, resumed, stored);
+    if (resumed !== stored)
+      savedStorage = persist(code, weeks.length, resumed, stored) && savedStorage;
     update(resumed);
     settle(true);
     if (attemptKey) {
-      saveAttempt(attemptKey, resumed, name);
+      savedStorage = saveAttempt(attemptKey, resumed, name) && savedStorage;
+      if (!savedStorage) say('Could not save your progress on this device.');
       return watchAttempt(attemptKey, initial, update);
     }
+    if (!savedStorage) say('Could not save your progress on this device.');
     if (mode === 'week')
       return watchWeek(code, marks => update(current => syncWeek(current, marks, Date.now())));
   });
@@ -228,10 +236,10 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
   function send(event: Event) {
     const next = advance(state, event, Date.now());
     if (next === state) return;
-    saveAttempt(attemptKey, next, name);
+    let saved = saveAttempt(attemptKey, next, name);
     // Mistakes retried on a week's page have no address, so each week's are listed under one.
     if (!attemptKey && next.mode === 'mistakes')
-      listAttempt(code + ':' + String(q?.week).padStart(8, '0'), next, name);
+      saved = listAttempt(code + ':' + String(q?.week).padStart(8, '0'), next, name) && saved;
     update(next);
     const entry = q ? next.answers[questionId(q)] : undefined;
     const grading = marked(entry) && !checked;
@@ -240,7 +248,8 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       next.phase.kind === 'result' ||
       (event.type === 'restart' && next.mode === 'week')
     )
-      persist(code, weeks.length, next, state);
+      saved = persist(code, weeks.length, next, state) && saved;
+    if (!saved) say('Could not save your progress on this device.');
     if (next.at !== at || ended || next.phase.kind === 'result') {
       requestAnimationFrame(() => {
         main.current?.querySelector('h1')?.focus({ preventScroll: true });
@@ -485,6 +494,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
           </footer>
         </>
       )}
+      <Toast message={message} clear={() => say('')} />
     </main>
   );
 }

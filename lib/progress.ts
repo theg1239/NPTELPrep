@@ -151,7 +151,7 @@ export function recent(code?: string) {
 export function rememberWeek(course: string, name: string, week: Week) {
   const input = readStorage('recentWeek'),
     next = { course, name, ...week, opened: Date.now() };
-  saveStorage('recentWeek', { ...(record(input) ? input : {}), last: next, [course]: next });
+  return saveStorage('recentWeek', { ...(record(input) ? input : {}), last: next, [course]: next });
 }
 export function misses(marks: Marks, legacy: string[]) {
   const ids = new Set(legacy);
@@ -175,7 +175,8 @@ export function persist(
   };
   // Starting a week over clears its answers, but not what is still to retry.
   const over = previous.phase.kind === 'result' && state.mode === 'week';
-  if (over) recordMissed(code, left());
+  let saved = true;
+  if (over) saved = recordMissed(code, left()) && saved;
   let score = 0;
   for (const q of state.questions) {
     const id = questionId(q),
@@ -186,11 +187,13 @@ export function persist(
       if (entry.correct) score++;
     }
   }
-  saveStorage('answers_' + code, marks);
+  saved = saveStorage('answers_' + code, marks) && saved;
   if (state.phase.kind === 'result')
-    recordStudy(code, totalWeeks, {
-      score,
-      total: state.questions.length,
-      missed: left(),
-    });
+    saved =
+      recordStudy(code, totalWeeks, {
+        score,
+        total: state.questions.length,
+        missed: left(),
+      }) && saved;
+  return saved;
 }

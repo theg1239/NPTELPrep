@@ -56,9 +56,11 @@ export function saveAttempt(key: string | undefined, state: Attempt<QuizQuestion
   const snapshot = snapshotOf(key, state, name);
   const current: unknown = globalThis.history?.state?.quizAttempt;
   let page: string | typeof snapshot | undefined = snapshot;
+  let persisted = !key;
   if (key) {
     if (listAttempt(key, state, name)) {
-      if (!current) return;
+      persisted = true;
+      if (!current) return true;
       page = undefined;
     }
   }
@@ -66,20 +68,23 @@ export function saveAttempt(key: string | undefined, state: Attempt<QuizQuestion
     // WebKit limits replaceState calls. Only write the tab storage key to history once.
     const id = typeof current === 'string' ? current : crypto.randomUUID();
     if (saveStorage('quiz_' + id, snapshot, 'sessionStorage')) {
-      if (current === id) return;
+      if (current === id) return persisted;
       page = id;
     }
   }
   try {
     history.replaceState({ ...history.state, quizAttempt: page }, '');
+    return persisted;
   } catch {
     try {
       const state: unknown = globalThis.navigation?.currentEntry?.getState();
       globalThis.navigation?.updateCurrentEntry({
         state: { ...(record(state) ? state : {}), quizAttempt: snapshot },
       });
+      return persisted;
     } catch {
       // Keep the open quiz usable even if the browser refuses all writes.
+      return false;
     }
   }
 }

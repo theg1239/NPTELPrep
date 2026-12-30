@@ -141,7 +141,7 @@ it('matches old bookmark IDs with study-plan titles and links, retaining unknown
   expect(readStorage(key)).toEqual(['transcript-1', '99', 'Unknown title']);
 });
 
-it('reports failed planner and bookmark writes when storage is full', () => {
+it('reports failed planner, bookmark and study writes when storage is full', () => {
   vi.stubGlobal('localStorage', {
     getItem: () => null,
     setItem: () => {
@@ -150,4 +150,6 @@ it('reports failed planner and bookmark writes when storage is full', () => {
   });
   expect(saveTasks('106106126', [])).toBe(false);
   expect(saveBookmarks('106106126', ['lecture-1'])).toBe(false);
+  expect(recordStudy('106106126', 2, 1)).toBe(false);
+  expect(recordStudy('106106126', 2, { score: 1, total: 2, missed: ['1-2'] })).toBe(false);
 });
