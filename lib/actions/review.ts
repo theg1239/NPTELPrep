@@ -1,7 +1,7 @@
 'use server';
 
 import { getCourse } from '@/lib/course-store';
-import { gradable, questionId, questionVersion } from '@/lib/quiz';
+import { gradable, markable, questionId } from '@/lib/quiz';
 
 export async function weekIndex(code: string) {
   const course = await getCourse(code);
@@ -9,12 +9,8 @@ export async function weekIndex(code: string) {
     .map(week => {
       const questions = course.assignments
         .filter(a => a.week === week)
-        .flatMap(a => a.questions.filter(gradable));
-      return {
-        week,
-        ids: questions.map(q => questionId({ ...q, week })),
-        versions: questions.map(questionVersion),
-      };
+        .flatMap(a => a.questions.filter(gradable).map(q => markable(q, week)));
+      return { week, ids: questions.map(questionId), questions };
     })
     .filter(w => w.ids.length);
 }

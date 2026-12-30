@@ -1,10 +1,27 @@
 import { count, isCourseCode, record } from './validate';
-import { readStorage, saveStorage, recordMissed, recordStudy, missedIds } from './storage';
-import { changed, filled, marked, start, type Attempt, type Marks } from './attempt';
+import {
+  readStorage,
+  saveStorage,
+  recordMissed,
+  recordStudy,
+  missedIds,
+  missedVersions,
+} from './storage';
+import {
+  changed,
+  filled,
+  marked,
+  savedMark,
+  slot,
+  start,
+  type Attempt,
+  type Mark,
+  type Marks,
+} from './attempt';
 import { questionId, type QuizQuestion } from './quiz';
 
 export type Week = { week: number; ids: string[] };
-export type IndexedWeek = Week & { versions: string[] };
+export type IndexedWeek = Week & { questions: QuizQuestion[] };
 export function continuation(weeks: Week[], current: number, marks: Marks) {
   const start = Math.max(
     0,
@@ -38,29 +55,56 @@ export function loadMarks(code: string) {
     }
   return marks;
 }
-/** The saved answers, apart from those to questions that have changed since. */
+/** The saved answers by the numbers and answer keys the questions have now. */
 export function currentMarks(code: string, weeks: IndexedWeek[]) {
-  const marks = loadMarks(code),
-    stale = new Set<string>();
-  for (const { ids, versions } of weeks)
-    for (const [i, id] of ids.entries()) {
-      const version = marks[id]?.version;
-      if (version === undefined || version === versions[i]) continue;
-      delete marks[id];
-      stale.add(id);
+  const saved = loadMarks(code),
+    marks: Marks = {};
+  for (const { questions } of weeks)
+    for (const q of questions) {
+      const mark = savedMark(q, saved);
+      if (mark) marks[questionId(q)] = mark;
     }
-  return { marks, stale };
+  return marks;
+}
+/** The mistakes kept apart from the answers, by the numbers the questions have now. */
+export function currentMissed(code: string, weeks: IndexedWeek[], missed: string[]) {
+  const saved = loadMarks(code),
+    versions = missedVersions(code),
+    questions = weeks.flatMap(w => w.questions);
+  return missed.flatMap(id => {
+    const version = versions[id];
+    const q = questions.find(q =>
+      version === undefined
+        ? questionId(q) === id
+        : q.version === version && id.startsWith(q.week + '-')
+    );
+    if (!q || (version === undefined && saved[id] && !savedMark(q, saved))) return [];
+    return [questionId(q)];
+  });
+}
+/** The number itself, or one no question has when another question's entry is there. */
+function free(id: string, taken: object) {
+  let next = id;
+  for (let n = 1000; next in taken; n++) next = id.replace(/\d+$/, String(n));
+  return next;
+}
+function keep(marks: Marks, q: QuizQuestion, mark: Mark) {
+  const id = slot(marks, q) ?? questionId(q),
+    other = marks[id];
+  // The question that had this number may have another one now.
+  if (other && changed(q, other)) marks[free(id, marks)] = other;
+  marks[id] = mark;
 }
 export function resumeWeek<Q extends QuizQuestion>(code: string, questions: Q[]) {
   const marks = loadMarks(code);
   const week = start(questions, 'week', Date.now(), marks);
   let edited = false;
   for (const q of questions) {
-    const id = questionId(q);
-    const answer = week.answers[id];
+    // A page from the cache can be older than the answer, so one to another version stays.
+    const id = slot(marks, q);
+    if (id === undefined) continue;
+    const answer = week.answers[questionId(q)];
     const saved = marks[id];
-    // A page from the cache can be older than the answer, so the answer stays until it is replaced.
-    if (saved && changed(q, saved)) continue;
     if (saved?.correct === answer?.correct && saved?.version === answer?.version) continue;
     if (marked(answer)) marks[id] = answer;
     else delete marks[id];
@@ -160,6 +204,29 @@ export function misses(marks: Marks, legacy: string[]) {
     else ids.add(id);
   return [...ids];
 }
+/** What is still to retry, with the version of each question so that it can be found again. */
+function missedNow(code: string, marks: Marks) {
+  const saved = readStorage('quizProgress'),
+    entry = record(saved) ? saved[code] : null,
+    prior = record(entry) ? entry['missed'] : null,
+    known = missedVersions(code);
+  const left = new Map((missedIds(prior) ? prior : []).map(id => [id, known[id]]));
+  for (const [id, { correct, version }] of Object.entries(marks)) {
+    const [week] = id.split('-');
+    for (const [other, old] of left)
+      if (
+        old === undefined || version === undefined
+          ? other === id
+          : old === version && other.startsWith(week + '-')
+      )
+        left.delete(other);
+    if (!correct) left.set(free(id, Object.fromEntries(left)), version);
+  }
+  return {
+    missed: [...left.keys()],
+    versions: Object.fromEntries([...left].filter(([, version]) => version !== undefined)),
+  };
+}
 export function persist(
   code: string,
   totalWeeks: number,
@@ -167,23 +234,18 @@ export function persist(
   previous: Attempt<QuizQuestion>
 ) {
   const marks = loadMarks(code);
-  const left = () => {
-    const saved = readStorage('quizProgress'),
-      entry = record(saved) ? saved[code] : null;
-    const prior = record(entry) ? entry['missed'] : null;
-    return misses(marks, missedIds(prior) ? prior : []);
-  };
   // Starting a week over clears its answers, but not what is still to retry.
   const over = previous.phase.kind === 'result' && state.mode === 'week';
   let saved = true;
-  if (over) saved = recordMissed(code, left()) && saved;
+  if (over) saved = recordMissed(code, missedNow(code, marks)) && saved;
   let score = 0;
   for (const q of state.questions) {
     const id = questionId(q),
       entry = state.answers[id];
-    if (over) delete marks[id];
+    const old = over ? slot(marks, q) : undefined;
+    if (old !== undefined) delete marks[old];
     if (marked(entry)) {
-      if (!marked(previous.answers[id])) marks[id] = entry;
+      if (!marked(previous.answers[id])) keep(marks, q, entry);
       if (entry.correct) score++;
     }
   }
@@ -193,7 +255,7 @@ export function persist(
       recordStudy(code, totalWeeks, {
         score,
         total: state.questions.length,
-        missed: left(),
+        ...missedNow(code, marks),
       }) && saved;
   return saved;
 }

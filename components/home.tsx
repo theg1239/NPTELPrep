@@ -113,7 +113,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       const { course, name, week } = item;
       if (continuation([item], week, loadMarks(course))) return;
       const weeks = await weekIndex(course).catch(() => undefined);
-      const next = weeks && continuation(weeks, week, currentMarks(course, weeks).marks);
+      const next = weeks && continuation(weeks, week, currentMarks(course, weeks));
       const done = weeks?.length ? 'Every week done' : 'Week ' + week + ' done';
       const current = latest().week;
       if (

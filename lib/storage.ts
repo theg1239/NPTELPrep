@@ -58,6 +58,7 @@ function entries<T>(key: string, valid: (value: unknown, id: string) => value is
 }
 
 type Progress = { score: number; total: number; missed: string[] };
+type Missed = { missed: string[]; versions?: Record<string, unknown> };
 
 export function missedIds(value: unknown): value is string[] {
   return (
@@ -122,12 +123,26 @@ export async function reviewIds(
   return [...missed];
 }
 
-export function recordMissed(course: string, missed: string[]) {
+export function recordMissed(course: string, missed: Missed) {
   const { all, entry } = quizRecord(course);
-  return saveStorage('quizProgress', { ...all, [course]: { ...entry, missed } });
+  return saveStorage('quizProgress', { ...all, [course]: { ...entry, ...missed } });
 }
 
-export function recordStudy(course: string, totalWeeks: number, activity: number | Progress) {
+/** The version each missed question had, by the number it had then. */
+export function missedVersions(course: string) {
+  const { versions } = quizRecord(course).entry,
+    result: Record<string, string> = {};
+  if (record(versions))
+    for (const [id, version] of Object.entries(versions))
+      if (missedIds([id]) && typeof version === 'string') result[id] = version;
+  return result;
+}
+
+export function recordStudy(
+  course: string,
+  totalWeeks: number,
+  activity: number | (Progress & Missed)
+) {
   const viewed = viewedWeeks(course);
   let saved = true;
   if (typeof activity === 'number') {

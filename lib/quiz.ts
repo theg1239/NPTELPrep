@@ -239,6 +239,15 @@ export function questionVersion(question: Question) {
   return (hash >>> 0).toString(36);
 }
 
+/** What it takes to mark an answer. Only a typed one needs the wording of its question. */
+export function markable(question: Question, week: number): QuizQuestion {
+  const version = questionVersion(question);
+  if (question.kind === 'text') return { ...question, week, version };
+  const { kind, number, multiple, options, answers } = question;
+  const labels = options.map(({ label }) => ({ label, text: '' }));
+  return { kind, number, text: '?', multiple, options: labels, answers, week, version };
+}
+
 export function weekNumber(value: unknown) {
   return typeof value === 'string' && /^(0|[1-9]\d{0,8})$/.test(value) ? Number(value) : undefined;
 }
