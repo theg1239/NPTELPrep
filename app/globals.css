@@ -2678,6 +2678,9 @@ main {
   .play > .foot {
     padding-block: 6px max(6px, env(safe-area-inset-bottom));
   }
+  .player :is(video, iframe) {
+    width: min(100%, calc((100dvh - 64px) * 16 / 9));
+  }
 }
 
 /* A desktop zoomed to 400%. Phones stay taller than this, even with the keyboard open. */
