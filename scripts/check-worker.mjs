@@ -3,26 +3,28 @@ import assert from 'node:assert/strict';
 const origin = 'http://127.0.0.1:' + (process.argv[2] || 4173);
 const course = '/courses/106106126';
 const checks = [
-  ['/', 'Explore Courses'],
-  ['/about', 'Course Catalog'],
-  ['/courses', 'Programming and Data Structures'],
-  [course, 'Quiz Options'],
+  ['/', 'Practise past NPTEL assignments'],
+  ['/about', 'Streamline'],
+  ['/courses', 'All courses'],
+  ['/courses?subject=106', 'Computer Science'],
+  [course, 'Make a quiz'],
+  [course + '/week/1', 'first in, first out'],
+  [course + '/week/2', 'How many bits'],
+  [course + '/week/99', '', 404],
+  [course + '/week/0x1', '', 404],
   [course + '/practice', 'first in, first out'],
-  [course + '/practice?week=2', 'How many bits'],
-  ...['practice', 'progress', 'quick', 'timed', 'weekly'].map(type => [
-    course + '/quiz/' + type,
-    'first in, first out',
-  ]),
-  [course + '/quiz/weekly?weeks=2', 'How many bits'],
-  [course + '/quiz/progress?review=2-1', 'How many bits'],
-  [course + '/materials', 'Introduction transcript'],
-  [course + '/materials/transcript-1', 'lecture.pdf'],
-  [course + '/videos', 'Introduction to programming'],
-  [course + '/study-planner', 'Study Planner'],
-  [course + '/discussions', 'No discussions found'],
-  ['/courses/106106127', 'Introduction to Algorithms'],
-  ['/courses/106106127/materials', 'Reading list'],
-  ['/sitemap.xml', 'https://nptelprep.in' + course],
+  [course + '/flashcards?week=2', 'How many bits'],
+  [course + '/flashcards?week=1&week=2', '', 404],
+  [course + '/quiz', 'first in, first out'],
+  [course + '/quiz?weeks=2&style=exam', 'How many bits'],
+  [course + '/quiz?review=2-1', 'How many bits'],
+  [course + '/lectures', 'Introduction to programming'],
+  [course + '/lectures?material=transcript-1', 'lecture.pdf'],
+  [course + '/study-planner', 'Add a task'],
+  [course + '/discussions', 'No posts here yet'],
+  ['/courses/106106127', 'No questions yet'],
+  ['/courses/106106127/lectures', 'Reading list'],
+  ['/sitemap.xml', 'https://nptelprep.in/courses/'],
   ['/robots.txt', 'sitemap.xml'],
   [course + '/quiz/bogus', '', 404],
   [course + '/practice?week=99', '', 404],
@@ -33,15 +35,34 @@ const checks = [
   ['/api/auth/providers', '{}'],
 ];
 const errors = [];
+for (const [old, target] of [
+  ['/materials', '/lectures'],
+  ['/videos', '/lectures'],
+  ['/materials/transcript-1', '/lectures?material=transcript-1'],
+  ['/quiz/practice', '/quiz?count=all'],
+  ['/quiz/timed', '/quiz?style=exam&count=50'],
+  ['/quiz/quick', '/quiz?style=exam&count=10'],
+  ['/quiz/progress', ''],
+  ['/quiz/progress?review=2-1', '/quiz?review=2-1'],
+  ['/quiz/weekly?weeks=2', '/week/2'],
+  ['/quiz/weekly', '/quiz?count=all'],
+]) {
+  const response = await fetch(origin + course + old, { redirect: 'manual' });
+  assert.equal(response.status, 308, old);
+  assert.equal(response.headers.get('location'), course + target);
+}
+
 await Promise.all(
   checks.map(async ([path, marker, status = 200]) => {
     const response = await fetch(origin + path);
     const body = await response.text();
     const cache = response.headers.get('cache-control');
+    if (path === course + '/week/1') assert.ok(!body.includes('How many bits'));
+    if (path === '/sitemap.xml') assert.doesNotMatch(body, /\/(materials|videos)</);
+    if (path === course + '/discussions') assert.doesNotMatch(body, />New post<|>Reply</);
     const expectedPrivate =
       path.includes('?') ||
-      path.endsWith('/quick') ||
-      path.endsWith('/timed') ||
+      path.endsWith('/quiz') ||
       path.includes('discussions') ||
       path.startsWith('/api/') ||
       status !== 200;
