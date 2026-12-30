@@ -232,15 +232,16 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     )
       return;
     const el = document.activeElement;
-    if (e.key === 'Enter' && !el?.matches('button,a')) {
+    // Holding the key down must not run through the rest of the quiz.
+    if (e.key === 'Enter' && (e.repeat || !el?.matches('button,a'))) {
       e.preventDefault();
-      next();
+      if (!e.repeat) next();
       return;
     }
     if (el?.matches('input,textarea,select')) return;
     if (e.key === 'ArrowRight') {
       e.preventDefault();
-      next();
+      if (!e.repeat) next();
     } else if (e.key === 'ArrowLeft' && at) {
       e.preventDefault();
       send({ type: 'go', at: at - 1 });
