@@ -9,7 +9,8 @@ import { Mark } from './icon';
 import { Listings } from './listings';
 export function Search({ side, children }: { side: ReactNode; children: ReactNode }) {
   const input = useRef<HTMLInputElement>(null),
-    results = useRef<HTMLDivElement>(null);
+    results = useRef<HTMLDivElement>(null),
+    submitted = useRef(false);
   const [query, set] = useState('');
   const { load, courses, failed } = useCourseIndex();
   const [resume, update] = useState<{
@@ -18,18 +19,16 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     done?: string;
     next?: { week: number; at: number; total: number } | undefined;
   }>();
-  useLayoutEffect(() => {
-    const saved: unknown = history.state?.courseSearch;
-    if (typeof saved === 'string' && saved) {
-      set(saved);
-      void load();
-    }
-  }, [load]);
   useEffect(() => {
     if (location.hash === '#search') input.current?.focus();
   }, []);
   useLayoutEffect(() => {
     function refresh() {
+      const saved: unknown = history.state?.courseSearch;
+      if (typeof saved === 'string' && saved) {
+        set(saved);
+        void load();
+      }
       const item = recent();
       // Holds the card's place, as the script in the document head does on a full load.
       if (item) document.documentElement.dataset['resume'] = '';
@@ -40,7 +39,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     refresh();
     window.addEventListener('pageshow', refresh);
     return () => window.removeEventListener('pageshow', refresh);
-  }, []);
+  }, [load]);
   // With the last week finished, the server says which one follows. That needs a mounted router.
   useEffect(() => {
     let active = true;
@@ -62,6 +61,11 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       window.removeEventListener('pageshow', refresh);
     };
   }, []);
+  useEffect(() => {
+    if (!submitted.current || (!courses && !failed)) return;
+    submitted.current = false;
+    if (courses) results.current?.querySelector('a')?.click();
+  }, [courses, failed]);
   const hits = courses ? searchCatalog(courses, query) : [];
   return (
     <>
@@ -80,14 +84,23 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
             enterKeyHint="go"
             value={query}
             onFocus={load}
+            onBlur={() => {
+              submitted.current = false;
+            }}
             onChange={e => {
+              submitted.current = false;
               if (history.state?.courseSearch)
                 history.replaceState({ ...history.state, courseSearch: '' }, '');
               set(e.target.value);
               void load();
             }}
             onKeyDown={e => {
-              if (e.key === 'Enter') results.current?.querySelector('a')?.click();
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing || !query.trim()) return;
+              if (courses) results.current?.querySelector('a')?.click();
+              else {
+                submitted.current = true;
+                void load();
+              }
             }}
           />
         </label>
