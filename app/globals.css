@@ -2737,6 +2737,8 @@ main {
     --dim: #444;
     --line: #ccc;
     --soft: #f5f5f5;
+    --hi: #1452cc;
+    --on: #fff;
     --ok: #0b5d33;
     --okbg: #eef7f1;
     --no: #9e1c13;
@@ -2750,6 +2752,7 @@ main {
   }
   .bar,
   .site,
+  .tabs,
   .qhead .back,
   .qhead .ib,
   .tools,
@@ -2760,12 +2763,16 @@ main {
   .script-error {
     display: none !important;
   }
+  .hasnav {
+    padding-bottom: 0;
+  }
   .quiz {
     max-width: none;
     min-height: 0;
     padding: 0;
   }
   .qhead {
+    display: block;
     min-height: 0;
     padding: 0 0 12px;
     border-bottom: 2px solid #ccc;
@@ -2790,6 +2797,7 @@ main {
   .read .ro {
     margin-top: 8px;
   }
+  .wrongs .ro li.good,
   .ro .good {
     border: 1.5px solid #0b5d33;
     -webkit-print-color-adjust: exact;
