@@ -25,6 +25,11 @@ type Store = {
 const lookups = 10,
   opened = 5;
 
+/** The words of a pasted line. A PDF marks where a word may break with characters nobody sees. */
+export function pastedWords(query: string) {
+  return questionWords(query.replace(/[\u00ad\u200b\u2060\ufeff]/g, '')).slice(0, 120);
+}
+
 function isIndex(value: unknown): value is QuestionIndex {
   return (
     record(value) &&
@@ -40,7 +45,7 @@ export async function findQuestions(query: string, store: Store): Promise<FoundQ
   const index = await store.read(INDEX_KEY);
   if (!isIndex(index)) return [];
   const { version, questions, courses, common } = index;
-  const words = questionWords(query).slice(0, 120);
+  const words = pastedWords(query);
   const held = (word: string) => (Object.hasOwn(common, word) ? (common[word] ?? 0) : 0);
   const rare = words
     .filter(word => held(word) <= most)
@@ -91,13 +96,17 @@ export async function findQuestions(query: string, store: Store): Promise<FoundQ
       if (!question) return [];
       const has = new Set(questionWords(allText(question))),
         own = questionWords(question.text),
-        shared = total(own.filter(word => typed.has(word)));
+        shared = total(own.filter(word => typed.has(word))),
+        held = shared / (total(own) || 1);
       const matched = words.filter(word => has.has(word)),
         share = total(matched) / asked;
+      // A forwarded message carries names, times and other questions around the whole of this one.
+      const known = total(matched),
+        whole = (shared > 20 && held > 0.8) || (known > 20 && known > 0.8 * total([...has]));
       // One word out of two is a different question. A long line may hold a slip or a stray label.
-      if (matched.length < words.length && (matched.length < 3 || share < 0.6)) return [];
+      if (!whole && matched.length < words.length && (matched.length < 3 || share < 0.6)) return [];
       return {
-        fit: share + (0.3 * shared) / asked + (0.3 * shared) / (total(own) || 1),
+        fit: share + (0.3 * shared) / asked + 0.3 * held,
         found: {
           code: document.code,
           course: clean(document.name),

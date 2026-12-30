@@ -91,10 +91,50 @@ it('finds a question from a line of it, with its options or with a slip', async 
     1,
   ]);
   expect(await at('photosynthesis in green plants')).toBeUndefined();
+  expect(await at('Which da\u00adta struc\u00adture uses first in, first out order?')).toEqual([
+    '106106126',
+    1,
+    1,
+  ]);
 });
 
 it('finds no questions before the index is there', async () => {
   const empty = { ...store, read: async () => undefined };
   expect(files.has(INDEX_KEY)).toBe(true);
   expect(await findQuestions('first in first out', empty)).toEqual([]);
+});
+
+it('finds a question inside a forwarded message or a copied results page', async () => {
+  const [course] = courses;
+  const asked =
+    'Regularization of a contractive autoencoder is imposed on which layer activations?';
+  const others = Array.from({ length: 200 }, (_, i) => ({
+    kind: 'choice' as const,
+    multiple: false,
+    number: i + 1,
+    text: i ? 'Filler' + i + ' about topic' + i : asked,
+    options: [
+      { label: 'A', text: 'Weights' },
+      { label: 'B', text: 'Hidden units' },
+    ],
+    answers: ['A'],
+  }));
+  const document = {
+    ...course,
+    weeks: [1],
+    assignments: [{ week: 1, title: '', questions: others }],
+  };
+  const index = indexQuestions([document], () => 'v1');
+  const at = (query: string) =>
+    findQuestions(query, {
+      read: async key => JSON.parse(index.get(key) ?? 'null'),
+      course: async () => document,
+    });
+  const forwarded = `[30/12/26, 10:15:22 PM] Rahul Sharma: good evening everyone, assignment closes tonight
+[30/12/26, 10:16:02 PM] Priya: *Q12.* ${asked}
+• A. Weights
+• B. Hidden units
+please somebody tell the answer quickly before midnight, thanks friends`;
+  expect(await at(forwarded)).toMatchObject([{ week: 1, number: 1 }]);
+  expect(await at('Which optimizer imposed a penalty before midnight, friends?')).toEqual([]);
 });

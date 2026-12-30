@@ -3,6 +3,19 @@ import hooks from 'eslint-plugin-react-hooks';
 import next from '@next/eslint-plugin-next';
 import prettier from 'eslint-config-prettier';
 
+const typed = [
+  { selector: 'TSAnyKeyword', message: 'Narrow unknown input at the boundary.' },
+  { selector: 'TSNonNullExpression', message: 'Handle the missing value.' },
+  {
+    selector: "TSAsExpression:not([typeAnnotation.typeName.name='const']), TSTypeAssertion",
+    message: 'Only as const is allowed.',
+  },
+];
+const readable = {
+  selector: 'Literal[regex.pattern=/\\(\\?<[=!]/]',
+  message: 'Safari before 16.4 cannot read a script with a lookbehind, so no page would open.',
+};
+
 export default [
   {
     ignores: [
@@ -29,16 +42,18 @@ export default [
       ...next.configs['core-web-vitals'].rules,
       ...hooks.configs.flat.recommended.rules,
       'react-hooks/set-state-in-effect': 'warn',
-      'no-restricted-syntax': [
-        'error',
-        { selector: 'TSAnyKeyword', message: 'Narrow unknown input at the boundary.' },
-        { selector: 'TSNonNullExpression', message: 'Handle the missing value.' },
-        {
-          selector: "TSAsExpression:not([typeAnnotation.typeName.name='const']), TSTypeAssertion",
-          message: 'Only as const is allowed.',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...typed, readable],
     },
+  },
+  {
+    // These only run on the server.
+    files: [
+      'lib/{portable-math,question-view,seo,text-blocks,tidy-question}.{ts,tsx}',
+      'scripts/**',
+      'tests/**',
+      'worker/**',
+    ],
+    rules: { 'no-restricted-syntax': ['error', ...typed] },
   },
   prettier,
 ];

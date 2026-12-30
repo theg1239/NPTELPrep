@@ -302,8 +302,8 @@ function stem(word: string) {
   if (known === undefined) {
     known = singular(word)
       .replace('isat', 'izat')
-      .replace(/(?<=[a-z]{3})our$/, 'or')
-      .replace(/(?<=[bt])re$/, 'er')
+      .replace(/([a-z]{3})our$/, '$1or')
+      .replace(/([bt])re$/, '$1er')
       .replace(/lling$/, 'ling');
     stems.set(word, known);
   }
@@ -545,7 +545,7 @@ function spellOut(terms: string[]) {
   return terms.flatMap(p => shortForms.get(p)?.split(' ') ?? [p]);
 }
 export function searchCatalog(courses: Listing[], query: string) {
-  const code = /(?<!\d)\d{9}(?!\d)/.exec(query)?.[0],
+  const code = /(?:^|\D)(\d{9})(?!\d)/.exec(query)?.[1],
     coded = code && courses.find(c => c.code === code);
   if (coded) return [coded];
   const rank = ranker(courses);

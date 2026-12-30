@@ -52,7 +52,7 @@ export default async function Answers(props: Props) {
                   {item.options.map((o, j) => {
                     const good = item.answers.includes(o.label);
                     return (
-                      <li key={o.label} className={good ? 'good' : ''}>
+                      <li key={o.label} data-label={o.label} className={good ? 'good' : ''}>
                         <span>
                           {good ? (
                             <>

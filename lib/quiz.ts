@@ -20,8 +20,8 @@ function unspaced(text: string) {
 function word(text: string) {
   return unspaced(text)
     .normalize('NFD')
-    .replace(/(?<=[a-z])\p{M}+/gu, '')
-    .replace(/(?<=[a-z])-(?=[a-z])/g, ' ')
+    .replace(/([a-z])\p{M}+/gu, '$1')
+    .replace(/([a-z])-(?=[a-z])/g, '$1 ')
     .replace(/^(?:an?|the) (?=.)/, '')
     .replace(/([a-z]{3})s$/, '$1');
 }
@@ -103,9 +103,9 @@ function units(text: string) {
     .replace(/\bmicrons?\b/g, 'μm')
     .replace(/\bu(?=(?:[mhfasvw]|sec)\b)/g, 'μ')
     .replace(
-      /(?<![a-z])(kilo|mega|milli|micro|nano|pico)?([kmnpμ]?)[ -]?(volt|ampere|amp|watt|ohm|newton|hertz|joule|meter|metre|second|sec|radian|decibel)s?(?![a-z])/g,
-      (_, prefix: string | undefined, letter: string, name: string) =>
-        (prefix ? symbols[prefix] : letter) + (symbols[name] ?? name)
+      /(^|[^a-z])(kilo|mega|milli|micro|nano|pico)?([kmnpμ]?)[ -]?(volt|ampere|amp|watt|ohm|newton|hertz|joule|meter|metre|second|sec|radian|decibel)s?(?![a-z])/g,
+      (_, before: string, prefix: string | undefined, letter: string, name: string) =>
+        before + (prefix ? symbols[prefix] : letter) + (symbols[name] ?? name)
     );
 }
 

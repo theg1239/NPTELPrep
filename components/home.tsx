@@ -36,6 +36,15 @@ function latest() {
   const past = (time: number) => (time > now ? 0 : time);
   return quiz && (!week || past(quiz.saved) > past(week.opened)) ? { quiz } : { week };
 }
+/** The search an address holds. It follows the #, so the page itself is the same for everyone. */
+function sharedSearch() {
+  return new URLSearchParams(location.hash.slice(1)).get('q') ?? '';
+}
+function shareSearch(query: string) {
+  if (query === sharedSearch()) return;
+  const hash = query && '#' + new URLSearchParams({ q: query });
+  history.replaceState(history.state, '', location.pathname + location.search + hash);
+}
 function weekCard(course: string, name: string, next: ReturnType<typeof continuation>, done = '') {
   return {
     course,
@@ -79,7 +88,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
   }, [load]);
   useLayoutEffect(() => {
     function refresh() {
-      const saved: unknown = input.current?.value || history.state?.courseSearch;
+      const saved: unknown = input.current?.value || history.state?.courseSearch || sharedSearch();
       if (typeof saved === 'string' && saved) {
         set(saved);
         restore(saved);
@@ -105,6 +114,21 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     }
     return watchStorage(resumeKey, refresh);
   }, [load]);
+  useEffect(() => {
+    // Writing an address stops a page that is opening.
+    const timer = setTimeout(() => {
+      if (!document.querySelector('.going')) shareSearch(query.trim().slice(0, 600));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+  useEffect(() => {
+    function follow() {
+      const shared = sharedSearch();
+      if (shared) set(shared);
+    }
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
   // With the last week finished, the server says which one follows. It is also asked about a week
   // opened long ago, which can have other questions by now. That needs a mounted router.
   useEffect(() => {
@@ -261,8 +285,9 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
           className="body"
           ref={results}
           onClickCapture={e => {
-            if (e.target instanceof Element && e.target.closest('a'))
-              history.replaceState({ ...history.state, courseSearch: query }, '');
+            if (!(e.target instanceof Element && e.target.closest('a'))) return;
+            shareSearch(query.trim().slice(0, 600));
+            history.replaceState({ ...history.state, courseSearch: query }, '');
           }}
         >
           {hits.length ? (
