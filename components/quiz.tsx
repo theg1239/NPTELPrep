@@ -3,9 +3,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
 import {
   advance,
+  examTime,
   filled,
   marked,
   start,
+  stray,
   timeNotice,
   type Attempt,
   type Event,
@@ -140,7 +142,11 @@ function Result({
               <li key={id}>
                 <div className="t">{q.content}</div>
                 <div className="t">
-                  <Solution q={q} mistake={a?.correct === false ? a : undefined} />
+                  <Solution
+                    q={q}
+                    mistake={a?.correct === false ? a : undefined}
+                    skipped={!marked(a)}
+                  />
                 </div>
               </li>
             );
@@ -152,13 +158,21 @@ function Result({
     </>
   );
 }
-function Timer({ ends, duration, expire }: { ends: number; duration: number; expire: () => void }) {
+function Timer({
+  ends,
+  duration,
+  tick: send,
+}: {
+  ends: number;
+  duration: number;
+  tick: () => void;
+}) {
   const [now, set] = useState(ends - duration),
     [notice, say] = useState('');
   const left = (time: number) => Math.max(0, Math.ceil((ends - time) / 1000));
   const tick = useEffectEvent(() => {
     const time = Date.now();
-    if (time >= ends) expire();
+    if (time >= ends || ends - time > duration) send();
     else {
       set(time);
       say(said => timeNotice(left(now), left(time)) ?? said);
@@ -176,10 +190,15 @@ function Timer({ ends, duration, expire }: { ends: number; duration: number; exp
       window.removeEventListener('pageshow', tick);
     };
   }, [ends]);
-  const seconds = left(now);
+  const seconds = Math.min(left(now), duration / 1000);
   return (
     <>
-      <span className={seconds < 30 ? 'clock low' : 'clock'} role="timer">
+      <span
+        className={seconds < 30 ? 'clock low' : 'clock'}
+        role="timer"
+        // Going from 10:00 to 9:59 must not move the text beside it.
+        style={{ minWidth: String(duration / 60000).length + 2.6 + 'ch' }}
+      >
         {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
       </span>
       <span className="sr" role="status">
@@ -195,6 +214,7 @@ export function enterAdvances(
 ) {
   return clickedOption || !el?.closest('button,a');
 }
+const unpressed = { action: '', time: -Infinity };
 export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now())),
     [ready, settle] = useState(false),
@@ -202,6 +222,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
   const router = useRouter();
   const main = useRef<HTMLElement>(null),
     button = useRef<HTMLButtonElement>(null),
+    pressed = useRef(unpressed),
     clickedOption = useRef<HTMLButtonElement>(null),
     warned = useRef(false);
   // Once is enough: it would fail again after every answer.
@@ -248,6 +269,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
   });
   useLayoutEffect(() => initialize(), []);
   function send(event: Event) {
+    if (event.type === 'pick' || event.type === 'type') pressed.current = unpressed;
     const next = advance(state, event, Date.now());
     if (next === state) return;
     let saved = saveAttempt(attemptKey, next, name);
@@ -271,8 +293,14 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       });
     } else if (grading) requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
   }
+  const needCheck = phase.kind === 'practice' && !checked && filled(current);
+  const action = needCheck ? 'Check' : last ? 'Finish' : filled(current) ? 'Next' : 'Skip';
   function next() {
-    if (phase.kind === 'practice' && !checked && filled(current)) send({ type: 'check' });
+    const press = { action, time: performance.now() },
+      before = pressed.current;
+    pressed.current = press;
+    if (stray(before, press)) return;
+    if (needCheck) send({ type: 'check' });
     else send(last ? { type: 'finish' } : { type: 'go', at: at + 1 });
   }
   const keydown = useEffectEvent((e: KeyboardEvent) => {
@@ -356,7 +384,6 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
           ? 'Your mistakes'
           : 'Quiz';
   const hint = q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text);
-  const needCheck = phase.kind === 'practice' && !checked && filled(current);
   return (
     <main
       className={ended ? 'quiz end' : 'quiz play'}
@@ -378,9 +405,9 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
             <div className="status">
               {phase.kind === 'exam' && (
                 <Timer
-                  duration={state.questions.length * 60000}
+                  duration={examTime(state.questions)}
                   ends={phase.ends}
-                  expire={() => send({ type: 'tick' })}
+                  tick={() => send({ type: 'tick' })}
                 />
               )}
               <span>
@@ -514,7 +541,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
               className={filled(current) ? 'btn' : 'btn quiet'}
               onClick={next}
             >
-              {needCheck ? 'Check' : last ? 'Finish' : filled(current) ? 'Next' : 'Skip'}
+              {action}
             </button>
           </footer>
         </>

@@ -1292,6 +1292,10 @@ dialog .none {
   font-size: 1.2353rem;
   font-weight: 700;
 }
+/* The page arrives with a full clock, before the saved exam is read. */
+[aria-busy='true'] .clock {
+  visibility: hidden;
+}
 .clock.low {
   color: var(--no);
 }
@@ -1326,6 +1330,9 @@ dialog .none {
 }
 .was.bad {
   color: var(--no);
+}
+.was.left {
+  color: var(--dim);
 }
 .wrongs .fig {
   margin: 14px 0;

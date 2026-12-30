@@ -29,3 +29,16 @@ it('shows each right, missed and wrong choice once when reviewing a partial answ
   expect(words).toContain('Right answer: Five (missed)');
   expect(words).not.toContain('Six');
 });
+
+it('says which questions were not answered when reviewing all of them', () => {
+  const q = presentQuestion({
+    kind: 'text',
+    number: 1,
+    text: 'How many bits are in a byte?',
+    answers: [{ type: 'number', value: 8 }],
+  });
+  const skipped = renderToStaticMarkup(<Solution q={q} skipped />);
+  expect(skipped).toContain('Not answered');
+  expect(skipped).toContain('Right answer: </span>8');
+  expect(renderToStaticMarkup(<Solution q={q} />)).not.toContain('Not answered');
+});

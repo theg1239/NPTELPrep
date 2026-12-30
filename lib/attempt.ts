@@ -23,6 +23,9 @@ export type Event =
   | { type: 'tick' }
   | { type: 'restart' }
   | { type: 'retry' };
+export function examTime(questions: unknown[]) {
+  return questions.length * 60000;
+}
 export function start<Q extends QuizQuestion>(
   questions: Q[],
   mode: Mode,
@@ -50,9 +53,14 @@ export function start<Q extends QuizQuestion>(
       mode === 'week' && at === -1
         ? { kind: 'result', expired: false }
         : mode === 'exam'
-          ? { kind: 'exam', ends: now + questions.length * 60000 }
+          ? { kind: 'exam', ends: now + examTime(questions) }
           : { kind: 'practice' },
   };
+}
+type Press = { action: string; time: number };
+/** The second half of a double tap, on a button that the first half has turned into another one. */
+export function stray(before: Press, press: Press) {
+  return before.action !== press.action && press.time - before.time < 400;
 }
 /** What to say aloud as an exam clock passes 5 minutes, 1 minute, 30 seconds and 10 seconds. */
 export function timeNotice(before: number, left: number) {
@@ -88,6 +96,9 @@ export function advance<Q extends QuizQuestion>(
   now: number
 ): Attempt<Q> {
   const { questions, at, phase, answers } = state;
+  // The device's clock was put back. No exam has more time left than it started with.
+  if (phase.kind === 'exam' && phase.ends - now > examTime(questions))
+    return advance({ ...state, phase: { ...phase, ends: now + examTime(questions) } }, event, now);
   if (phase.kind === 'result') {
     if (event.type === 'restart') return start(questions, state.mode, now);
     if (event.type === 'retry')

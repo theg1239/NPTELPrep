@@ -89,7 +89,22 @@ function AnswerLine({ children, bad = false }: { children: ReactNode; bad?: bool
     </div>
   );
 }
-export function Solution({ q, mistake }: { q: QuestionView; mistake?: ResponseValue | undefined }) {
+export function Solution({
+  q,
+  mistake,
+  skipped = false,
+}: {
+  q: QuestionView;
+  mistake?: ResponseValue | undefined;
+  skipped?: boolean;
+}) {
+  if (skipped)
+    return (
+      <>
+        <div className="was left">Not answered</div>
+        <Solution q={q} />
+      </>
+    );
   if (q.kind === 'text')
     return (
       <>
