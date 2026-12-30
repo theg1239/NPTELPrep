@@ -105,7 +105,7 @@ export function Lectures({
           label="Lectures"
           options={[
             ['all', 'All'],
-            ['docs', 'Documents'],
+            ['docs', 'Transcripts'],
             ['saved', 'Saved'],
           ]}
           value={filter}
@@ -129,12 +129,19 @@ export function Lectures({
                   <small>
                     {book
                       ? 'All transcripts in one file'
-                      : (number ? 'Lecture ' + number : '') +
-                        (doc.type === 'transcript'
-                          ? ' transcript'
+                      : number
+                        ? 'Lecture ' +
+                          number +
+                          (doc.type === 'transcript'
+                            ? ' transcript'
+                            : doc.type === 'audio'
+                              ? ' audio'
+                              : '')
+                        : doc.type === 'transcript'
+                          ? 'Transcript'
                           : doc.type === 'audio'
-                            ? ' audio'
-                            : '')}
+                            ? 'Audio'
+                            : ''}
                   </small>
                 </span>
               </>

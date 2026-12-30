@@ -83,6 +83,7 @@ it('gives repeated report and lecture action buttons distinct accessible names',
   );
   expect(lecturesHtml).toContain('aria-label="Add Introduction to programming to planner"');
   expect(lecturesHtml).toContain('aria-label="Save Introduction to programming"');
+  expect(lecturesHtml).toContain('>Transcripts<');
 });
 
 it('opens lectures directly when a listed course has no practice weeks', () => {
