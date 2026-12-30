@@ -1,6 +1,6 @@
-import { grade, questionId, type QuizQuestion } from './quiz';
+import { attemptSeed, grade, questionId, type QuizQuestion } from './quiz';
 import { answered, changed, filled, validResponse, type Attempt } from './attempt';
-import { count, record } from './validate';
+import { count, isCourseCode, record } from './validate';
 import { missedIds, readStorage, saveStorage } from './storage';
 
 const storageKey = 'quizAttempts';
@@ -10,16 +10,54 @@ function snapshots(): Record<string, unknown>[] {
   return Array.isArray(raw) ? raw.filter(record) : [];
 }
 
-export function saveAttempt(key: string | undefined, state: Attempt<QuizQuestion>) {
+function snapshotOf(key: string | undefined, state: Attempt<QuizQuestion>, name: string) {
   const { phase, answers, mode, at, questions } = state;
-  const snapshot = { key, phase, answers, mode, at, ids: questions.map(questionId) };
+  const open = phase.kind !== 'result' && Object.values(answers).some(filled);
+  const ids = questions.map(questionId);
+  return { key, name, open, saved: Date.now(), phase, answers, mode, at, ids };
+}
+
+/** Puts an attempt first in the list every tab shares. Finished ones make way for the others. */
+export function listAttempt(key: string, state: Attempt<QuizQuestion>, name = '') {
+  let finished = 4;
+  const others = snapshots()
+    .filter(s => s['key'] !== key && (s['open'] === true || finished-- > 0))
+    .slice(0, 19);
+  return saveStorage(storageKey, [snapshotOf(key, state, name), ...others]);
+}
+
+/** The quizzes and exams with answers that were not finished, latest first. */
+export function unfinished(code?: string) {
+  return snapshots().flatMap(({ key, name, open, saved, phase, mode, at, ids }) => {
+    if (open !== true || typeof key !== 'string' || typeof name !== 'string') return [];
+    const [course, attempt] = key.split(':');
+    if (!isCourseCode(course) || attemptSeed(attempt) === undefined) return [];
+    if (code && code !== course) return [];
+    if (!count(saved) || !count(at) || !missedIds(ids) || at >= ids.length || !record(phase))
+      return [];
+    const exam = mode === 'exam';
+    const picked =
+      mode === 'mistakes' ? 'review=' : (exam ? 'style=exam' : 'style=practice') + '&ids=';
+    return {
+      key,
+      course,
+      name,
+      saved,
+      title: exam ? 'Exam' : mode === 'mistakes' ? 'Your mistakes' : 'Quiz',
+      at,
+      total: ids.length,
+      expired: exam && count(phase['ends']) && Date.now() >= phase['ends'],
+      href: '/courses/' + course + '/quiz?' + picked + ids.join() + '&attempt=' + attempt,
+    };
+  });
+}
+
+export function saveAttempt(key: string | undefined, state: Attempt<QuizQuestion>, name = '') {
+  const snapshot = snapshotOf(key, state, name);
   const current: unknown = globalThis.history?.state?.quizAttempt;
   let page: string | typeof snapshot | undefined = snapshot;
   if (key) {
-    const others = snapshots()
-      .filter(s => s['key'] !== key)
-      .slice(0, 4);
-    if (saveStorage(storageKey, [snapshot, ...others])) {
+    if (listAttempt(key, state, name)) {
       if (!current) return;
       page = undefined;
     }
@@ -65,13 +103,16 @@ export function restoreAttempt<Q extends QuizQuestion>(
     mode === 'mistakes'
       ? initial.questions.filter(q => subset.has(questionId(q)))
       : initial.questions;
-  if (questions.length !== ids.length || questions.some((q, i) => ids[i] !== questionId(q))) return;
+  // A question may have been taken out of the course since. The others must be in the same order.
+  const places = questions.map(q => ids.indexOf(questionId(q)));
+  if (!places.length || places.some((place, i) => place <= (places[i - 1] ?? -1))) return;
+  const next = places.findIndex(place => place >= at);
 
   const result: Attempt<Q> = {
     ...initial,
     questions,
     mode: mode === 'mistakes' ? mode : initial.mode,
-    at,
+    at: next < 0 ? questions.length - 1 : next,
     answers: mode === 'week' ? { ...initial.answers } : {},
   };
   if (phase['kind'] === 'result' && typeof phase['expired'] === 'boolean') {

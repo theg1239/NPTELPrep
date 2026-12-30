@@ -20,9 +20,7 @@ export default async function Custom({
       weeks={course.weeks}
       mode={mode}
       attemptKey={
-        typeof query['attempt'] === 'string' && mode !== 'mistakes'
-          ? course.code + ':' + query['attempt']
-          : undefined
+        typeof query['attempt'] === 'string' ? course.code + ':' + query['attempt'] : undefined
       }
       questions={questions.map(q => ({ ...presentQuestion(q), week: q.week }))}
     />

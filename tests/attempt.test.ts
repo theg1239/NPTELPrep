@@ -1,8 +1,14 @@
 import { expect, it, vi, afterEach } from 'vitest';
 import { courses } from './fixtures';
-import { saveAttempt, restoreAttempt, watchAttempt } from '@/lib/saved-attempt';
+import {
+  listAttempt,
+  restoreAttempt,
+  saveAttempt,
+  unfinished,
+  watchAttempt,
+} from '@/lib/saved-attempt';
 import { advance, start } from '@/lib/attempt';
-import { questionVersion } from '@/lib/quiz';
+import { gradable, questionVersion, selectQuiz } from '@/lib/quiz';
 import {
   continuation,
   currentMarks,
@@ -334,4 +340,82 @@ it('drops an exam answer when its question changes before the page is refreshed'
   const restored = restoreAttempt('a', start([reordered], 'exam', 5));
   expect(restored?.answers).toEqual({});
   expect(restored?.phase).toEqual({ kind: 'exam', ends: 60000 });
+});
+
+function browserStorage() {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+}
+/** What the quiz page picks for a link. */
+function follow(href: string) {
+  const query = Object.fromEntries(new URL(href, 'https://x.test').searchParams);
+  return selectQuiz(courses[0].assignments, query);
+}
+
+it('leads back to an exam with answers until it is finished', () => {
+  browserStorage();
+  const now = Date.now();
+  const exam = start(questions.filter(gradable).toReversed(), 'exam', now);
+  saveAttempt(code + ':0000abcd', exam, 'Course');
+  expect(unfinished()).toEqual([]);
+  let state = advance(exam, { type: 'go', at: 1 }, now);
+  state = advance(state, { type: 'pick', index: 0 }, now);
+  saveAttempt(code + ':0000abcd', state, 'Course');
+  expect(unfinished('106106127')).toEqual([]);
+  const [left] = unfinished(code);
+  if (!left) throw Error('Missing exam');
+  expect(left).toMatchObject({ name: 'Course', title: 'Exam', at: 1, total: 3, expired: false });
+  const { mode, questions: again } = follow(left.href);
+  expect(again.map(q => q.text)).toEqual(state.questions.map(q => q.text));
+  expect(restoreAttempt(left.key, start(again, mode, now + 5000))).toMatchObject({
+    at: 1,
+    answers: state.answers,
+    phase: state.phase,
+  });
+  saveAttempt(code + ':0000abcd', advance(state, { type: 'finish' }, now), 'Course');
+  expect(unfinished()).toEqual([]);
+});
+
+it('says when the time of an unfinished exam ran out', () => {
+  browserStorage();
+  const exam = start(questions, 'exam', Date.now() - 3_600_000);
+  const state = advance(exam, { type: 'pick', index: 1 }, Date.now() - 3_599_000);
+  saveAttempt(code + ':0000abcd', state, 'Course');
+  expect(unfinished(code)[0]?.expired).toBe(true);
+});
+
+it('leads back to mistakes that were being retried', () => {
+  browserStorage();
+  const retry = start(questions.slice(0, 2), 'mistakes', 0);
+  const state = advance(retry, { type: 'pick', index: 1 }, 1);
+  listAttempt(code + ':00000001', state, 'Course');
+  const [left] = unfinished(code);
+  if (!left) throw Error('Missing quiz');
+  const { mode, questions: again } = follow(left.href);
+  expect(mode).toBe('mistakes');
+  expect(restoreAttempt(left.key, start(again, mode, 2))?.answers).toEqual(state.answers);
+});
+
+it('keeps an unfinished quiz however many others are finished after it', () => {
+  browserStorage();
+  const state = advance(start(questions, 'practice', 0), { type: 'pick', index: 0 }, 1);
+  saveAttempt(code + ':0000abcd', state, 'Course');
+  const done = advance(state, { type: 'finish' }, 2);
+  for (let i = 10; i < 40; i++) saveAttempt(code + ':000000' + i, done, 'Course');
+  expect(unfinished().map(u => u.key)).toEqual([code + ':0000abcd']);
+  expect(restoreAttempt(code + ':00000039', state)).toEqual(done);
+});
+
+it('keeps the other answers when a question is taken out of an unfinished quiz', () => {
+  browserStorage();
+  const quiz = start(questions, 'practice', 0);
+  let state = advance(quiz, { type: 'pick', index: 0 }, 1);
+  state = advance(state, { type: 'go', at: 2 }, 2);
+  saveAttempt('a', state);
+  const restored = restoreAttempt('a', start(questions.slice(0, 2), 'practice', 3));
+  expect(restored?.at).toBe(1);
+  expect(restored?.answers).toEqual(state.answers);
+  expect(
+    restoreAttempt('a', start(questions.slice(1).toReversed(), 'practice', 3))
+  ).toBeUndefined();
 });

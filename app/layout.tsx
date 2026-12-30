@@ -30,7 +30,7 @@ try{
   const d=document.documentElement.dataset;
   if(history.state?.quizAttempt)d.saved='';
   const s=localStorage,c=/^\\/courses\\/(\\d{9})/.exec(location.pathname);
-  if(s.recentWeek&&JSON.parse(s.recentWeek).last)d.resume='';
+  if(s.recentWeek&&JSON.parse(s.recentWeek).last||/"open":true/.test(s.quizAttempts))d.resume='';
   if(c&&(s['answers_'+c[1]]||s.quizAttempts))d.saved=''
 }catch{}`;
 // A failed entry script cannot reach the React error boundary.

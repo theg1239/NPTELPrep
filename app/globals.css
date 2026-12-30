@@ -947,6 +947,24 @@ textarea:focus-visible,
 .prog b {
   color: var(--fg);
 }
+.prog:has(a) {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.prog:has(a) p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prog a {
+  flex: none;
+  margin: -11px -8px;
+  padding: 11px 8px;
+  border-radius: 10px;
+  color: var(--hi);
+  font-weight: 600;
+}
 .ways .ic {
   width: 34px;
   height: 34px;

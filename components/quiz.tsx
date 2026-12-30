@@ -1,8 +1,15 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
 import { advance, filled, marked, start, type Attempt, type Event } from '@/lib/attempt';
 import { answerText, needsContext, questionId } from '@/lib/quiz';
-import { saveAttempt, restoreAttempt, watchAttempt } from '@/lib/saved-attempt';
+import {
+  listAttempt,
+  restoreAttempt,
+  saveAttempt,
+  unfinished,
+  watchAttempt,
+} from '@/lib/saved-attempt';
 import { persist, rememberWeek, resumeWeek } from '@/lib/progress';
 import type { QuestionView } from '@/lib/question-view';
 import { Go, savingData } from './go';
@@ -166,6 +173,7 @@ function Timer({ ends, duration, expire }: { ends: number; duration: number; exp
 export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now())),
     [ready, settle] = useState(false);
+  const router = useRouter();
   const [offline, warn] = useState(false);
   const main = useRef<HTMLElement>(null),
     button = useRef<HTMLButtonElement>(null);
@@ -182,26 +190,30 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       rememberWeek(code, name, { week: first.week, ids: questions.map(questionId) });
     const now = Date.now();
     const initial = mode === 'week' ? resumeWeek(code, questions) : start(questions, mode, now);
-    const saved = restoreAttempt(attemptKey, initial) ?? initial;
+    const restored = restoreAttempt(attemptKey, initial);
+    // After a change to the course, this address picks other questions than the ones being answered.
+    const left = !restored && unfinished(code).find(u => u.key === attemptKey);
+    if (left && !location.href.endsWith(left.href)) return router.replace(left.href);
+    const saved = restored ?? initial;
     const resumed = advance(saved, { type: 'tick' }, now);
     // Going back can bring up answers that Start over has since cleared.
     const stored = mode === 'week' ? initial : saved;
     if (resumed !== stored) persist(code, weeks.length, resumed, stored);
     update(resumed);
+    settle(true);
     if (attemptKey) {
-      saveAttempt(attemptKey, resumed);
+      saveAttempt(attemptKey, resumed, name);
       return watchAttempt(attemptKey, initial, update);
     }
   });
-  useLayoutEffect(() => {
-    const stop = initialize();
-    settle(true);
-    return stop;
-  }, []);
+  useLayoutEffect(() => initialize(), []);
   function send(event: Event) {
     const next = advance(state, event, Date.now());
     if (next === state) return;
-    saveAttempt(attemptKey, next);
+    saveAttempt(attemptKey, next, name);
+    // Mistakes retried on a week's page have no address, so each week's are listed under one.
+    if (!attemptKey && next.mode === 'mistakes')
+      listAttempt(code + ':' + String(q?.week).padStart(8, '0'), next, name);
     update(next);
     const entry = q ? next.answers[questionId(q)] : undefined;
     const grading = marked(entry) && !checked;
