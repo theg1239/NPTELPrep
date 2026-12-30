@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 };
 // Runs before the first paint. Saved progress lives only in the browser, so the served page
 // cannot know about it. This keeps room for what is about to appear.
-const saved = `try{let d=document.documentElement.dataset,s=localStorage,c=/^\\/courses\\/(\\d{9})/.exec(location.pathname);if(s.recentWeek&&JSON.parse(s.recentWeek).last)d.resume='';if(c&&(s['answers_'+c[1]]||s.quizAttempts))d.saved=''}catch{}`;
+const saved = `try{let d=document.documentElement.dataset;if(history.state?.quizAttempt)d.saved='';let s=localStorage,c=/^\\/courses\\/(\\d{9})/.exec(location.pathname);if(s.recentWeek&&JSON.parse(s.recentWeek).last)d.resume='';if(c&&(s['answers_'+c[1]]||s.quizAttempts))d.saved=''}catch{}`;
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>

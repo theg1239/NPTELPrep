@@ -10,22 +10,33 @@ function snapshots(): Record<string, unknown>[] {
   return Array.isArray(raw) ? raw.filter(record) : [];
 }
 
-export function saveAttempt(key: string, state: Attempt<QuizQuestion>) {
+export function saveAttempt(key: string | undefined, state: Attempt<QuizQuestion>) {
   const { phase, answers, mode, at, questions } = state;
   const snapshot = { key, phase, answers, mode, at, ids: questions.map(questionId) };
-  saveStorage(storageKey, [
-    snapshot,
-    ...snapshots()
+  let page: typeof snapshot | undefined = snapshot;
+  if (key) {
+    const others = snapshots()
       .filter(s => s['key'] !== key)
-      .slice(0, 4),
-  ]);
+      .slice(0, 4);
+    if (saveStorage(storageKey, [snapshot, ...others])) {
+      if (!globalThis.history?.state?.quizAttempt) return;
+      page = undefined;
+    }
+  }
+  try {
+    history.replaceState({ ...history.state, quizAttempt: page }, '');
+  } catch {
+    // A history write can also fail when the browser limits storage.
+  }
 }
 
 export function restoreAttempt<Q extends QuizQuestion>(
-  key: string,
+  key: string | undefined,
   initial: Attempt<Q>
 ): Attempt<Q> | undefined {
-  const saved = snapshots().find(s => s['key'] === key);
+  const page: unknown = globalThis.history?.state?.quizAttempt;
+  const saved =
+    record(page) && page['key'] === key ? page : key && snapshots().find(s => s['key'] === key);
   if (!saved) return;
   const { ids, phase, at, answers, mode } = saved;
   if (!missedIds(ids) || !count(at) || at >= ids.length || !record(phase) || !record(answers))
@@ -43,7 +54,7 @@ export function restoreAttempt<Q extends QuizQuestion>(
     questions,
     mode: mode === 'mistakes' ? mode : initial.mode,
     at,
-    answers: {},
+    answers: mode === 'week' ? { ...initial.answers } : {},
   };
   if (phase['kind'] === 'result' && typeof phase['expired'] === 'boolean') {
     result.phase = { kind: 'result', expired: phase['expired'] };
@@ -56,7 +67,7 @@ export function restoreAttempt<Q extends QuizQuestion>(
   for (const q of questions) {
     const id = questionId(q),
       entry = answers[id];
-    if (!record(entry)) continue;
+    if (!record(entry) || result.answers[id]) continue;
     const { selectedOptions, text, correct } = entry;
     if (
       typeof text !== 'string' ||
@@ -72,6 +83,7 @@ export function restoreAttempt<Q extends QuizQuestion>(
     result.answers[id] =
       checked && filled(answer) ? { ...answer, correct: grade(q, answer) } : answer;
   }
+  if (mode === 'week' && initial.phase.kind === 'result') return initial;
   return result;
 }
 

@@ -189,3 +189,47 @@ it('regrades filled answers in a saved result even if a mark is missing', () => 
   expect(restored?.answers['1-2']?.correct).toBeUndefined();
   expect(restored?.answers['2-1']?.correct).toBe(true);
 });
+
+function tabHistory() {
+  const history = {
+    state: { existing: true },
+    replaceState(state: { existing: boolean }) {
+      this.state = state;
+    },
+  };
+  vi.stubGlobal('history', history);
+  return history;
+}
+
+it('restores an unchecked answer and position only on the same history entry', () => {
+  const history = tabHistory();
+  const week = start(questions, 'week', 0);
+  let state = advance(week, { type: 'go', at: 1 }, 1);
+  state = advance(state, { type: 'pick', index: 0 }, 2);
+  state = advance(state, { type: 'go', at: 2 }, 3);
+  state = advance(state, { type: 'type', value: 'eig' }, 4);
+  saveAttempt(undefined, state);
+  expect(restoreAttempt(undefined, week)).toEqual(state);
+  expect(history.state.existing).toBe(true);
+  expect(restoreAttempt(undefined, start(questions.toReversed(), 'week', 0))).toBeUndefined();
+  const updated = start(questions, 'week', 0, {
+    '1-2': { selectedOptions: [0, 2], text: '', correct: true },
+  });
+  expect(restoreAttempt(undefined, updated)?.answers['1-2']).toEqual(updated.answers['1-2']);
+  history.state = { existing: false };
+  expect(restoreAttempt(undefined, week)).toBeUndefined();
+});
+
+it('keeps checked answers and a running exam in the current tab when storage is blocked', () => {
+  vi.stubGlobal('localStorage', undefined);
+  tabHistory();
+  const week = start(questions, 'week', 0);
+  const checked = advance(week, { type: 'pick', index: 1 }, 1);
+  saveAttempt(undefined, checked);
+  expect(restoreAttempt(undefined, week)).toEqual(checked);
+  const exam = start(questions, 'exam', 10);
+  const answered = advance(exam, { type: 'pick', index: 0 }, 11);
+  saveAttempt('one', answered);
+  expect(restoreAttempt('one', start(questions, 'exam', 20))).toEqual(answered);
+  expect(restoreAttempt('two', exam)).toBeUndefined();
+});

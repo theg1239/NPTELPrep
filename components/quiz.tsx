@@ -168,17 +168,16 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
   const initialize = useEffectEvent(() => {
     const first = questions[0];
     if (!first) return;
-    if (mode === 'week') {
+    if (mode === 'week')
       rememberWeek(code, name, { week: first.week, ids: questions.map(questionId) });
-      update(resumeWeek(code, questions));
-    } else if (attemptKey) {
-      const now = Date.now();
-      const initial = start(questions, mode, now);
-      const saved = restoreAttempt(attemptKey, initial) ?? initial;
-      const resumed = advance(saved, { type: 'tick' }, now);
-      if (resumed !== saved) persist(code, weeks.length, resumed, saved);
+    const now = Date.now();
+    const initial = mode === 'week' ? resumeWeek(code, questions) : start(questions, mode, now);
+    const saved = restoreAttempt(attemptKey, initial) ?? initial;
+    const resumed = advance(saved, { type: 'tick' }, now);
+    if (resumed !== saved) persist(code, weeks.length, resumed, saved);
+    update(resumed);
+    if (attemptKey) {
       saveAttempt(attemptKey, resumed);
-      update(resumed);
       return watchAttempt(attemptKey, initial, update);
     }
   });
@@ -190,7 +189,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
   function send(event: Event) {
     const next = advance(state, event, Date.now());
     if (next === state) return;
-    if (attemptKey) saveAttempt(attemptKey, next);
+    saveAttempt(attemptKey, next);
     update(next);
     const entry = q ? next.answers[questionId(q)] : undefined;
     const grading = marked(entry) && !checked;
