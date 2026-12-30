@@ -1,0 +1,52 @@
+import { expect, it, vi, afterEach } from 'vitest';
+import { courses } from './fixtures';
+import { advance, start } from '@/lib/attempt';
+import { loadMarks, misses, persist, recent, rememberWeek } from '@/lib/progress';
+import { courseProgress, reviewIds, saveStorage } from '@/lib/storage';
+const questions = courses[0].assignments.flatMap(a =>
+  a.questions.map(q => ({ ...q, week: a.week }))
+);
+const code = courses[0].code;
+afterEach(() => vi.unstubAllGlobals());
+it('locks practice answers, waits for multi-select and retries only wrong answers', () => {
+  let state = advance(start(questions, 'practice', 0), { type: 'pick', index: 0 }, 1);
+  expect(state.answers['1-1']?.correct).toBe(false);
+  expect(advance(state, { type: 'pick', index: 1 }, 2)).toBe(state);
+  state = advance(state, { type: 'go', at: 1 }, 3);
+  state = advance(state, { type: 'pick', index: 0 }, 4);
+  expect(state.answers['1-2']?.correct).toBeUndefined();
+  state = advance(state, { type: 'pick', index: 2 }, 5);
+  state = advance(state, { type: 'check' }, 6);
+  expect(state.answers['1-2']?.correct).toBe(true);
+  state = advance(state, { type: 'finish' }, 7);
+  expect(advance(state, { type: 'retry' }, 8).questions).toEqual(questions.slice(0, 1));
+});
+it('grades at the absolute exam deadline even when the next event is an edit', () => {
+  const exam = start(questions.slice(0, 3), 'exam', 100);
+  let state = advance(exam, { type: 'pick', index: 1 }, 101);
+  expect(state.answers['1-1']?.correct).toBeUndefined();
+  state = advance(state, { type: 'go', at: 2 }, 111);
+  state = advance(state, { type: 'type', value: 'eight' }, 180099);
+  state = advance(state, { type: 'type', value: '7' }, 180100);
+  expect(state.phase).toEqual({ kind: 'result', expired: true });
+  expect(state.answers['2-1']?.correct).toBe(true);
+  expect(state.answers['1-1']?.correct).toBe(true);
+  expect(state.answers['1-2']).toBeUndefined();
+});
+it('resumes a week with checked answers and keeps unrelated migrated misses and old progress', async () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  saveStorage('courseProgress', { [code]: 84 });
+  saveStorage('quizProgress', { [code]: { score: 2, total: 3, missed: ['1-1', '2-1'] } });
+  expect(loadMarks(code)).toEqual({});
+  const qs = questions.slice(0, 2);
+  rememberWeek(code, 'Course', { week: 1, ids: ['1-1', '1-2'] });
+  expect(recent()?.course).toBe(code);
+  const state = advance(start(qs, 'week', 0), { type: 'pick', index: 1 }, 1);
+  persist(code, 2, state);
+  expect(start(qs, 'week', 10, loadMarks(code)).at).toBe(1);
+  expect(misses(loadMarks(code), await reviewIds(code, async () => []))).toEqual(['2-1']);
+  persist(code, 2, advance(state, { type: 'finish' }, 3));
+  expect(courseProgress()[code]).toBe(84);
+  expect(await reviewIds(code, async () => [])).toEqual(['2-1']);
+});

@@ -1,0 +1,89 @@
+import { count, isCourseCode, record } from './validate';
+import { readStorage, saveStorage, recordStudy } from './storage';
+import { marked, type Attempt, type Marks } from './attempt';
+import { questionId, type QuizQuestion } from './quiz';
+
+export type Week = { week: number; ids: string[] };
+export function loadMarks(code: string) {
+  const input = readStorage('answers_' + code),
+    marks: Marks = {};
+  if (record(input))
+    for (const [id, entry] of Object.entries(input)) {
+      if (!/^\d+-\d+$/.test(id) || !record(entry)) continue;
+      const { selectedOptions, text, correct } = entry;
+      if (
+        Array.isArray(selectedOptions) &&
+        selectedOptions.every(count) &&
+        typeof text === 'string' &&
+        typeof correct === 'boolean'
+      )
+        marks[id] = { selectedOptions, text, correct };
+    }
+  return marks;
+}
+export function recent(code?: string) {
+  const input = readStorage('recentWeek');
+  if (!record(input)) return;
+  const item = code ? input[code] : input['last'];
+  if (!record(item)) return;
+  const { course, name, week, ids } = item;
+  if (
+    isCourseCode(course) &&
+    (!code || code === course) &&
+    typeof name === 'string' &&
+    count(week) &&
+    Array.isArray(ids) &&
+    ids.length &&
+    ids.every((id: unknown) => typeof id === 'string' && /^\d+-\d+$/.test(id))
+  )
+    return {
+      course,
+      name,
+      week,
+      ids: ids.filter((id: unknown): id is string => typeof id === 'string'),
+    };
+}
+export function rememberWeek(course: string, name: string, week: Week) {
+  const input = readStorage('recentWeek'),
+    next = { course, name, ...week };
+  saveStorage('recentWeek', { ...(record(input) ? input : {}), last: next, [course]: next });
+}
+export function misses(marks: Marks, legacy: string[]) {
+  const ids = new Set(legacy);
+  for (const [id, m] of Object.entries(marks))
+    if (m.correct) ids.delete(id);
+    else ids.add(id);
+  return [...ids];
+}
+export function persist(
+  code: string,
+  totalWeeks: number,
+  state: Attempt<QuizQuestion>,
+  reset = false
+) {
+  const marks = loadMarks(code);
+  let score = 0;
+  for (const q of state.questions) {
+    const id = questionId(q),
+      entry = state.answers[id];
+    if (reset) delete marks[id];
+    if (marked(entry)) {
+      marks[id] = entry;
+      if (entry.correct) score++;
+    }
+  }
+  saveStorage('answers_' + code, marks);
+  if (state.phase.kind === 'result') {
+    const saved = readStorage('quizProgress'),
+      entry = record(saved) ? saved[code] : null;
+    const prior = record(entry) ? entry['missed'] : null;
+    const legacy = Array.isArray(prior)
+      ? prior.filter((id: unknown): id is string => typeof id === 'string' && /^\d+-\d+$/.test(id))
+      : [];
+    recordStudy(code, totalWeeks, {
+      score,
+      total: state.questions.length,
+      missed: misses(marks, legacy),
+    });
+  }
+}

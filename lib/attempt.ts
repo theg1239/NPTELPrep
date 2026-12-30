@@ -1,0 +1,102 @@
+import { grade, questionId, toggleOption, type QuizQuestion } from './quiz';
+
+export type ResponseValue = { selectedOptions: number[]; text: string };
+export type Mark = ResponseValue & { correct: boolean };
+export type Marks = Record<string, Mark>;
+type Entry = ResponseValue & { correct?: boolean };
+type Mode = 'week' | 'practice' | 'exam' | 'mistakes';
+type Phase =
+  { kind: 'practice' } | { kind: 'exam'; ends: number } | { kind: 'result'; expired: boolean };
+export type Attempt<Q extends QuizQuestion> = {
+  questions: Q[];
+  mode: Mode;
+  at: number;
+  answers: Record<string, Entry>;
+  phase: Phase;
+};
+export type Event =
+  | { type: 'pick'; index: number }
+  | { type: 'type'; value: string }
+  | { type: 'check' }
+  | { type: 'go'; at: number }
+  | { type: 'finish' }
+  | { type: 'tick' }
+  | { type: 'restart' }
+  | { type: 'retry' };
+export function start<Q extends QuizQuestion>(
+  questions: Q[],
+  mode: Mode,
+  now: number,
+  marks: Marks = {}
+): Attempt<Q> {
+  const answers: Record<string, Entry> = {};
+  if (mode === 'week')
+    for (const q of questions) {
+      const id = questionId(q),
+        saved = marks[id];
+      if (saved) answers[id] = { ...saved, correct: grade(q, saved) };
+    }
+  const at = Math.max(
+    0,
+    questions.findIndex(q => !answers[questionId(q)])
+  );
+  return {
+    questions,
+    at,
+    answers,
+    mode,
+    phase:
+      mode === 'exam'
+        ? { kind: 'exam', ends: now + questions.length * 60000 }
+        : { kind: 'practice' },
+  };
+}
+export function filled(answer?: ResponseValue) {
+  return Boolean(answer?.text.trim() || answer?.selectedOptions.length);
+}
+export function marked(entry?: Entry): entry is Mark {
+  return typeof entry?.correct === 'boolean';
+}
+export function advance<Q extends QuizQuestion>(
+  state: Attempt<Q>,
+  event: Event,
+  now: number
+): Attempt<Q> {
+  const { questions, at, phase, answers } = state;
+  if (phase.kind === 'result') {
+    if (event.type === 'restart') return start(questions, state.mode, now);
+    if (event.type === 'retry')
+      return start(
+        questions.filter(q => answers[questionId(q)]?.correct === false),
+        'mistakes',
+        now
+      );
+    return state;
+  }
+  const expired = phase.kind === 'exam' && now >= phase.ends;
+  if (expired || event.type === 'finish') {
+    const final = { ...answers };
+    for (const q of questions) {
+      const id = questionId(q),
+        answer = answers[id];
+      if (filled(answer) && answer && !marked(answer))
+        final[id] = { ...answer, correct: grade(q, answer) };
+    }
+    return { ...state, phase: { kind: 'result', expired }, answers: final };
+  }
+  if (event.type === 'go') return questions[event.at] ? { ...state, at: event.at } : state;
+  const q = questions[at];
+  if (!q || event.type === 'tick') return state;
+  const id = questionId(q),
+    current = answers[id] ?? { selectedOptions: [], text: '' };
+  if (marked(current)) return state;
+  let answer: Entry = current;
+  if (event.type === 'pick' && q.kind === 'choice' && q.options[event.index])
+    answer = { text: '', selectedOptions: toggleOption(q, current.selectedOptions, event.index) };
+  else if (event.type === 'type' && q.kind === 'text')
+    answer = { selectedOptions: [], text: event.value };
+  else if (event.type !== 'check' || !filled(current)) return state;
+  if (phase.kind === 'practice' && (event.type === 'check' || (q.kind === 'choice' && !q.multiple)))
+    answer = { ...answer, correct: grade(q, answer) };
+  return { ...state, answers: { ...answers, [id]: answer } };
+}
