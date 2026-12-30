@@ -371,6 +371,15 @@ input::-webkit-search-cancel-button {
   margin-top: 6px;
   color: var(--dim);
 }
+.title p a {
+  display: inline-block;
+  padding-block: 10px;
+  margin-block: -10px;
+  color: var(--hi);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .tabs {
   display: flex;
   gap: 4px;
