@@ -1,9 +1,10 @@
-import { coursePath, indexRow } from '@/lib/catalog';
+import { coursePath, indexRow, weekRow } from '@/lib/catalog';
 import { attemptSeed, lostWeek, practiceWeek } from '@/lib/quiz';
 import { publicLoad, publicRequest, canStore } from './cache';
 import { answersPath } from '@/lib/seo';
 import { subjectFrom, subjectOf, subjectPath } from '@/lib/subjects';
 import { serveFile } from './files';
+import { serveQuestions } from './questions';
 import { getCatalog, readCourse } from '@/lib/course-store';
 import handler from 'vinext/server/app-router-entry';
 import { lifetime, RequestLifetime } from './lifetime';
@@ -97,13 +98,21 @@ const worker = {
     // A script only gets here when this build does not have it, so it belongs to another one.
     if (/^\/(?:figures|_next\/static)\//.test(url.pathname))
       return serveFile(request, bindings.COURSE_DATA, ctx);
-    if (url.pathname === '/course-index.json' && request.method === 'GET' && !url.search) {
+    if (url.pathname === '/questions.json' && request.method === 'GET')
+      return serveQuestions(url, bindings.COURSE_DATA, ctx);
+    // A tab opened before the weeks were added asks without them, and cannot read them.
+    const weeks = url.search === '?weeks';
+    if (
+      url.pathname === '/course-index.json' &&
+      request.method === 'GET' &&
+      (weeks || !url.search)
+    ) {
       const cache = await caches.open('index-' + __WORKER_BUILD_ID__);
       const hit = await cache.match(request.url);
       if (hit) return hit;
       try {
         const { courses } = await getCatalog();
-        const response = Response.json(courses.map(indexRow), {
+        const response = Response.json(weeks ? courses.map(weekRow) : courses.map(indexRow), {
           headers: { 'cache-control': 'public, max-age=3600' },
         });
         ctx.waitUntil(cache.put(request.url, response.clone()));

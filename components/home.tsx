@@ -9,7 +9,15 @@ import {
   type ReactNode,
 } from 'react';
 import { useCourseIndex } from './use-course-index';
-import { searchCatalog, namesNoCourse, many } from '@/lib/catalog';
+import {
+  askedWeek,
+  asksForAnswers,
+  closeCourses,
+  searchCatalog,
+  namesNoCourse,
+  many,
+} from '@/lib/catalog';
+import { useQuestions } from './use-questions';
 import { weekIndex } from '@/lib/actions/review';
 import { watchStorage } from '@/lib/storage';
 import { recent, loadMarks, currentMarks, continuation } from '@/lib/progress';
@@ -123,31 +131,52 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       stop();
     };
   }, []);
-  useEffect(() => {
-    if (!submitted.current || (!courses && !failed) || deferredQuery !== query) return;
-    submitted.current = false;
-    if (courses) results.current?.querySelector('a')?.click();
-  }, [courses, failed, deferredQuery, query]);
   const hits = useMemo(
     () => (courses ? searchCatalog(courses, deferredQuery) : []),
     [courses, deferredQuery]
   );
-  const first = hits[0]?.code,
-    typed = query.trim(),
-    searched = deferredQuery.trim();
+  const typed = query.trim(),
+    asked = deferredQuery.trim();
+  const code = /^(?:noc\d|[\d\s]*$)/i.test(asked);
+  const wanted =
+    courses && !hits.length && !code && asked.length > 2 && !namesNoCourse(asked) ? asked : '';
+  const { rows: questions, settled, failed: unsearched } = useQuestions(wanted);
+  const close = useMemo(
+    () =>
+      courses && wanted && settled && (!questions.length || wanted.split(/\s+/).length <= 3)
+        ? closeCourses(courses, wanted).slice(0, 5)
+        : [],
+    [courses, wanted, settled, questions.length]
+  );
+  const ready = !!courses && deferredQuery === query && settled;
+  useEffect(() => {
+    if (!submitted.current || !(ready || failed)) return;
+    submitted.current = false;
+    if (ready) results.current?.querySelector('a')?.click();
+  }, [ready, failed]);
+  const first = hits[0]?.code ?? questions[0]?.text ?? close[0]?.code;
+  const quoted = '“' + (asked.length > 60 ? asked.slice(0, 60).trimEnd() + '…' : asked) + '”.';
   const note = hits.length
     ? many(hits.length, 'course')
-    : failed
-      ? 'Could not load courses. Try again.'
-      : !courses || !searched
-        ? 'Loading…'
-        : namesNoCourse(searched)
-          ? 'Type a course name, such as “cloud computing”.'
-          : 'No courses match “' +
-            searched +
-            (/^noc\d/i.test(searched)
-              ? '”. Try the course name instead of the SWAYAM code.'
-              : '”.');
+    : questions.length
+      ? many(questions.length, 'question')
+      : failed
+        ? 'Could not load courses. Try again.'
+        : !courses || !asked
+          ? 'Loading…'
+          : namesNoCourse(asked)
+            ? 'Type a course name, such as “cloud computing”.'
+            : !settled
+              ? 'Searching questions…'
+              : unsearched
+                ? 'No courses match, and questions could not be searched. Try again.'
+                : wanted
+                  ? 'No courses or questions match ' + quoted
+                  : 'No courses match ' +
+                    quoted +
+                    (/^noc\d/i.test(asked)
+                      ? ' Try the course name instead of the SWAYAM code.'
+                      : '');
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
     if (!first || !viewport) return;
@@ -189,9 +218,16 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
               set(e.target.value);
               void load();
             }}
+            onPaste={e => {
+              // The box drops line breaks, which would join the last word of a line to the next.
+              const text = e.clipboardData.getData('text');
+              if (!/[\r\n]/.test(text)) return;
+              e.preventDefault();
+              document.execCommand('insertText', false, text.trim().replace(/\s+/g, ' '));
+            }}
             onKeyDown={e => {
               if (e.key !== 'Enter' || e.nativeEvent.isComposing || !query.trim()) return;
-              if (courses && deferredQuery === query) results.current?.querySelector('a')?.click();
+              if (ready) results.current?.querySelector('a')?.click();
               else {
                 submitted.current = true;
                 void load();
@@ -223,7 +259,34 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
               history.replaceState({ ...history.state, courseSearch: query }, '');
           }}
         >
-          {hits.length ? <Listings courses={hits.slice(0, 20)} /> : <p className="none">{note}</p>}
+          {hits.length ? (
+            <Listings
+              courses={hits.slice(0, 20)}
+              week={askedWeek(deferredQuery)}
+              answers={asksForAnswers(deferredQuery)}
+            />
+          ) : questions.length ? (
+            <ul className="rows list">
+              {questions.map(({ code, course, week, number, text }) => (
+                <li key={code + '-' + week + '-' + number}>
+                  <Go soon href={`/courses/${code}/week/${week}/answers#q${number}`}>
+                    <span className="t">
+                      {text || 'Question ' + number}
+                      <small>{`${course}, week ${week}, question ${number}`}</small>
+                    </span>
+                  </Go>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="none">{note}</p>
+          )}
+          {close.length > 0 && (
+            <>
+              <h2>Closest courses</h2>
+              <Listings courses={close} />
+            </>
+          )}
         </div>
       )}
       <div className="browse" data-searching={!!typed || undefined}>

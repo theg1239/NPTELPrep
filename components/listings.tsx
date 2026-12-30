@@ -2,7 +2,18 @@ import { clean, coursePath, people, many, type Listing } from '@/lib/catalog';
 import { subjectOf } from '@/lib/subjects';
 import { Go } from './go';
 import { Tile } from './icon';
-export function Listings({ courses, plain = false }: { courses: Listing[]; plain?: boolean }) {
+export function Listings({
+  courses,
+  plain = false,
+  week,
+  answers = false,
+}: {
+  courses: Listing[];
+  plain?: boolean;
+  /** Opens this week of the courses that have it, as its answers or as a quiz. */
+  week?: number | undefined;
+  answers?: boolean;
+}) {
   const counts = new Map<string, number>();
   const rows = courses.map(c => {
     const title = clean(c.name),
@@ -14,14 +25,20 @@ export function Listings({ courses, plain = false }: { courses: Listing[]; plain
   return (
     <ul className="rows list">
       {rows.map(({ c, title, who, key }) => {
-        const meta = (counts.get(key) ?? 0) > 1 ? [who, c.code].filter(Boolean).join(' · ') : who;
+        const opens = week !== undefined && !!c.weeks?.includes(week);
+        const meta = [opens && 'Week ' + week, who, (counts.get(key) ?? 0) > 1 && c.code].filter(
+          Boolean
+        );
+        const href = opens
+          ? '/courses/' + c.code + '/week/' + week + (answers ? '/answers' : '')
+          : coursePath(c);
         return (
           <li key={c.code}>
-            <Go soon href={coursePath(c)}>
+            <Go soon href={href}>
               {!plain && <Tile id={subjectOf(c.code)} />}
               <span className="t">
                 <b>{title}</b>
-                <small>{meta}</small>
+                <small>{meta.join(' · ')}</small>
               </span>
               <span className="q">
                 {c.questionCount

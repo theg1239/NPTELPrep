@@ -137,3 +137,25 @@ it('lists courses with questions first and by popularity on institute and profes
       ?.courses.map(c => c.code)
   ).toEqual(['106106003', '106106002', '106106001']);
 });
+
+it('puts one teacher on one page however their name is written', () => {
+  const pages = (...credits: string[]) =>
+    [
+      ...professors(
+        institutes(
+          credits.map((professor, i) => ({
+            ...courses[0],
+            code: String(106106126 + i),
+            professor,
+            institute: 'IIT Kanpur',
+          }))
+        )
+      ).values(),
+    ].map(p => [p.name, p.courses.length]);
+  expect(
+    pages('Prof. Aditya K. Jagannatham', 'Prof. Aditya Jagannatham', 'Prof. Aditya K Jagannatham')
+  ).toEqual([['Aditya K Jagannatham', 3]]);
+  expect(pages('Prof. G. K. Rao', 'Prof. GK Rao', 'Prof. Rao G K')).toEqual([['G K Rao', 3]]);
+  // Two people, and no way to tell whose the last course is.
+  expect(pages('Prof. Anil K Sharma', 'Prof. Anil R Sharma', 'Prof. Anil Sharma')).toEqual([]);
+});

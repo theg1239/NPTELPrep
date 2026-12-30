@@ -5,7 +5,7 @@ import { parseIndex, prepareSearch, type Listing } from '@/lib/catalog';
 let loaded: Listing[] | undefined, pending: Promise<Listing[]> | undefined;
 
 async function get() {
-  const response = await fetch('/course-index.json', { credentials: 'omit' });
+  const response = await fetch('/course-index.json?weeks', { credentials: 'omit' });
   if (!response.ok) throw new Error('Course index unavailable');
   loaded = parseIndex(await response.json());
   prepareSearch(loaded);
