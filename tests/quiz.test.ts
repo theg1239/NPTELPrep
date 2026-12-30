@@ -17,6 +17,7 @@ const assignments = courses[0].assignments;
 const [single, multiple] = assignments[0]?.questions ?? [];
 if (single?.kind !== 'choice' || multiple?.kind !== 'choice')
   throw new Error('Missing choice fixture');
+const numbered = (number: number) => ({ ...single, number, text: 'Question ' + number });
 it('replaces a radio choice, toggles checkboxes and grades exact sets only', () => {
   expect(toggleOption(single, [2], 1)).toEqual([1]);
   expect(grade(single, { selectedOptions: [1], text: '' })).toBe(true);
@@ -74,7 +75,7 @@ it('selects only requested mistakes and limits custom quizzes', () => {
     {
       week: 1,
       title: 'week',
-      questions: Array.from({ length: 40 }, (_, i) => ({ ...single, number: i + 1 })),
+      questions: Array.from({ length: 40 }, (_, i) => numbered(i + 1)),
     },
   ];
   expect(selectQuiz(many, { count: '20' }).questions).toHaveLength(20);
@@ -108,7 +109,7 @@ it('draws a stable set in order for each attempt', () => {
     {
       week: 1,
       title: '',
-      questions: Array.from({ length: 60 }, (_, i) => ({ ...single, number: i + 1 })),
+      questions: Array.from({ length: 60 }, (_, i) => numbered(i + 1)),
     },
   ];
   const draw = (attempt: string) => selectQuiz(group, { attempt }).questions.map(q => q.number);
@@ -116,6 +117,25 @@ it('draws a stable set in order for each attempt', () => {
   expect(draw('4ea12345')).toEqual(a);
   expect(draw('4ea12346')).not.toEqual(a);
   expect(new Set(a).size).toBe(10);
+});
+
+it('asks a question once when a course sets it again in another week', () => {
+  const again = {
+    ...single,
+    number: 7,
+    options: single.options.map(o => ({ ...o, text: o.text + '.' })).toReversed(),
+  };
+  const lookalike = { ...single, number: 8, answers: ['A'] };
+  const group = [
+    { week: 1, title: '', questions: [single] },
+    { week: 2, title: '', questions: [again, lookalike] },
+  ];
+  for (const attempt of ['4ea12345', '4ea12346', '4ea12347']) {
+    const { questions } = selectQuiz(group, { count: 'all', attempt });
+    expect(questions).toHaveLength(2);
+    expect(questions.map(q => q.number)).toContain(8);
+  }
+  expect(selectQuiz(group, { ids: '1-1,2-7' }).questions).toHaveLength(2);
 });
 
 it('uses the input mode even if a checkbox question has one correct label', () => {

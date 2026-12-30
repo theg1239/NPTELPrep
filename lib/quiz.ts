@@ -279,6 +279,24 @@ function idList(value: string | string[]) {
   );
 }
 
+/** The same for two copies of a question, which some courses set again in a later week. */
+function copyKey(question: Question) {
+  const plain = (text: string) => text.replace(/[\s$\\{}]+|[.:;,?]+\s*$/g, '').toLowerCase();
+  const parts = [plain(question.text), ...(question.figures ?? []).map(figure => figure.key)];
+  // Two questions can look alike when a scan lost what sets them apart. Their answers still differ.
+  if (question.kind === 'text') parts.push(plain(answerText(question)));
+  else
+    parts.push(
+      ...question.options
+        .map(
+          o =>
+            plain(o.text) + (o.figure?.key ?? '') + (question.answers.includes(o.label) ? '\t' : '')
+        )
+        .sort()
+    );
+  return parts.join('\n');
+}
+
 export function selectQuiz(
   assignments: Assignment[],
   params: Record<string, string | string[] | undefined>
@@ -309,14 +327,19 @@ export function selectQuiz(
   if (typeof count !== 'string' || !['10', '20', '50', 'all'].includes(count))
     return { mode, questions: [] };
   const limit = count === 'all' ? questions.length : Number(count);
-  const selected: QuizQuestion[] = [];
+  const selected: QuizQuestion[] = [],
+    copies = new Set<string>();
   let seed = attemptSeed(params['attempt']) ?? Math.floor(Math.random() * 2 ** 32);
   while (questions.length && selected.length < limit) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     const index = Math.floor((seed / 2 ** 32) * questions.length),
       picked = questions[index],
       last = questions.pop();
-    if (picked) selected.push(picked);
+    const key = picked && copyKey(picked);
+    if (key && !copies.has(key)) {
+      copies.add(key);
+      selected.push(picked);
+    }
     if (last && index < questions.length) questions[index] = last;
   }
   return { mode, questions: selected };
