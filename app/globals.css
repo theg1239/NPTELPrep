@@ -2933,6 +2933,13 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
 }
 
+@media screen {
+  .media > li {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 72px;
+  }
+}
+
 @media print {
   :root {
     color-scheme: light;

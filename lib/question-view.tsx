@@ -141,7 +141,12 @@ function mathml(source: string) {
 
 function named(math: string) {
   const label = sayMath(math).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  return portable(math).replace('<math', () => '<math aria-label="' + label + '"');
+  return portable(math)
+    .replace(/<annotation[\s\S]*?<\/annotation>/g, '')
+    .replace(/<\/?semantics>/g, '')
+    .replace(/^<span class="katex">([\s\S]*)<\/span>$/, '$1')
+    .replace(' xmlns="http://www.w3.org/1998/Math/MathML"', '')
+    .replace('<math', () => '<math aria-label="' + label + '"');
 }
 
 function inline(text: string, plain = styled) {

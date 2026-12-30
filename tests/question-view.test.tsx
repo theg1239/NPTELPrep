@@ -13,6 +13,8 @@ it('escapes course HTML, preserves literal dollars, line breaks and bad formulas
   expect(html).toContain('<math');
   expect(html).toContain('<msup>');
   expect(html).toContain('<math aria-label="x squared"');
+  expect(html).not.toContain('<annotation');
+  expect(html).not.toContain('class="katex"');
   expect(
     renderToStaticMarkup(<div>{courseText('$\\href{javascript:foo}{evil}$')}</div>)
   ).not.toContain('href="');
