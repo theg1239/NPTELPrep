@@ -269,6 +269,7 @@ it('breaks the rows of a matrix but not a program that prints \\n', () => {
     }).text;
   expect(text('A = [5 3]\\n[-3 1]')).toBe('A = [5 3]\n[-3 1]');
   expect(text('printf("%d\\n", 1)')).toBe('printf("%d\\n", 1)');
+  expect(text("print a,'\\t',b,'\\n',c")).toBe("print a,'\\t',b,'\\n',c");
   expect(text('$\\nabla f \\neq 0$')).toBe('$\\nabla f \\neq 0$');
 });
 
