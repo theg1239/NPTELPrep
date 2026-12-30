@@ -74,7 +74,7 @@ export function recent(code?: string) {
   if (!record(input)) return;
   const item = code ? input[code] : input['last'];
   if (!record(item)) return;
-  const { course, name, week, ids } = item;
+  const { course, name, week, ids, opened } = item;
   if (
     isCourseCode(course) &&
     (!code || code === course) &&
@@ -89,11 +89,12 @@ export function recent(code?: string) {
       name,
       week,
       ids,
+      opened: count(opened) ? opened : 0,
     };
 }
 export function rememberWeek(course: string, name: string, week: Week) {
   const input = readStorage('recentWeek'),
-    next = { course, name, ...week };
+    next = { course, name, ...week, opened: Date.now() };
   saveStorage('recentWeek', { ...(record(input) ? input : {}), last: next, [course]: next });
 }
 export function misses(marks: Marks, legacy: string[]) {

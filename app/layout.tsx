@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { site } from '@/lib/seo';
+import { stay } from '@/lib/stay';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -30,23 +31,49 @@ try{
   const d=document.documentElement.dataset;
   if(history.state?.quizAttempt)d.saved='';
   const s=localStorage,c=/^\\/courses\\/(\\d{9})/.exec(location.pathname);
-  if(s.recentWeek&&JSON.parse(s.recentWeek).last)d.resume='';
+  if(s.recentWeek&&JSON.parse(s.recentWeek).last||/"open":true/.test(s.quizAttempts))d.resume='';
   if(c&&(s['answers_'+c[1]]||s.quizAttempts))d.saved=''
 }catch{}`;
-// A failed entry script cannot reach the React error boundary.
-const retry = `addEventListener('error',e=>{
-  if(e.target instanceof HTMLScriptElement && e.target.src.startsWith(location.origin+'/_next/static/')){
-    document.documentElement.dataset.scriptError='';
-    const bind=()=>document.getElementById('retry-script').onclick=()=>location.reload();
-    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);
-    else bind()
-  }
-},true)`;
+// A failed entry script, or a page cut off half way, cannot reach the React error boundary. Chrome
+// leaves a cut off page loading for good, so one that has stopped growing counts as well.
+const retry = `{
+  const data=document.documentElement.dataset;
+  let size=0,stalled;
+  const broken=()=>data.scriptError='';
+  addEventListener('error',e=>{
+    if(e.target instanceof HTMLScriptElement && e.target.src.startsWith(location.origin+'/_next/static/')){
+      stalled=false;
+      broken()
+    }
+  },true);
+  const watch=setInterval(()=>{
+    const now=document.getElementsByTagName('*').length;
+    if(now===size&&!('scriptError' in data)){stalled=true;broken()}
+    size=now
+  },6000);
+  document.addEventListener('DOMContentLoaded',()=>{
+    clearInterval(watch);
+    const page=self[Symbol.for('vinext.navigationRuntime')]?.bootstrap?.rsc;
+    if(!document.getElementById('offline')||page&&!page.done)broken();
+    else if(stalled)delete data.scriptError
+  });
+  // On the window, as React holds back clicks on a page it is still waiting for.
+  addEventListener('click',e=>{if(e.target.id==='retry-script')location.reload()},true);
+  // The next page can be cut off too. The router then shows an error page of its own.
+  addEventListener('error',()=>setTimeout(()=>{
+    if(document.documentElement.id!=='__next_error__')return;
+    try{
+      if(Date.now()-sessionStorage.getItem('reloaded')<30000)return;
+      sessionStorage.setItem('reloaded',Date.now())
+    }catch{return}
+    location.reload()
+  }))
+}`;
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: saved + retry }} />
+        <script dangerouslySetInnerHTML={{ __html: saved + retry + '\n' + stay }} />
         <link
           rel="preload"
           href="/source.woff2"
@@ -63,6 +90,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </button>
         </div>
         {children}
+        <div role="status" id="offline" className="toast" />
       </body>
     </html>
   );

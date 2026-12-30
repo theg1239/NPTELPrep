@@ -13,9 +13,42 @@ import { searchCatalog, many } from '@/lib/catalog';
 import { weekIndex } from '@/lib/actions/review';
 import { watchStorage } from '@/lib/storage';
 import { recent, loadMarks, currentMarks, continuation } from '@/lib/progress';
+import { unfinished } from '@/lib/saved-attempt';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
 import { Listings } from './listings';
+/** The course studied last, or the quiz or exam left unfinished since. */
+function latest() {
+  const week = recent(),
+    [quiz] = unfinished();
+  return quiz && quiz.saved > (week?.opened ?? 0) ? { quiz } : { week };
+}
+function weekCard(course: string, name: string, next: ReturnType<typeof continuation>, done = '') {
+  return {
+    course,
+    name,
+    href: '/courses/' + course + (next ? '/week/' + next.week : ''),
+    detail: next ? `Week ${next.week}, question ${next.at + 1} of ${next.total}` : done,
+    action: next ? 'Continue' : 'Open',
+  };
+}
+function quizCard({
+  course,
+  name,
+  href,
+  title,
+  at,
+  total,
+  expired,
+}: ReturnType<typeof unfinished>[number]) {
+  return {
+    course,
+    name,
+    href,
+    detail: title + (expired ? ', time is up' : `, question ${at + 1} of ${total}`),
+    action: expired ? 'Open' : 'Continue',
+  };
+}
 export function Search({ side, children }: { side: ReactNode; children: ReactNode }) {
   const input = useRef<HTMLInputElement>(null),
     results = useRef<HTMLDivElement>(null),
@@ -23,12 +56,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
   const [query, set] = useState('');
   const deferredQuery = useDeferredValue(query);
   const { load, courses, failed } = useCourseIndex();
-  const [resume, update] = useState<{
-    course: string;
-    name: string;
-    done?: string;
-    next?: { week: number; at: number; total: number } | undefined;
-  }>();
+  const [resume, update] = useState<ReturnType<typeof weekCard>>();
   useEffect(() => {
     if (location.hash === '#search') input.current?.focus();
     if (!savingData()) void load();
@@ -40,34 +68,41 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
         set(saved);
         void load();
       }
-      const item = recent();
+      const { quiz, week: item } = latest();
       // Holds the card's place, as the script in the document head does on a full load.
-      if (item) document.documentElement.dataset['resume'] = '';
+      if (quiz || item) document.documentElement.dataset['resume'] = '';
       else delete document.documentElement.dataset['resume'];
+      if (quiz) {
+        update(quizCard(quiz));
+        return;
+      }
       const next = item && continuation([item], item.week, loadMarks(item.course));
       // The effect below asks what follows a finished week. Until then the same course stays.
       update(shown =>
         next
-          ? { course: item.course, name: item.name, next }
+          ? weekCard(item.course, item.name, next)
           : shown?.course === item?.course
             ? shown
             : undefined
       );
     }
-    return watchStorage('recentWeek', refresh);
+    const stops = ['recentWeek', 'quizAttempts'].map(key => watchStorage(key, refresh));
+    return () => {
+      for (const stop of stops) stop();
+    };
   }, [load]);
   // With the last week finished, the server says which one follows. That needs a mounted router.
   useEffect(() => {
     let active = true;
     async function refresh() {
-      const item = recent();
+      const item = latest().week;
       if (!item) return;
       const { course, name, week } = item;
       if (continuation([item], week, loadMarks(course))) return;
       const weeks = await weekIndex(course).catch(() => undefined);
       const next = weeks && continuation(weeks, week, currentMarks(course, weeks).marks);
       const done = weeks?.length ? 'Every week done' : 'Week ' + week + ' done';
-      if (active) update({ course, name, next, done });
+      if (active && latest().week) update(weekCard(course, name, next, done));
     }
     const stop = watchStorage('recentWeek', () => void refresh());
     return () => {
@@ -138,20 +173,12 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
         </label>
         <div className="held">
           {resume && (
-            <Go
-              soon
-              className="resume"
-              href={'/courses/' + resume.course + (resume.next ? '/week/' + resume.next.week : '')}
-            >
+            <Go soon className="resume" href={resume.href}>
               <span className="t">
                 <b>{resume.name}</b>
-                <span>
-                  {resume.next
-                    ? `Week ${resume.next.week}, question ${resume.next.at + 1} of ${resume.next.total}`
-                    : resume.done}
-                </span>
+                <span>{resume.detail}</span>
               </span>
-              <span className="cont">{resume.next ? 'Continue' : 'Open'}</span>
+              <span className="cont">{resume.action}</span>
             </Go>
           )}
         </div>

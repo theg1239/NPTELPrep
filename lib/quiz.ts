@@ -279,32 +279,43 @@ export function attemptSeed(value: unknown) {
   return typeof value === 'string' && /^[a-f0-9]{8}$/.test(value) ? parseInt(value, 16) : undefined;
 }
 
+function idList(value: string | string[]) {
+  return new Set(
+    typeof value === 'string' &&
+      value.length <= 16000 &&
+      /^\d{1,9}-\d{1,9}(,\d{1,9}-\d{1,9})*$/.test(value)
+      ? value.split(',')
+      : []
+  );
+}
+
 export function selectQuiz(
   assignments: Assignment[],
   params: Record<string, string | string[] | undefined>
 ) {
   const raw = params['weeks'],
     review = params['review'],
+    resumed = params['ids'],
     count = params['count'] ?? '10';
   const weeks = typeof raw === 'string' && raw.length <= 500 ? raw.split(',').map(weekNumber) : [];
   const questions = assignments
     .filter(a => raw === undefined || (!weeks.includes(undefined) && weeks.includes(a.week)))
     .flatMap(a =>
       a.questions
-        .filter(q => gradable(q) && (review !== undefined || !needsContext(q)))
+        .filter(
+          q => gradable(q) && (review !== undefined || resumed !== undefined || !needsContext(q))
+        )
         .map(q => ({ ...q, week: a.week }))
     );
   if (review !== undefined) {
-    const ids = new Set(
-      typeof review === 'string' &&
-        review.length <= 16000 &&
-        /^\d{1,9}-\d{1,9}(,\d{1,9}-\d{1,9})*$/.test(review)
-        ? review.split(',')
-        : []
-    );
+    const ids = idList(review);
     return { mode: 'mistakes' as const, questions: questions.filter(q => ids.has(questionId(q))) };
   }
   const mode = params['style'] === 'exam' ? ('exam' as const) : ('practice' as const);
+  if (resumed !== undefined) {
+    const byId = new Map(questions.map(q => [questionId(q), q]));
+    return { mode, questions: [...idList(resumed)].flatMap(id => byId.get(id) ?? []) };
+  }
   if (typeof count !== 'string' || !['10', '20', '50', 'all'].includes(count))
     return { mode, questions: [] };
   const limit = count === 'all' ? questions.length : Number(count);

@@ -20,6 +20,10 @@ export default function ErrorPage() {
   const [failed, fail] = useState(false);
   useEffect(() => {
     if (!retry()) fail(true);
+    // Without a connection the reload is called off, and this page is shown again.
+    const shown = () => fail(true);
+    window.addEventListener('pageshow', shown);
+    return () => window.removeEventListener('pageshow', shown);
   }, []);
   if (!failed) return null;
   return (

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Icon, Mark, type IconName } from './icon';
 export function Segments<T extends string>({
@@ -69,6 +69,12 @@ export function PageMenu({
     if (chosen === value && document.activeElement === document.body)
       menu.current?.focus({ preventScroll: true });
     chosen = '';
+  }, [value]);
+  // The page that was asked for never came, so the menu goes back to the one on screen.
+  useEffect(() => {
+    const stayed = () => show(value);
+    window.addEventListener('pageshow', stayed);
+    return () => window.removeEventListener('pageshow', stayed);
   }, [value]);
   return (
     <label className="sel">

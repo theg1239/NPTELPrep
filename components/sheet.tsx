@@ -118,7 +118,7 @@ export function Toast({ message, clear }: { message: string; clear: () => void }
     }
   }, [message, clear]);
   return (
-    <div role="status" id="toast" className={message ? 'up' : ''}>
+    <div role="status" className={message ? 'toast up' : 'toast'}>
       {message}
     </div>
   );

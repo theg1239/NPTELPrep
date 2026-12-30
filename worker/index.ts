@@ -9,6 +9,7 @@ import handler from 'vinext/server/app-router-entry';
 import { lifetime, RequestLifetime } from './lifetime';
 
 declare const __WORKER_BUILD_ID__: string;
+const quizPage = /^\/courses\/\d{9}\/quiz\/?$/;
 
 // Resolve R2 before vinext flushes its loading boundary and commits the HTTP status.
 async function checkPage(url: URL) {
@@ -137,7 +138,7 @@ const worker = {
             missing = !page;
             if (
               page &&
-              /^\/courses\/\d{9}\/quiz\/?$/.test(url.pathname) &&
+              quizPage.test(url.pathname) &&
               !url.searchParams.has('review') &&
               (url.searchParams.getAll('attempt').length !== 1 ||
                 attemptSeed(url.searchParams.get('attempt')) === undefined)
@@ -170,9 +171,19 @@ const worker = {
         });
         const headers = new Headers(response.headers);
         const shared = anonymous && !missing && canStore(response);
+        // A phone that dropped the tab, or Back without a connection, can still show a quiz it has.
+        const quiz =
+          !missing &&
+          response.status === 200 &&
+          !request.headers.has('rsc') &&
+          quizPage.test(url.pathname);
         headers.set(
           'Cache-Control',
-          shared ? 'public, max-age=0, s-maxage=3600' : 'private, no-store'
+          shared
+            ? 'public, max-age=0, s-maxage=3600'
+            : quiz
+              ? 'private, max-age=0'
+              : 'private, no-store'
         );
         // The test address must not compete with nptelprep.in in search results.
         if (url.hostname.endsWith('.workers.dev')) headers.set('X-Robots-Tag', 'noindex');

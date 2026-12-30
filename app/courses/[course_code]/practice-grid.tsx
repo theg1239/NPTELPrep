@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { recent, misses, currentMarks, type IndexedWeek } from '@/lib/progress';
 import { reviewIds, quizProgress, courseProgress, watchStorage } from '@/lib/storage';
+import { unfinished } from '@/lib/saved-attempt';
 import { reviewIndex } from '@/lib/actions/review';
 import { many } from '@/lib/catalog';
 import { Go } from '@/components/go';
@@ -29,10 +30,18 @@ function Make({ path, weeks, close }: { path: string; weeks: IndexedWeek[]; clos
           attempt: crypto.randomUUID().slice(0, 8),
         });
         if (selected.length) query.set('weeks', selected.join(','));
-        history.replaceState({ ...history.state, sheet: null }, '');
+        const { state } = history;
+        history.replaceState({ ...state, sheet: null }, '');
         router.replace(path + '/quiz?' + query);
-        // The sheet stays, and Start stays off, until the quiz takes the place of this page.
-        return new Promise(() => {});
+        // The sheet stays, and Start stays off, until the quiz takes the place of this page. When
+        // the quiz cannot load, this page is shown again.
+        return new Promise(resolve => {
+          function stayed() {
+            history.replaceState({ ...history.state, sheet: state?.sheet }, '');
+            resolve('Could not start. Check your connection and try again.');
+          }
+          window.addEventListener('pageshow', stayed, { once: true });
+        });
       }}
     >
       <div className="field">
@@ -133,6 +142,8 @@ export function Practice({
     }),
     [legacy, load] = useState<string[]>([]),
     [summary, old] = useState('');
+  const [left, resume] = useState<ReturnType<typeof unfinished>[number]>(),
+    [attempt, renew] = useState('');
   const [week, select] = useState<number>(),
     [making, make] = useState(false);
   const path = '/courses/' + code;
@@ -154,6 +165,14 @@ export function Practice({
     }
     return watchStorage('answers_' + code, refresh);
   }, [code, weeks]);
+  useLayoutEffect(
+    () =>
+      watchStorage('quizAttempts', () => {
+        resume(unfinished(code)[0]);
+        renew(crypto.randomUUID().slice(0, 8));
+      }),
+    [code]
+  );
   // This may ask the server, which only works once the router has mounted.
   useEffect(() => {
     let live = true;
@@ -190,18 +209,29 @@ export function Practice({
   const done = [...all].filter(id => marks[id]);
   return (
     <>
-      <p className="prog">
-        {done.length ? (
-          <>
-            <b>
-              {done.length} of {all.size}
-            </b>{' '}
-            done, {done.filter(id => marks[id]?.correct).length} right
-          </>
-        ) : (
-          summary || many(all.size, 'question') + ' in ' + many(weeks.length, 'week')
+      <div className="prog">
+        <p>
+          {done.length ? (
+            <>
+              <b>
+                {done.length} of {all.size}
+              </b>{' '}
+              done, {done.filter(id => marks[id]?.correct).length} right
+            </>
+          ) : (
+            summary || many(all.size, 'question') + ' in ' + many(weeks.length, 'week')
+          )}
+        </p>
+        {left && (
+          <Go soon href={left.href}>
+            {left.expired
+              ? 'See exam score'
+              : left.title === 'Exam'
+                ? 'Continue exam'
+                : 'Continue quiz'}
+          </Go>
         )}
-      </p>
+      </div>
       <ul className="weeks">
         {weeks.map(({ week: w, ids }) => {
           const n = ids.length,
@@ -258,7 +288,7 @@ export function Practice({
             color="h1"
             title="Your mistakes"
             detail={missed.length + ' to retry'}
-            href={path + '/quiz?review=' + missed.join(',')}
+            href={path + '/quiz?review=' + missed.join(',') + '&attempt=' + attempt}
           />
         )}
       </ul>
