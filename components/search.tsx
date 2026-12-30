@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Search, Book, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { searchCatalog } from '@/lib/catalog';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import type { CourseSummary } from '@/lib/course-data';
@@ -22,10 +23,7 @@ const SearchComponent: React.FC<SearchComponentProps> = ({ courses }) => {
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
       if (searchTerm.length > 0 && courses.length > 0) {
-        const filteredCourses = courses.filter(course =>
-          course.name.toLowerCase().includes(searchTerm.toLowerCase())
-        );
-        setSuggestions(filteredCourses.slice(0, 5));
+        setSuggestions(searchCatalog(courses, searchTerm));
       } else {
         setSuggestions([]);
       }

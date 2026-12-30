@@ -8,11 +8,8 @@ import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type { CourseSummary } from '@/lib/course-data';
-type Listing = Pick<
-  CourseSummary,
-  'code' | 'name' | 'questionCount' | 'videoCount' | 'transcriptCount' | 'popularity'
->;
+import { filterCourses, type Listing } from '@/lib/catalog';
+
 import Logo from '@/components/gradient-logo';
 
 const ITEMS_PER_PAGE = 9;
@@ -271,23 +268,4 @@ export default function CourseListClient({ initialCourses }: { initialCourses: L
       </div>
     </div>
   );
-}
-
-export function filterCourses(
-  courses: Listing[],
-  searchTerm: string,
-  selectedSort: 'popular' | 'questions'
-) {
-  return courses
-    .filter(course => {
-      const matchesSearch =
-        (course.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-        course.code.toLowerCase().includes(searchTerm.toLowerCase());
-      return matchesSearch;
-    })
-    .sort((a, b) => {
-      if (selectedSort === 'popular') return Number(b.popularity) - Number(a.popularity);
-      if (selectedSort === 'questions') return Number(b.questionCount) - Number(a.questionCount);
-      return 0;
-    });
 }

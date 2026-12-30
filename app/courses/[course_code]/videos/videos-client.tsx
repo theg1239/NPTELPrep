@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Play, Calendar, ChevronLeft, ChevronRight, Clock, BookOpen } from 'lucide-react';
+import { BookOpen, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { getCourseMaterials, StudyMaterial } from '@/lib/actions/actions';
+import type { Material } from '@/lib/course-data';
+import { videoId, videoEmbed } from '@/lib/materials';
+type Video = Extract<Material, { type: 'video' }>;
 
 const scrollbarHideStyles = `
 .scrollbar-hide {
@@ -24,47 +26,16 @@ const placeholderThumbnail = '/assets/thumbnail.png';
 export default function VideosClient({
   courseCode,
   courseName,
+  videos,
 }: {
   courseCode: string;
   courseName: string;
+  videos: Video[];
 }) {
-  const [loading, setLoading] = useState(true);
-  const [videos, setVideos] = useState<StudyMaterial[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedVideo, setSelectedVideo] = useState<StudyMaterial | null>(null);
+  const [selectedVideo, setSelectedVideo] = useState<Video | undefined>(videos[0]);
   const [isAnimating, setIsAnimating] = useState(false);
   const videosPerPage = 5;
-
-  useEffect(() => {
-    const fetchVideos = async () => {
-      try {
-        setLoading(true);
-        const allMaterials = await getCourseMaterials(courseCode);
-        // Filter for video materials
-        const videoMaterials = allMaterials.filter(material => material.type === 'video');
-        // Sort videos by week number (if weekNumber is null, place them at the end)
-        videoMaterials.sort((a, b) => {
-          if (a.weekNumber != null && b.weekNumber != null) {
-            return a.weekNumber - b.weekNumber;
-          }
-          if (a.weekNumber == null) return 1;
-          if (b.weekNumber == null) return -1;
-          return 0;
-        });
-
-        setVideos(videoMaterials);
-        if (videoMaterials.length > 0) {
-          setSelectedVideo(videoMaterials[0]);
-        }
-        setLoading(false);
-      } catch (error) {
-        console.error('Error loading videos:', error);
-        setLoading(false);
-      }
-    };
-
-    fetchVideos();
-  }, [courseCode]);
 
   const totalPages = Math.ceil(videos.length / videosPerPage);
   const indexOfLastVideo = currentPage * videosPerPage;
@@ -87,35 +58,13 @@ export default function VideosClient({
     }
   };
 
-  const getVideoId = (url: string): string | null => {
-    const patterns = [
-      /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i,
-      /(?:youtu\.be\/)([^"&?\/\s]{11})/i,
-      /(?:youtube\.com\/embed\/)([^"&?\/\s]{11})/i,
-    ];
-
-    for (const pattern of patterns) {
-      const match = url.match(pattern);
-      if (match && match[1]) {
-        return match[1];
-      }
-    }
-    return null;
-  };
-
-  const getVideoEmbedUrl = (url: string) => {
-    const videoId = getVideoId(url);
-    return videoId ? `https://www.youtube.com/embed/${videoId}` : url;
-  };
-
   const getVideoThumbnail = (url: string) => {
-    const videoId = getVideoId(url);
-    return videoId ? `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` : placeholderThumbnail;
+    const id = videoId(url);
+    return id ? 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg' : placeholderThumbnail;
   };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 to-indigo-900 text-white">
-      <style dangerouslySetInnerHTML={{ __html: scrollbarHideStyles }} />
+      <style>{scrollbarHideStyles}</style>
       <div className="flex h-screen flex-col">
         <div className="flex-none px-4 py-3 md:px-6 md:py-4">
           <div className="mx-auto max-w-[1400px]">
@@ -141,7 +90,6 @@ export default function VideosClient({
                 <div className="max-w-md rounded-lg bg-gray-800 bg-opacity-50 p-8 text-center">
                   <BookOpen className="mx-auto mb-4 h-12 w-12 text-indigo-400" />
                   <h2 className="mb-2 text-2xl font-semibold">No Videos Available</h2>
-                  <p className="mb-4 text-gray-400">They may just be loading so hang on</p>
                   <Link href={`/courses/${courseCode}/materials`}>
                     <Button className="bg-indigo-600 hover:bg-indigo-700">
                       Browse Other Materials
@@ -157,7 +105,7 @@ export default function VideosClient({
                       <div className="relative w-full overflow-hidden rounded-lg bg-black shadow-lg">
                         <div className="aspect-video">
                           <iframe
-                            src={getVideoEmbedUrl(selectedVideo.url || '')}
+                            src={videoEmbed(selectedVideo.url || '')}
                             className="absolute inset-0 h-full w-full"
                             allowFullScreen
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -169,15 +117,6 @@ export default function VideosClient({
                         <h2 className="mb-2 text-lg font-semibold md:text-xl">
                           {selectedVideo.title}
                         </h2>
-                        <div className="mb-2 flex items-center text-sm text-gray-400">
-                          {selectedVideo.weekNumber && (
-                            <div className="mr-4 flex items-center">
-                              <Calendar className="mr-1 h-4 w-4" />
-                              <span>Week {selectedVideo.weekNumber}</span>
-                            </div>
-                          )}
-                        </div>
-                        <p className="text-sm text-gray-300">{selectedVideo.description}</p>
                       </div>
                     </div>
                   )}
@@ -232,14 +171,6 @@ export default function VideosClient({
                                       <h4 className="mb-1 line-clamp-2 text-sm font-medium">
                                         {video.title}
                                       </h4>
-                                      <div className="flex items-center text-xs text-gray-400">
-                                        {video.weekNumber && (
-                                          <div className="mr-2 flex items-center">
-                                            <Calendar className="mr-1 h-3 w-3" />
-                                            <span>Week {video.weekNumber}</span>
-                                          </div>
-                                        )}
-                                      </div>
                                     </div>
                                   </div>
                                 </button>

@@ -20,148 +20,38 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import SpaceLoader from '@/components/space-loader';
-import { getCourseMaterials, saveStudyPlan, getStudyPlan } from '@/lib/actions/actions';
-
-type Material = {
-  id: string;
-  title: string;
-  type: string;
-  weekNumber?: number | null;
-};
-
-type StudyTask = {
-  id: string;
-  materialId: string;
-  title: string;
-  completed: boolean;
-  dueDate: string;
-  notes: string;
-};
-
+import type { Material } from '@/lib/course-data';
+import { loadTasks, saveTasks, summarizeTasks, type StudyTask } from '@/lib/study-plan';
+type Resource = Pick<Material, 'id' | 'title' | 'type'>;
 export default function StudyPlannerClient({
   courseCode,
   courseName,
+  materials,
 }: {
   courseCode: string;
   courseName: string;
+  materials: Resource[];
 }) {
-  const [loading, setLoading] = useState(true);
-  const [materials, setMaterials] = useState<Material[]>([]);
-  const [tasks, setTasks] = useState<StudyTask[]>([]);
-  const [editingTask, setEditingTask] = useState<StudyTask | null>(null);
-  const [newTask, setNewTask] = useState({
-    materialId: '',
-    title: '',
-    dueDate: new Date().toISOString().split('T')[0],
-    notes: '',
-  });
-  const [showAddForm, setShowAddForm] = useState(false);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const [materialsData, studyPlanData] = await Promise.all([
-          getCourseMaterials(courseCode),
-          getStudyPlan(courseCode),
-        ]);
-
-        setMaterials(materialsData);
-
-        if (studyPlanData && studyPlanData.tasks) {
-          setTasks(studyPlanData.tasks);
-        }
-
-        setLoading(false);
-      } catch (error) {
-        console.error('Error loading study planner data:', error);
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [courseCode]);
-
-  const handleAddTask = async () => {
-    if (!newTask.materialId || !newTask.title || !newTask.dueDate) {
-      return;
-    }
-
-    const task: StudyTask = {
-      id: Date.now().toString(),
-      materialId: newTask.materialId,
-      title: newTask.title,
-      completed: false,
-      dueDate: newTask.dueDate,
-      notes: newTask.notes,
-    };
-
-    const updatedTasks = [...tasks, task];
-    setTasks(updatedTasks);
-
-    setNewTask({
-      materialId: '',
-      title: '',
-      dueDate: new Date().toISOString().split('T')[0],
-      notes: '',
-    });
-    setShowAddForm(false);
-
-    await saveStudyPlan(courseCode, updatedTasks);
-  };
-
-  const handleToggleComplete = async (taskId: string) => {
-    const updatedTasks = tasks.map(task =>
-      task.id === taskId ? { ...task, completed: !task.completed } : task
-    );
-
-    setTasks(updatedTasks);
-    await saveStudyPlan(courseCode, updatedTasks);
-  };
-
-  const handleDeleteTask = async (taskId: string) => {
-    const updatedTasks = tasks.filter(task => task.id !== taskId);
-    setTasks(updatedTasks);
-    await saveStudyPlan(courseCode, updatedTasks);
-  };
-
-  const startEditTask = (task: StudyTask) => {
-    setEditingTask({ ...task });
-  };
-
-  const cancelEditTask = () => {
-    setEditingTask(null);
-  };
-
-  const saveEditTask = async () => {
-    if (!editingTask) return;
-
-    const updatedTasks = tasks.map(task => (task.id === editingTask.id ? editingTask : task));
-
-    setTasks(updatedTasks);
-    setEditingTask(null);
-    await saveStudyPlan(courseCode, updatedTasks);
-  };
-
-  const upcomingTasks = tasks
-    .filter(task => !task.completed)
-    .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
-
-  const completedTasks = tasks
-    .filter(task => task.completed)
-    .sort((a, b) => new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime());
-
-  const progressPercentage =
-    tasks.length > 0 ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
-
-  const materialsByType: Record<string, Material[]> = {};
-  materials.forEach(material => {
-    if (!materialsByType[material.type]) {
-      materialsByType[material.type] = [];
-    }
-    materialsByType[material.type].push(material);
-  });
-
+  const {
+    handleAddTask,
+    handleToggleComplete,
+    handleDeleteTask,
+    startEditTask,
+    cancelEditTask,
+    saveEditTask,
+    loading,
+    tasks,
+    editingTask,
+    setEditingTask,
+    newTask,
+    setNewTask,
+    showAddForm,
+    setShowAddForm,
+    upcomingTasks,
+    completedTasks,
+    progressPercentage,
+    materialsByType,
+  } = useStudyPlan(courseCode, materials);
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800">
@@ -575,4 +465,117 @@ export default function StudyPlannerClient({
       </div>
     </div>
   );
+}
+
+function useStudyPlan(courseCode: string, materials: Resource[]) {
+  const [loading, setLoading] = useState(true);
+  const [tasks, setTasks] = useState<StudyTask[]>([]);
+  const [editingTask, setEditingTask] = useState<StudyTask | null>(null);
+  const [newTask, setNewTask] = useState({
+    materialId: '',
+    title: '',
+    dueDate: new Date().toISOString().split('T')[0],
+    notes: '',
+  });
+  const [showAddForm, setShowAddForm] = useState(false);
+
+  useEffect(() => {
+    try {
+      setTasks(loadTasks(courseCode));
+    } catch (error) {
+      console.error('Unable to load study plan', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [courseCode]);
+  const handleAddTask = () => {
+    if (!newTask.materialId || !newTask.title || !newTask.dueDate) {
+      return;
+    }
+
+    const task: StudyTask = {
+      id: Date.now().toString(),
+      materialId: newTask.materialId,
+      title: newTask.title,
+      completed: false,
+      dueDate: newTask.dueDate,
+      notes: newTask.notes,
+    };
+
+    const updatedTasks = [...tasks, task];
+    setTasks(updatedTasks);
+
+    setNewTask({
+      materialId: '',
+      title: '',
+      dueDate: new Date().toISOString().split('T')[0],
+      notes: '',
+    });
+    setShowAddForm(false);
+
+    saveTasks(courseCode, updatedTasks);
+  };
+
+  const handleToggleComplete = (taskId: string) => {
+    const updatedTasks = tasks.map(task =>
+      task.id === taskId ? { ...task, completed: !task.completed } : task
+    );
+
+    setTasks(updatedTasks);
+    saveTasks(courseCode, updatedTasks);
+  };
+
+  const handleDeleteTask = (taskId: string) => {
+    const updatedTasks = tasks.filter(task => task.id !== taskId);
+    setTasks(updatedTasks);
+    saveTasks(courseCode, updatedTasks);
+  };
+
+  const startEditTask = (task: StudyTask) => {
+    setEditingTask({ ...task });
+  };
+
+  const cancelEditTask = () => {
+    setEditingTask(null);
+  };
+
+  const saveEditTask = () => {
+    if (!editingTask) return;
+
+    const updatedTasks = tasks.map(task => (task.id === editingTask.id ? editingTask : task));
+
+    setTasks(updatedTasks);
+    setEditingTask(null);
+    saveTasks(courseCode, updatedTasks);
+  };
+
+  const { upcomingTasks, completedTasks, progressPercentage } = summarizeTasks(tasks);
+  const materialsByType: Record<string, Resource[]> = {};
+  materials.forEach(material => {
+    if (!materialsByType[material.type]) {
+      materialsByType[material.type] = [];
+    }
+    materialsByType[material.type].push(material);
+  });
+
+  return {
+    handleAddTask,
+    handleToggleComplete,
+    handleDeleteTask,
+    startEditTask,
+    cancelEditTask,
+    saveEditTask,
+    loading,
+    tasks,
+    editingTask,
+    setEditingTask,
+    newTask,
+    setNewTask,
+    showAddForm,
+    setShowAddForm,
+    upcomingTasks,
+    completedTasks,
+    progressPercentage,
+    materialsByType,
+  };
 }

@@ -1,9 +1,6 @@
 import { Metadata } from 'next';
-import { getCourse } from '@/lib/actions/actions';
+import { getCourse } from '@/lib/course-store';
 import VideosClient from './videos-client';
-
-// Revalidate every 24 hours to reduce ISR writes
-export const revalidate = 86400;
 
 export async function generateMetadata({
   params,
@@ -11,33 +8,21 @@ export async function generateMetadata({
   params: Promise<{ course_code: string }>;
 }): Promise<Metadata> {
   const { course_code } = await params;
-  const courseData = await getCourse(course_code);
+  const course = await getCourse(course_code);
 
   return {
-    title: `${courseData?.title || courseData?.course_name || 'Course'} Videos - NPTELPrep`,
-    description: `Watch video lectures for ${courseData?.title || courseData?.course_name || 'this course'}. Learn at your own pace with comprehensive video explanations.`,
+    title: `${course.name} Videos - NPTELPrep`,
+    description: `Watch video lectures for ${course.name}. Learn at your own pace with comprehensive video explanations.`,
   };
 }
 
-export default async function VideosPage({ params }: { params: Promise<{ course_code: string }> }) {
-  const { course_code } = await params;
-  const courseData = await getCourse(course_code);
-
-  if (!courseData) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800 text-white">
-        <div className="rounded-lg bg-gray-800 bg-opacity-50 p-8 backdrop-blur-md">
-          <h1 className="mb-4 text-2xl font-bold">Course Not Found</h1>
-          <p>Sorry, the course you&apos;re looking for doesn&apos;t exist or has been removed.</p>
-        </div>
-      </div>
-    );
-  }
-
+export default async function Page({ params }: { params: Promise<{ course_code: string }> }) {
+  const course = await getCourse((await params).course_code);
   return (
     <VideosClient
-      courseCode={course_code}
-      courseName={courseData.title || courseData.course_name}
+      courseCode={course.code}
+      courseName={course.name}
+      videos={course.materials.filter(m => m.type === 'video')}
     />
   );
 }

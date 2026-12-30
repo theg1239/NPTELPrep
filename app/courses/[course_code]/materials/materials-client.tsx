@@ -14,47 +14,28 @@ import {
   BookmarkCheck,
   Search,
   X,
-  Download,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import SpaceLoader from '@/components/space-loader';
-import ReactMarkdown, { Components } from 'react-markdown';
-import { getCourseMaterials, StudyMaterial } from '@/lib/actions/actions';
-
-const MarkdownLink = ({
-  href,
-  children,
-  ...props
-}: React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
-  return (
-    <a href={href} {...props} className="text-blue-500 hover:underline">
-      {children}
-    </a>
-  );
-};
-
-const markdownComponents: Components = {
-  a: MarkdownLink,
-};
-
+import type { Material } from '@/lib/course-data';
+import MaterialLinks from '@/components/material-links';
+import { filterMaterials } from '@/lib/materials';
 export default function MaterialsClient({
   courseCode,
   courseName,
+  materials,
 }: {
   courseCode: string;
   courseName: string;
+  materials: Material[];
 }) {
   const router = useRouter();
-  const [materials, setMaterials] = useState<StudyMaterial[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [bookmarks, setBookmarks] = useState<string[]>([]);
   const [filter, setFilter] = useState('all');
-  const [selectedMaterial, setSelectedMaterial] = useState<StudyMaterial | null>(null);
+  const [selectedMaterial, setSelectedMaterial] = useState<Material | null>(null);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -67,27 +48,8 @@ export default function MaterialsClient({
   }, []);
 
   useEffect(() => {
-    const fetchMaterials = async () => {
-      try {
-        setLoading(true);
-        const fetchedMaterials = await getCourseMaterials(courseCode);
-        setMaterials(fetchedMaterials);
-
-        const savedBookmarks = localStorage.getItem(`bookmarks_${courseCode}`);
-        if (savedBookmarks) {
-          setBookmarks(JSON.parse(savedBookmarks));
-        }
-
-        setLoading(false);
-      } catch (error) {
-        console.error('Error loading materials:', error);
-        setLoading(false);
-      }
-    };
-
-    fetchMaterials();
+    setBookmarks(JSON.parse(localStorage.getItem('bookmarks_' + courseCode) || '[]'));
   }, [courseCode]);
-
   const getMaterialTypeIcon = (type: string) => {
     switch (type) {
       case 'video':
@@ -103,95 +65,18 @@ export default function MaterialsClient({
     }
   };
 
-  const toggleBookmark = (materialId: number) => {
+  const toggleBookmark = (materialId: string) => {
     setBookmarks(prev => {
-      const newBookmarks = prev.includes(materialId.toString())
-        ? prev.filter(id => id !== materialId.toString())
-        : [...prev, materialId.toString()];
+      const newBookmarks = prev.includes(materialId)
+        ? prev.filter(id => id !== materialId)
+        : [...prev, materialId];
 
       localStorage.setItem(`bookmarks_${courseCode}`, JSON.stringify(newBookmarks));
       return newBookmarks;
     });
   };
 
-  // Updated download section; button rendered in blue.
-  const renderDownloadSection = (material: StudyMaterial) => {
-    const downloads = [];
-
-    if (material.url) {
-      downloads.push({
-        type: material.type,
-        url: material.url,
-        label: material.type === 'video' ? 'Download Video' : 'Download Book',
-      });
-    }
-
-    if (material.languages) {
-      material.languages.forEach(lang => {
-        if (lang.url) {
-          downloads.push({
-            type: material.type,
-            url: lang.url,
-            label: `Download ${material.type === 'transcript' ? 'Transcript' : 'Audio'} (${lang.language})`,
-          });
-        }
-      });
-    }
-
-    if (downloads.length === 0) return null;
-
-    return (
-      <div className="mt-6 rounded-lg bg-gray-800 bg-opacity-40 p-4">
-        <h3 className="mb-3 text-lg font-semibold text-indigo-300">Downloads</h3>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {downloads.map((download, index) => (
-            <Button
-              key={index}
-              variant="default"
-              className="w-full bg-blue-600 text-white hover:bg-blue-700"
-              onClick={() => window.open(download.url, '_blank')}
-            >
-              <Download className="mr-2 h-4 w-4" />
-              {download.label}
-            </Button>
-          ))}
-        </div>
-      </div>
-    );
-  };
-
-  const filteredMaterials = materials
-    .filter(material => {
-      const matchesSearch =
-        material.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        material.type.toLowerCase().includes(searchTerm.toLowerCase());
-
-      if (filter === 'bookmarked') {
-        return matchesSearch && bookmarks.includes(material.id.toString());
-      }
-      if (filter === 'videos') {
-        return matchesSearch && material.type === 'video';
-      }
-      if (filter === 'documents') {
-        return matchesSearch && (material.type === 'book' || material.type === 'transcript');
-      }
-      return matchesSearch;
-    })
-    .sort((a, b) => {
-      if (a.weekNumber === b.weekNumber) {
-        return a.title.localeCompare(b.title);
-      }
-      return (a.weekNumber || 0) - (b.weekNumber || 0);
-    });
-
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800">
-        <SpaceLoader size={100} />
-      </div>
-    );
-  }
-
+  const filteredMaterials = filterMaterials(materials, searchTerm, filter, bookmarks);
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800 p-4 text-gray-100">
       <div className="container mx-auto max-w-7xl">
@@ -261,7 +146,6 @@ export default function MaterialsClient({
                                 {material.title}
                               </h3>
                               <p className="text-sm text-gray-400">
-                                {material.weekNumber && `Week ${material.weekNumber} • `}
                                 {material.type.charAt(0).toUpperCase() + material.type.slice(1)}
                               </p>
                             </div>
@@ -272,11 +156,11 @@ export default function MaterialsClient({
                               size="sm"
                               onClick={e => {
                                 e.stopPropagation();
-                                toggleBookmark(Number(material.id));
+                                toggleBookmark(material.id);
                               }}
                               className="text-gray-400 hover:text-yellow-400"
                             >
-                              {bookmarks.includes(material.id.toString()) ? (
+                              {bookmarks.includes(material.id) ? (
                                 <BookmarkCheck className="h-4 w-4 text-yellow-400" />
                               ) : (
                                 <Bookmark className="h-4 w-4" />
@@ -327,8 +211,6 @@ export default function MaterialsClient({
                               {selectedMaterial.title}
                             </h2>
                             <p className="text-sm text-gray-400">
-                              {selectedMaterial.weekNumber &&
-                                `Week ${selectedMaterial.weekNumber} • `}
                               {selectedMaterial.type.charAt(0).toUpperCase() +
                                 selectedMaterial.type.slice(1)}
                             </p>
@@ -344,37 +226,7 @@ export default function MaterialsClient({
                         </Button>
                       </div>
 
-                      <Tabs defaultValue="content" className="w-full">
-                        <TabsList className="grid w-full grid-cols-2 bg-gray-900 bg-opacity-50">
-                          <TabsTrigger value="content">Content</TabsTrigger>
-                          <TabsTrigger value="resources">Downloads</TabsTrigger>
-                        </TabsList>
-                        <TabsContent value="content">
-                          <ScrollArea className="h-[60vh] rounded-md bg-gray-900 bg-opacity-50 p-6">
-                            <div className="prose prose-invert max-w-none">
-                              <div className="space-y-4">
-                                {selectedMaterial.type === 'video' && selectedMaterial.url && (
-                                  <div className="mb-6 aspect-video w-full">
-                                    <iframe
-                                      src={selectedMaterial.url}
-                                      className="h-full w-full rounded-md"
-                                      allowFullScreen
-                                    />
-                                  </div>
-                                )}
-                                <ReactMarkdown components={markdownComponents}>
-                                  {selectedMaterial.content}
-                                </ReactMarkdown>
-                              </div>
-                            </div>
-                          </ScrollArea>
-                        </TabsContent>
-                        <TabsContent value="resources">
-                          <div className="rounded-md bg-gray-900 bg-opacity-50 p-6">
-                            {renderDownloadSection(selectedMaterial)}
-                          </div>
-                        </TabsContent>
-                      </Tabs>
+                      <MaterialLinks material={selectedMaterial} />
                     </div>
                   </Card>
                 </motion.div>
@@ -406,7 +258,6 @@ export default function MaterialsClient({
                         {selectedMaterial.title}
                       </h2>
                       <p className="text-sm text-gray-400">
-                        {selectedMaterial.weekNumber && `Week ${selectedMaterial.weekNumber} • `}
                         {selectedMaterial.type.charAt(0).toUpperCase() +
                           selectedMaterial.type.slice(1)}
                       </p>
@@ -422,37 +273,7 @@ export default function MaterialsClient({
                   </Button>
                 </div>
 
-                <Tabs defaultValue="content" className="w-full">
-                  <TabsList className="grid w-full grid-cols-2 bg-gray-900 bg-opacity-50">
-                    <TabsTrigger value="content">Content</TabsTrigger>
-                    <TabsTrigger value="resources">Downloads</TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="content">
-                    <ScrollArea className="h-[60vh] rounded-md bg-gray-900 bg-opacity-50 p-6">
-                      <div className="prose prose-invert max-w-none">
-                        <div className="space-y-4">
-                          {selectedMaterial.type === 'video' && selectedMaterial.url && (
-                            <div className="mb-6 aspect-video w-full">
-                              <iframe
-                                src={selectedMaterial.url}
-                                className="h-full w-full rounded-md"
-                                allowFullScreen
-                              />
-                            </div>
-                          )}
-                          <ReactMarkdown components={markdownComponents}>
-                            {selectedMaterial.content}
-                          </ReactMarkdown>
-                        </div>
-                      </div>
-                    </ScrollArea>
-                  </TabsContent>
-                  <TabsContent value="resources">
-                    <div className="rounded-md bg-gray-900 bg-opacity-50 p-6">
-                      {renderDownloadSection(selectedMaterial)}
-                    </div>
-                  </TabsContent>
-                </Tabs>
+                <MaterialLinks material={selectedMaterial} />
               </div>
             </Card>
           </motion.div>
