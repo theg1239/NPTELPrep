@@ -2025,22 +2025,20 @@ main {
   flex: 1 0 auto;
 }
 
-/* Formulas sit in the line. Only a long one gets a box to scroll in. */
+/* A long formula scrolls in its own box. As a flex box it stays on the baseline of the text. */
 .math.wide {
-  display: inline-block;
+  display: inline-flex;
   max-width: 100%;
   padding-block: 0.2em;
   overflow: auto hidden;
-  vertical-align: middle;
   scrollbar-width: thin;
 }
 @media (max-width: 600px) {
   .math.long {
-    display: inline-block;
+    display: inline-flex;
     max-width: 100%;
     padding-block: 0.2em;
     overflow: auto hidden;
-    vertical-align: middle;
     scrollbar-width: none;
   }
 }

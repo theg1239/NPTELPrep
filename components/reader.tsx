@@ -152,7 +152,7 @@ export function Reader({
             onClick={() => flip(!flipped)}
             onTouchStart={e => {
               const scroller =
-                e.target instanceof Element ? e.target.closest('.katex,.overflow-x-auto') : null;
+                e.target instanceof Element ? e.target.closest('.math,.overflow-x-auto') : null;
               const p = e.touches[0];
               touch.current =
                 p &&

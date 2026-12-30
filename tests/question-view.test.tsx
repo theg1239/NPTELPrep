@@ -93,6 +93,9 @@ it('spaces a leading minus as a sign and boxes only a formula that may not fit',
   expect(html('$x \\in -b$')).toContain('form="prefix"');
   expect(html('$a - b$')).not.toContain('form="prefix"');
   expect(html('$x_1 = 0$')).toContain('class="math"');
-  expect(html('$F(x) = (v_1, v_2) \\mid v_1 = 0, v_2 \\in [-b_1 - b_2]$')).toContain('math long');
+  expect(html('$x_1 + x_2 + x_3 \\le b_1 + b_2$')).toContain('math long');
+  expect(
+    html('$\\begin{bmatrix} -6 & 1 & 0 & 0 & 0 & -20 & 0 & -10 & 0 & 0 \\end{bmatrix}$')
+  ).toContain('math wide');
   expect(html('$' + 'a + '.repeat(40) + 'b$')).toContain('math wide');
 });

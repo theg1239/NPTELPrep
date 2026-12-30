@@ -40,14 +40,15 @@ function signs(math: string) {
   );
 }
 
-// A formula never wraps. Only one that may not fit gets a scroll box, since a box moves it off
-// the text's baseline and shows a scrollbar on some computers.
+// A formula never wraps, so one that may not fit gets a box to scroll in. The count is close to
+// twice the width in ems: a cell of a matrix and a sign such as = take more room than a letter.
 function width(math: string) {
-  const symbols = math
-    .replace(/<annotation[\s\S]*?<\/annotation>/g, '')
-    .replace(/<[^>]*>|\s/g, '')
-    .replace(/&[^;]+;/g, '.').length;
-  return symbols > 60 ? 'math wide' : symbols > 24 ? 'math long' : 'math';
+  const drawn = math.replace(/<annotation[\s\S]*?<\/annotation>/g, '');
+  const symbols = drawn.replace(/<[^>]*>|\s/g, '').replace(/&[^;]+;/g, '.').length;
+  const cells = drawn.match(/<mtd/g)?.length ?? 0;
+  const spaced = drawn.match(/<mo[^>]*>(?:[=+−×→↔⇒↦≤≥∈,]|&lt;|&gt;)<\/mo>|<mspace/g)?.length ?? 0;
+  const room = symbols + cells * 1.7 + spaced * 0.9;
+  return room > 29 ? 'math wide' : room > 15 ? 'math long' : 'math';
 }
 
 // The April 2025 questions write x₁ as x<sub>1</sub>, sometimes one inside another.
