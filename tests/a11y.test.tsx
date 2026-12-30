@@ -10,9 +10,10 @@ vi.mock('@/lib/course-store', () => ({
   getCatalog: async () => ({
     generatedAt: '2026-12-01T00:00:00Z',
     playableWeeks: true,
-    totals: { courses: 2, assignments: 0, questions: 0, materials: 1 },
+    totals: { courses: 3, assignments: 0, questions: 0, materials: 1 },
     courses: [
       { ...courses[0], code: '106106126', questionCount: 4 },
+      { ...courses[1], code: '106106127', questionCount: 0, videoCount: 12 },
       {
         ...courses[1],
         code: '116102001',
@@ -196,12 +197,18 @@ it('treats data saver and slow connections as saving data', () => {
   expect(check({ saveData: false, effectiveType: '3g', downlink: 1.5, rtt: 300 })).toBe(false);
 });
 
-it('shows lectures-only courses and keeps the selected subject on zero-question subject pages', async () => {
-  const html = renderToStaticMarkup(await Courses({ id: '116', query: {} }));
-  expect(html).toContain('<h1>Textile Engineering</h1>');
-  expect(html).toContain('1 course');
-  expect(html).toContain('Textile Fibres');
-  expect(html).toContain('value="/subjects/textile-engineering" selected=""');
+it('shows lectures-only courses and zero-question subjects across subject pages', async () => {
+  const textile = renderToStaticMarkup(await Courses({ id: '116', query: {} }));
+  expect(textile).toContain('<h1>Textile Engineering</h1>');
+  expect(textile).toContain('1 course');
+  expect(textile).toContain('Textile Fibres');
+  expect(textile).toContain('value="/subjects/textile-engineering" selected=""');
+
+  const cs = renderToStaticMarkup(await Courses({ id: '106', query: {} }));
+  expect(cs).toContain('2 courses');
+  expect(cs).toContain('Programming and Data Structures');
+  expect(cs).toContain('Introduction to Algorithms');
+  expect(cs).toContain('value="/subjects/textile-engineering"');
 });
 
 it('shows non-English single-file languages, cleans multi-language labels and marks deep-linked files', () => {

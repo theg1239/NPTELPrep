@@ -37,7 +37,7 @@ export function CoursePage({
     <Page course>
       <div className="about">
         <div className="title">
-          {subject && course.questionCount ? (
+          {subject ? (
             <Go href={subjectPath(subject)}>
               <Tile id={subject} />
               <span className="sr">More {subjects[subject].title} courses</span>

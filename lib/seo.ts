@@ -135,9 +135,7 @@ export function trail(...steps: [name: string, path: string][]): Node {
 export function courseTrail(course: Listing, ...steps: [name: string, path: string][]) {
   const id = subjectOf(course.code);
   return trail(
-    ...(id && course.questionCount
-      ? [[subjects[id].title, subjectPath(id)] satisfies [string, string]]
-      : []),
+    ...(id ? [[subjects[id].title, subjectPath(id)] satisfies [string, string]] : []),
     [clean(course.name), coursePath(course)],
     ...steps.filter(([, path]) => path !== coursePath(course))
   );
