@@ -171,3 +171,27 @@ it('breaks the rows of a matrix but not a program that prints \\n', () => {
   expect(text('printf("%d\\n", 1)')).toBe('printf("%d\\n", 1)');
   expect(text('$\\nabla f \\neq 0$')).toBe('$\\nabla f \\neq 0$');
 });
+
+it('drops choices that the scan ran together after the prompt', () => {
+  const text = (prompt: string, ...options: string[]) =>
+    presentQuestion({
+      kind: 'choice',
+      number: 1,
+      text: prompt,
+      multiple: false,
+      answers: ['A'],
+      options: options.map((option, i) => ({ label: 'ABCD'[i] ?? '', text: option })),
+    }).text;
+  expect(
+    text(
+      'Will the signal (A) get amplified 4 times, (B) be\nsilenced.',
+      'get amplified 4 times',
+      'be silenced.'
+    )
+  ).toBe('Will the signal');
+  expect(text('Plots are used in hills\nplains\ntundra', 'hills', 'plains', 'tundra')).toBe(
+    'Plots are used in'
+  );
+  expect(text('Sort 4 1 3', '4', '1', '3')).toBe('Sort 4 1 3');
+  expect(text('Which loop ends?\ns = 1;\ns = 2;', 's = 1;', 's = 2;')).toBe('Which loop ends?');
+});

@@ -23,19 +23,27 @@ function unlabelled(question: ChoiceQuestion) {
   return repeats ? texts : question.options.map(o => o.text);
 }
 
-// Some scans repeat the entire choice list at the end of the prompt.
-function prompt(question: ChoiceQuestion) {
-  const lines = question.text.trimEnd().split(/\r?\n/);
-  const start = lines.length - question.options.length;
-  const repeated =
-    start > 0 &&
-    question.options.every(
-      (o, i) =>
-        o.text.trim() &&
-        withoutLabel(lines[start + i] ?? '', o.label).trim() ===
-          withoutLabel(o.text, o.label).trim()
-    );
-  return (repeated && lines.slice(0, start).join('\n').trimEnd()) || question.text;
+const literal = (text: string) =>
+  text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&').replace(/\s+/g, '\\s+');
+
+const unended = (text: string) => text.replace(/[\s,;]+$/, '');
+
+/** Drops the choices when a scan repeats all of them at the end of the prompt. */
+function prompt(question: ChoiceQuestion, choices: string[]) {
+  let rest = question.text;
+  for (const [i, option] of [...question.options.entries()].reverse()) {
+    const choice = unended(choices[i] ?? '').trim();
+    const tail = unended(rest);
+    if (!choice || !tail.endsWith(choice.slice(-1))) return question.text;
+    const label = `(?:\\(?${literal(bare(option.label))}\\s*[.):]\\s*)?`;
+    rest = tail.replace(new RegExp(`\\s${label}${literal(choice)}$`, 'i'), '');
+    if (rest === tail) return question.text;
+  }
+  // In "Sort 4 1 3 2" the choices 4, 1, 3 and 2 are part of the question.
+  const removed = question.text.slice(rest.length);
+  return rest.trim() && (removed.trim().includes('\n') || removed.length > 24)
+    ? rest.trimEnd()
+    : question.text;
 }
 
 // A matrix such as [1 0\n0 1] has its line breaks spelled out. In a program they are meant.
@@ -54,7 +62,7 @@ export function tidy(question: Question): Question {
   const texts = unlabelled(question);
   return {
     ...question,
-    text: breaks(prompt(question)),
+    text: breaks(prompt(question, texts)),
     options: question.options.map((o, i) => ({
       ...o,
       label: bare(o.label),
