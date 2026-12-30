@@ -26,10 +26,10 @@ it('never writes or replays a signed-in render through the Worker cache', async 
   });
   const match = vi.fn(async (key: string) => cached.get(key)?.clone());
   vi.stubGlobal('caches', { open: async () => ({ put, match }) });
-  const visit = async (cookie: string) => {
+  const visit = async (cookie: string, query = '') => {
     const tasks: Promise<unknown>[] = [];
     const res = await worker.fetch(
-      new Request('https://example.test/', { headers: { cookie } }),
+      new Request('https://example.test/' + query, { headers: { cookie } }),
       env,
       {
         waitUntil(task) {
@@ -45,10 +45,12 @@ it('never writes or replays a signed-in render through the Worker cache', async 
   const signed = '__Secure-next-auth.session-token=signed';
   expect(await visit(signed)).toEqual({ text: signed, policy: 'private, no-store' });
   expect(put).not.toHaveBeenCalled();
-  expect((await visit('_ga=one')).text).toBe('anonymous');
+  expect((await visit('_ga=one', '?utm_source=abc&gclid=xyz')).text).toBe('anonymous');
   expect(put).toHaveBeenCalledTimes(1);
   expect((await visit(signed)).text).toBe(signed);
-  expect((await visit('_ga=two')).text).toBe('anonymous');
-  expect(match).toHaveBeenCalledTimes(2);
+  expect((await visit('_ga=two', '?fbclid=test')).text).toBe('anonymous');
+  expect((await visit('', '?utm_medium=x&week=2')).policy).toBe('private, no-store');
+  expect((await visit(signed, '?fbclid=abc')).text).toBe(signed);
+  expect(match.mock.calls).toEqual([['https://example.test/'], ['https://example.test/']]);
   expect(put).toHaveBeenCalledTimes(1);
 });

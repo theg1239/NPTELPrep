@@ -25,6 +25,22 @@ it.each(['/quiz/quick', '/quiz/timed', '/discussions', '/practice?week=1'])(
     expect(publicRequest(new Request(page + path))).toBeNull();
   }
 );
+it('bypasses tracked URLs for prefetch, HEAD and server component requests', () => {
+  const tracked = page + '?utm_source=email&gclid=123';
+  expect(publicRequest(new Request(tracked))?.url).toBe(page);
+  expect(publicRequest(new Request(tracked, { method: 'HEAD' }))).toBeNull();
+  for (const name of [
+    'purpose',
+    'sec-purpose',
+    'next-router-prefetch',
+    'next-router-segment-prefetch',
+    'rsc',
+    'authorization',
+  ]) {
+    expect(publicRequest(new Request(tracked, { headers: { [name]: 'prefetch' } }))).toBeNull();
+  }
+});
+
 it('accepts only the exact content-addressed WebP path', () => {
   const key = 'figures/' + 'a'.repeat(64) + '.webp';
   expect(isFigureKey(key)).toBe(true);

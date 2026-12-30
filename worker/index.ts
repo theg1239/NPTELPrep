@@ -63,8 +63,8 @@ const worker = {
     }
     const anonymous = publicRequest(request);
     const edge = anonymous ? await caches.open('pages-' + __WORKER_BUILD_ID__) : null;
-    if (edge) {
-      const hit = await edge.match(request.url);
+    if (edge && anonymous) {
+      const hit = await edge.match(anonymous.url);
       if (hit) return hit;
     }
     const scope = new RequestLifetime(request.headers.get('cf-connecting-ip') ?? 'unknown');
@@ -98,7 +98,7 @@ const worker = {
         const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
         sent = response.body.pipeTo(writable);
         const result = new Response(readable, init);
-        if (shared && edge) ctx.waitUntil(edge.put(request.url, result.clone()));
+        if (shared && edge) ctx.waitUntil(edge.put(anonymous.url, result.clone()));
         return result;
       } finally {
         const finish = () => scope.finish();
