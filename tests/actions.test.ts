@@ -5,6 +5,7 @@ import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { database } from '@/lib/prisma';
 import { lifetime, RequestLifetime } from '@/worker/lifetime';
 import { reportQuestion } from '@/lib/actions/reports';
+import { POST } from '@/app/api/report/route';
 import * as mutations from '@/lib/actions/discussions';
 import { isAdmin } from '@/lib/auth';
 
@@ -158,4 +159,25 @@ it('rejects unknown questions, invalid inputs and throttled reports without writ
     expect((await reportQuestion(courseCode, 1, 2, 'test')).message).toContain('Too many');
     expect(limit).toHaveBeenLastCalledWith({ key: '192.0.2.1' });
     expect(await database().questionReport.count()).toBe(before);
+  }));
+it('takes reports as JSON only, so another site cannot send one', () =>
+  lifetime.run(request, async () => {
+    const send = async (body: string, type = 'application/json') => {
+      const response = await POST(
+        new Request('https://example.test/api/report', {
+          method: 'POST',
+          headers: { 'content-type': type },
+          body,
+        })
+      );
+      return { status: response.status, result: await response.json() };
+    };
+    const report = JSON.stringify({ code: courseCode, week: 1, number: 2, reason: 'by request' });
+    const before = await database().questionReport.count();
+    expect((await send(report, 'text/plain')).status).toBe(415);
+    for (const body of ['nope', 'null', '[]', '{}'])
+      expect((await send(body)).result).toMatchObject({ success: false });
+    expect(await database().questionReport.count()).toBe(before);
+    expect((await send(report)).result).toEqual({ success: true });
+    expect(await database().questionReport.count()).toBe(before + 1);
   }));

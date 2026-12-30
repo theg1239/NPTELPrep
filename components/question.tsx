@@ -1,8 +1,8 @@
 'use client';
 import { useState, type ReactNode } from 'react';
-import { reportQuestion } from '@/lib/actions/reports';
 import type { ResponseValue } from '@/lib/attempt';
 import type { QuestionView } from '@/lib/question-view';
+import { record } from '@/lib/validate';
 import { Go } from './go';
 import { Mark } from './icon';
 import { Action, Field } from './controls';
@@ -14,6 +14,20 @@ export function Back({ code, name }: { code: string; name: string }) {
       <span>{name}</span>
     </Go>
   );
+}
+/**
+ * A plain request, not a server action. After a new version is out, an action called from a tab
+ * that was already open reloads the page before it can say that the report was sent.
+ */
+async function send(report: { code: string; week: number; number: number; reason: string }) {
+  const response = await fetch('/api/report', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(report),
+  });
+  const result: unknown = await response.json();
+  if (!response.ok || !record(result)) throw new Error('Report not sent');
+  if (result['success'] !== true) return String(result['message']);
 }
 export function Report({ code, week, number }: { code: string; week: number; number: number }) {
   const [open, show] = useState(false),
@@ -38,8 +52,8 @@ export function Report({ code, week, number }: { code: string; week: number; num
           onSubmit={async data => {
             const reason = value(data, other ? 'more' : 'why');
             if (!reason) return other ? 'Tell us more.' : 'Choose a reason first.';
-            const result = await reportQuestion(code, week, number, reason);
-            if (!result.success) return result.message;
+            const problem = await send({ code, week, number, reason });
+            if (problem) return problem;
             say('Thanks. We will check this question.');
           }}
         >

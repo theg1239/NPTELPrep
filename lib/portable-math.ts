@@ -1,0 +1,82 @@
+// KaTeX writes MathML that no single browser draws in full. This rewrites the parts that some of
+// them drop or misplace into markup that Chrome, Safari and Firefox all draw the same way.
+
+// Chrome ignores mathvariant, which leaves ℝ as R and a bold vector as a plain letter. The letters
+// also exist as characters of their own: capitals, then small letters, then digits.
+const alphabets: Record<string, { letters: number; digits?: number; greek?: number }> = {
+  bold: { letters: 0x1d400, digits: 0x1d7ce, greek: 0x1d6a8 },
+  'bold-italic': { letters: 0x1d468, digits: 0x1d7ce, greek: 0x1d71c },
+  script: { letters: 0x1d49c },
+  fraktur: { letters: 0x1d504 },
+  'double-struck': { letters: 0x1d538, digits: 0x1d7d8 },
+  monospace: { letters: 0x1d670, digits: 0x1d7f6 },
+};
+// These had a place in Unicode before the rest, so the run of letters has a gap there.
+const older: Record<string, string> = {
+  script: 'BℬEℰFℱHℋIℐLℒMℳRℛeℯgℊoℴ',
+  fraktur: 'CℭHℌIℑRℜZℨ',
+  'double-struck': 'CℂHℍNℕPℙQℚRℝZℤ',
+};
+
+function letter(char: string, style: string) {
+  const alphabet = alphabets[style];
+  if (!alphabet) return char;
+  const { letters, digits, greek } = alphabet;
+  const known = older[style]?.indexOf(char) ?? -1;
+  if (known >= 0) return older[style]?.[known + 1] ?? char;
+  const code = char.codePointAt(0) ?? 0;
+  if (/[A-Z]/.test(char)) return String.fromCodePoint(letters + code - 0x41);
+  if (/[a-z]/.test(char)) return String.fromCodePoint(letters + 26 + code - 0x61);
+  if (digits && /[0-9]/.test(char)) return String.fromCodePoint(digits + code - 0x30);
+  if (greek && /[Α-Ω]/.test(char)) return String.fromCodePoint(greek + code - 0x391);
+  if (greek && char === '∇') return String.fromCodePoint(greek + 25);
+  if (greek && /[α-ω]/.test(char)) return String.fromCodePoint(greek + 26 + code - 0x3b1);
+  return char;
+}
+
+// Safari stacks an accent by the full height of its character, so one drawn high in its box floats
+// far above the letter. These are drawn low in theirs.
+const accents: Record<string, string> = {
+  '˙': '<mo lspace="0" rspace="0">.</mo>',
+  '¨': '<mo lspace="0" rspace="0">..</mo>',
+  '\u20d7': '<mo lspace="0" rspace="0" stretchy="false" mathsize="70%">→</mo>',
+};
+
+// No one character stretches into a bar over a whole term in every Safari, so the style sheet draws
+// the bar as a border.
+function bars(math: string) {
+  const parts = math.split(/(<mover[^>]*>|(?:<mo stretchy="true">‾<\/mo>)?<\/mover>)/);
+  const open: number[] = [];
+  parts.forEach((part, index) => {
+    if (part.startsWith('<mover')) open.push(index);
+    else if (part.endsWith('</mover>')) {
+      const start = open.pop();
+      if (start === undefined || !part.includes('‾')) return;
+      parts[start] = '<mrow class="over">';
+      parts[index] = '</mrow>';
+    }
+  });
+  return parts.join('');
+}
+
+export function portable(math: string) {
+  return (
+    bars(math)
+      .replace(
+        /<(m[ion]|mtext) mathvariant="([\w-]+)">([^<]+)</g,
+        (whole, tag: string, style: string, text: string) => {
+          const styled = text.replace(/&[^;]+;|./gu, part =>
+            part.length > 1 ? part : letter(part, style)
+          );
+          return styled === text ? whole : `<${tag}>${styled}<`;
+        }
+      )
+      .replace(
+        /<mo(?: stretchy="true")?>([˙¨\u20d7])<\/mo>(?=<\/mover>)/g,
+        (whole, accent: string) => accents[accent] ?? whole
+      )
+      // Letters and operators hold text only. Anything stacked inside one is drawn flat.
+      .replace(/<m[io](?: [^>]*)?>(?=<m)/g, '<mrow>')
+      .replace(/(?<=<\/\w+>)<\/m[io]>/g, '</mrow>')
+  );
+}

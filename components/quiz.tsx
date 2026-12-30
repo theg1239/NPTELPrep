@@ -403,7 +403,10 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
                 aria-label="Your answer"
                 placeholder="Type your answer"
                 enterKeyHint="done"
+                autoCapitalize="none"
                 autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
                 disabled={!ready || checked}
                 value={current?.text ?? ''}
                 onChange={e => send({ type: 'type', value: e.target.value })}

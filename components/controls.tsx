@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { Icon, Mark, type IconName } from './icon';
 export function Segments<T extends string>({
   label,
@@ -40,6 +41,54 @@ export function Search({
         value={value}
         onChange={e => change(e.target.value)}
       />
+    </label>
+  );
+}
+let chosen = '';
+/** A menu whose options are pages. The next page has its own, which takes over the focus. */
+export function PageMenu({
+  label,
+  value,
+  options,
+  query = '',
+}: {
+  label: string;
+  value: string;
+  options: readonly (readonly [string, string])[];
+  query?: string;
+}) {
+  const router = useRouter(),
+    menu = useRef<HTMLSelectElement>(null),
+    [from, leave] = useState(value),
+    [shown, show] = useState(value);
+  if (from !== value) {
+    leave(value);
+    show(value);
+  }
+  useLayoutEffect(() => {
+    if (chosen === value && document.activeElement === document.body)
+      menu.current?.focus({ preventScroll: true });
+    chosen = '';
+  }, [value]);
+  return (
+    <label className="sel">
+      <span className="sr">{label}</span>
+      <select
+        ref={menu}
+        value={shown}
+        onChange={e => {
+          chosen = e.target.value;
+          show(chosen);
+          router.push(chosen + query);
+        }}
+      >
+        {options.map(([path, text]) => (
+          <option key={path} value={path}>
+            {text}
+          </option>
+        ))}
+      </select>
+      {shown !== value && <span className="going" hidden />}
     </label>
   );
 }

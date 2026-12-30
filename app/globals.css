@@ -141,7 +141,8 @@ small {
   outline: 3px solid var(--hi);
   outline-offset: 2px;
 }
-h1:focus {
+h1:focus,
+h2:focus {
   outline: 0;
 }
 .sr {
@@ -851,6 +852,14 @@ textarea,
   border: 2px solid var(--line);
   border-radius: 12px;
   background: var(--card);
+}
+/* An iPhone otherwise sizes a date field to its text and ignores the padding. */
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
 }
 textarea {
   padding: 10px 14px;
@@ -2092,6 +2101,23 @@ main {
     scrollbar-width: none;
   }
 }
+math .over {
+  padding-top: 1px;
+  border-top: 1px solid;
+}
+/* Only Firefox reads the columnalign of a list of cases or of equations lined up at their signs. */
+mtable[columnalign='left left'] mtd {
+  text-align: left;
+}
+mtable[columnalign^='right left'] mtd:nth-child(odd) {
+  padding-right: 0;
+  justify-items: end;
+  text-align: right;
+}
+mtable[columnalign^='right left'] mtd:nth-child(even) {
+  padding-left: 0;
+  text-align: left;
+}
 /* The cut edge fades while there is more to scroll to. */
 @supports (animation-timeline: scroll()) {
   .math:is(.wide, .long),
@@ -2099,6 +2125,13 @@ main {
   pre {
     animation: more linear both;
     animation-timeline: scroll(self inline);
+  }
+  /* Firefox measures some formulas a few pixels short, which is not worth a fade. */
+  @supports (-moz-appearance: none) {
+    .math:is(.wide, .long) {
+      animation-timing-function: step-end;
+      animation-range: -14px calc(100% - 14px);
+    }
   }
   @keyframes more {
     from {

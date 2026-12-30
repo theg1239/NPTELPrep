@@ -1,11 +1,11 @@
 'use client';
 import { useRef, useState, useEffect, useEffectEvent, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
 import type { QuestionView } from '@/lib/question-view';
 import type { spoken } from '@/lib/quiz';
 import { recordStudy } from '@/lib/storage';
 import { Toast } from './sheet';
 import { Go } from './go';
+import { PageMenu } from './controls';
 import { Icon } from './icon';
 import { Back, Solution } from './question';
 export function Reader({
@@ -27,16 +27,13 @@ export function Reader({
   children?: ReactNode;
 }) {
   const [at, set] = useState(0),
-    [chosen, choose] = useState(week),
     [flipped, flip] = useState(false),
     [speaking, talk] = useState(false),
     [message, say] = useState('');
   const touch = useRef<{ x: number; y: number } | null>(null),
     utterance = useRef<SpeechSynthesisUtterance | null>(null);
-  const router = useRouter(),
-    base = '/courses/' + code,
-    path = (w: number | string) =>
-      base + (cards ? '/flashcards?week=' + w : '/week/' + w + '/answers');
+  const base = '/courses/' + code,
+    path = (w: number) => base + (cards ? '/flashcards?week=' + w : '/week/' + w + '/answers');
   const next = weeks[weeks.indexOf(week) + 1],
     q = cards?.[at];
   useEffect(() => {
@@ -114,23 +111,11 @@ export function Reader({
         )}
       </header>
       <div className="tools">
-        <label className="sel">
-          <span className="sr">Week</span>
-          <select
-            value={chosen}
-            onChange={e => {
-              choose(Number(e.target.value));
-              router.push(path(e.target.value));
-            }}
-          >
-            {weeks.map(w => (
-              <option key={w} value={w}>
-                Week {w}
-              </option>
-            ))}
-          </select>
-          {chosen !== week && <span className="going" hidden />}
-        </label>
+        <PageMenu
+          label="Week"
+          value={path(week)}
+          options={weeks.map(w => [path(w), 'Week ' + w] as const)}
+        />
         <button
           className="btn quiet talk"
           onClick={() => (speaking ? stop() : speak(cards ? at : 0))}

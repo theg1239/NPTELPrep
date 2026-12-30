@@ -4,7 +4,6 @@ import { presentQuestion } from '@/lib/question-view';
 import { spoken } from '@/lib/quiz';
 import { courses } from './fixtures';
 
-vi.mock('@/lib/actions/reports', () => ({ reportQuestion: vi.fn() }));
 vi.mock('@/lib/actions/review', () => ({ reviewIndex: vi.fn() }));
 vi.mock('@/lib/course-store', () => ({
   getCatalog: async () => ({
