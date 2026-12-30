@@ -190,10 +190,15 @@ function Timer({
       window.removeEventListener('pageshow', tick);
     };
   }, [ends]);
-  const seconds = left(now);
+  const seconds = Math.min(left(now), duration / 1000);
   return (
     <>
-      <span className={seconds < 30 ? 'clock low' : 'clock'} role="timer">
+      <span
+        className={seconds < 30 ? 'clock low' : 'clock'}
+        role="timer"
+        // Going from 10:00 to 9:59 must not move the text beside it.
+        style={{ minWidth: String(duration / 60000).length + 2.6 + 'ch' }}
+      >
         {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
       </span>
       <span className="sr" role="status">
