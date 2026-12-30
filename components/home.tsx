@@ -129,7 +129,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
   const note = hits.length
     ? many(hits.length, 'course')
     : failed
-      ? 'Could not load courses. Try again.'
+      ? 'Could not load courses.'
       : !courses || !searched
         ? 'Loading…'
         : namesNoCourse(searched)
@@ -214,7 +214,20 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
               history.replaceState({ ...history.state, courseSearch: query }, '');
           }}
         >
-          {hits.length ? <Listings courses={hits.slice(0, 20)} /> : <p className="none">{note}</p>}
+          {hits.length ? (
+            <Listings courses={hits.slice(0, 20)} />
+          ) : (
+            <>
+              <p className="none">{note}</p>
+              {failed && (
+                <div className="acts">
+                  <button type="button" className="btn quiet" onClick={() => void load()}>
+                    Try again
+                  </button>
+                </div>
+              )}
+            </>
+          )}
         </div>
       )}
       <div className="browse" data-searching={!!typed || undefined}>
