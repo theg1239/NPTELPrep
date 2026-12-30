@@ -27,6 +27,7 @@ export function Reader({
   children?: ReactNode;
 }) {
   const [at, set] = useState(0),
+    [chosen, choose] = useState(week),
     [flipped, flip] = useState(false),
     [speaking, talk] = useState(false),
     [message, say] = useState('');
@@ -115,13 +116,20 @@ export function Reader({
       <div className="tools">
         <label className="sel">
           <span className="sr">Week</span>
-          <select value={week} onChange={e => router.push(path(e.target.value))}>
+          <select
+            value={chosen}
+            onChange={e => {
+              choose(Number(e.target.value));
+              router.push(path(e.target.value));
+            }}
+          >
             {weeks.map(w => (
               <option key={w} value={w}>
                 Week {w}
               </option>
             ))}
           </select>
+          {chosen !== week && <span className="going" hidden />}
         </label>
         <button
           className="btn quiet talk"

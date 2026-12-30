@@ -19,8 +19,10 @@ function Make({ path, weeks, close }: { path: string; weeks: IndexedWeek[]; clos
     <Sheet
       title="Make a quiz"
       submit="Start"
+      busyText="Starting…"
       close={close}
       onSubmit={() => {
+        if (!navigator.onLine) return 'You’re offline. Reconnect to start.';
         const query = new URLSearchParams({
           style,
           count,
@@ -29,6 +31,8 @@ function Make({ path, weeks, close }: { path: string; weeks: IndexedWeek[]; clos
         if (selected.length) query.set('weeks', selected.join(','));
         history.replaceState({ ...history.state, sheet: null }, '');
         router.replace(path + '/quiz?' + query);
+        // The sheet stays, and Start stays off, until the quiz takes the place of this page.
+        return new Promise(() => {});
       }}
     >
       <div className="field">

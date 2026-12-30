@@ -2025,6 +2025,8 @@ select {
 :is(.opt:not(:disabled), .strip button:not(:disabled), .wks button, .card, .weeks a):active,
 :is(.subs, .rows, .tabs, .seg) :is(a, button):active,
 :is(.find, .ib, .pb, .endq, .btn.quiet):active,
+.btn.quiet:has(.going),
+.sel:has(.going) select,
 a:has(.going):not(.now, .btn, .resume, .back, .logo, .mini) {
   background: var(--hover);
   color: var(--fg);
