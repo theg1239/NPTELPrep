@@ -7,6 +7,7 @@ import {
   filled,
   marked,
   start,
+  stray,
   timeNotice,
   type Attempt,
   type Event,
@@ -201,13 +202,15 @@ function Timer({
     </>
   );
 }
+const unpressed = { action: '', time: -Infinity };
 export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now())),
     [ready, settle] = useState(false),
     [message, say] = useState('');
   const router = useRouter();
   const main = useRef<HTMLElement>(null),
-    button = useRef<HTMLButtonElement>(null);
+    button = useRef<HTMLButtonElement>(null),
+    pressed = useRef(unpressed);
   const { at, answers, phase } = state,
     q = state.questions[at],
     current = q ? answers[questionId(q)] : undefined;
@@ -247,6 +250,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
   });
   useLayoutEffect(() => initialize(), []);
   function send(event: Event) {
+    if (event.type === 'pick' || event.type === 'type') pressed.current = unpressed;
     const next = advance(state, event, Date.now());
     if (next === state) return;
     let saved = saveAttempt(attemptKey, next, name);
@@ -270,8 +274,14 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       });
     } else if (grading) requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
   }
+  const needCheck = phase.kind === 'practice' && !checked && filled(current);
+  const action = needCheck ? 'Check' : last ? 'Finish' : filled(current) ? 'Next' : 'Skip';
   function next() {
-    if (phase.kind === 'practice' && !checked && filled(current)) send({ type: 'check' });
+    const press = { action, time: performance.now() },
+      before = pressed.current;
+    pressed.current = press;
+    if (stray(before, press)) return;
+    if (needCheck) send({ type: 'check' });
     else send(last ? { type: 'finish' } : { type: 'go', at: at + 1 });
   }
   const keydown = useEffectEvent((e: KeyboardEvent) => {
@@ -350,7 +360,6 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
           ? 'Your mistakes'
           : 'Quiz';
   const hint = q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text);
-  const needCheck = phase.kind === 'practice' && !checked && filled(current);
   return (
     <main
       className={ended ? 'quiz end' : 'quiz play'}
@@ -502,7 +511,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
               className={filled(current) ? 'btn' : 'btn quiet'}
               onClick={next}
             >
-              {needCheck ? 'Check' : last ? 'Finish' : filled(current) ? 'Next' : 'Skip'}
+              {action}
             </button>
           </footer>
         </>

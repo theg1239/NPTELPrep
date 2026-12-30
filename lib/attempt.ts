@@ -57,6 +57,11 @@ export function start<Q extends QuizQuestion>(
           : { kind: 'practice' },
   };
 }
+type Press = { action: string; time: number };
+/** The second half of a double tap, on a button that the first half has turned into another one. */
+export function stray(before: Press, press: Press) {
+  return before.action !== press.action && press.time - before.time < 400;
+}
 /** What to say aloud as an exam clock passes 5 minutes, 1 minute, 30 seconds and 10 seconds. */
 export function timeNotice(before: number, left: number) {
   if (left <= 0 || ![300, 60, 30, 10].some(mark => left <= mark && mark < before)) return;

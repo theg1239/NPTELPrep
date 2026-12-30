@@ -7,7 +7,7 @@ import {
   unfinished,
   watchAttempt,
 } from '@/lib/saved-attempt';
-import { advance, start, timeNotice } from '@/lib/attempt';
+import { advance, start, stray, timeNotice } from '@/lib/attempt';
 import { gradable, questionVersion, selectQuiz } from '@/lib/quiz';
 import {
   continuation,
@@ -90,6 +90,12 @@ it('never gives an exam more than its full time when the clock is put back', () 
   expect(back.phase).toEqual({ kind: 'exam', ends: 185_000 });
   expect(back.answers).toEqual(state.answers);
   expect(advance(back, { type: 'tick' }, 185_000).phase).toEqual({ kind: 'result', expired: true });
+});
+it('ignores the second half of a double tap once the button does something else', () => {
+  expect(stray({ action: 'Skip', time: 1000 }, { action: 'Finish', time: 1150 })).toBe(true);
+  expect(stray({ action: 'Check', time: 1000 }, { action: 'Next', time: 1150 })).toBe(true);
+  expect(stray({ action: 'Skip', time: 1000 }, { action: 'Skip', time: 1150 })).toBe(false);
+  expect(stray({ action: 'Next', time: 1000 }, { action: 'Finish', time: 1500 })).toBe(false);
 });
 it('resumes a week with checked answers and keeps unrelated migrated misses and old progress', async () => {
   const saved = new Map<string, string>();
