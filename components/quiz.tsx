@@ -8,7 +8,7 @@ import type { QuestionView } from '@/lib/question-view';
 import { Go } from './go';
 import { Mark } from './icon';
 import { Segments } from './controls';
-import { Back, Report, Solution, AnswerLine } from './question';
+import { Back, Report, Solution } from './question';
 type Item = QuestionView & { week: number };
 type State = Attempt<Item>;
 type Props = {
@@ -116,17 +116,7 @@ function Result({
               <li key={id}>
                 <div className="t">{q.content}</div>
                 <div className="t">
-                  {a?.correct === false &&
-                    (q.kind === 'text' ? (
-                      <AnswerLine bad>{a.text}</AnswerLine>
-                    ) : (
-                      a.selectedOptions.map(i => (
-                        <AnswerLine key={i} bad>
-                          {q.choices[i]}
-                        </AnswerLine>
-                      ))
-                    ))}
-                  <Solution q={q} />
+                  <Solution q={q} mistake={a?.correct === false ? a : undefined} />
                 </div>
               </li>
             );

@@ -1,6 +1,7 @@
 'use client';
 import { useState, type ReactNode } from 'react';
 import { reportQuestion } from '@/lib/actions/reports';
+import type { ResponseValue } from '@/lib/attempt';
 import type { QuestionView } from '@/lib/question-view';
 import { Go } from './go';
 import { Mark } from './icon';
@@ -62,7 +63,7 @@ export function Report({ code, week, number }: { code: string; week: number; num
     </>
   );
 }
-export function AnswerLine({ children, bad = false }: { children: ReactNode; bad?: boolean }) {
+function AnswerLine({ children, bad = false }: { children: ReactNode; bad?: boolean }) {
   return (
     <div className={bad ? 'was bad' : 'was'}>
       <Mark name={bad ? 'no' : 'yes'} />
@@ -73,12 +74,23 @@ export function AnswerLine({ children, bad = false }: { children: ReactNode; bad
     </div>
   );
 }
-export function Solution({ q }: { q: QuestionView }) {
-  return q.kind === 'text' ? (
-    <AnswerLine>{q.solution}</AnswerLine>
-  ) : (
-    q.options.map((o, i) =>
-      q.answers.includes(o.label) ? <AnswerLine key={o.label}>{q.choices[i]}</AnswerLine> : null
-    )
-  );
+export function Solution({ q, mistake }: { q: QuestionView; mistake?: ResponseValue | undefined }) {
+  if (q.kind === 'text')
+    return (
+      <>
+        {mistake && <AnswerLine bad>{mistake.text}</AnswerLine>}
+        <AnswerLine>{q.solution}</AnswerLine>
+      </>
+    );
+  return q.options.map((o, i) => {
+    const right = q.answers.includes(o.label);
+    const selected = mistake?.selectedOptions.includes(i);
+    if (!right && !selected) return null;
+    return (
+      <AnswerLine key={o.label} bad={!right}>
+        {q.choices[i]}
+        {mistake && q.multiple && !selected && ' (missed)'}
+      </AnswerLine>
+    );
+  });
 }
