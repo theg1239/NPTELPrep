@@ -1,1 +1,13 @@
-{"name":"NPTELPrep","short_name":"NPTELPrep","display":"standalone","start_url":"/","background_color":"#ffffff","theme_color":"#1452cc","icons":[{"src":"/n.svg","type":"image/svg+xml","sizes":"any"},{"src":"/icon-192.png","type":"image/png","sizes":"192x192"},{"src":"/icon-512.png","type":"image/png","sizes":"512x512"}]}
+{
+  "name": "NPTELPrep",
+  "short_name": "NPTELPrep",
+  "display": "standalone",
+  "start_url": "/",
+  "background_color": "#ffffff",
+  "theme_color": "#1452cc",
+  "icons": [
+    { "src": "/n.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}
