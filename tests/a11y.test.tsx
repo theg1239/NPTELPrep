@@ -31,6 +31,7 @@ vi.mock('next/link', () => ({
 }));
 
 import { Listings } from '@/components/listings';
+import { Quiz } from '@/components/quiz';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
 import { Lectures } from '@/app/courses/[course_code]/lectures/lectures';
@@ -105,4 +106,23 @@ it('links to lectures with a visible button when a course has no questions', () 
   );
   expect(withoutLectures).toContain('No questions yet.');
   expect(withoutLectures).not.toContain('/lectures');
+});
+
+it('shows question progress and End exam during timed exams', () => {
+  const [course] = courses;
+  const items = course.assignments.flatMap(a =>
+    a.questions.map(q => ({ ...presentQuestion(q), week: a.week }))
+  );
+  const html = renderToStaticMarkup(
+    <Quiz
+      code={course.code}
+      name={course.name}
+      weeks={course.weeks}
+      mode="exam"
+      questions={items}
+    />
+  );
+  expect(html).toContain('role="timer"');
+  expect(html).toContain('Question 1 of 4');
+  expect(html).toContain('End exam');
 });

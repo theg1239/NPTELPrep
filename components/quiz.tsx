@@ -287,20 +287,19 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
         <>
           {(state.mode !== 'week' || state.questions.length > 12) && (
             <div className="status">
-              {phase.kind === 'exam' ? (
+              {phase.kind === 'exam' && (
                 <Timer
                   duration={state.questions.length * 60000}
                   ends={phase.ends}
                   expire={() => send({ type: 'tick' })}
                 />
-              ) : (
-                <span>
-                  Question {at + 1} of {state.questions.length}
-                </span>
               )}
+              <span>
+                Question {at + 1} of {state.questions.length}
+              </span>
               <span className="gap" />
               <button className="endq" onClick={() => send({ type: 'finish' })}>
-                End quiz
+                {phase.kind === 'exam' ? 'End exam' : 'End quiz'}
               </button>
             </div>
           )}
@@ -381,7 +380,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
             >
               {checked
                 ? current.correct
-                  ? 'Correct'
+                  ? 'Right'
                   : q.kind === 'text'
                     ? 'Wrong, it’s ' + answerText(q)
                     : 'Wrong'
