@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
 import {
   advance,
+  examTime,
   filled,
   marked,
   start,
@@ -156,13 +157,21 @@ function Result({
     </>
   );
 }
-function Timer({ ends, duration, expire }: { ends: number; duration: number; expire: () => void }) {
+function Timer({
+  ends,
+  duration,
+  tick: send,
+}: {
+  ends: number;
+  duration: number;
+  tick: () => void;
+}) {
   const [now, set] = useState(ends - duration),
     [notice, say] = useState('');
   const left = (time: number) => Math.max(0, Math.ceil((ends - time) / 1000));
   const tick = useEffectEvent(() => {
     const time = Date.now();
-    if (time >= ends) expire();
+    if (time >= ends || ends - time > duration) send();
     else {
       set(time);
       say(said => timeNotice(left(now), left(time)) ?? said);
@@ -363,9 +372,9 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
             <div className="status">
               {phase.kind === 'exam' && (
                 <Timer
-                  duration={state.questions.length * 60000}
+                  duration={examTime(state.questions)}
                   ends={phase.ends}
-                  expire={() => send({ type: 'tick' })}
+                  tick={() => send({ type: 'tick' })}
                 />
               )}
               <span>

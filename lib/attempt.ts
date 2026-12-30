@@ -23,6 +23,9 @@ export type Event =
   | { type: 'tick' }
   | { type: 'restart' }
   | { type: 'retry' };
+export function examTime(questions: unknown[]) {
+  return questions.length * 60000;
+}
 export function start<Q extends QuizQuestion>(
   questions: Q[],
   mode: Mode,
@@ -50,7 +53,7 @@ export function start<Q extends QuizQuestion>(
       mode === 'week' && at === -1
         ? { kind: 'result', expired: false }
         : mode === 'exam'
-          ? { kind: 'exam', ends: now + questions.length * 60000 }
+          ? { kind: 'exam', ends: now + examTime(questions) }
           : { kind: 'practice' },
   };
 }
@@ -88,6 +91,9 @@ export function advance<Q extends QuizQuestion>(
   now: number
 ): Attempt<Q> {
   const { questions, at, phase, answers } = state;
+  // The device's clock was put back. No exam has more time left than it started with.
+  if (phase.kind === 'exam' && phase.ends - now > examTime(questions))
+    return advance({ ...state, phase: { ...phase, ends: now + examTime(questions) } }, event, now);
   if (phase.kind === 'result') {
     if (event.type === 'restart') return start(questions, state.mode, now);
     if (event.type === 'retry')
