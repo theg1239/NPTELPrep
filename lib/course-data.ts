@@ -21,7 +21,7 @@ export interface CourseSummary {
   questionCount: number;
   videoCount: number;
   transcriptCount: number;
-  /** Views carried over from the old site. Used only to sort by popularity. */
+  /** Enrolments NPTEL shows for the course, or 0. Used only to put popular courses first. */
   popularity: number;
 }
 
