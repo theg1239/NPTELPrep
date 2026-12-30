@@ -19,8 +19,23 @@ export default async function Discussion({ params }: CourseParams) {
 }
 async function Posts({ course }: { course: Course }) {
   const { code } = course;
-  const user = (await session())?.user,
-    { posts, now } = await getPosts(code);
+  const loaded = await Promise.all([session(), getPosts(code)]).catch((error: unknown) => {
+    console.error('Discussion unavailable', error);
+  });
+  // The rest of the course still works, so only the posts give way.
+  if (!loaded)
+    return (
+      <>
+        <p className="none">Posts aren’t loading. The problem is on our side.</p>
+        <div className="acts">
+          <a className="btn quiet" href={'/courses/' + code + '/discussions'}>
+            Try again
+          </a>
+        </div>
+      </>
+    );
+  const [signed, { posts, now }] = loaded,
+    user = signed?.user;
   function details(item: (typeof posts)[number] | (typeof posts)[number]['replies'][number]) {
     const days = Math.floor((now - item.createdAt.getTime()) / 86400000);
     const own = item.userId === user?.id;
