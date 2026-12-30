@@ -37,6 +37,7 @@ const program = [
   /^\s*print\s*\(/,
   /^\s*[\w.]+\s*<-\s*(?!.*\?\s*$)(?!.*\band\s*$)\S/,
   /^\s*(?:wire|reg|assign)\b.*;\s*$/,
+  /^\s*template\s*<.*>/,
 ];
 // Lines that belong to a program when one is around them.
 const statement = [
@@ -48,6 +49,8 @@ const statement = [
   /^\s*['"][^'"]+['"]\s*:/,
   /^\s*[\w.]+\s*<-/,
   /^\s*[\w.]+\(.*\)\s*$/,
+  // A line to fill in, as in ______ //LINE-1
+  /^\s*_{4,}\s*\/\//,
 ];
 const indented = /^(?: {2,}|\t)\s*\S/;
 
