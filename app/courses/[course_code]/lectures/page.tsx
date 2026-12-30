@@ -1,3 +1,4 @@
+import { MoreCourses } from '@/components/more-courses';
 import { Data } from '@/components/data';
 import { CoursePage, type CourseParams, type Query } from '@/components/site';
 import { courseTrail, graph, lecturesPage } from '@/lib/seo';
@@ -23,6 +24,7 @@ export default async function Page({
         materials={course.materials}
         target={typeof target === 'string' ? target : ''}
       />
+      {!course.weeks.length && <MoreCourses course={course} />}
     </CoursePage>
   );
 }

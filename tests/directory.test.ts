@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { bySubject, institutes, professors } from '@/lib/directory';
+import { bySubject, institutes, professors, courseLinks, relatedCourses } from '@/lib/directory';
 import { courses } from './fixtures';
 
 it('merges known institute spellings and counts lecture-only courses in their subject', () => {
@@ -30,7 +30,7 @@ it('does not guess which institute owns a colliding address', () => {
 function taught(professor: string, institute = 'IIT Madras', count = 3) {
   return Array.from({ length: count }, (_, i) => ({
     ...courses[0],
-    code: String(106106000 + i),
+    code: String(106106126 + i),
     professor,
     institute,
   }));
@@ -59,4 +59,34 @@ it('skips collective, repeated and ambiguous names and missing affiliations', ()
     expect(professors(institutes(taught(credit))).size).toBe(0);
   }
   expect(professors(institutes(taught('Prof. A Rao', ''))).size).toBe(0);
+});
+
+it('links only profiles that list this particular course', () => {
+  const rows = taught('Prof. A Rao, Prof. B Kumar');
+  const links = courseLinks(courses[0], [
+    ...rows,
+    ...taught('Prof. C Jain', 'IIT Delhi').map(c => ({ ...c, code: '111' + c.code.slice(3) })),
+  ]);
+  expect(links.teachers.map(t => t.path)).toEqual([
+    '/professors/a-rao-iit-madras',
+    '/professors/b-kumar-iit-madras',
+  ]);
+  expect(links.institute?.path).toBe('/institutes/iit-madras');
+});
+
+it('ranks shared title words within the subject, ignoring repeated words and the current course', () => {
+  const course = courses[0];
+  const rows = [
+    course,
+    { ...course, code: '111106001' },
+    { ...course, code: '106106001', name: 'Data and data', popularity: 100 },
+    { ...course, code: '106106002', name: 'Data structures' },
+    { ...course, code: '106106003', name: 'Graphs and trees' },
+    { ...course, code: '106106004', name: 'Programming' },
+  ];
+  expect(relatedCourses(course, rows).map(c => c.code)).toEqual([
+    '106106002',
+    '106106001',
+    '106106004',
+  ]);
 });

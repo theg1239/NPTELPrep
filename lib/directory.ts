@@ -1,4 +1,4 @@
-import type { Listing } from './catalog';
+import { clean, type Listing } from './catalog';
 import { subjectOf, subjects } from './subjects';
 
 const aliases = new Map([
@@ -81,7 +81,7 @@ export function bySubject(courses: Listing[]) {
 
 export type Professor = { name: string; path: string; institute: Institute; courses: Listing[] };
 
-function instructors(credit: string | null) {
+export function instructors(credit: string | null) {
   if (!credit) return [];
   const title = /^(?:Prof|Dr)\b\s*\.?\s*/i;
   const names = credit.split(/\s*,\s*/);
@@ -120,4 +120,43 @@ export function professors(groups: Map<string, Institute>) {
     if (group.courses.length < 3 || conflicts.has(slug)) pages.delete(slug);
   }
   return pages;
+}
+
+export function courseLinks(course: Listing, courses: Listing[]) {
+  const groups = institutes(courses);
+  const belongs = (group: { courses: Listing[] }) =>
+    group.courses.some(c => c.code === course.code);
+  const institute = [...groups.values()].find(belongs);
+  const teachers = institute ? [...professors(groups).values()].filter(belongs) : [];
+  return { institute, teachers };
+}
+
+function titleWords(name: string) {
+  return new Set(
+    clean(name)
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(
+        word =>
+          word.length > 1 &&
+          !/^(and|of|to|the|in|for|an|on|with|its|their|introduction|course|part|ii|iii)$/.test(
+            word
+          )
+      )
+  );
+}
+
+export function relatedCourses(course: Listing, courses: Listing[]) {
+  const subject = subjectOf(course.code);
+  if (!subject) return [];
+  const words = titleWords(course.name);
+  return courses
+    .filter(c => c.code !== course.code && subjectOf(c.code) === subject)
+    .map(c => ({ c, shared: [...titleWords(c.name)].filter(word => words.has(word)).length }))
+    .sort(
+      (a, b) =>
+        b.shared - a.shared || b.c.popularity - a.c.popularity || a.c.code.localeCompare(b.c.code)
+    )
+    .slice(0, 3)
+    .map(row => row.c);
 }

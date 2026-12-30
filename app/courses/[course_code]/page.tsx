@@ -1,3 +1,4 @@
+import { MoreCourses } from '@/components/more-courses';
 import { getCourse } from '@/lib/course-store';
 import { weekIndex } from '@/lib/actions/review';
 import { Data } from '@/components/data';
@@ -14,6 +15,7 @@ export default async function Course({ params }: CourseParams) {
     <CoursePage course={course} section="">
       <Data json={graph(courseNode(course), courseTrail(course))} />
       <Practice key={course.code} code={course.code} weeks={weeks} />
+      <MoreCourses course={course} />
     </CoursePage>
   );
 }

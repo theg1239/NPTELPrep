@@ -1,4 +1,4 @@
-import type { Institute, Professor } from './directory';
+import { instructors, type Institute, type Professor } from './directory';
 import type { Metadata } from 'next';
 import { clean, many, people, type Listing } from './catalog';
 import type { CourseDocument, Question } from './course-data';
@@ -26,6 +26,10 @@ export function page(path: string, title: string, description: string): Metadata
   };
 }
 
+function courseName(course: Listing) {
+  return clean(course.name) + ' (' + course.code + ')';
+}
+
 function by(course: Listing) {
   const who = people(course);
   return who ? ' by ' + who : '';
@@ -38,7 +42,7 @@ function span(weeks: number[]) {
 }
 
 export function coursePage(course: CourseDocument) {
-  const name = clean(course.name),
+  const name = courseName(course),
     path = '/courses/' + course.code;
   return course.weeks.length
     ? page(
@@ -57,7 +61,7 @@ export function coursePage(course: CourseDocument) {
 
 /** A course without questions has the same content on both pages, so both name this one. */
 export function lecturesPage(course: CourseDocument) {
-  const name = clean(course.name),
+  const name = courseName(course),
     { videoCount: videos, transcriptCount: transcripts } = course;
   const kinds = [videos && 'videos', transcripts && 'transcripts'].filter(Boolean).join(' and '),
     counts = [videos && many(videos, 'video'), transcripts && many(transcripts, 'transcript')];
@@ -89,7 +93,7 @@ function short(text: string, length: number) {
 }
 
 export function answersPage(course: CourseDocument, week: number, questions: Question[]) {
-  const name = clean(course.name),
+  const name = courseName(course),
     first = questions.find(q => q.text && !q.text.includes('$'));
   return page(
     answersPath(course.code, week),
@@ -138,6 +142,7 @@ export function courseTrail(course: Listing, ...steps: [name: string, path: stri
 }
 
 export function courseNode(course: Listing): Node {
+  const teachers = instructors(course.professor);
   return {
     '@type': 'Course',
     name: clean(course.name),
@@ -146,9 +151,7 @@ export function courseNode(course: Listing): Node {
     url: site + '/courses/' + course.code,
     isAccessibleForFree: true,
     provider: { '@type': 'Organization', name: 'NPTEL', sameAs: 'https://nptel.ac.in' },
-    ...(course.professor
-      ? { instructor: { '@type': 'Person', name: course.professor.replace(/^Prof\.\s*/, '') } }
-      : {}),
+    ...(teachers.length ? { instructor: teachers.map(name => ({ '@type': 'Person', name })) } : {}),
   };
 }
 
