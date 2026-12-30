@@ -156,6 +156,8 @@ export function Reader({
           <button
             className={'card ' + (flipped ? 'back2' : '')}
             aria-pressed={flipped}
+            aria-live={speaking ? 'off' : 'polite'}
+            aria-atomic
             onClick={() => flip(!flipped)}
             onTouchStart={e => {
               const scroller =
