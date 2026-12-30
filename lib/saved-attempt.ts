@@ -1,5 +1,5 @@
 import { grade, questionId, type QuizQuestion } from './quiz';
-import type { Attempt } from './attempt';
+import { filled, validResponse, type Attempt } from './attempt';
 import { count, record } from './validate';
 import { missedIds, readStorage, saveStorage } from './storage';
 
@@ -56,21 +56,21 @@ export function restoreAttempt<Q extends QuizQuestion>(
   for (const q of questions) {
     const id = questionId(q),
       entry = answers[id];
-    if (entry === undefined) continue;
-    if (!record(entry)) return;
+    if (!record(entry)) continue;
     const { selectedOptions, text, correct } = entry;
     if (
       typeof text !== 'string' ||
       !Array.isArray(selectedOptions) ||
-      !selectedOptions.every(count) ||
-      selectedOptions.some(i => q.kind !== 'choice' || !q.options[i])
+      !selectedOptions.every(count)
     )
-      return;
+      continue;
     const answer = { selectedOptions, text };
+    if (!validResponse(q, answer)) continue;
+    const checked =
+      result.phase.kind === 'result' ||
+      (result.phase.kind === 'practice' && typeof correct === 'boolean');
     result.answers[id] =
-      typeof correct === 'boolean' && result.phase.kind !== 'exam'
-        ? { ...answer, correct: grade(q, answer) }
-        : answer;
+      checked && filled(answer) ? { ...answer, correct: grade(q, answer) } : answer;
   }
   return result;
 }

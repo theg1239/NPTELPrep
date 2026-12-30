@@ -169,3 +169,23 @@ it('reopens a damaged week answer without losing other checked answers', () => {
   expect(week.answers).toEqual({ '1-2': { ...marks['1-2'], correct: true } });
   expect(loadMarks(code)).toEqual(week.answers);
 });
+
+it('regrades filled answers in a saved result even if a mark is missing', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const exam = start(questions.slice(0, 3), 'exam', 100);
+  const result = advance(exam, { type: 'finish' }, 101);
+  saveAttempt('a', {
+    ...result,
+    answers: {
+      '1-1': { text: '', selectedOptions: [999], correct: true },
+      '1-2': { text: '', selectedOptions: [] },
+      '2-1': { text: '8', selectedOptions: [] },
+    },
+  });
+  const restored = restoreAttempt('a', exam);
+  expect(restored?.phase.kind).toBe('result');
+  expect(restored?.answers['1-1']).toBeUndefined();
+  expect(restored?.answers['1-2']?.correct).toBeUndefined();
+  expect(restored?.answers['2-1']?.correct).toBe(true);
+});
