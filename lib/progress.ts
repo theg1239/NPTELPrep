@@ -1,5 +1,5 @@
 import { count, isCourseCode, record } from './validate';
-import { readStorage, saveStorage, recordStudy, missedIds } from './storage';
+import { readStorage, saveStorage, recordMissed, recordStudy, missedIds } from './storage';
 import { changed, marked, start, type Attempt, type Marks } from './attempt';
 import { questionId, type QuizQuestion } from './quiz';
 
@@ -110,26 +110,30 @@ export function persist(
   previous: Attempt<QuizQuestion>
 ) {
   const marks = loadMarks(code);
+  const left = () => {
+    const saved = readStorage('quizProgress'),
+      entry = record(saved) ? saved[code] : null;
+    const prior = record(entry) ? entry['missed'] : null;
+    return misses(marks, missedIds(prior) ? prior : []);
+  };
+  // Starting a week over clears its answers, but not what is still to retry.
+  const over = previous.phase.kind === 'result' && state.mode === 'week';
+  if (over) recordMissed(code, left());
   let score = 0;
   for (const q of state.questions) {
     const id = questionId(q),
       entry = state.answers[id];
-    if (previous.phase.kind === 'result' && state.mode === 'week') delete marks[id];
+    if (over) delete marks[id];
     if (marked(entry)) {
       if (!marked(previous.answers[id])) marks[id] = entry;
       if (entry.correct) score++;
     }
   }
   saveStorage('answers_' + code, marks);
-  if (state.phase.kind === 'result') {
-    const saved = readStorage('quizProgress'),
-      entry = record(saved) ? saved[code] : null;
-    const prior = record(entry) ? entry['missed'] : null;
-    const legacy = missedIds(prior) ? prior : [];
+  if (state.phase.kind === 'result')
     recordStudy(code, totalWeeks, {
       score,
       total: state.questions.length,
-      missed: misses(marks, legacy),
+      missed: left(),
     });
-  }
 }

@@ -11,6 +11,7 @@ import {
 import { useCourseIndex } from './use-course-index';
 import { searchCatalog, many } from '@/lib/catalog';
 import { weekIndex } from '@/lib/actions/review';
+import { watchStorage } from '@/lib/storage';
 import { recent, loadMarks, currentMarks, continuation } from '@/lib/progress';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
@@ -44,11 +45,16 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       if (item) document.documentElement.dataset['resume'] = '';
       else delete document.documentElement.dataset['resume'];
       const next = item && continuation([item], item.week, loadMarks(item.course));
-      update(next && { course: item.course, name: item.name, next });
+      // The effect below asks what follows a finished week. Until then the same course stays.
+      update(shown =>
+        next
+          ? { course: item.course, name: item.name, next }
+          : shown?.course === item?.course
+            ? shown
+            : undefined
+      );
     }
-    refresh();
-    window.addEventListener('pageshow', refresh);
-    return () => window.removeEventListener('pageshow', refresh);
+    return watchStorage('recentWeek', refresh);
   }, [load]);
   // With the last week finished, the server says which one follows. That needs a mounted router.
   useEffect(() => {
@@ -63,11 +69,10 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       const done = weeks?.length ? 'Every week done' : 'Week ' + week + ' done';
       if (active) update({ course, name, next, done });
     }
-    void refresh();
-    window.addEventListener('pageshow', refresh);
+    const stop = watchStorage('recentWeek', () => void refresh());
     return () => {
       active = false;
-      window.removeEventListener('pageshow', refresh);
+      stop();
     };
   }, []);
   useEffect(() => {

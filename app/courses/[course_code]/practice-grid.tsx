@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { recent, misses, currentMarks, type IndexedWeek } from '@/lib/progress';
-import { reviewIds, quizProgress, courseProgress } from '@/lib/storage';
+import { reviewIds, quizProgress, courseProgress, watchStorage } from '@/lib/storage';
 import { reviewIndex } from '@/lib/actions/review';
 import { many } from '@/lib/catalog';
 import { Go } from '@/components/go';
@@ -19,8 +19,10 @@ function Make({ path, weeks, close }: { path: string; weeks: IndexedWeek[]; clos
     <Sheet
       title="Make a quiz"
       submit="Start"
+      busyText="Starting…"
       close={close}
       onSubmit={() => {
+        if (!navigator.onLine) return 'You’re offline. Reconnect to start.';
         const query = new URLSearchParams({
           style,
           count,
@@ -29,6 +31,8 @@ function Make({ path, weeks, close }: { path: string; weeks: IndexedWeek[]; clos
         if (selected.length) query.set('weeks', selected.join(','));
         history.replaceState({ ...history.state, sheet: null }, '');
         router.replace(path + '/quiz?' + query);
+        // The sheet stays, and Start stays off, until the quiz takes the place of this page.
+        return new Promise(() => {});
       }}
     >
       <div className="field">
@@ -148,9 +152,7 @@ export function Practice({
             : ''
       );
     }
-    refresh();
-    window.addEventListener('pageshow', refresh);
-    return () => window.removeEventListener('pageshow', refresh);
+    return watchStorage('answers_' + code, refresh);
   }, [code, weeks]);
   // This may ask the server, which only works once the router has mounted.
   useEffect(() => {
@@ -164,11 +166,10 @@ export function Practice({
           if (live) load(quizProgress()[code]?.missed ?? []);
         });
     }
-    refresh();
-    window.addEventListener('pageshow', refresh);
+    const stop = watchStorage('quizProgress', refresh);
     return () => {
       live = false;
-      window.removeEventListener('pageshow', refresh);
+      stop();
     };
   }, [code]);
   if (!weeks.length)
