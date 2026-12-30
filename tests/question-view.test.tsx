@@ -136,6 +136,10 @@ it('draws Markdown bold and code but leaves powers and shell quotes', () => {
   expect(html('Let *V* be *all* over *R*, *y<sub>1</sub>* + 2')).toBe(
     'Let <i>V</i> be <i>all</i> over <i>R</i>, <i>y<sub>1</sub></i> + 2'
   );
+  expect(html('*p*(a) - *p*(b)')).toBe('<i>p</i>(a) - <i>p</i>(b)');
+  expect(html('∫<sub>*a*</sub><sup>*b*</sup> *p*(x)')).toBe(
+    '∫<sub><i>a</i></sub><sup><i>b</i></sup> <i>p</i>(x)'
+  );
   for (const text of [
     'f**2 + d**2',
     'i=`expr i + 1`',

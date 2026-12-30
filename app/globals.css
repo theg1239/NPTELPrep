@@ -1499,7 +1499,11 @@ dialog .none {
   display: flex;
   gap: 12px;
 }
-.co i {
+/* A slanted letter leans into the word after it. */
+.t i {
+  margin-right: 0.12em;
+}
+.co > span > i {
   font-style: normal;
   font-weight: 600;
   color: var(--dim);

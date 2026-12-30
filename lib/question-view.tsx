@@ -51,7 +51,7 @@ function marked(text: string): ReactNode {
       const to = from + tag.index;
       parts.push(
         text.slice(start, open.index),
-        createElement(name, { key: open.index }, marked(text.slice(from, to)))
+        createElement(name, { key: open.index }, styled(text.slice(from, to)))
       );
       start = to + tag[0].length;
       break;
@@ -65,7 +65,7 @@ function styled(text: string): ReactNode {
   const parts: ReactNode[] = [];
   let start = 0;
   for (const match of text.matchAll(
-    /(?<![\w*)\]])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*])|(?<=^|[\s(])`([^`\n]+)`(?![\w`])|(?<=^|[\s([{])\*(?![A-Z]{3,}\*)([A-Za-z](?:[^*\n]*[^\s*])?)\*(?=$|[\s.,;:?!)\]}<'’])/g
+    /(?<![\w*)\]])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*])|(?<=^|[\s(])`([^`\n]+)`(?![\w`])|(?<=^|[\s([{])\*(?![A-Z]{3,}\*)([A-Za-z](?:[^*\n]*[^\s*])?)\*(?=$|[\s.,;:?!()\]}<'’])/g
   )) {
     const [whole, bold, code, italic = ''] = match;
     // In int *a = (int*) x the stars are pointers.
