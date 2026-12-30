@@ -89,7 +89,11 @@ export function Reader({
     if (!cards || e.altKey || e.ctrlKey || e.metaKey || document.activeElement?.matches('select'))
       return;
     if (e.key === 'ArrowLeft') move(-1);
-    if (e.key === 'ArrowRight') move(1);
+    else if (e.key === 'ArrowRight') move(1);
+    else if (e.key === ' ' && !document.activeElement?.matches('button,a,input,textarea,select')) {
+      e.preventDefault();
+      flip(f => !f);
+    }
   });
   useEffect(() => {
     window.addEventListener('keydown', keys);
@@ -126,13 +130,7 @@ export function Reader({
           onClick={() => (speaking ? stop() : speak(cards ? at : 0))}
         >
           <Icon name="speak" />
-          {speaking ? (
-            'Stop'
-          ) : (
-            <span>
-              Read<span className="wide"> aloud</span>
-            </span>
-          )}
+          {speaking ? 'Stop' : 'Listen'}
         </button>
         <span className="gap" />
         {!cards && (
@@ -193,7 +191,9 @@ export function Reader({
                 </>
               )}
             </span>
-            <span className="hintc">{flipped ? 'Tap for the question' : 'Tap for the answer'}</span>
+            <span className="hintc">
+              {flipped ? 'Flip for the question' : 'Flip for the answer'}
+            </span>
           </button>
           <footer className="foot">
             <p aria-live="polite">

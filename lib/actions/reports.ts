@@ -26,11 +26,11 @@ export async function reportQuestion(
 
   const key = lifetime.getStore()?.clientIp ?? 'unknown';
   if (!(await env.REPORT_LIMIT.limit({ key })).success)
-    return { success: false, message: 'Too many reports. Please try again in a minute.' };
+    return { success: false, message: 'Too many reports. Try again in a minute.' };
 
   const reporter = (await session())?.user.email;
   if (process.env['NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING'] === 'true' && !reporter)
-    return { success: false, message: 'Please sign in to report a question.' };
+    return { success: false, message: 'Sign in to report a question.' };
 
   const course = await readCourse(courseCode);
   const question = course?.assignments

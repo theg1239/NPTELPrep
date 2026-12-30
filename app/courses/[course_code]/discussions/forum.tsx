@@ -72,7 +72,7 @@ export function Forum({
       >
         <Icon name="like" />
         {p.likes}
-        <span className="sr"> likes</span>
+        <span className="sr">{p.likes === 1 ? ' like' : ' likes'}</span>
       </button>
     ) : null;
   }
@@ -116,7 +116,9 @@ export function Forum({
           </select>
         </label>
       </div>
-      {!list.length && <p className="none">No posts here yet.</p>}
+      {!list.length && (
+        <p className="none">{posts.length ? 'Nothing matches that.' : 'No posts yet.'}</p>
+      )}
       {list.map(p => (
         <article className="post" key={p.id}>
           <h3>{p.title}</h3>
@@ -135,7 +137,7 @@ export function Forum({
             >
               <Icon name="chat" />
               {p.replies.length}
-              <span className="sr"> replies</span>
+              <span className="sr">{p.replies.length === 1 ? ' reply' : ' replies'}</span>
             </button>
             <span className="gap" />
             {p.edit && (
@@ -195,6 +197,7 @@ export function Forum({
         <Sheet
           title={existing ? 'Edit post' : 'New post'}
           submit={existing ? 'Save' : 'Post'}
+          busyText={existing ? 'Saving…' : 'Posting…'}
           close={() => edit(undefined)}
           onSubmit={async data => {
             const title = value(data, 'title'),
@@ -244,6 +247,7 @@ export function Forum({
         <Sheet
           title="Delete this post?"
           submit="Delete"
+          busyText="Deleting…"
           close={() => confirm(undefined)}
           onSubmit={async () => {
             await deletePost(remove.id, code);

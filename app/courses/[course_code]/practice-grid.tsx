@@ -228,19 +228,25 @@ export function Practice({
       </ul>
       <h2>More ways to practise</h2>
       <ul className="subs ways">
-        <Way icon="list" color="h0" title="Make a quiz" detail="You pick" open={() => make(true)} />
+        <Way
+          icon="list"
+          color="h0"
+          title="Make a quiz"
+          detail="Pick weeks"
+          open={() => make(true)}
+        />
         <Way
           icon="cards"
           color="h5"
           title="Flashcards"
-          detail="Tap to flip"
+          detail="Flip to check"
           href={path + '/flashcards?week=' + (week ?? weeks[0]?.week)}
         />
         <Way
           icon="read"
           color="h2"
-          title="Read through"
-          detail="With answers"
+          title="Answers"
+          detail="All at once"
           href={path + '/week/' + (week ?? weeks[0]?.week) + '/answers'}
         />
         {missed.length > 0 && (
