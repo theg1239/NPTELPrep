@@ -31,6 +31,7 @@ vi.mock('next/link', () => ({
 }));
 
 import { Listings } from '@/components/listings';
+import { savingData } from '@/components/go';
 import { Quiz } from '@/components/quiz';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
@@ -141,4 +142,21 @@ it('shows question progress and End exam during timed exams', () => {
   expect(html).toContain('role="timer"');
   expect(html).toContain('Question 1 of 4');
   expect(html).toContain('End exam');
+});
+
+it('treats data saver and slow connections as saving data', () => {
+  const check = (connection: Record<string, unknown> | undefined) => {
+    vi.stubGlobal('navigator', connection ? { connection } : {});
+    try {
+      return savingData();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  };
+  expect(check(undefined)).toBe(false);
+  expect(check({ saveData: false, effectiveType: '4g', downlink: 10, rtt: 50 })).toBe(false);
+  expect(check({ saveData: true, effectiveType: '4g', downlink: 10, rtt: 50 })).toBe(true);
+  expect(check({ saveData: false, effectiveType: '3g', downlink: 5, rtt: 50 })).toBe(true);
+  expect(check({ saveData: false, effectiveType: '4g', downlink: 1.5, rtt: 50 })).toBe(true);
+  expect(check({ saveData: false, effectiveType: '4g', downlink: 5, rtt: 150 })).toBe(true);
 });

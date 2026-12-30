@@ -36,7 +36,7 @@ export default async function Home() {
             <ul>
               {counts.map(([id, n]) => (
                 <li key={id}>
-                  <Go soon="later" href={subjectPath(id)}>
+                  <Go href={subjectPath(id)}>
                     <Tile id={id} />
                     <b>{subjects[id].name}</b>
                     <small>
@@ -54,9 +54,7 @@ export default async function Home() {
           {counts.slice(0, 6).map(([id, n]) => (
             <section key={id}>
               <h2>
-                <Go soon="later" href={subjectPath(id)}>
-                  {subjects[id].name}
-                </Go>
+                <Go href={subjectPath(id)}>{subjects[id].name}</Go>
               </h2>
               <ul>
                 {full
@@ -64,7 +62,7 @@ export default async function Home() {
                   .slice(0, 5)
                   .map(c => (
                     <li key={c.code}>
-                      <Go soon="later" href={'/courses/' + c.code}>
+                      <Go href={'/courses/' + c.code}>
                         <span>{clean(c.name)}</span>
                         <small>{many(c.questionCount, 'question')}</small>
                       </Go>
@@ -77,7 +75,7 @@ export default async function Home() {
             </section>
           ))}
         </div>
-        <Go soon className="btn quiet" href="/courses">
+        <Go className="btn quiet" href="/courses">
           Browse all {many(courses.length, 'course')}
         </Go>
       </Search>

@@ -208,7 +208,7 @@ export function Practice({
             <li key={w}>
               <Go
                 href={path + '/week/' + w}
-                soon={w === week || 'later'}
+                soon={w === week}
                 className={w === week ? 'now' : seen === n ? 'full' : ''}
               >
                 <b>Week {w}</b>

@@ -134,12 +134,12 @@ export function Reader({
         </button>
         <span className="gap" />
         {!cards && (
-          <Go soon className="btn" href={base + '/week/' + week}>
+          <Go className="btn" href={base + '/week/' + week}>
             Take quiz
           </Go>
         )}
         {next !== undefined && (
-          <Go soon className={cards ? 'btn quiet' : 'btn quiet following'} href={path(next)}>
+          <Go className={cards ? 'btn quiet' : 'btn quiet following'} href={path(next)}>
             Next week
           </Go>
         )}
@@ -246,7 +246,7 @@ export function Reader({
             ))}
           </ol>
           <div className="acts">
-            <Go soon className="btn" href={base + '/week/' + week}>
+            <Go className="btn" href={base + '/week/' + week}>
               Take week {week} as a quiz
             </Go>
             {next !== undefined && (
