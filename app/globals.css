@@ -2417,8 +2417,8 @@ main {
   }
 }
 /* Phones get search, the last course and the main subjects. The rest is a tap away. */
-@media (max-width: 639px) {
-  .shelves,
+@media (max-width: 639px), (max-width: 999px) and (max-height: 500px) {
+  .home .shelves,
   .subjects :is(h2, small),
   .subjects li:nth-child(n + 9) {
     display: none;
@@ -2439,7 +2439,7 @@ main {
     margin-top: 16px;
   }
 }
-@media (max-width: 639px) and (max-height: 819px) {
+@media (max-width: 639px) and (max-height: 819px), (max-width: 999px) and (max-height: 500px) {
   .home {
     padding-bottom: 12px;
   }
@@ -2464,7 +2464,7 @@ main {
     font-size: 14px;
   }
 }
-@media (max-width: 639px) and (max-height: 680px) {
+@media (max-width: 639px) and (max-height: 680px), (max-width: 999px) and (max-height: 500px) {
   .home h1 {
     margin-block: 0 10px;
     font-size: 24px;
@@ -2519,6 +2519,29 @@ main {
   .subjects a {
     min-height: 44px;
     padding: 0 14px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 999px) and (max-height: 500px) {
+  .bar:has(+ .home) {
+    min-height: 44px;
+    padding-block: 0;
+  }
+  .home {
+    padding-bottom: 4px;
+  }
+  .home .search {
+    min-height: 48px;
+  }
+  .home .held,
+  .home .held .resume {
+    min-height: 64px;
+  }
+  .home .held .resume {
+    padding: 6px 12px;
+  }
+  [data-resume] .subjects li:nth-child(n + 5) {
+    display: none;
   }
 }
 
