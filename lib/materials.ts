@@ -62,7 +62,7 @@ export function materialTitle(m: Material) {
     .replace(/\s+([?,:])/g, '$1')
     .trim();
   const stripped = base
-    .replace(/^(?:Lecture|Lec\.?)\s*[-:]?\s*\d+\s*(?:[:\-–—_]+|\s+(?=[A-Za-z]))\s*/i, '')
+    .replace(/^(?:Lecture|Lec\.?)\s*[-:]?\s*\d+\s*(?:[:\-–—_|.]+|\s+(?=[A-Za-z]))\s*/i, '')
     .replace(/^L\s*\d+\s*[:\-–—]\s*/i, '')
     .trim();
   if (stripped && !/^(?:\d+|new|old|part\s*\w+|\(?contd\.?\)?|[a-z]|\(.*\))$/i.test(stripped))

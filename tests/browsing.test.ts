@@ -380,12 +380,16 @@ it('strips redundant lecture prefixes without mangling bare or range titles', ()
     video('lecture-2', 'L2-Early development of flights'),
     video('lecture-3', 'Lecture 3 Types of Mooring Masts'),
     video('lecture-4', 'Lecture-04-05'),
+    video('lecture-5', 'Lecture 5 | Origin of the Earth'),
+    video('lecture-6', 'Lecture-06.Instability of Flows'),
   ]);
   expect(rows.map(r => r.title)).toEqual([
     'Introduction',
     'Early development of flights',
     'Types of Mooring Masts',
     'Lecture-04-05',
+    'Origin of the Earth',
+    'Instability of Flows',
   ]);
 });
 
