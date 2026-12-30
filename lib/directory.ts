@@ -78,3 +78,46 @@ export function bySubject(courses: Listing[]) {
       rows,
     }));
 }
+
+export type Professor = { name: string; path: string; institute: Institute; courses: Listing[] };
+
+function instructors(credit: string | null) {
+  if (!credit) return [];
+  const title = /^(?:Prof|Dr)\b\s*\.?\s*/i;
+  const names = credit.split(/\s*,\s*/);
+  if (names.length > 1 && !names.every(n => title.test(n))) return [];
+  return names
+    .map(n => n.replace(title, '').replace(/\.\s*/g, ' ').trim().replace(/\s+/g, ' '))
+    .filter(
+      n =>
+        /^[a-z]+(?: [a-z]+)+$/i.test(n) &&
+        /[a-z]{2}/i.test(n) &&
+        !/\b(and|others?|faculty|prof|dr|team|staff)\b/i.test(n)
+    );
+}
+
+export function professors(groups: Map<string, Institute>) {
+  const pages = new Map<string, Professor>();
+  const conflicts = new Set<string>();
+  for (const [instituteSlug, institute] of groups) {
+    for (const course of institute.courses) {
+      for (const name of instructors(course.professor)) {
+        const slug = slugify(name) + '-' + instituteSlug;
+        const group = pages.get(slug);
+        if (!group)
+          pages.set(slug, { name, institute, path: '/professors/' + slug, courses: [course] });
+        else if (
+          group.name.toLowerCase() !== name.toLowerCase() ||
+          group.institute !== institute ||
+          group.courses.at(-1)?.code === course.code
+        )
+          conflicts.add(slug);
+        else group.courses.push(course);
+      }
+    }
+  }
+  for (const [slug, group] of pages) {
+    if (group.courses.length < 3 || conflicts.has(slug)) pages.delete(slug);
+  }
+  return pages;
+}

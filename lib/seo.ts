@@ -1,4 +1,4 @@
-import type { Institute } from './directory';
+import type { Institute, Professor } from './directory';
 import type { Metadata } from 'next';
 import { clean, many, people, type Listing } from './catalog';
 import type { CourseDocument, Question } from './course-data';
@@ -192,5 +192,17 @@ export function institutePage({ name, path, courses }: Institute) {
       ' from ' +
       name +
       ', grouped by subject. Browse the NPTEL course list and open a course to study.'
+  );
+}
+
+export function professorPage({ name, path, courses, institute }: Professor) {
+  const credit = name + ' at ' + institute.name;
+  return page(
+    path,
+    credit + ' | NPTEL courses',
+    many(courses.length, 'NPTEL course') +
+      ' listed for ' +
+      credit +
+      '. Choose a course to see its study materials.'
   );
 }
