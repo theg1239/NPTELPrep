@@ -47,7 +47,7 @@ export function Toast({ className, variant, onOpenChange, ...props }: ToastProps
       <div className="grid gap-1">{props.children}</div>
       <button
         onClick={() => setOpen(false)}
-        className="text-foreground/50 absolute right-2 top-2 rounded-md p-1 opacity-0 transition-opacity hover:text-foreground focus:opacity-100 focus:outline-none focus:ring-2 group-hover:opacity-100"
+        className="text-foreground/50 hover:text-foreground absolute top-2 right-2 rounded-md p-1 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 focus:ring-2 focus:outline-none"
       >
         <Cross2Icon className="h-4 w-4" />
         <span className="sr-only">Close</span>

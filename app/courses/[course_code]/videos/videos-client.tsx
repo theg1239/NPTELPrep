@@ -87,7 +87,7 @@ export default function VideosClient({
           <div className="mx-auto h-full max-w-[1400px]">
             {videos.length === 0 ? (
               <div className="flex h-full items-center justify-center p-4">
-                <div className="max-w-md rounded-lg bg-gray-800 bg-opacity-50 p-8 text-center">
+                <div className="bg-opacity-50 max-w-md rounded-lg bg-gray-800 p-8 text-center">
                   <BookOpen className="mx-auto mb-4 h-12 w-12 text-indigo-400" />
                   <h2 className="mb-2 text-2xl font-semibold">No Videos Available</h2>
                   <Link href={`/courses/${courseCode}/materials`}>
@@ -122,8 +122,8 @@ export default function VideosClient({
                   )}
                 </div>
 
-                <div className="border-3 w-full flex-none border-gray-700/50 lg:w-[400px]">
-                  <div className="h-3/2 flex flex-col bg-gray-800/50 pb-4">
+                <div className="w-full flex-none border-3 border-gray-700/50 lg:w-[400px]">
+                  <div className="flex h-3/2 flex-col bg-gray-800/50 pb-4">
                     <div className="flex-none border-b border-gray-700/50 p-4">
                       <h3 className="text-lg font-semibold">Course Videos</h3>
                     </div>

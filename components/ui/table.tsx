@@ -22,7 +22,7 @@ export function TableRow({ children, className }: React.HTMLAttributes<HTMLTable
 
 export function TableCell({ children, className }: React.TdHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <td className={cn('whitespace-nowrap px-6 py-4 text-sm text-gray-500', className)}>
+    <td className={cn('px-6 py-4 text-sm whitespace-nowrap text-gray-500', className)}>
       {children}
     </td>
   );
@@ -32,7 +32,7 @@ export function TableHead({ children, className }: React.ThHTMLAttributes<HTMLTa
   return (
     <th
       className={cn(
-        'px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500',
+        'px-6 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase',
         className
       )}
       scope="col"

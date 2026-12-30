@@ -14,7 +14,7 @@ interface QuizOptionProps {
 
 const QuizOption = ({ icon: Icon, title, description, onClick }: QuizOptionProps) => (
   <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-    <Card className="cursor-pointer bg-gray-800 bg-opacity-50 transition-colors duration-300 hover:bg-opacity-70">
+    <Card className="bg-opacity-50 hover:bg-opacity-70 cursor-pointer bg-gray-800 transition-colors duration-300">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-blue-300">
           <Icon className="h-6 w-6" />
