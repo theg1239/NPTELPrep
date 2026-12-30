@@ -11,6 +11,14 @@ export function videoEmbed(url: string) {
   return id ? 'https://www.youtube.com/embed/' + id : url;
 }
 
+export function languageLabel(language: string) {
+  const clean = language.trim();
+  if (!clean) return '';
+  if (/^english-verified$/i.test(clean)) return 'English';
+  if (/^english-unverified$/i.test(clean)) return 'English (unverified)';
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+
 export function filterMaterials(
   materials: Material[],
   search: string,

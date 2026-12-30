@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
 import { filterCourses, searchCatalog, parseIndex, indexRow, teacherCredit } from '@/lib/catalog';
-import { filterMaterials, lectures, lectureMaterial } from '@/lib/materials';
+import { filterMaterials, languageLabel, lectures, lectureMaterial } from '@/lib/materials';
 import { loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
 
 it('finds materials-only courses and sorts catalog without mutating it', () => {
@@ -301,4 +301,12 @@ it('strips redundant lecture prefixes without mangling bare or range titles', ()
     'Types of Mooring Masts',
     'Lecture-04-05',
   ]);
+});
+
+it('formats pipeline transcript language labels for display', () => {
+  expect(languageLabel('english-Verified')).toBe('English');
+  expect(languageLabel('English-Verified')).toBe('English');
+  expect(languageLabel('english-Unverified')).toBe('English (unverified)');
+  expect(languageLabel('punjabi')).toBe('Punjabi');
+  expect(languageLabel('')).toBe('');
 });
