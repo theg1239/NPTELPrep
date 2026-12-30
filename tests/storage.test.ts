@@ -67,6 +67,14 @@ it('keeps the best percentage and migrates old missed text once, across weeks an
   expect(courseProgress()[course]).toBe(80);
 });
 
+it('does not count reading answers as progress', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  recordStudy('106106126', 12, 1);
+  expect(viewedWeeks('106106126')).toEqual({ 'Week 1': true });
+  expect(courseProgress()).toEqual({});
+});
+
 it('matches old bookmark IDs with study-plan titles and links, retaining unknowns on edit', () => {
   const { code, materials } = courses[0];
   const saved = new Map<string, string>();

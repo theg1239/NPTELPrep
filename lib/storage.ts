@@ -104,7 +104,9 @@ export function recordStudy(course: string, totalWeeks: number, activity: number
     saveStorage('quizProgress', { ...all, [course]: { ...entry, ...activity } });
   }
   const quiz = typeof activity === 'number' ? quizProgress()[course] : activity;
-  const performance = quiz ? quiz.score / quiz.total : 0;
+  // Reading answers is not a score, so without a quiz there is no progress to show.
+  if (!quiz) return;
+  const performance = quiz.score / quiz.total;
   const coverage = Math.min(Object.keys(viewed).length / Math.max(1, totalWeeks), 1);
   const progress = courseProgress();
   progress[course] = Math.max(progress[course] ?? 0, Math.round(40 * coverage + 60 * performance));
