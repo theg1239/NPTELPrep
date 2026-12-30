@@ -1,3 +1,4 @@
+import type { Institute } from './directory';
 import type { Metadata } from 'next';
 import { clean, many, people, type Listing } from './catalog';
 import type { CourseDocument, Question } from './course-data';
@@ -175,4 +176,21 @@ export function quizNode(course: Listing, week: number, questions: Question[]): 
       })),
     },
   ];
+}
+
+export const instituteIndex = page(
+  '/institutes',
+  'NPTEL courses by institute',
+  'Browse NPTEL courses by institute and see how many courses each offers in each subject.'
+);
+
+export function institutePage({ name, path, courses }: Institute) {
+  return page(
+    path,
+    'NPTEL courses from ' + name,
+    many(courses.length, 'course') +
+      ' from ' +
+      name +
+      ', grouped by subject. Browse the NPTEL course list and open a course to study.'
+  );
 }
