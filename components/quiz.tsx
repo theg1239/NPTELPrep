@@ -1,0 +1,359 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useEffectEvent, useState, useRef } from 'react';
+import { advance, filled, marked, start, type Attempt, type Event } from '@/lib/attempt';
+import { answerText, questionId } from '@/lib/quiz';
+import { persist, loadMarks, rememberWeek } from '@/lib/progress';
+import type { QuestionView } from '@/lib/question-view';
+import { Mark } from './icon';
+import { Segments } from './controls';
+import { Back, Report, Solution, AnswerLine } from './question';
+type Item = QuestionView & { week: number };
+type State = Attempt<Item>;
+type Props = {
+  code: string;
+  name: string;
+  mode: State['mode'];
+  weeks: number[];
+  questions: Item[];
+};
+function Strip({ state, send }: { state: State; send: (event: Event) => void }) {
+  if (state.questions.length > 12) return null;
+  const finished = state.phase.kind === 'result';
+  return (
+    <ol className="strip">
+      {state.questions.map((q, i) => {
+        const id = questionId(q),
+          a = state.answers[id],
+          s = marked(a) ? (a.correct ? 'ok' : 'no') : filled(a) ? 'did' : '';
+        return (
+          <li key={id}>
+            <button
+              disabled={finished}
+              aria-current={i === state.at && !finished ? 'step' : undefined}
+              className={s}
+              aria-label={
+                'Question ' +
+                (i + 1) +
+                (marked(a) ? (a.correct ? ', right' : ', wrong') : filled(a) ? ', answered' : '')
+              }
+              onClick={() => send({ type: 'go', at: i })}
+            >
+              {marked(a) ? <Mark name={a.correct ? 'yes' : 'no'} /> : i + 1}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+function Result({
+  code,
+  weeks,
+  state,
+  send,
+}: {
+  code: string;
+  weeks: number[];
+  state: State;
+  send: (event: Event) => void;
+}) {
+  const [view, set] = useState<'mistakes' | 'all'>('mistakes');
+  const wrong = state.questions.filter(q => state.answers[questionId(q)]?.correct === false);
+  const n = state.questions.length,
+    score = Object.values(state.answers).filter(a => a.correct).length,
+    skipped = n - score - wrong.length;
+  const week = state.questions[0]?.week;
+  const next = state.mode === 'week' && week !== undefined ? weeks.find(w => w > week) : undefined;
+  const rows = view === 'all' ? state.questions : wrong;
+  return (
+    <>
+      <h1 tabIndex={-1}>
+        {score} out of {n}
+      </h1>
+      <p className="sum">
+        {state.phase.kind === 'result' && state.phase.expired ? 'Time is up. ' : ''}
+        {Math.round((score / n) * 100)}% right{wrong.length ? ', ' + wrong.length + ' wrong' : ''}
+        {skipped ? ', ' + skipped + ' not answered' : ''}.
+      </p>
+      <div className="acts">
+        {next !== undefined && (
+          <Link prefetch={false} className="btn" href={'/courses/' + code + '/week/' + next}>
+            Start week {next}
+          </Link>
+        )}
+        {wrong.length > 0 && (
+          <button
+            className={next === undefined ? 'btn' : 'btn quiet'}
+            onClick={() => send({ type: 'retry' })}
+          >
+            Retry {wrong.length === 1 ? 'your mistake' : 'your ' + wrong.length + ' mistakes'}
+          </button>
+        )}
+        <button className="btn quiet" onClick={() => send({ type: 'restart' })}>
+          Start over
+        </button>
+      </div>
+      <div className="tools">
+        <Segments
+          label="Review"
+          value={view}
+          choose={set}
+          options={[
+            ['mistakes', 'Mistakes'],
+            ['all', 'Every question'],
+          ]}
+        />
+      </div>
+      {rows.length ? (
+        <ol className="wrongs">
+          {rows.map(q => {
+            const id = questionId(q),
+              a = state.answers[id];
+            return (
+              <li key={id}>
+                {q.content}
+                {a?.correct === false &&
+                  (q.kind === 'text' ? (
+                    <AnswerLine bad>{a.text}</AnswerLine>
+                  ) : (
+                    a.selectedOptions.map(i => (
+                      <AnswerLine key={i} bad>
+                        {q.choices[i]}
+                      </AnswerLine>
+                    ))
+                  ))}
+                <Solution q={q} />
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <p className="none">No mistakes.</p>
+      )}
+    </>
+  );
+}
+function Timer({ ends, duration, expire }: { ends: number; duration: number; expire: () => void }) {
+  const [now, set] = useState(ends - duration);
+  const tick = useEffectEvent(() => {
+    const time = Date.now();
+    if (time >= ends) expire();
+    else set(time);
+  });
+  useEffect(() => {
+    const id = setInterval(tick, 500);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [ends]);
+  const seconds = Math.max(0, Math.ceil((ends - now) / 1000));
+  return (
+    <span className={seconds < 30 ? 'clock low' : 'clock'} role="timer">
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+    </span>
+  );
+}
+export function Quiz({ code, name, questions, mode, weeks }: Props) {
+  const [state, update] = useState(() => start(questions, mode, Date.now()));
+  const main = useRef<HTMLElement>(null),
+    button = useRef<HTMLButtonElement>(null);
+  const { at, answers, phase } = state,
+    q = state.questions[at],
+    current = q ? answers[questionId(q)] : undefined;
+  const ended = phase.kind === 'result',
+    checked = marked(current),
+    last = at === state.questions.length - 1;
+  const initialize = useEffectEvent(() => {
+    const first = questions[0];
+    if (!first) return;
+    if (mode === 'week')
+      rememberWeek(code, name, { week: first.week, ids: questions.map(questionId) });
+    if (mode === 'week') update(start(questions, mode, Date.now(), loadMarks(code)));
+  });
+  useEffect(() => initialize(), []);
+  function send(event: Event) {
+    const next = advance(state, event, Date.now());
+    if (next === state) return;
+    update(next);
+    const entry = q ? next.answers[questionId(q)] : undefined;
+    const grading = marked(entry) && !checked;
+    if (grading || next.phase.kind === 'result' || (event.type === 'restart' && mode === 'week'))
+      persist(code, weeks.length, next, event.type === 'restart');
+    if (next.at !== at || ended || next.phase.kind === 'result') {
+      requestAnimationFrame(() => {
+        main.current?.querySelector('h1')?.focus({ preventScroll: true });
+        window.scrollTo(0, 0);
+      });
+    } else if (grading) requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
+  }
+  function next() {
+    if (phase.kind === 'practice' && !checked && filled(current)) send({ type: 'check' });
+    else send(last ? { type: 'finish' } : { type: 'go', at: at + 1 });
+  }
+  const keydown = useEffectEvent((e: KeyboardEvent) => {
+    if (
+      e.metaKey ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.isComposing ||
+      ended ||
+      !q ||
+      document.querySelector('dialog[open]')
+    )
+      return;
+    const el = document.activeElement;
+    if (e.key === 'Enter' && !el?.matches('button,a')) {
+      e.preventDefault();
+      next();
+      return;
+    }
+    if (el?.matches('input,textarea,select')) return;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      next();
+    } else if (e.key === 'ArrowLeft' && at) {
+      e.preventDefault();
+      send({ type: 'go', at: at - 1 });
+    } else if (q.kind === 'choice') {
+      const i = q.options.findIndex(o => o.label.toUpperCase() === e.key.toUpperCase());
+      const index = i >= 0 ? i : Number(e.key) - 1;
+      if (q.options[index]) {
+        e.preventDefault();
+        send({ type: 'pick', index });
+      }
+    }
+  });
+  useEffect(() => {
+    window.addEventListener('keydown', keydown);
+    return () => window.removeEventListener('keydown', keydown);
+  }, []);
+  if (!q)
+    return (
+      <main className="quiz">
+        <Back code={code} name={name} />
+        <p className="none">No questions here.</p>
+      </main>
+    );
+  const title =
+    state.mode === 'week'
+      ? 'Week ' + q.week
+      : state.mode === 'exam'
+        ? 'Exam'
+        : state.mode === 'mistakes'
+          ? 'Your mistakes'
+          : 'Quiz';
+  const needCheck = phase.kind === 'practice' && !checked && filled(current);
+  return (
+    <main className={ended ? 'quiz end' : 'quiz'} ref={main}>
+      <header className="qhead">
+        <Back code={code} name={name} />
+        <b>{title}</b>
+        {!ended && <Report code={code} week={q.week} number={q.number} />}
+      </header>
+      <Strip state={state} send={send} />
+      {ended ? (
+        <Result state={state} weeks={weeks} code={code} send={send} />
+      ) : (
+        <>
+          {(state.mode !== 'week' || state.questions.length > 12) && (
+            <div className="status">
+              {phase.kind === 'exam' ? (
+                <Timer
+                  duration={state.questions.length * 60000}
+                  ends={phase.ends}
+                  expire={() => send({ type: 'tick' })}
+                />
+              ) : (
+                <span>
+                  Question {at + 1} of {state.questions.length}
+                </span>
+              )}
+              <span className="gap" />
+              <button className="endq" onClick={() => send({ type: 'finish' })}>
+                End quiz
+              </button>
+            </div>
+          )}
+          <h1 className={q.text.length > 170 ? 'ask long' : 'ask'} tabIndex={-1}>
+            {q.content}
+          </h1>
+          {q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text) && (
+            <p className="hint">Pick every right answer.</p>
+          )}
+          {q.kind === 'choice' ? (
+            <div className={q.options.some(o => o.figure) ? 'opts pics' : 'opts'}>
+              {q.options.map((o, i) => {
+                const selected = !!current?.selectedOptions.includes(i);
+                const s = checked
+                  ? q.answers.includes(o.label)
+                    ? 'ok'
+                    : selected
+                      ? 'no'
+                      : 'rest'
+                  : selected
+                    ? 'on'
+                    : '';
+                return (
+                  <button
+                    key={o.label}
+                    className={'opt ' + s}
+                    aria-pressed={selected}
+                    disabled={checked}
+                    onClick={() => send({ type: 'pick', index: i })}
+                  >
+                    <span className="l">
+                      {s === 'ok' || s === 'no' ? (
+                        <Mark name={s === 'ok' ? 'yes' : 'no'} />
+                      ) : (
+                        o.label
+                      )}
+                    </span>
+                    <span className="t">{q.choices[i]}</span>
+                    {(s === 'ok' || s === 'no') && (
+                      <span className="sr">
+                        {s === 'ok' ? 'Right answer' : 'Your answer, wrong'}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <input
+              className={'typed ' + (checked ? (current.correct ? 'ok' : 'no') : '')}
+              aria-label="Your answer"
+              placeholder="Type your answer"
+              enterKeyHint="done"
+              autoComplete="off"
+              disabled={checked}
+              value={current?.text ?? ''}
+              onChange={e => send({ type: 'type', value: e.target.value })}
+            />
+          )}
+          <footer className="foot">
+            <p role="status" className={current?.correct ? 'ok' : 'no'}>
+              {checked
+                ? current.correct
+                  ? 'Correct'
+                  : q.kind === 'text'
+                    ? 'Wrong, it’s ' + answerText(q)
+                    : 'Wrong'
+                : ''}
+            </p>
+            {at > 0 && (
+              <button className="btn quiet prev" onClick={() => send({ type: 'go', at: at - 1 })}>
+                Previous
+              </button>
+            )}
+            <button ref={button} className={filled(current) ? 'btn' : 'btn quiet'} onClick={next}>
+              {needCheck ? 'Check' : last ? 'Finish' : filled(current) ? 'Next' : 'Skip'}
+            </button>
+          </footer>
+        </>
+      )}
+    </main>
+  );
+}

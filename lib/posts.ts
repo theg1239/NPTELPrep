@@ -40,5 +40,5 @@ export async function getPosts(courseCode: string) {
     },
   });
 
-  return posts;
+  return { posts, now: Date.now() };
 }

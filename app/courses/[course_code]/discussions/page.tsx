@@ -8,8 +8,7 @@ export default async function Discussion({ params }: CourseParams) {
   const code = (await params).course_code,
     course = await getCourse(code);
   const user = (await session())?.user,
-    posts = await getPosts(code);
-  const now = Date.now();
+    { posts, now } = await getPosts(code);
   function details(item: (typeof posts)[number] | (typeof posts)[number]['replies'][number]) {
     const days = Math.floor((now - item.createdAt.getTime()) / 86400000);
     const own = item.userId === user?.id;
