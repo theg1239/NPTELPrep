@@ -23,11 +23,20 @@ export const viewport: Viewport = {
 // Runs before the first paint. Saved progress lives only in the browser, so the served page
 // cannot know about it. This keeps room for what is about to appear.
 const saved = `try{let d=document.documentElement.dataset;if(history.state?.quizAttempt)d.saved='';let s=localStorage,c=/^\\/courses\\/(\\d{9})/.exec(location.pathname);if(s.recentWeek&&JSON.parse(s.recentWeek).last)d.resume='';if(c&&(s['answers_'+c[1]]||s.quizAttempts))d.saved=''}catch{}`;
+// A failed entry script cannot reach the React error boundary.
+const retry = `addEventListener('error',e=>{
+  if(e.target instanceof HTMLScriptElement && e.target.src.startsWith(location.origin+'/_next/static/')){
+    document.documentElement.dataset.scriptError='';
+    const bind=()=>document.getElementById('retry-script').onclick=()=>location.reload();
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);
+    else bind()
+  }
+},true)`;
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: saved }} />
+        <script dangerouslySetInnerHTML={{ __html: saved + retry }} />
         <link
           rel="preload"
           href="/source.woff2"
@@ -36,7 +45,15 @@ export default function Layout({ children }: { children: ReactNode }) {
           crossOrigin="anonymous"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <div role="alert" className="script-error">
+          This page didn’t finish loading.
+          <button className="btn" id="retry-script">
+            Try again
+          </button>
+        </div>
+        {children}
+      </body>
     </html>
   );
 }

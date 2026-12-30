@@ -30,6 +30,7 @@ vi.mock('next/link', () => ({
 }));
 
 import { Listings } from '@/components/listings';
+import { Quiz } from '@/components/quiz';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
 import { Lectures } from '@/app/courses/[course_code]/lectures/lectures';
@@ -68,4 +69,22 @@ it('opens lectures directly when a listed course has no practice weeks', () => {
   const html = renderToStaticMarkup(<Listings courses={courses} />);
   expect(html).toContain('href="/courses/106106126"');
   expect(html).toContain('href="/courses/106106127/lectures"');
+});
+
+it('keeps quiz answers unavailable while saved progress is loading', () => {
+  const [course] = courses;
+  for (const { questions, week } of course.assignments) {
+    const html = renderToStaticMarkup(
+      <Quiz
+        code={course.code}
+        name={course.name}
+        mode="week"
+        weeks={course.weeks}
+        questions={questions.map(q => ({ ...presentQuestion(q), week }))}
+      />
+    );
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain('Loading');
+    expect(html).toMatch(/<(button|input)[^>]*class="(opt |typed )[^"]*"[^>]*disabled/);
+  }
 });

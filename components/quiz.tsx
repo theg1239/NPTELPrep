@@ -19,7 +19,15 @@ type Props = {
   weeks: number[];
   questions: Item[];
 };
-function Strip({ state, send }: { state: State; send: (event: Event) => void }) {
+function Strip({
+  state,
+  ready,
+  send,
+}: {
+  state: State;
+  ready: boolean;
+  send: (event: Event) => void;
+}) {
   if (state.questions.length > 12) return null;
   const finished = state.phase.kind === 'result';
   return (
@@ -31,7 +39,7 @@ function Strip({ state, send }: { state: State; send: (event: Event) => void }) 
         return (
           <li key={id}>
             <button
-              disabled={finished}
+              disabled={!ready || finished}
               aria-current={i === state.at && !finished ? 'step' : undefined}
               className={s}
               aria-label={
@@ -273,13 +281,18 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
           : 'Quiz';
   const needCheck = phase.kind === 'practice' && !checked && filled(current);
   return (
-    <main className={ended ? 'quiz end' : 'quiz play'} data-ready={ready || undefined} ref={main}>
+    <main
+      className={ended ? 'quiz end' : 'quiz play'}
+      data-ready={ready || undefined}
+      aria-busy={!ready}
+      ref={main}
+    >
       <header className="qhead">
         <Back code={code} name={name} />
         <b>{title}</b>
         {!ended && <Report key={questionId(q)} code={code} week={q.week} number={q.number} />}
       </header>
-      <Strip state={state} send={send} />
+      <Strip ready={ready} state={state} send={send} />
       {ended ? (
         <Result state={state} weeks={weeks} code={code} send={send} />
       ) : (
@@ -298,7 +311,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
                 </span>
               )}
               <span className="gap" />
-              <button className="endq" onClick={() => send({ type: 'finish' })}>
+              <button className="endq" disabled={!ready} onClick={() => send({ type: 'finish' })}>
                 End quiz
               </button>
             </div>
@@ -338,7 +351,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
                       key={o.label}
                       className={'opt ' + s}
                       aria-pressed={selected}
-                      disabled={checked}
+                      disabled={!ready || checked}
                       onClick={() => send({ type: 'pick', index: i })}
                     >
                       <span className="l">
@@ -365,33 +378,46 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
                 placeholder="Type your answer"
                 enterKeyHint="done"
                 autoComplete="off"
-                disabled={checked}
+                disabled={!ready || checked}
                 value={current?.text ?? ''}
                 onChange={e => send({ type: 'type', value: e.target.value })}
               />
             )}
           </div>
           <footer className="foot">
-            <p
-              role="status"
-              className={
-                current?.correct ? 'ok' : checked && q.kind === 'text' ? 'no typed-feedback' : 'no'
-              }
-            >
-              {checked
-                ? current.correct
-                  ? 'Correct'
-                  : q.kind === 'text'
-                    ? 'Wrong, it’s ' + answerText(q)
-                    : 'Wrong'
-                : ''}
-            </p>
+            {!ready ? (
+              <p role="status">Loading…</p>
+            ) : (
+              <p
+                role="status"
+                className={
+                  current?.correct
+                    ? 'ok'
+                    : checked && q.kind === 'text'
+                      ? 'no typed-feedback'
+                      : 'no'
+                }
+              >
+                {checked
+                  ? current.correct
+                    ? 'Correct'
+                    : q.kind === 'text'
+                      ? 'Wrong, it’s ' + answerText(q)
+                      : 'Wrong'
+                  : ''}
+              </p>
+            )}
             {at > 0 && (
               <button className="btn quiet prev" onClick={() => send({ type: 'go', at: at - 1 })}>
                 Previous
               </button>
             )}
-            <button ref={button} className={filled(current) ? 'btn' : 'btn quiet'} onClick={next}>
+            <button
+              ref={button}
+              disabled={!ready}
+              className={filled(current) ? 'btn' : 'btn quiet'}
+              onClick={next}
+            >
               {needCheck ? 'Check' : last ? 'Finish' : filled(current) ? 'Next' : 'Skip'}
             </button>
           </footer>

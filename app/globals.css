@@ -2068,8 +2068,29 @@ main {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
 }
-[data-saved] .play:not([data-ready]) > :not(.qhead) {
+[data-saved] .play:not([data-ready]) > :not(.qhead, .foot),
+[data-saved] .play:not([data-ready]) .foot button {
   visibility: hidden;
+}
+[data-script-error] .play:not([data-ready]) .foot {
+  display: none;
+}
+.script-error {
+  display: none;
+}
+[data-script-error] .script-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--soft);
+}
+.script-error .btn {
+  flex: none;
+}
+.play[aria-busy='true'] button {
+  cursor: wait;
 }
 .prog {
   min-height: 1.45em;
