@@ -4,7 +4,7 @@ import { selectQuiz } from '@/lib/quiz';
 import { presentQuestion } from '@/lib/question-view';
 import { Quiz } from '@/components/quiz';
 import { courseMetadata, type CourseParams, type Query } from '@/components/site';
-export const generateMetadata = courseMetadata('Quiz');
+export const generateMetadata = courseMetadata('quiz');
 export default async function Custom({
   params,
   searchParams,

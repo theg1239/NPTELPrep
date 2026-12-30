@@ -9,22 +9,30 @@ import { tidy } from './tidy-question';
 
 export const site = 'https://nptelprep.in';
 
-/** The tags every indexed page needs. The title is used whole, so the course name comes first. */
-export function page(path: string, title: string, description: string): Metadata {
+const share = { url: '/share.png', width: 1200, height: 630, alt: 'NPTELPrep' };
+
+function preview(url: string, title: string, description: string): Metadata {
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: path },
     openGraph: {
       type: 'website',
       siteName: 'NPTELPrep',
       locale: 'en_IN',
-      url: path,
+      url,
       title,
       description,
-      images: [{ url: '/share.png', width: 1200, height: 630, alt: 'NPTELPrep' }],
+      images: [share],
     },
     twitter: { card: 'summary_large_image' },
+  };
+}
+
+/** The tags every indexed page needs. The title is used whole, so the course name comes first. */
+export function page(path: string, title: string, description: string): Metadata {
+  return {
+    ...preview(path, title, description),
+    alternates: { canonical: path },
   };
 }
 
@@ -137,6 +145,68 @@ export function answersPage(course: CourseDocument, week: number, questions: Que
       ' assignment.' +
       (first ? ' ' + short(plain(first.text), 90) : '')
   );
+}
+
+/** The answers page holds the full text for search engines; shared links still preview the quiz. */
+export function weekQuizPage(course: CourseDocument, week: number, questionCount: number) {
+  const name = clean(course.name);
+  return {
+    ...preview(
+      '/courses/' + course.code + '/week/' + week,
+      coded(name + ' Week ' + week + ' NPTEL quiz', course),
+      'Practise ' +
+        many(questionCount, 'question') +
+        ' from the NPTEL ' +
+        coded(name, course) +
+        ' Week ' +
+        week +
+        ' assignment as a quiz, free.'
+    ),
+    alternates: { canonical: answersPath(course.code, week) },
+  };
+}
+
+export type ToolSection = 'quiz' | 'flashcards' | 'study-planner' | 'discussions';
+
+export function toolPage(course: CourseDocument, section: ToolSection): Metadata {
+  const name = clean(course.name),
+    named = coded(name, course);
+  const label =
+    section === 'quiz'
+      ? 'Quiz'
+      : section === 'flashcards'
+        ? 'Flashcards'
+        : section === 'study-planner'
+          ? 'Planner'
+          : 'Discussion';
+  const description =
+    section === 'quiz'
+      ? course.questionCount
+        ? 'Take a practice quiz or timed exam from ' +
+          many(course.questionCount, 'past NPTEL question') +
+          ' for ' +
+          named +
+          '.'
+        : 'No past assignment questions are listed for ' + named + ' yet.'
+      : section === 'flashcards'
+        ? course.questionCount
+          ? 'Study ' +
+            many(course.questionCount, 'past NPTEL question') +
+            ' as flashcards for ' +
+            named +
+            '.'
+          : 'No flashcards are listed for ' + named + ' yet.'
+        : section === 'study-planner'
+          ? 'Plan your weeks and lectures for ' + named + '.'
+          : 'Read student posts and questions about ' + named + '.';
+  return {
+    ...preview(
+      '/courses/' + course.code + '/' + section,
+      coded(name + ' ' + label, course),
+      description
+    ),
+    robots: { index: false, follow: true },
+  };
 }
 
 type Node = { '@type': string; [key: string]: unknown };

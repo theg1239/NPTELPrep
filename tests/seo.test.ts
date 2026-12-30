@@ -10,6 +10,8 @@ import {
   institutePage,
   lecturesPage,
   subjectPage,
+  toolPage,
+  weekQuizPage,
   answersNode,
 } from '@/lib/seo';
 import { subjectCounts, subjectFrom, subjectPath, subjects } from '@/lib/subjects';
@@ -219,4 +221,32 @@ it('only writes a week range when the course has every week in between', () => {
   expect(coursePage({ ...course, weeks: [2, 3, 7, 8, 9, 12] }).description).not.toContain(
     'Weeks 2 to 12'
   );
+});
+
+it('gives week quiz and tool pages link previews, course codes and accurate descriptions', () => {
+  const quiz = weekQuizPage(course, 2, 10);
+  expect(quiz.title).toEqual({ absolute: 'Data Structures Week 2 NPTEL quiz (106106126)' });
+  expect(quiz.description).toContain('10 questions');
+  expect(quiz.alternates?.canonical).toBe('/courses/106106126/week/2/answers');
+  expect(quiz.openGraph).toMatchObject({
+    url: '/courses/106106126/week/2',
+    title: 'Data Structures Week 2 NPTEL quiz (106106126)',
+    images: [{ url: '/share.png', width: 1200, height: 630, alt: 'NPTELPrep' }],
+  });
+  expect(quiz.twitter).toEqual({ card: 'summary_large_image' });
+  expect(quiz.title).not.toEqual(weekQuizPage({ ...course, code: '106106127' }, 2, 10).title);
+
+  const custom = toolPage(course, 'quiz');
+  expect(custom.title).toEqual({ absolute: 'Data Structures Quiz (106106126)' });
+  expect(custom.description).toContain('12 past NPTEL questions');
+  expect(custom.robots).toEqual({ index: false, follow: true });
+  expect(custom.openGraph).toMatchObject({ url: '/courses/106106126/quiz' });
+  expect(custom.alternates).toBeUndefined();
+
+  const empty = { ...course, weeks: [], questionCount: 0 };
+  expect(toolPage(empty, 'quiz').description).toMatch(/No past assignment questions/i);
+  expect(toolPage(empty, 'flashcards').title).toEqual({
+    absolute: 'Data Structures Flashcards (106106126)',
+  });
+  expect(toolPage(empty, 'flashcards').description).toMatch(/No flashcards/i);
 });
