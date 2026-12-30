@@ -6,7 +6,8 @@ import { getCourse, isCourseCode } from '@/lib/course-store';
 import { revalidatePath } from 'next/cache';
 
 function requiredText(value: string) {
-  if (typeof value !== 'string' || !value.trim()) throw new Error('Invalid text');
+  if (typeof value !== 'string' || value.length > 20000 || !value.trim())
+    throw new Error('Invalid text');
   return value.trim();
 }
 
@@ -23,7 +24,7 @@ async function checkTarget(
   ownerOnly: boolean
 ) {
   const user = await actor(courseCode);
-  if (typeof id !== 'string' || !id) throw new Error('Unauthorized');
+  if (typeof id !== 'string' || !id || id.length > 256) throw new Error('Unauthorized');
   const target =
     kind === 'post'
       ? await database().post.findFirst({ where: { id, courseCode }, select: { userId: true } })
@@ -50,11 +51,12 @@ export async function createPost({
   tags: string[];
 }) {
   const user = await actor(courseCode);
-  await getCourse(courseCode);
+  const course = await getCourse(courseCode);
   if (
     !Array.isArray(tags) ||
-    !tags.every(tag => typeof tag === 'string') ||
-    (weekNumber !== null && !Number.isInteger(weekNumber))
+    tags.length > 30 ||
+    !tags.every(tag => typeof tag === 'string' && tag.length <= 100) ||
+    (weekNumber !== null && !course.weeks.includes(weekNumber))
   )
     throw new Error('Invalid post');
 

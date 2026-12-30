@@ -8,9 +8,10 @@ import { reportQuestion } from '@/lib/actions/reports';
 import * as mutations from '@/lib/actions/discussions';
 import { isAdmin } from '@/lib/auth';
 
-const state = vi.hoisted(() => ({
-  user: null as null | { id: string; email: string; isAdmin: boolean },
-}));
+import { courses } from './fixtures';
+type User = { id: string; email: string; isAdmin: boolean };
+const state = vi.hoisted((): { user: User | null } => ({ user: null }));
+const limit = vi.hoisted(() => vi.fn(async () => ({ success: true })));
 vi.mock('next-auth/next', () => ({
   getServerSession: async () => (state.user ? { user: state.user } : null),
 }));
@@ -18,7 +19,11 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('cloudflare:workers', () => ({
   env: {
     HYPERDRIVE: { connectionString: 'postgresql://postgres:test@127.0.0.1:55438/postgres' },
-    COURSE_DATA: { get: async () => ({ json: async () => ({ code: '106106126' }) }) },
+    REPORT_LIMIT: { limit },
+    COURSE_DATA: {
+      get: async (key: string) =>
+        key === 'courses/106106126.json' ? { json: async () => courses[0] } : null,
+    },
   },
 }));
 const db = new PGlite();
@@ -26,7 +31,7 @@ const server = new PGLiteSocketServer({ db, port: 55438, host: '127.0.0.1' });
 const owner = { id: 'owner', email: 'owner@example.test', isAdmin: false };
 const other = { id: 'other', email: 'other@example.test', isAdmin: false };
 const courseCode = '106106126';
-const request = new RequestLifetime();
+const request = new RequestLifetime('192.0.2.1');
 beforeAll(async () => {
   vi.stubEnv('GOOGLE_CLIENT_ID', 'preview');
   vi.stubEnv('GOOGLE_CLIENT_SECRET', 'preview');
@@ -59,13 +64,19 @@ it('deduplicates per reporter, course and question and respects required sign-in
   lifetime.run(request, async () => {
     state.user = null;
     vi.stubEnv('NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING', 'true');
-    expect((await reportQuestion(courseCode, 'q', 'incorrect')).success).toBe(false);
+    expect((await reportQuestion(courseCode, 1, 1, 'incorrect')).success).toBe(false);
     vi.stubEnv('NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING', 'false');
-    expect((await reportQuestion(courseCode, '', 'incorrect')).success).toBe(false);
-    expect((await reportQuestion(courseCode, ' q ', 'incorrect')).success).toBe(true);
-    expect((await reportQuestion(courseCode, 'q', 'different reason')).duplicate).toBe(true);
+    expect((await reportQuestion(courseCode, 1, 99, 'incorrect')).success).toBe(false);
+    expect((await reportQuestion(courseCode, 1, 1, 'incorrect')).success).toBe(true);
+    expect(await reportQuestion(courseCode, 1, 1, 'different reason')).toMatchObject({
+      duplicate: true,
+      message: 'This question has already been reported.',
+    });
+    expect((await database().questionReport.findFirst())?.questionText).toBe(
+      'Which data structure uses first in, first out order?'
+    );
     state.user = owner;
-    expect((await reportQuestion(courseCode, 'q', 'unclear')).success).toBe(true);
+    expect((await reportQuestion(courseCode, 1, 1, 'unclear')).success).toBe(true);
     expect(await database().questionReport.count()).toBe(2);
   }));
 
@@ -116,3 +127,15 @@ it('disables posting without a Google client ID', async () => {
   state.user = owner;
   await expect(mutations.togglePostLike('id', courseCode)).rejects.toThrow('Unauthorized');
 });
+it('rejects unknown questions, invalid inputs and throttled reports without writes', () =>
+  lifetime.run(request, async () => {
+    const before = await database().questionReport.count();
+    expect((await reportQuestion('999999999', 1, 1, 'test')).success).toBe(false);
+    expect((await reportQuestion(courseCode, 99, 1, 'test')).success).toBe(false);
+    expect((await reportQuestion(courseCode, 1, 1.5, 'test')).success).toBe(false);
+    expect((await reportQuestion(courseCode, 1, 2, 'a'.repeat(1001))).success).toBe(false);
+    limit.mockResolvedValueOnce({ success: false });
+    expect((await reportQuestion(courseCode, 1, 2, 'test')).message).toContain('Too many');
+    expect(limit).toHaveBeenLastCalledWith({ key: '192.0.2.1' });
+    expect(await database().questionReport.count()).toBe(before);
+  }));

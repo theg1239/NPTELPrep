@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => ({
     assets: { notFoundHandling: 'none' },
     env: {
       ASSETS: bindings.assets(),
+      REPORT_LIMIT: bindings.rateLimit({ namespace: '1001', simple: { limit: 10, period: 60 } }),
       COURSE_DATA: bindings.r2({ name: 'nptelprep-data' }),
       HYPERDRIVE: hyperdrive(mode),
       ...(process.env['ENABLE_GOOGLE_AUTH'] === 'true'

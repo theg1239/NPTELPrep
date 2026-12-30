@@ -119,7 +119,7 @@ const QuizSettings = ({
     </PopoverTrigger>
 
     <PopoverContent
-      className="w-64 space-y-2 rounded-lg border border-blue-500 p-2 shadow-lg animate-in fade-in-0 zoom-in-95"
+      className="animate-in fade-in-0 zoom-in-95 w-64 space-y-2 rounded-lg border border-blue-500 p-2 shadow-lg"
       style={{
         backgroundColor: 'rgba(17, 24, 39, 0.95)',
         backdropFilter: 'blur(8px)',
@@ -213,7 +213,7 @@ const QuizContent = ({
   return (
     <ScrollArea className="custom-scrollbar mb-4 w-full flex-1 overflow-y-auto">
       <div className="p-1 md:p-2">
-        <Card className="flex h-full flex-col border-2 border-blue-500 bg-gray-800 bg-opacity-50 shadow-lg backdrop-blur-sm">
+        <Card className="bg-opacity-50 flex h-full flex-col border-2 border-blue-500 bg-gray-800 shadow-lg backdrop-blur-sm">
           <CardHeader className="flex-shrink-0 px-4 py-3">
             {weekName && (
               <div className="mb-2">
@@ -223,11 +223,13 @@ const QuizContent = ({
 
             <div className="mb-2 flex items-center justify-between gap-2">
               <CardTitle
-                className={`${questionTextClass} relative flex-1 break-words font-bold text-blue-300`}
+                className={`${questionTextClass} relative flex-1 font-bold break-words text-blue-300`}
               >
                 {currentQuestionIndex + 1}. {cleanedQuestion}
                 <ReportQuestion
                   courseCode={courseCode}
+                  week={currentQuestion.week}
+                  questionNumber={currentQuestion.number}
                   questionText={cleanedQuestion}
                   variant="quiz"
                 />
@@ -331,16 +333,16 @@ const QuizContent = ({
 
                         <label
                           htmlFor={optionId}
-                          className={`block w-full cursor-pointer select-none rounded-lg p-2.5 text-left transition-all duration-200 sm:p-4 ${
+                          className={`block w-full cursor-pointer rounded-lg p-2.5 text-left transition-all duration-200 select-none sm:p-4 ${
                             isAnswerLocked
                               ? isSelected
                                 ? isCorrect
-                                  ? 'border-2 border-green-500 bg-green-600 bg-opacity-20 text-green-300'
-                                  : 'border-2 border-red-500 bg-red-600 bg-opacity-20 text-red-300'
+                                  ? 'bg-opacity-20 border-2 border-green-500 bg-green-600 text-green-300'
+                                  : 'bg-opacity-20 border-2 border-red-500 bg-red-600 text-red-300'
                                 : showCorrect
-                                  ? 'border-2 border-green-500 bg-green-600 bg-opacity-20 text-green-300'
-                                  : 'border-2 border-gray-600 bg-gray-700 bg-opacity-50 text-gray-400'
-                              : 'border-2 border-gray-600 bg-gray-700 bg-opacity-50 text-gray-300 hover:border-gray-500 hover:bg-gray-600 peer-checked:border-blue-500 peer-checked:bg-blue-600 peer-checked:bg-opacity-20 peer-checked:text-blue-300'
+                                  ? 'bg-opacity-20 border-2 border-green-500 bg-green-600 text-green-300'
+                                  : 'bg-opacity-50 border-2 border-gray-600 bg-gray-700 text-gray-400'
+                              : 'bg-opacity-50 peer-checked:bg-opacity-20 border-2 border-gray-600 bg-gray-700 text-gray-300 peer-checked:border-blue-500 peer-checked:bg-blue-600 peer-checked:text-blue-300 hover:border-gray-500 hover:bg-gray-600'
                           }`}
                         >
                           <div className="flex items-start sm:items-center">
@@ -475,7 +477,7 @@ function Quiz(props: QuizProps) {
         )}
       </div>
 
-      <div className="sticky bottom-0 left-0 right-0 mt-4 border-t border-gray-800 bg-opacity-90 p-4 backdrop-blur-sm">
+      <div className="bg-opacity-90 sticky right-0 bottom-0 left-0 mt-4 border-t border-gray-800 p-4 backdrop-blur-sm">
         <div className="mx-auto flex max-w-4xl justify-between gap-2">
           <Button
             onClick={goToPreviousQuestion}
@@ -570,10 +572,10 @@ const ResultScreen = ({
   };
 
   return (
-    <Card className="relative mx-auto w-full max-w-4xl overflow-hidden border-2 border-blue-500 bg-gray-800 bg-opacity-50 text-center shadow-lg backdrop-blur-sm">
+    <Card className="bg-opacity-50 relative mx-auto w-full max-w-4xl overflow-hidden border-2 border-blue-500 bg-gray-800 text-center shadow-lg backdrop-blur-sm">
       <button
         onClick={handleBackToPortal}
-        className="absolute left-4 top-4 rounded-full p-2 text-blue-300 transition-colors duration-300 hover:bg-blue-900"
+        className="absolute top-4 left-4 rounded-full p-2 text-blue-300 transition-colors duration-300 hover:bg-blue-900"
         aria-label="Back to Course Portal"
         type="button"
       >
@@ -605,12 +607,12 @@ const ResultScreen = ({
           </div>
 
           <div className="mx-auto grid max-w-md grid-cols-2 gap-4">
-            <div className="rounded-lg bg-opacity-50 p-4">
+            <div className="bg-opacity-50 rounded-lg p-4">
               <p className="text-2xl font-bold text-green-400">{score}</p>
               <p className="text-sm text-gray-300">Correct</p>
             </div>
 
-            <div className="rounded-lg bg-opacity-50 p-4">
+            <div className="bg-opacity-50 rounded-lg p-4">
               <p className="text-2xl font-bold text-red-400">{totalQuestions - score}</p>
               <p className="text-sm text-gray-300">Incorrect</p>
             </div>
@@ -642,8 +644,8 @@ const ResultScreen = ({
                         key={idx}
                         className={`rounded-lg p-4 ${
                           userAnswers[idx]?.correct
-                            ? 'border border-green-700 bg-green-900 bg-opacity-20'
-                            : 'border border-red-700 bg-red-900 bg-opacity-20'
+                            ? 'bg-opacity-20 border border-green-700 bg-green-900'
+                            : 'bg-opacity-20 border border-red-700 bg-red-900'
                         }`}
                       >
                         <div className="flex flex-col space-y-2">

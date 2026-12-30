@@ -3,6 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { PrismaClient } from '@/prisma/generated/client';
 
 export class RequestLifetime {
+  constructor(readonly clientIp = 'unknown') {}
   client?: PrismaClient;
   catalog?: Catalog;
   course?: CourseDocument;

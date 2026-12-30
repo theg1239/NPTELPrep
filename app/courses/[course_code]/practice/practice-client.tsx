@@ -207,7 +207,7 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
 
                     <div className="relative flex w-full flex-grow items-center justify-center">
                       <button
-                        className="absolute left-0 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/10 p-2 hover:bg-white/20 sm:p-3"
+                        className="absolute top-1/2 left-0 z-10 -translate-y-1/2 rounded-full bg-white/10 p-2 hover:bg-white/20 sm:p-3"
                         onClick={e => {
                           e.stopPropagation();
                           navigateFlashcard('prev');
@@ -236,8 +236,8 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
                           }}
                         >
                           {/* Front of card (Question) */}
-                          <motion.div className="backface-hidden absolute flex h-full w-full flex-col rounded-xl border border-indigo-500/30 bg-gradient-to-br from-indigo-800/90 to-purple-800/90 p-4 shadow-lg backdrop-blur-md sm:p-6">
-                            <div className="absolute right-3 top-3 flex items-center text-xs text-indigo-300 opacity-70">
+                          <motion.div className="absolute flex h-full w-full flex-col rounded-xl border border-indigo-500/30 bg-gradient-to-br from-indigo-800/90 to-purple-800/90 p-4 shadow-lg backdrop-blur-md backface-hidden sm:p-6">
+                            <div className="absolute top-3 right-3 flex items-center text-xs text-indigo-300 opacity-70">
                               <span>Click to flip</span>
                               <RotateCcw className="ml-1 h-3 w-3" />
                             </div>
@@ -249,7 +249,7 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
                               <h3 className="mb-3 text-center text-lg font-medium text-indigo-100 sm:mb-4 sm:text-xl">
                                 Question
                               </h3>
-                              <p className="max-h-[150px] overflow-y-auto break-words px-2 text-center text-base text-gray-200 sm:max-h-[250px] sm:text-lg md:max-h-[300px]">
+                              <p className="max-h-[150px] overflow-y-auto px-2 text-center text-base break-words text-gray-200 sm:max-h-[250px] sm:text-lg md:max-h-[300px]">
                                 {flashcard.text}
                               </p>
                             </div>
@@ -257,10 +257,10 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
 
                           {/* Back of card (Answer) */}
                           <motion.div
-                            className="backface-hidden absolute flex h-full w-full flex-col rounded-xl border border-green-500/30 bg-gradient-to-br from-green-800/90 to-blue-800/90 p-4 shadow-lg backdrop-blur-md sm:p-6"
+                            className="absolute flex h-full w-full flex-col rounded-xl border border-green-500/30 bg-gradient-to-br from-green-800/90 to-blue-800/90 p-4 shadow-lg backdrop-blur-md backface-hidden sm:p-6"
                             style={{ transform: 'rotateY(180deg)' }}
                           >
-                            <div className="absolute right-3 top-3 flex items-center text-xs text-green-300 opacity-70">
+                            <div className="absolute top-3 right-3 flex items-center text-xs text-green-300 opacity-70">
                               <span>Click to flip</span>
                               <RotateCcw className="ml-1 h-3 w-3" />
                             </div>
@@ -272,7 +272,7 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
                               <h3 className="mb-3 text-center text-lg font-medium text-green-100 sm:mb-4 sm:text-xl">
                                 Answer
                               </h3>
-                              <p className="max-h-[150px] overflow-y-auto break-words px-2 text-center text-base text-gray-200 sm:max-h-[250px] sm:text-lg md:max-h-[300px]">
+                              <p className="max-h-[150px] overflow-y-auto px-2 text-center text-base break-words text-gray-200 sm:max-h-[250px] sm:text-lg md:max-h-[300px]">
                                 {answerText(flashcard)}
                               </p>
                             </div>
@@ -281,7 +281,7 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
                       </motion.div>
 
                       <button
-                        className="absolute right-0 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/10 p-2 hover:bg-white/20 sm:p-3"
+                        className="absolute top-1/2 right-0 z-10 -translate-y-1/2 rounded-full bg-white/10 p-2 hover:bg-white/20 sm:p-3"
                         onClick={e => {
                           e.stopPropagation();
                           navigateFlashcard('next');
@@ -357,32 +357,36 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
                 </div>
 
                 <ScrollArea className="h-[calc(100vh-16rem)] w-full overflow-y-auto">
-                  <Card className="overflow-hidden border-gray-800 bg-gray-900 bg-opacity-50 backdrop-blur-md">
+                  <Card className="bg-opacity-50 overflow-hidden border-gray-800 bg-gray-900 backdrop-blur-md">
                     <CardContent className="pt-6">
                       {questions.map((question, index) => (
                         <div key={index} className="mb-10 last:mb-6">
                           {question.kind === 'text' ? (
                             <>
-                              <h3 className="mb-2 break-words text-lg font-semibold text-gray-100 md:text-xl">
+                              <h3 className="mb-2 text-lg font-semibold break-words text-gray-100 md:text-xl">
                                 {index + 1}. {question.text}
                                 <ReportQuestion
                                   courseCode={courseCode}
+                                  week={selectedWeek}
+                                  questionNumber={question.number}
                                   questionText={question.text}
                                   variant="practice"
                                 />
                               </h3>
-                              <div className="rounded-md border border-gray-700 bg-gray-800 bg-opacity-30 p-4 text-gray-300">
-                                <p className="whitespace-pre-line break-words">
+                              <div className="bg-opacity-30 rounded-md border border-gray-700 bg-gray-800 p-4 text-gray-300">
+                                <p className="break-words whitespace-pre-line">
                                   {answerText(question)}
                                 </p>
                               </div>
                             </>
                           ) : (
                             <>
-                              <h3 className="mb-3 break-words text-lg font-semibold text-gray-100 md:text-xl">
+                              <h3 className="mb-3 text-lg font-semibold break-words text-gray-100 md:text-xl">
                                 {index + 1}. {question.text}
                                 <ReportQuestion
                                   courseCode={courseCode}
+                                  week={selectedWeek}
+                                  questionNumber={question.number}
                                   questionText={question.text}
                                   variant="practice"
                                 />
@@ -397,13 +401,13 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
                                       key={optionIndex}
                                       className={`rounded-md p-3 transition-colors ${
                                         isCorrect
-                                          ? 'border border-green-600 bg-green-800 bg-opacity-30 text-green-300'
-                                          : 'border border-gray-700 bg-gray-800 bg-opacity-30 hover:bg-gray-700'
+                                          ? 'bg-opacity-30 border border-green-600 bg-green-800 text-green-300'
+                                          : 'bg-opacity-30 border border-gray-700 bg-gray-800 hover:bg-gray-700'
                                       }`}
                                     >
                                       <div className="flex items-start">
                                         {isCorrect && (
-                                          <CheckCircle2 className="mr-2 mt-0.5 h-5 w-5 flex-shrink-0 text-green-400" />
+                                          <CheckCircle2 className="mt-0.5 mr-2 h-5 w-5 flex-shrink-0 text-green-400" />
                                         )}
                                         <span
                                           className={`${isCorrect ? 'text-green-300' : 'text-gray-300'} break-words`}
@@ -428,7 +432,7 @@ export default function PracticeClient({ courseCode, weeks, selectedWeek, questi
         </div>
       </main>
 
-      <div className="sticky bottom-0 left-0 right-0 mt-4 w-full bg-gray-900/80 p-3 backdrop-blur-md">
+      <div className="sticky right-0 bottom-0 left-0 mt-4 w-full bg-gray-900/80 p-3 backdrop-blur-md">
         <div className="mx-auto max-w-5xl">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-sm text-gray-400">Progress</span>

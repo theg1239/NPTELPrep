@@ -52,7 +52,7 @@ const worker = {
       const hit = await edge.match(request.url);
       if (hit) return hit;
     }
-    const scope = new RequestLifetime();
+    const scope = new RequestLifetime(request.headers.get('cf-connecting-ip') ?? 'unknown');
     return lifetime.run(scope, async () => {
       let sent: Promise<void> | undefined;
       try {

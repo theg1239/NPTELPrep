@@ -28,6 +28,8 @@ import { useToast } from '@/components/ui/use-toast';
 const REQUIRE_AUTH_FOR_REPORTING = process.env['NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING'] === 'true';
 
 interface ReportQuestionProps {
+  week: number;
+  questionNumber: number;
   questionText: string;
   variant?: 'practice' | 'quiz';
   requireAuth?: boolean; // override per-component
@@ -36,6 +38,8 @@ interface ReportQuestionProps {
 
 export default function ReportQuestion({
   questionText,
+  week,
+  questionNumber,
   variant = 'practice',
   requireAuth,
   courseCode,
@@ -97,7 +101,7 @@ export default function ReportQuestion({
 
     setIsSubmitting(true);
     try {
-      const data = await reportQuestion(courseCode, questionText, finalReason);
+      const data = await reportQuestion(courseCode, week, questionNumber, finalReason);
 
       if (data.success) {
         setOpen(false);
@@ -109,11 +113,11 @@ export default function ReportQuestion({
             description: 'Thank you for your feedback. We will review this question.',
           });
         }, 200);
-      } else if (data.duplicate) {
+      } else if ('duplicate' in data && data.duplicate) {
         setToastMessage({
           show: true,
           title: 'Already reported',
-          description: data?.message || 'You have already reported this question.',
+          description: data?.message || 'This question has already been reported.',
           variant: 'destructive',
         });
       } else {
@@ -133,6 +137,7 @@ export default function ReportQuestion({
     }
   };
 
+  if (shouldRequireAuth && !googleEnabled) return null;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -184,6 +189,7 @@ export default function ReportQuestion({
               </label>
               <Textarea
                 id="customReason"
+                maxLength={1000}
                 placeholder="Please explain the issue with this question..."
                 value={customReason}
                 onChange={e => setCustomReason(e.target.value)}
