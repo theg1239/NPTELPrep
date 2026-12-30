@@ -4,7 +4,7 @@ import { getCourse } from '@/lib/course-store';
 import PracticeClient from './practice-client';
 
 import Link from 'next/link';
-import { weekNumber } from '@/lib/quiz';
+import { practiceWeek } from '@/lib/quiz';
 import { notFound } from 'next/navigation';
 type Params = { params: Promise<{ course_code: string }> };
 
@@ -66,19 +66,16 @@ export default async function Practice({
 }: Params & { searchParams: Promise<{ week?: string | string[] }> }) {
   const course = await getCourse((await params).course_code);
   const { week } = await searchParams;
-  if (!course.weeks.length)
+  if (!course.weeks.length && week === undefined)
     return (
       <main className="grid min-h-screen place-content-center gap-4 bg-gray-900 text-white">
         <p>No practice questions available.</p>
         <Link href={'/courses/' + course.code + '/materials'}>Study Materials</Link>
       </main>
     );
-  const selected = week === undefined ? course.weeks[0] : weekNumber(week);
-  if (selected === undefined) notFound();
-  const questions = course.assignments
-    .filter(item => item.week === selected)
-    .flatMap(item => item.questions);
-  if (!questions.length) notFound();
+  const practice = practiceWeek(course, week);
+  if (!practice) notFound();
+  const { week: selected, questions } = practice;
   return (
     <PracticeClient
       courseCode={course.code}

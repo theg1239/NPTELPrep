@@ -1,5 +1,5 @@
 import { indexRow } from '@/lib/catalog';
-import { weekNumber } from '@/lib/quiz';
+import { practiceWeek, quizTypes } from '@/lib/quiz';
 import { publicRequest, canStore } from './cache';
 import { serveFigure } from './figures';
 import { getCatalog, readCourse } from '@/lib/course-store';
@@ -17,10 +17,11 @@ async function checkPage(url: URL) {
     const course = await readCourse(code);
     if (!course) return false;
     if (section === 'materials' && resource) return course.materials.some(m => m.id === resource);
-    if (section === 'practice' && url.searchParams.has('week')) {
-      const params = url.searchParams.getAll('week');
-      const week = weekNumber(params[0]);
-      return params.length === 1 && week !== undefined && course.weeks.includes(week);
+    if (section === 'quiz') return quizTypes.some(type => type === resource);
+    if (section === 'practice') {
+      const weeks = url.searchParams.getAll('week');
+      if (!course.weeks.length && !weeks.length) return true;
+      return weeks.length <= 1 && practiceWeek(course, weeks[0]) !== null;
     }
   }
   return true;

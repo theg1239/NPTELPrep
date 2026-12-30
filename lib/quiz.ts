@@ -1,4 +1,4 @@
-import type { Assignment, Question, TypedAnswer } from './course-data';
+import type { Assignment, CourseDocument, Question, TypedAnswer } from './course-data';
 
 export const quizTypes = ['practice', 'timed', 'quick', 'progress', 'weekly'] as const;
 export type QuizType = (typeof quizTypes)[number];
@@ -57,6 +57,15 @@ export function questionId(question: QuizQuestion) {
 
 export function weekNumber(value: unknown) {
   return typeof value === 'string' && /^(0|[1-9]\d{0,8})$/.test(value) ? Number(value) : undefined;
+}
+
+export function practiceWeek(course: CourseDocument, requested: unknown) {
+  const week = requested === undefined ? course.weeks[0] : weekNumber(requested);
+  if (week === undefined || !course.weeks.includes(week)) return null;
+  const questions = course.assignments
+    .filter(a => a.week === week)
+    .flatMap(a => a.questions.filter(gradable));
+  return questions.length ? { week, questions } : null;
 }
 
 function positive(value: unknown, fallback: number) {

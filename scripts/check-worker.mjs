@@ -24,6 +24,8 @@ const checks = [
   ['/courses/106106127/materials', 'Reading list'],
   ['/sitemap.xml', 'https://nptelprep.in' + course],
   ['/robots.txt', 'sitemap.xml'],
+  [course + '/quiz/bogus', '', 404],
+  [course + '/practice?week=99', '', 404],
   ['/courses/999999999', '', 404],
   ['/courses/invalid', '', 404],
   [course + '/materials/no-such-material', '', 404],

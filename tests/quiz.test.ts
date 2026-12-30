@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import { courses } from './fixtures';
-import { grade, answerText, gradable, selectQuiz, toggleOption } from '@/lib/quiz';
+import { grade, answerText, gradable, practiceWeek, selectQuiz, toggleOption } from '@/lib/quiz';
 
 const assignments = courses[0].assignments;
 const [single, multiple] = assignments[0]?.questions ?? [];
@@ -26,6 +26,17 @@ it('grades typed alternatives and omits single-option questions', () => {
     minutes: 4,
     questions: [expect.anything()],
   });
+});
+
+it('plays the same questions in Practice and weekly quizzes and rejects empty weeks', () => {
+  const course = courses[0];
+  expect(practiceWeek(course, '2')?.questions.map(q => q.number)).toEqual(
+    selectQuiz(assignments, 'weekly', { weeks: '2' }).questions.map(q => q.number)
+  );
+  const empty = { ...course, weeks: [3] };
+  expect(practiceWeek(empty, undefined)).toBeNull();
+  expect(practiceWeek(empty, '3')).toBeNull();
+  expect(practiceWeek(empty, '1')).toBeNull();
 });
 
 it('sends at most twenty progress questions and can target previous misses', () => {
