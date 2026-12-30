@@ -25,13 +25,19 @@
   white-space: pre-wrap;
 }
 .guide table {
-  display: block;
-  overflow-x: auto;
+  width: 100%;
   border-collapse: collapse;
 }
 .guide :is(td, th) {
   padding: 8px 10px;
   border: 1px solid var(--line);
   text-align: left;
-  overflow-wrap: normal;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.guide :is(td, th):last-child {
+  padding-right: 10px;
+}
+.guide tbody tr:last-child td {
+  border-bottom: 1px solid var(--line);
 }

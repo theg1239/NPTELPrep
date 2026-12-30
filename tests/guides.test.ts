@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { parseGuide, readGuides } from '../scripts/guides';
 import { articleNode, graph, guidePage, trail } from '@/lib/seo';
+import { subjectFrom } from '@/lib/subjects';
 
 const markdown = `---
 title: "Study: a guide"
@@ -64,5 +65,27 @@ it('gives every guide an internal next step and avoids long dashes', () => {
     expect(guide.title + ' ' + guide.description + ' ' + guide.html, guide.path).not.toMatch(
       /[—–]/
     );
+  }
+});
+
+it('keeps heading levels sequential, tables narrow, and internal links valid', () => {
+  const all = readGuides();
+  const paths = new Set(all.map(g => g.path));
+  for (const guide of all) {
+    let previous = 1;
+    for (const [, digit] of guide.html.matchAll(/<h([1-6])>/g)) {
+      const level = Number(digit);
+      expect(level, `${guide.path} heading h${level}`).toBeGreaterThan(1);
+      expect(level, `${guide.path} skipped heading level`).toBeLessThanOrEqual(previous + 1);
+      previous = level;
+    }
+    for (const [, head = ''] of guide.html.matchAll(/<thead>([\s\S]*?)<\/thead>/g)) {
+      const columns = [...head.matchAll(/<th\b/g)].length;
+      expect(columns, `${guide.path} table columns`).toBeLessThanOrEqual(3);
+    }
+    for (const [, target = ''] of guide.html.matchAll(/href="(\/(?:guides|subjects)\/[^"#?]+)"/g)) {
+      if (target.startsWith('/guides/')) expect(paths.has(target), target).toBe(true);
+      else expect(subjectFrom(target.slice('/subjects/'.length)), target).toBeDefined();
+    }
   }
 });
