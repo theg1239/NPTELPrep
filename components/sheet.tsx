@@ -5,12 +5,14 @@ export function Sheet({
   title,
   children,
   submit,
+  busyText = 'Saving…',
   onSubmit,
   close,
 }: {
   title: string;
   children: ReactNode;
   submit: string;
+  busyText?: string;
   onSubmit: (form: FormData) => Promise<string | void> | string | void;
   close: () => void;
 }) {
@@ -92,7 +94,7 @@ export function Sheet({
         )}
         <div className="df">
           <button className="btn" disabled={busy}>
-            {busy ? 'Saving…' : submit}
+            {busy ? busyText : submit}
           </button>
         </div>
       </form>

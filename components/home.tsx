@@ -92,8 +92,8 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
             ref={input}
             id="search"
             type="search"
-            aria-label="Course name or code"
-            placeholder="Search by course name or code"
+            aria-label="Search by course, teacher or code"
+            placeholder="Search by course, teacher or code"
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="go"
@@ -164,7 +164,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
                 ? 'Could not load courses. Try again.'
                 : !courses
                   ? 'Loading…'
-                  : 'No course called “' + query.trim() + '”.'}
+                  : 'No courses match “' + query.trim() + '”.'}
             </p>
           )}
         </div>

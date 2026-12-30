@@ -89,7 +89,11 @@ export function Reader({
     if (!cards || e.altKey || e.ctrlKey || e.metaKey || document.activeElement?.matches('select'))
       return;
     if (e.key === 'ArrowLeft') move(-1);
-    if (e.key === 'ArrowRight') move(1);
+    else if (e.key === 'ArrowRight') move(1);
+    else if (e.key === ' ' && !document.activeElement?.matches('button,a,input,textarea,select')) {
+      e.preventDefault();
+      flip(f => !f);
+    }
   });
   useEffect(() => {
     window.addEventListener('keydown', keys);
@@ -126,17 +130,16 @@ export function Reader({
           onClick={() => (speaking ? stop() : speak(cards ? at : 0))}
         >
           <Icon name="speak" />
-          {speaking ? (
-            'Stop'
-          ) : (
-            <span>
-              Read<span className="wide"> aloud</span>
-            </span>
-          )}
+          <span>{speaking ? 'Stop' : 'Listen'}</span>
         </button>
         <span className="gap" />
+        {!cards && (
+          <Go soon className="btn" href={base + '/week/' + week}>
+            Take quiz
+          </Go>
+        )}
         {next !== undefined && (
-          <Go soon className="btn quiet" href={path(next)}>
+          <Go soon className={cards ? 'btn quiet' : 'btn quiet following'} href={path(next)}>
             Next week
           </Go>
         )}
@@ -188,7 +191,9 @@ export function Reader({
                 </>
               )}
             </span>
-            <span className="hintc">{flipped ? 'Tap for the question' : 'Tap for the answer'}</span>
+            <span className="hintc">
+              {flipped ? 'Flip for the question' : 'Flip for the answer'}
+            </span>
           </button>
           <footer className="foot">
             <p aria-live="polite">
@@ -244,6 +249,11 @@ export function Reader({
             <Go soon className="btn" href={base + '/week/' + week}>
               Take week {week} as a quiz
             </Go>
+            {next !== undefined && (
+              <Go className="btn quiet" href={path(next)}>
+                Next week
+              </Go>
+            )}
           </div>
         </>
       )}

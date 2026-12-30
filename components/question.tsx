@@ -33,6 +33,7 @@ export function Report({ code, week, number }: { code: string; week: number; num
         <Sheet
           title="Report this question"
           submit="Send report"
+          busyText="Sending…"
           close={() => show(false)}
           onSubmit={async data => {
             const reason = value(data, other ? 'more' : 'why');

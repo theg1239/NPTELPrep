@@ -310,20 +310,19 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
         <>
           {(state.mode !== 'week' || state.questions.length > 12) && (
             <div className="status">
-              {phase.kind === 'exam' ? (
+              {phase.kind === 'exam' && (
                 <Timer
                   duration={state.questions.length * 60000}
                   ends={phase.ends}
                   expire={() => send({ type: 'tick' })}
                 />
-              ) : (
-                <span>
-                  Question {at + 1} of {state.questions.length}
-                </span>
               )}
+              <span>
+                Question {at + 1} of {state.questions.length}
+              </span>
               <span className="gap" />
               <button className="endq" disabled={!ready} onClick={() => send({ type: 'finish' })}>
-                End quiz
+                {phase.kind === 'exam' ? 'End exam' : 'End quiz'}
               </button>
             </div>
           )}
@@ -396,28 +395,24 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
             )}
           </div>
           <footer className="foot">
-            {!ready ? (
-              <p role="status">Loading…</p>
-            ) : (
-              <p
-                role="status"
-                className={
-                  current?.correct
-                    ? 'ok'
-                    : checked && q.kind === 'text'
-                      ? 'no typed-feedback'
-                      : 'no'
-                }
-              >
-                {checked
-                  ? current.correct
-                    ? 'Correct'
-                    : q.kind === 'text'
-                      ? 'Wrong, it’s ' + answerText(q)
-                      : 'Wrong'
-                  : ''}
-              </p>
-            )}
+            <p
+              role="status"
+              className={
+                current?.correct ? 'ok' : checked && q.kind === 'text' ? 'no typed-feedback' : 'no'
+              }
+            >
+              {!ready ? (
+                <span className="late">Loading…</span>
+              ) : !checked ? (
+                ''
+              ) : current.correct ? (
+                'Right'
+              ) : q.kind === 'text' ? (
+                'Wrong, it’s ' + answerText(q)
+              ) : (
+                'Wrong'
+              )}
+            </p>
             {at > 0 && (
               <button className="btn quiet prev" onClick={() => send({ type: 'go', at: at - 1 })}>
                 Previous

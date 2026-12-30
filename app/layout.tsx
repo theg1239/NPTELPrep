@@ -56,7 +56,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <div role="alert" className="script-error">
+        <div role="alert" className="script-error" data-nosnippet="">
           This page didn’t finish loading.
           <button className="btn" id="retry-script">
             Try again

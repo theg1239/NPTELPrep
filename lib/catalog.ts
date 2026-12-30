@@ -121,32 +121,100 @@ function words(text: string) {
     .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\+\+|#)?/gu);
   return tokens?.join(' ') ?? '';
 }
+function editDistance(a: string, b: string, limit: number) {
+  if (Math.abs(a.length - b.length) > limit) return limit + 1;
+  let prev2: number[] = [];
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const curr = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let val = Math.min(
+        (prev[j] ?? limit + 1) + 1,
+        (curr[j - 1] ?? limit + 1) + 1,
+        (prev[j - 1] ?? limit + 1) + cost
+      );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        val = Math.min(val, (prev2[j - 2] ?? limit + 1) + 1);
+      curr[j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > limit) return limit + 1;
+    prev2 = prev;
+    prev = curr;
+  }
+  return prev[b.length] ?? limit + 1;
+}
+function fuzzyMatch(terms: string[], tokens: string[]) {
+  if (!terms.some(p => p.length >= 4)) return false;
+  return terms.every(p => {
+    const limit = p.length >= 7 ? 2 : p.length >= 4 ? 1 : 0;
+    return tokens.some(
+      w =>
+        w.startsWith(p) ||
+        (limit > 0 &&
+          (editDistance(p, w, limit) <= limit ||
+            (p.length >= 5 &&
+              w.length > p.length + 1 &&
+              editDistance(p, w.slice(0, p.length + 1), 1) <= 1)))
+    );
+  });
+}
+type SearchText = { name: string; initials: string; teacher: string; every: string; raw: string };
+const searchTexts = new WeakMap<Listing, SearchText>();
+function searchText(c: Listing): SearchText {
+  const known = searchTexts.get(c);
+  if (known) return known;
+  const name = words(clean(c.name)),
+    teacher = words(c.professor ?? '');
+  const text = {
+    name,
+    initials: name
+      .split(' ')
+      .filter(x => !/^(and|of|to|the|in|for|a|an|on|with|its|their)$/.test(x))
+      .map(x => x[0])
+      .join(''),
+    teacher,
+    every: [name, c.code, teacher, words(c.institute ?? '')].join(' '),
+    raw: [name, c.code, c.professor, c.institute].join(' ').toLowerCase(),
+  };
+  searchTexts.set(c, text);
+  return text;
+}
 export function searchCatalog(courses: Listing[], query: string) {
   const t = words(query);
   if (!t) return [];
   const terms = t.split(' ');
-  return courses
-    .flatMap(c => {
-      const name = words(clean(c.name)),
-        all = [name, c.code, c.professor, c.institute].join(' ').toLowerCase();
-      const initials = name
-        .split(' ')
-        .filter(x => !/^(and|of|to|the|in|for|a|an|on|with|its|their)$/.test(x))
-        .map(x => x[0])
-        .join('');
-      const score = c.code.startsWith(t)
-        ? 4
-        : name.startsWith(t)
-          ? 3
-          : t.length > 1 && initials.startsWith(t)
-            ? 2.5
-            : terms.every(p => (' ' + name).includes(' ' + p))
-              ? 2
-              : t.length > 2 && terms.every(p => all.includes(p))
-                ? 1
-                : 0;
-      return score ? [{ c, rank: score + (c.questionCount ? 0.2 : 0) }] : [];
-    })
-    .sort((a, b) => b.rank - a.rank || b.c.popularity - a.c.popularity)
-    .map(hit => hit.c);
+  const inside = (text: string) => terms.every(p => (' ' + text).includes(' ' + p));
+  function rank(score: (c: Listing, text: SearchText) => number) {
+    return courses
+      .flatMap(c => {
+        const found = score(c, searchText(c));
+        return found ? [{ c, rank: found + (c.questionCount ? 0.2 : 0) }] : [];
+      })
+      .sort((a, b) => b.rank - a.rank || b.c.popularity - a.c.popularity)
+      .map(hit => hit.c);
+  }
+  const hits = rank((c, { name, initials, teacher, every, raw }) =>
+    c.code.startsWith(t)
+      ? 4
+      : name.startsWith(t)
+        ? 3
+        : t.length > 1 && initials.startsWith(t)
+          ? 2.5
+          : inside(name)
+            ? 2
+            : t.length < 3
+              ? 0
+              : inside(teacher)
+                ? 1.8
+                : inside(every)
+                  ? 1.5
+                  : terms.every(p => raw.includes(p))
+                    ? 1
+                    : 0
+  );
+  // Guess at a misspelling only when nothing matches as typed.
+  return hits.length ? hits : rank((_, { every }) => (fuzzyMatch(terms, every.split(' ')) ? 1 : 0));
 }

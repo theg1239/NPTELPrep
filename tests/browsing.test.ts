@@ -94,6 +94,45 @@ it('shows the document students search for, including transcripts paired with vi
   expect(matches('transcript', false)).toEqual(['lecture-1']);
 });
 
+it('finds misspelled course names and ranks exact teacher matches ahead of loose ones', () => {
+  const rows = [
+    {
+      ...courses[0],
+      code: '106105183',
+      name: 'Computer Networks And Internet Protocol',
+      professor: 'Prof. Soumya Kanti Ghosh, Prof. Sandip Chakraborty',
+      popularity: 21,
+    },
+    {
+      ...courses[0],
+      code: '101104069',
+      name: 'Aircraft Design',
+      professor: 'Prof. A.K. Ghosh',
+      popularity: 16,
+    },
+    {
+      ...courses[0],
+      code: '106106220',
+      name: 'Introduction to Database Systems',
+      professor: 'Prof. Sreenivasa Kumar',
+      popularity: 20,
+    },
+    {
+      ...courses[0],
+      code: '106106145',
+      name: 'Programming, Data Structures And Algorithms Using Python',
+      professor: 'Prof. Madhavan Mukund',
+      popularity: 12,
+    },
+  ];
+  expect(searchCatalog(rows, 'algoritms')[0]?.code).toBe('106106145');
+  expect(searchCatalog(rows, 'pyton')[0]?.code).toBe('106106145');
+  expect(searchCatalog(rows, 'pytohn')[0]?.code).toBe('106106145');
+  expect(searchCatalog(rows, 'databse')[0]?.code).toBe('106106220');
+  expect(searchCatalog(rows, 'Prof. A.K. Ghosh')[0]?.code).toBe('101104069');
+  expect(searchCatalog(rows, 'zzzzz')).toEqual([]);
+});
+
 it('groups a lecture with each transcript language and keeps unpaired audio and books', () => {
   const [video, transcript] = courses[0].materials;
   if (!video || transcript?.type !== 'transcript') throw Error('Missing lecture fixture');
@@ -103,4 +142,22 @@ it('groups a lecture with each transcript language and keeps unpaired audio and 
   expect(rows.find(r => r.item === video)?.transcript?.links).toEqual(links);
   expect(rows.map(r => r.item.type)).toContain('audio');
   expect(rows[0]?.item.type).toBe('book');
+});
+
+it('guesses at a misspelling only when nothing matches as typed', () => {
+  const list = [
+    { code: '106105001', name: 'Programming in Java' },
+    { code: '106105002', name: 'Lava and Volcanoes' },
+  ].map(c => ({
+    ...c,
+    professor: 'Prof. A. Rao',
+    institute: 'IIT Madras',
+    questionCount: 10,
+    popularity: 1,
+    videoCount: 0,
+    transcriptCount: 0,
+  }));
+  const names = (query: string) => searchCatalog(list, query).map(c => c.name);
+  expect(names('java')).toEqual(['Programming in Java']);
+  expect(names('programing java')).toEqual(['Programming in Java']);
 });
