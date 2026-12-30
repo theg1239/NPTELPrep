@@ -1687,6 +1687,7 @@ td,
 th {
   padding: 5px 8px;
   border: 1px solid var(--line);
+  overflow-wrap: break-word;
 }
 .ask img {
   margin-top: 16px;
