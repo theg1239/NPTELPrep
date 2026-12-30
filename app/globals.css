@@ -2078,6 +2078,33 @@ textarea {
     background: var(--soft);
     color: var(--fg);
   }
+  .tabs a:not([aria-current]):hover,
+  .seg button:not([aria-pressed='true']):hover {
+    color: var(--fg);
+  }
+  .hasnav .tabs a:not([aria-current]):hover {
+    background: var(--soft);
+  }
+  .wks button:not([aria-pressed='true']):hover {
+    border-color: var(--hi);
+  }
+  .wks button[aria-pressed='true']:hover {
+    background: var(--hi2);
+    border-color: var(--hi2);
+  }
+  select:hover {
+    border-color: var(--dim);
+  }
+  .byweek a:hover,
+  .languages a:hover,
+  .prog a:hover,
+  .ph a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .tick:not(.on):hover::after {
+    border-color: var(--fg);
+  }
 }
 
 /* A press answers at once, on the way down. Nothing here moves or fades. */
@@ -2353,6 +2380,9 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
   .card .ct {
     align-content: center;
+  }
+  .card .ct:not(:has(.co)) {
+    max-width: 720px;
   }
   .card .co {
     margin-top: 0;
@@ -2664,7 +2694,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 }
 @media (min-width: 640px) and (max-width: 999px) {
   .subjects ul {
-    grid-template-columns: repeat(auto-fill, minmax(max(25% - 8px, 8.4rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(11.6rem, 1fr));
   }
 }
 @media (min-width: 1000px) {
@@ -2917,16 +2947,31 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   .tabs,
   .qhead .back,
   .qhead .ib,
+  .strip,
   .tools,
   .acts,
   .foot,
   .rq .ib,
+  .tasks .ib,
+  .media .ib,
+  .media .mini,
+  .prog a,
+  .hintc,
   .toast,
   .script-error {
     display: none !important;
   }
   .hasnav {
+    display: block;
+    padding-top: 0;
     padding-bottom: 0;
+  }
+  .about {
+    position: static;
+  }
+  .hasnav .title {
+    flex-direction: row;
+    margin: 0 0 16px;
   }
   .quiz {
     max-width: none;
@@ -2939,6 +2984,9 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     padding: 0 0 12px;
     border-bottom: 2px solid #ccc;
   }
+  .end h1 {
+    margin-top: 16px;
+  }
   .read .qhead h1 {
     font-size: 1.4rem;
   }
@@ -2950,7 +2998,8 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     clip-path: none;
     white-space: normal;
   }
-  .read .wrongs > li {
+  .read .wrongs > li,
+  .end .wrongs > li {
     display: block;
     break-inside: avoid;
     padding: 14px 0;
@@ -2965,9 +3014,15 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .math:is(.wide, .long) {
+  .math:is(.wide, .long),
+  .overflow-x-auto,
+  pre {
     overflow: visible;
     mask-image: none;
     animation: none;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 }

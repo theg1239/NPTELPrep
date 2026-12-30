@@ -50,10 +50,10 @@ vi.mock('next/link', () => ({
 import { Courses } from '@/components/courses';
 import { Listings } from '@/components/listings';
 import { savingData } from '@/components/go';
-import { Quiz } from '@/components/quiz';
+import { enterAdvances, Quiz } from '@/components/quiz';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
-import { Lectures } from '@/app/courses/[course_code]/lectures/lectures';
+import { Lectures, revealOffset } from '@/app/courses/[course_code]/lectures/lectures';
 import { Practice } from '@/app/courses/[course_code]/practice-grid';
 import { CoursePage } from '@/components/site';
 
@@ -356,4 +356,23 @@ it('tells a screen reader which question it is on and how many answers it takes'
   expect(html).toContain('Question 1 of ' + multiple.length + '.');
   expect(html).toContain('aria-describedby="hint"');
   expect(html).toContain('id="hint">Pick every right answer.');
+});
+
+it('lets Enter submit after a mouse click on an option without breaking Tab + Enter', () => {
+  const match =
+    (...selectors: string[]) =>
+    (s: string) =>
+      selectors.includes(s);
+  expect(enterAdvances(null)).toBe(true);
+  expect(enterAdvances({ closest: match('input') })).toBe(true);
+  expect(enterAdvances({ closest: match('button,a') }, true)).toBe(true);
+  expect(enterAdvances({ closest: match('button,a') }, false)).toBe(false);
+});
+
+it('scrolls an opened lecture player into view without pushing its title off the top', () => {
+  expect(revealOffset(200, 650, 720)).toBe(0);
+  expect(revealOffset(240, 800, 720)).toBe(96);
+  expect(revealOffset(589, 1149, 720)).toBe(445);
+  expect(revealOffset(120, 900, 720)).toBe(104);
+  expect(revealOffset(10, 800, 720)).toBe(0);
 });

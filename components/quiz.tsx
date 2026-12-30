@@ -188,6 +188,13 @@ function Timer({ ends, duration, expire }: { ends: number; duration: number; exp
     </>
   );
 }
+/** Enter advances after a mouse click on an option, while keeping Tab + Enter on focused controls. */
+export function enterAdvances(
+  el: { closest(selector: string): unknown } | null,
+  clickedOption = false
+) {
+  return clickedOption || !el?.closest('button,a');
+}
 export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) {
   const [state, update] = useState(() => start(questions, mode, Date.now())),
     [ready, settle] = useState(false),
@@ -195,6 +202,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
   const router = useRouter();
   const main = useRef<HTMLElement>(null),
     button = useRef<HTMLButtonElement>(null),
+    clickedOption = useRef<HTMLButtonElement>(null),
     warned = useRef(false);
   // Once is enough: it would fail again after every answer.
   function warn() {
@@ -280,7 +288,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       return;
     const el = document.activeElement;
     // Holding the key down must not run through the rest of the quiz.
-    if (e.key === 'Enter' && (e.repeat || !el?.closest('button,a'))) {
+    if (e.key === 'Enter' && (e.repeat || enterAdvances(el, el === clickedOption.current))) {
       e.preventDefault();
       if (!e.repeat) next();
       return;
@@ -424,7 +432,13 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
                       className={'opt ' + s}
                       aria-pressed={selected}
                       disabled={!ready || checked}
-                      onClick={() => send({ type: 'pick', index: i })}
+                      onClick={e => {
+                        clickedOption.current = e.detail ? e.currentTarget : null;
+                        send({ type: 'pick', index: i });
+                      }}
+                      onBlur={() => {
+                        clickedOption.current = null;
+                      }}
                     >
                       <span className="l">
                         {s === 'ok' || s === 'no' ? (
