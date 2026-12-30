@@ -131,10 +131,12 @@ export function Practice({
   code,
   weeks,
   hasLectures,
+  bookOnly = false,
 }: {
   code: string;
   weeks: IndexedWeek[];
   hasLectures: boolean;
+  bookOnly?: boolean;
 }) {
   const [{ marks, stale }, set] = useState<ReturnType<typeof currentMarks>>({
       marks: {},
@@ -198,7 +200,7 @@ export function Practice({
         {hasLectures && (
           <div className="acts">
             <Go className="btn quiet" href={path + '/lectures'}>
-              Open lectures
+              {bookOnly ? 'Open course book' : 'Open lectures'}
             </Go>
           </div>
         )}

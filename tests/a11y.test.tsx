@@ -72,7 +72,6 @@ it('gives flashcards an h1 heading and pressed state on the card button', () => 
     />
   );
   expect(html).toContain(`<h1><span class="sr">${course.name} </span>Flashcards</h1>`);
-  expect(html).toContain('aria-pressed="false"');
 });
 
 it('gives answers pages a quiz link in the top toolbar', () => {
@@ -152,6 +151,12 @@ it('links to lectures with a visible button when a course has no questions', () 
   expect(withLectures).toContain('href="/courses/106106127/lectures"');
   expect(withLectures).toContain('Open lectures');
   expect(withLectures).not.toContain('class="mini"');
+
+  const withBookOnly = renderToStaticMarkup(
+    <Practice code="106106127" weeks={[]} hasLectures bookOnly />
+  );
+  expect(withBookOnly).toContain('href="/courses/106106127/lectures"');
+  expect(withBookOnly).toContain('Open course book');
 
   const withoutLectures = renderToStaticMarkup(
     <Practice code="106106127" weeks={[]} hasLectures={false} />

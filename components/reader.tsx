@@ -117,7 +117,7 @@ export function Reader({
           options={weeks.map(w => [path(w), 'Week ' + w] as const)}
         />
         <button
-          className="btn quiet talk"
+          className={speaking ? 'btn talk' : 'btn quiet talk'}
           onClick={() => (speaking ? stop() : speak(cards ? at : 0))}
         >
           <Icon name="speak" />
