@@ -1,6 +1,6 @@
 ---
-title: How to Prepare for an NPTEL Exam in the Last Week
-description: A practical 7-day plan for your NPTEL proctored exam using your assignments, lecture transcripts, on-screen calculator practice, and timed quizzes.
+title: Prepare for an NPTEL exam in the last 7 days
+description: A 7-day NPTEL exam plan built around weekly assignments, lecture transcripts, mouse-only calculator practice, and timed mixed quizzes.
 updated: 2026-12-30
 sources:
   - title: NPTEL FAQ
@@ -11,48 +11,44 @@ sources:
     url: https://nptel.ac.in/courses
 ---
 
-In the last 7 days before an NPTEL exam, stop trying to watch 30 hours of lectures from start to finish. Instead, rework every weekly assignment without looking at the answers, read official lecture transcripts only for topics you miss, and take at least two timed practice quizzes.
+With 7 days left before your NPTEL exam, stop trying to watch 30 hours of lecture videos from the start. Rework every weekly assignment closed-book, open official transcripts only for questions you miss, and take timed mixed quizzes before exam day.
 
-This plan works because your proctored exam carries 75% of your final score, and you must cross 40 out of 100 in the exam hall (30 out of 75) to earn a certificate.
+Because the proctored paper decides **75% of your grade**, clearing **40 out of 100** in the exam hall matters far more than finishing unread videos.
 
-## Day 1: Know your target score and gather materials
+## Day 1
 
-Before revising a single topic, check your assignment scores in the **Progress** tab on SWAYAM and calculate your exact target in the proctored exam using the [final score formula](/guides/final-score-calculation).
+Pull your assignment marks from SWAYAM's Progress tab and work out the exact exam mark you need using [how NPTEL final scores are calculated](/guides/final-score-calculation).
 
-- Confirm your hall ticket download, exam session (9:00 AM to 12:00 PM or 2:00 PM to 5:00 PM), and travel time to the exam centre.
-- Download the official lecture transcripts or slides for your course from SWAYAM or [nptel.ac.in/courses](https://nptel.ac.in/courses). Reading a transcript takes a fraction of the time it takes to watch a full lecture.
-- List the weeks where you scored poorly or guessed on assignments. Those weeks get priority.
+- Download your hall ticket, confirm your slot from 9:00 AM to 12:00 PM or 2:00 PM to 5:00 PM, and check travel time to the centre.
+- Download the official lecture transcripts or slides from SWAYAM or [nptel.ac.in/courses](https://nptel.ac.in/courses). Skimming a transcript takes minutes compared with an hour-long video.
+- Flag the weeks where you guessed or scored low so they get extra time.
 
-## Days 2 to 4: Rework every weekly assignment
+## Days 2 to 4
 
-NPTEL does not publish past final exam question papers or answer keys, so your weekly assignments are the clearest map of what the instructor expects you to know.
+Because NPTEL keeps past final exam papers private, your weekly assignments are the clearest map of what the instructor tests.
 
-- Divide the course weeks evenly across three days (for a 12-week course, cover 4 weeks per day).
-- Hide the official solutions and try each question on rough paper first.
-- Mark every question you got wrong or only guessed right.
-- For each marked question, open that week's transcript or short video segment and write down the exact definition, formula, or condition you missed.
-- For numerical questions, change one input number and solve it again so you test the method instead of memorising one answer.
+- Split the weeks evenly across three days, such as 4 weeks per day for a 12-week course.
+- Hide official solutions and solve every question on rough paper first.
+- Mark every question you got wrong or guessed right.
+- Open only the matching transcript or short video segment for each marked question, and write down the exact definition, boundary condition, or formula you missed.
+- On numerical problems, change one input value and solve it again so you test the method instead of recalling one answer.
 
-## Day 5: Drill formulas and practise without a physical calculator
+## Day 5
 
-Physical calculators, log tables, and phones are strictly banned in the exam hall. NPTEL provides an **on-screen calculator** inside the test interface.
+Physical calculators stay outside the exam hall, and NPTEL supplies an **on-screen calculator** inside the browser.
 
-- Practise solving numericals from your course using a computer's basic or scientific on-screen calculator with a mouse, not your own pocket calculator.
-- Put all formulas, units, constants, and key diagrams on two sheets of paper and review them twice.
-- Review any course-specific rules on SWAYAM announcements (such as whether your paper is computer-based or pen-and-paper).
+- Solve course numericals using a computer's on-screen calculator with a mouse, not your pocket calculator.
+- Fit all formulas, units, constants, and key diagrams onto two sheets of paper and review them twice.
+- Check SWAYAM announcements to confirm whether your paper is computer-based or pen-and-paper.
 
-## Day 6: Take a timed practice quiz and review mistakes
+## Day 6
 
-Practise with past assignments from earlier runs of your course on this site (for example, [Introduction to Internet of Things](/courses/106105166) or [Data Science for Engineers](/courses/106106179)).
+Take a timed mixed quiz across all weeks using past assignments on [the course catalog](/courses), such as the [Introduction to Internet of Things quiz](/courses/106105166/quiz) or the [Data Science for Engineers quiz](/courses/106106179/quiz).
 
-- Build a mixed quiz across all weeks with a timer turned on.
-- Treat wrong answers as your final revision checklist for the evening.
-- Avoid starting brand-new reference textbooks on Day 6. Stick to course material and your mistake sheet.
+- Run a mixed quiz across every week under a timer so exam pacing feels familiar.
+- Turn every wrong answer into your evening revision list.
+- Skip new reference textbooks on Day 6 and stick to course material and your mistake sheet.
 
-## Day 7: Light revision and exam-day checklist
+## Day 7
 
-Do one calm pass over your formula sheet and marked mistakes, then pack everything the night before:
-
-- Printed hall ticket (do not write anything on it).
-- Original government photo ID showing your name, date of birth, photo, and signature.
-- Check the exam-day rules in our [proctored exam pattern guide](/guides/proctored-exam-pattern) so you are not caught off guard by the 90-minute mandatory stay or single-window browser rules.
+Read through your two formula sheets and marked mistakes once, then pack your bag the night before with your unmarked printed hall ticket and original government photo ID. Check the [proctored exam pattern and hall rules](/guides/proctored-exam-pattern) before you leave so the 90-minute mandatory stay and single-window browser rules do not catch you out.

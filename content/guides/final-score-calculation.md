@@ -1,6 +1,6 @@
 ---
-title: How NPTEL Final Score Is Calculated (With Examples)
-description: Learn the NPTEL 25% assignment and 75% proctored exam score formula, worked examples, and why a 40+ total can still fail.
+title: How NPTEL final scores are calculated
+description: Calculate your NPTEL final score from 25% assignments and 75% proctored exam, see why a 50+ total can fail, and work out the exam score you need.
 updated: 2026-12-30
 sources:
   - title: NPTEL FAQ
@@ -11,78 +11,36 @@ sources:
     url: https://nptel.ac.in/semester
 ---
 
-For most NPTEL certification courses, your final score out of 100 is 25% of your average assignment score plus 75% of your proctored exam score. To earn a certificate, you must score at least 10 out of 25 in assignments and at least 30 out of 75 in the final exam.
+Your NPTEL final score out of 100 is **25% of your average assignment score plus 75% of your proctored exam score**. Scoring 40 overall does not guarantee a certificate, because you must also cross 10 out of 25 in assignments and 30 out of 75 in the exam separately.
 
-Meeting 40 out of 100 in total is not enough on its own. Both parts are checked separately before NPTEL issues a certificate.
+## The 25 and 75 formula
 
-## The standard NPTEL score formula
+NPTEL averages your best counted weekly assignments out of 100 and multiplies that average by 0.25. It then takes your proctored exam score out of 100 and multiplies it by 0.75. Adding those two numbers gives your final score out of 100.
 
-NPTEL grades every weekly assignment out of 100 marks and scales the best weeks down to 25 marks. Your final in-person proctored exam is graded out of 100 marks and scaled down to 75 marks.
+Standard 4-week, 8-week, and 12-week courses count your best 3, best 6, or best 8 weeks. Both parts require at least 40% before scaling, which means 10 out of 25 for assignments and 30 out of 75 for the exam. See the [best 8 of 12 assignments guide](/guides/best-8-of-12-assignments) for how missed weeks change the assignment side.
 
-```text
-Assignment score (out of 25) = Average of best assignments (out of 100) x 0.25
-Exam score (out of 75) = Proctored exam score (out of 100) x 0.75
-Final score (out of 100) = Assignment score + Exam score
-```
+## Three realistic score checks
 
-How many assignments go into the average depends on the course length:
+**Clean pass in a 12-week course.** Suppose your best 8 assignments average 84 out of 100, and you score 68 out of 100 in the exam hall. Your assignment part is 84 times 0.25 = 21 out of 25, your exam part is 68 times 0.75 = 51 out of 75, and your final score is 21 + 51 = 72 out of 100. Both minimums are met, so you earn an Elite certificate.
 
-| Course length | Assignments usually counted | Minimum needed in assignments | Minimum needed in final exam |
-| ------------- | --------------------------- | ----------------------------- | ---------------------------- |
-| 4 weeks       | Best 3 of 4                 | 10 / 25 (40% average)         | 30 / 75 (40% in exam)        |
-| 8 weeks       | Best 6 of 8                 | 10 / 25 (40% average)         | 30 / 75 (40% in exam)        |
-| 12 weeks      | Best 8 of 12                | 10 / 25 (40% average)         | 30 / 75 (40% in exam)        |
+**Strong exam, weak assignments.** Suppose missed weeks drop your best 8 average to 32 out of 100, and you score 76 out of 100 in the exam. Your assignment part is 32 times 0.25 = 8 out of 25, and your exam part is 76 times 0.75 = 57 out of 75. Your total is 65 out of 100, yet you get no certificate because 8 is below 10.
 
-If you want to see how missed weeks affect the assignment part, read the [best 8 of 12 assignments guide](/guides/best-8-of-12-assignments).
+**Full assignments, low exam.** Suppose your best 8 assignments average 100 out of 100, and you score 36 out of 100 in the exam. Your assignment part is 25 out of 25, and your exam part is 36 times 0.75 = 27 out of 75. Your total reaches 52 out of 100, yet you still fail because 27 is below 30.
 
-## Worked examples
+## Work out the exam score you need
 
-### Example 1: Standard pass in a 12-week course
+Once your weekly assignments close, subtract your assignment score out of 25 from your target final score, then divide the result by 0.75.
 
-Suppose your 8 highest weekly assignment scores average 84 out of 100, and you score 68 out of 100 in the proctored exam.
+Suppose you finish assignments with 20 out of 25 and want 75 overall for Elite + Silver. You need 55 marks from the exam portion, and 55 divided by 0.75 is 73.33, so you need 74 out of 100 in whole exam marks.
 
-- Assignment score: `84 x 0.25 = 21.00 / 25`
-- Exam score: `68 x 0.75 = 51.00 / 75`
-- Final score: `21.00 + 51.00 = 72.00 / 100`
+| If assignments are | Exam for Elite 60 | Exam for Silver 75 |
+| ------------------ | ----------------- | ------------------ |
+| 15 / 25            | 60 / 100          | 80 / 100           |
+| 20 / 25            | 54 / 100          | 74 / 100           |
+| 24 / 25            | 48 / 100          | 68 / 100           |
 
-Both cutoffs are met (`21 >= 10` and `51 >= 30`), so you pass and receive a certificate.
+Two hidden ceilings catch students off guard. First, no matter how high your assignment score is, you still need at least **40 out of 100** in the exam hall to clear 30 out of 75. Second, because the exam tops out at 75 marks, scoring below **15 out of 25** in assignments makes Elite + Gold at 90 overall mathematically impossible even with a 100 in the exam.
 
-### Example 2: High exam score, low assignment score (fail)
+## Courses that do not use 25 and 75
 
-Suppose you miss several weeks and your best 8 assignments average 32 out of 100, while you score 76 out of 100 in the proctored exam.
-
-- Assignment score: `32 x 0.25 = 8.00 / 25`
-- Exam score: `76 x 0.75 = 57.00 / 75`
-- Final score: `8.00 + 57.00 = 65.00 / 100`
-
-Even though your total is 65 out of 100, your assignment score is below 10 out of 25. You will not receive a certificate.
-
-### Example 3: Full assignment marks, low exam score (fail)
-
-Suppose your best 8 assignments average 100 out of 100, and you score 36 out of 100 in the proctored exam.
-
-- Assignment score: `100 x 0.25 = 25.00 / 25`
-- Exam score: `36 x 0.75 = 27.00 / 75`
-- Final score: `25.00 + 27.00 = 52.00 / 100`
-
-Even though the total is 52 out of 100, your exam score is below 30 out of 75. You will not receive a certificate.
-
-## How to find the exam score you need
-
-Once your assignments are over, use this quick check to see what you need out of 100 in the proctored exam for a target final score:
-
-```text
-Needed exam score (out of 100) = (Target final score - Assignment score out of 25) / 0.75
-```
-
-For example, if you have 20 out of 25 from assignments and want 75 overall:
-
-- `(75 - 20) / 0.75 = 73.33` out of 100 in the proctored exam.
-
-No matter how high your assignment score is, you still need at least 40 out of 100 in the proctored exam to reach 30 out of 75.
-
-## Courses with different grading rules
-
-Not every NPTEL course uses the exact 25% plus 75% split. NPTEL's FAQ notes that courses with non-proctored programming exams and medical courses can follow a different passing rule. For example, coding courses such as [The Joy of Computing using Python](/courses/106106182) or [Programming, Data Structures and Algorithms using C](/courses/106106127) may include separate programming assignment weights or unproctored programming tests.
-
-Always check the **Course Page** and **Announcement** tab inside your SWAYAM course before the exam to confirm your course's exact calculation logic. You can also check the current semester's Timelines and Guidelines on [nptel.ac.in/semester](https://nptel.ac.in/semester).
+Courses with unproctored programming exams and medical papers may use different weightings or extra passing hurdles. Confirm your course's exact breakdown on SWAYAM before exam day, particularly in coding papers like [The Joy of Computing using Python](/courses/106106182) and [Programming, Data Structures and Algorithms using C](/courses/106106127). For how final scores map to certificate badges, read [NPTEL passing marks and certificate types](/guides/passing-criteria-and-certificates).
