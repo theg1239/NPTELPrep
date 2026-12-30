@@ -321,6 +321,20 @@ it('draws no heading row for a table whose headings are blank', () => {
   expect(html).not.toContain('<thead>');
   expect(html).toContain('<tbody><tr><td>a) Diode</td><td>i) Voltage</td></tr></tbody>');
 });
+it('draws the first row of two lists to match like the rest', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  const lists = html('Match\n| 1. go | a. walk |\n|---|---|\n| 2. see | b. look |');
+  expect(lists).not.toContain('<th');
+  expect(lists.match(/<tr>/g)).toHaveLength(2);
+  expect(
+    html('Data\n| Climb | 0.985 |\n|---|---|\n| Cruise | 0.9 |\n| Landing | 0.995 |')
+  ).not.toContain('<th');
+  expect(html('Data\n| X | 1 |\n|---|---|\n| P | 0.5 |')).toContain('<th>X</th>');
+  expect(html('Data\n| 1 | 2 |\n|---|---|\n| 2 | 4 |')).toContain('<th>1</th>');
+  expect(html('Data\n| a. Name | b. Age |\n|---|---|\n| Ravi | 20 |')).toContain(
+    '<th>a. Name</th>'
+  );
+});
 it('draws a table that has bars but no rule, and leaves grammars and |x| alone', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('S No | Item | X\n1 | Cash | 8000\n2 | Debtors | 16000\nFind X.')).toContain(

@@ -131,6 +131,30 @@ function spacedCells(line: string) {
   return mathematical ? [] : pipeCells(line);
 }
 
+const marker = /^\(?(\w+)[.):]/;
+const following = [
+  ['1', '2'],
+  ['a', 'b'],
+  ['i', 'ii'],
+  ['p', 'q'],
+];
+/** Lists to match have no header, but Markdown makes one of their first row: 1. above 2. */
+function startsList(first = '', second = '') {
+  const one = marker.exec(first)?.[1]?.toLowerCase();
+  const two = marker.exec(second)?.[1]?.toLowerCase();
+  return following.some(([a, b]) => one === a && two === b);
+}
+/** So has a list of quantities: Climb 0.985, Landing 0.995. */
+function startsQuantities(header: string[], rows: string[][]) {
+  return (
+    header.length === 2 &&
+    rows.length > 1 &&
+    [header, ...rows.slice(0, 2)].every(
+      ([name = '', value = '']) => /^[-−$]*\d/.test(value) && !/^[-−$]*[\d(]/.test(name)
+    )
+  );
+}
+
 /** A table without the rule under its header, whose first cell may be missing or doubled. */
 function plainTable(lines: string[], from: number) {
   const header = spacedCells(lines[from] ?? '');
@@ -185,8 +209,14 @@ export function textBlocks(text: string): Block[] {
     if (line.includes('|') && next.includes('|') && /^[\s|:-]*-[\s|:-]*$/.test(next)) {
       const header = pipeCells(line);
       const rows = rowsFrom(lines, i + 2, header.length, pipeCells);
-      blocks.push({ type: 'table', header: header.some(Boolean) ? header : null, rows });
       i += 2 + rows.length;
+      const listed = startsList(header[0], rows[0]?.[0]) || startsQuantities(header, rows);
+      if (listed) rows.unshift(header);
+      blocks.push({
+        type: 'table',
+        header: !listed && header.some(Boolean) ? header : null,
+        rows,
+      });
       continue;
     }
     const plain = plainTable(lines, i);
