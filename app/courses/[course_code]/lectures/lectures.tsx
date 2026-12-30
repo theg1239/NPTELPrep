@@ -28,21 +28,49 @@ import { Toast } from '@/components/sheet';
 
 type Row = ReturnType<typeof lectures>[number];
 const kinds = { transcript: 'Transcript', book: 'Book', audio: 'Audio' };
-/** NPTEL no longer has the file for some lectures. */
+/** NPTEL no longer has the file for some lectures, or the connection dropped. */
+export function Unplayable({
+  code,
+  offline,
+  onRetry,
+}: {
+  code: string;
+  offline: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="unplayable" role="status">
+      <span>{offline ? 'You’re offline.' : 'This video didn’t load.'}</span>
+      <span>
+        <button type="button" onClick={onRetry}>
+          Try again
+        </button>
+        <a href={'https://nptel.ac.in/courses/' + code} target="_blank" rel="noopener">
+          Find it on NPTEL
+        </a>
+      </span>
+    </div>
+  );
+}
 function Video({ code, url, title }: { code: string; url: string; title: string }) {
-  const [failed, fail] = useState(false);
+  const [failed, fail] = useState<'offline' | 'error' | null>(null);
+  useEffect(() => {
+    if (!failed) return;
+    const retry = () => fail(null);
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [failed]);
   if (!failed)
     return (
-      <video aria-label={title} controls preload="metadata" src={url} onError={() => fail(true)} />
+      <video
+        aria-label={title}
+        controls
+        preload="metadata"
+        src={url}
+        onError={() => fail(navigator.onLine ? 'error' : 'offline')}
+      />
     );
-  return (
-    <p className="unplayable" role="status">
-      This video didn’t load.{' '}
-      <a href={'https://nptel.ac.in/courses/' + code} target="_blank" rel="noopener">
-        Find it on NPTEL
-      </a>
-    </p>
-  );
+  return <Unplayable code={code} offline={failed === 'offline'} onRetry={() => fail(null)} />;
 }
 /** Opens under its own row. */
 function Player({ code, row, item }: { code: string; row: Row; item: Material }) {

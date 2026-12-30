@@ -1927,8 +1927,11 @@ textarea {
   text-align: center;
   color: #fff;
 }
-.unplayable a {
-  padding: 12px;
+.unplayable :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
   font-weight: 600;
   text-decoration: underline;
 }

@@ -53,7 +53,12 @@ import { savingData } from '@/components/go';
 import { enterAdvances, Quiz } from '@/components/quiz';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
-import { keepOffset, Lectures, revealOffset } from '@/app/courses/[course_code]/lectures/lectures';
+import {
+  keepOffset,
+  Lectures,
+  revealOffset,
+  Unplayable,
+} from '@/app/courses/[course_code]/lectures/lectures';
 import { Practice } from '@/app/courses/[course_code]/practice-grid';
 import { CoursePage } from '@/components/site';
 
@@ -356,6 +361,20 @@ it('tells a screen reader which question it is on and how many answers it takes'
   expect(html).toContain('Question 1 of ' + multiple.length + '.');
   expect(html).toContain('aria-describedby="hint"');
   expect(html).toContain('id="hint">Pick every right answer.');
+});
+
+it('offers a retry button and offline message when a lecture video fails to load', () => {
+  const offline = renderToStaticMarkup(<Unplayable code="106106126" offline onRetry={() => {}} />);
+  expect(offline).toContain('role="status"');
+  expect(offline).toContain('You’re offline.');
+  expect(offline).toContain('>Try again<');
+  expect(offline).toContain('href="https://nptel.ac.in/courses/106106126"');
+
+  const broken = renderToStaticMarkup(
+    <Unplayable code="106106126" offline={false} onRetry={() => {}} />
+  );
+  expect(broken).toContain('This video didn’t load.');
+  expect(broken).toContain('>Try again<');
 });
 
 it('lets Enter submit after a mouse click on an option without breaking Tab + Enter', () => {
