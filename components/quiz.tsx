@@ -2,13 +2,13 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
 import { advance, filled, marked, start, type Attempt, type Event } from '@/lib/attempt';
 import { answerText, needsContext, questionId } from '@/lib/quiz';
-import { saveAttempt, restoreAttempt } from '@/lib/saved-attempt';
-import { persist, loadMarks, rememberWeek } from '@/lib/progress';
+import { saveAttempt, restoreAttempt, watchAttempt } from '@/lib/saved-attempt';
+import { persist, rememberWeek, resumeWeek } from '@/lib/progress';
 import type { QuestionView } from '@/lib/question-view';
 import { Go } from './go';
 import { Mark } from './icon';
 import { Segments } from './controls';
-import { Back, Report, Solution, AnswerLine } from './question';
+import { Back, Report, Solution } from './question';
 type Item = QuestionView & { week: number };
 type State = Attempt<Item>;
 type Props = {
@@ -116,17 +116,7 @@ function Result({
               <li key={id}>
                 <div className="t">{q.content}</div>
                 <div className="t">
-                  {a?.correct === false &&
-                    (q.kind === 'text' ? (
-                      <AnswerLine bad>{a.text}</AnswerLine>
-                    ) : (
-                      a.selectedOptions.map(i => (
-                        <AnswerLine key={i} bad>
-                          {q.choices[i]}
-                        </AnswerLine>
-                      ))
-                    ))}
-                  <Solution q={q} />
+                  <Solution q={q} mistake={a?.correct === false ? a : undefined} />
                 </div>
               </li>
             );
@@ -180,20 +170,22 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     if (!first) return;
     if (mode === 'week') {
       rememberWeek(code, name, { week: first.week, ids: questions.map(questionId) });
-      update(start(questions, mode, Date.now(), loadMarks(code)));
+      update(resumeWeek(code, questions));
     } else if (attemptKey) {
       const now = Date.now();
       const initial = start(questions, mode, now);
       const saved = restoreAttempt(attemptKey, initial) ?? initial;
       const resumed = advance(saved, { type: 'tick' }, now);
-      if (resumed !== saved) persist(code, weeks.length, resumed);
+      if (resumed !== saved) persist(code, weeks.length, resumed, saved);
       saveAttempt(attemptKey, resumed);
       update(resumed);
+      return watchAttempt(attemptKey, initial, update);
     }
   });
   useLayoutEffect(() => {
-    initialize();
+    const stop = initialize();
     settle(true);
+    return stop;
   }, []);
   function send(event: Event) {
     const next = advance(state, event, Date.now());
@@ -202,8 +194,12 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
     update(next);
     const entry = q ? next.answers[questionId(q)] : undefined;
     const grading = marked(entry) && !checked;
-    if (grading || next.phase.kind === 'result' || (event.type === 'restart' && mode === 'week'))
-      persist(code, weeks.length, next, event.type === 'restart');
+    if (
+      grading ||
+      next.phase.kind === 'result' ||
+      (event.type === 'restart' && next.mode === 'week')
+    )
+      persist(code, weeks.length, next, state);
     if (next.at !== at || ended || next.phase.kind === 'result') {
       requestAnimationFrame(() => {
         main.current?.querySelector('h1')?.focus({ preventScroll: true });
@@ -282,7 +278,7 @@ export function Quiz({ code, name, questions, mode, weeks, attemptKey }: Props) 
       <header className="qhead">
         <Back code={code} name={name} />
         <b>{title}</b>
-        {!ended && <Report code={code} week={q.week} number={q.number} />}
+        {!ended && <Report key={questionId(q)} code={code} week={q.week} number={q.number} />}
       </header>
       <Strip state={state} send={send} />
       {ended ? (

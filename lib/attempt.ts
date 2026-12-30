@@ -34,7 +34,8 @@ export function start<Q extends QuizQuestion>(
     for (const q of questions) {
       const id = questionId(q),
         saved = marks[id];
-      if (saved) answers[id] = { ...saved, correct: grade(q, saved) };
+      if (saved && filled(saved) && validResponse(q, saved))
+        answers[id] = { ...saved, correct: grade(q, saved) };
     }
   const at = questions.findIndex(q => !answers[questionId(q)]);
   return {
@@ -52,6 +53,15 @@ export function start<Q extends QuizQuestion>(
 }
 export function filled(answer?: ResponseValue) {
   return Boolean(answer?.text.trim() || answer?.selectedOptions.length);
+}
+export function validResponse(q: QuizQuestion, { text, selectedOptions }: ResponseValue) {
+  if (q.kind === 'text') return selectedOptions.length === 0;
+  return (
+    text === '' &&
+    (q.multiple || selectedOptions.length <= 1) &&
+    new Set(selectedOptions).size === selectedOptions.length &&
+    selectedOptions.every(i => q.options[i])
+  );
 }
 export function marked(entry?: Entry): entry is Mark {
   return typeof entry?.correct === 'boolean';

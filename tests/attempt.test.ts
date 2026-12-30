@@ -1,8 +1,16 @@
 import { expect, it, vi, afterEach } from 'vitest';
 import { courses } from './fixtures';
-import { saveAttempt, restoreAttempt } from '@/lib/saved-attempt';
+import { saveAttempt, restoreAttempt, watchAttempt } from '@/lib/saved-attempt';
 import { advance, start } from '@/lib/attempt';
-import { continuation, loadMarks, misses, persist, recent, rememberWeek } from '@/lib/progress';
+import {
+  continuation,
+  loadMarks,
+  misses,
+  persist,
+  recent,
+  rememberWeek,
+  resumeWeek,
+} from '@/lib/progress';
 import { courseProgress, reviewIds, saveStorage } from '@/lib/storage';
 const questions = courses[0].assignments.flatMap(a =>
   a.questions.map(q => ({ ...q, week: a.week }))
@@ -58,11 +66,12 @@ it('resumes a week with checked answers and keeps unrelated migrated misses and 
   const qs = questions.slice(0, 2);
   rememberWeek(code, 'Course', { week: 1, ids: ['1-1', '1-2'] });
   expect(recent()?.course).toBe(code);
-  const state = advance(start(qs, 'week', 0), { type: 'pick', index: 1 }, 1);
-  persist(code, 2, state);
+  const initial = start(qs, 'week', 0);
+  const state = advance(initial, { type: 'pick', index: 1 }, 1);
+  persist(code, 2, state, initial);
   expect(start(qs, 'week', 10, loadMarks(code)).at).toBe(1);
   expect(misses(loadMarks(code), await reviewIds(code, async () => []))).toEqual(['2-1']);
-  persist(code, 2, advance(state, { type: 'finish' }, 3));
+  persist(code, 2, advance(state, { type: 'finish' }, 3), state);
   expect(courseProgress()[code]).toBe(84);
   expect(await reviewIds(code, async () => [])).toEqual(['2-1']);
 });
@@ -93,4 +102,90 @@ it('resumes answers and marks at the same position and expires an exam only once
   expect(restoreAttempt('a', exam)).toBeUndefined();
   expect(restoreAttempt('new19', exam)).toEqual(exam);
   expect(saved.size).toBe(1);
+});
+
+it('keeps a correction from another tab when checking or finishing an older week', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const week = start(questions.slice(0, 2), 'week', 0);
+  const older = advance(week, { type: 'pick', index: 0 }, 1);
+  persist(code, 2, older, week);
+  const retry = start(questions.slice(0, 1), 'mistakes', 2);
+  persist(code, 2, advance(retry, { type: 'pick', index: 1 }, 3), retry);
+  let state = advance(older, { type: 'go', at: 1 }, 4);
+  state = advance(state, { type: 'pick', index: 0 }, 5);
+  const checked = advance(state, { type: 'check' }, 6);
+  persist(code, 2, checked, state);
+  expect(loadMarks(code)['1-1']?.correct).toBe(true);
+  expect(loadMarks(code)['1-2']?.correct).toBe(false);
+  const result = advance(checked, { type: 'finish' }, 7);
+  persist(code, 2, result, checked);
+  expect(loadMarks(code)['1-1']?.correct).toBe(true);
+  persist(code, 2, advance(result, { type: 'restart' }, 8), result);
+  expect(loadMarks(code)).toEqual({});
+});
+
+it('updates an open exam when another tab answers or submits the same attempt', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const tab = new EventTarget();
+  vi.stubGlobal('window', tab);
+  function notify() {
+    tab.dispatchEvent(Object.assign(new Event('storage'), { key: 'quizAttempts' }));
+  }
+  const exam = start(questions, 'exam', 100);
+  const update = vi.fn();
+  saveAttempt('a', exam);
+  const stop = watchAttempt('a', exam, update);
+  const answer = advance(exam, { type: 'pick', index: 1 }, 101);
+  saveAttempt('b', answer);
+  notify();
+  expect(update).not.toHaveBeenCalled();
+  saveAttempt('a', answer);
+  notify();
+  expect(update).toHaveBeenCalledWith(answer);
+  const result = advance(answer, { type: 'finish' }, 102);
+  saveAttempt('a', result);
+  notify();
+  expect(update).toHaveBeenLastCalledWith(result);
+  stop();
+  saveAttempt('a', exam);
+  notify();
+  expect(update).toHaveBeenCalledTimes(2);
+});
+
+it('reopens a damaged week answer without losing other checked answers', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const marks = {
+    '1-1': { selectedOptions: [999], text: '', correct: true },
+    '1-2': { selectedOptions: [0, 2], text: '', correct: false },
+    '2-1': { selectedOptions: [], text: ' ', correct: false },
+  };
+  saveStorage('answers_' + code, marks);
+  const week = resumeWeek(code, questions.slice(0, 3));
+  expect(week.phase.kind).toBe('practice');
+  expect(week.at).toBe(0);
+  expect(week.answers).toEqual({ '1-2': { ...marks['1-2'], correct: true } });
+  expect(loadMarks(code)).toEqual(week.answers);
+});
+
+it('regrades filled answers in a saved result even if a mark is missing', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const exam = start(questions.slice(0, 3), 'exam', 100);
+  const result = advance(exam, { type: 'finish' }, 101);
+  saveAttempt('a', {
+    ...result,
+    answers: {
+      '1-1': { text: '', selectedOptions: [999], correct: true },
+      '1-2': { text: '', selectedOptions: [] },
+      '2-1': { text: '8', selectedOptions: [] },
+    },
+  });
+  const restored = restoreAttempt('a', exam);
+  expect(restored?.phase.kind).toBe('result');
+  expect(restored?.answers['1-1']).toBeUndefined();
+  expect(restored?.answers['1-2']?.correct).toBeUndefined();
+  expect(restored?.answers['2-1']?.correct).toBe(true);
 });
