@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { courseText, presentQuestion } from '@/lib/question-view';
+import { questionVersion } from '@/lib/quiz';
 
 it('escapes course HTML, preserves literal dollars, line breaks and bad formulas', () => {
   const html = renderToStaticMarkup(
@@ -202,6 +203,34 @@ it('drops labels and choices that the scan printed twice', () => {
     'a. only',
     'b. only',
   ]);
+});
+
+it('lists the choices by letter and gives saved answers a new version', () => {
+  const view = (labels: string) =>
+    presentQuestion({
+      kind: 'choice',
+      number: 1,
+      text: 'P(A)?',
+      multiple: false,
+      answers: ['B'],
+      options: Array.from(labels, label => ({ label, text: 'choice ' + label })),
+    });
+  const labels = (q: ReturnType<typeof view>) => q.kind === 'choice' && q.options.map(o => o.label);
+  const mixed = view('CABD');
+  expect(labels(mixed)).toEqual(['A', 'B', 'C', 'D']);
+  expect(mixed.choices).toEqual(['choice A', 'choice B', 'choice C', 'choice D']);
+  expect(mixed.version).toBe(view('ABCD').version);
+  expect(mixed.version).not.toBe(
+    questionVersion({
+      kind: 'choice',
+      number: 1,
+      text: 'P(A)?',
+      multiple: false,
+      answers: ['B'],
+      options: Array.from('CABD', label => ({ label, text: 'choice ' + label })),
+    })
+  );
+  expect(labels(view('201'))).toEqual(['2', '0', '1']);
 });
 
 it('breaks the rows of a matrix but not a program that prints \\n', () => {

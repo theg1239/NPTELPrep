@@ -27,6 +27,18 @@ function unlabelled(question: ChoiceQuestion) {
   return repeats ? texts : question.options.map(o => o.text);
 }
 
+/** Some scans list the choices as they were read: C, A, B, D. */
+export function inOrder(question: Question): Question {
+  if (question.kind === 'text') return question;
+  const letter = (label: string) => bare(label).toLowerCase();
+  return question.options.every(o => /^[a-z]$/.test(letter(o.label)))
+    ? {
+        ...question,
+        options: question.options.toSorted((a, b) => (letter(a.label) < letter(b.label) ? -1 : 1)),
+      }
+    : question;
+}
+
 const literal = (text: string) =>
   text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&').replace(/\s+/g, '\\s+');
 

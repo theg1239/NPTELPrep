@@ -3,7 +3,7 @@ import { renderToString } from 'katex';
 import type { Figure, Question } from './course-data';
 import { answerText, questionVersion } from './quiz';
 import { formula, textBlocks } from './text-blocks';
-import { tidy } from './tidy-question';
+import { inOrder, tidy } from './tidy-question';
 
 export type QuestionView = Question & {
   version: string;
@@ -170,7 +170,8 @@ function image(figure: Figure) {
 }
 
 export function presentQuestion(input: Question): QuestionView {
-  const question = { ...tidy(input), version: questionVersion(input) };
+  // Saved answers are positions, so the version must follow the order shown.
+  const question = { ...inOrder(tidy(input)), version: questionVersion(inOrder(input)) };
   const prompt = courseText(question.text);
   const content = question.figures?.length ? (
     <>
