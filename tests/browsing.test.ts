@@ -8,7 +8,7 @@ import {
   lectureMaterial,
   taskSources,
 } from '@/lib/materials';
-import { loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
+import { dueLabel, loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
 
 it('finds materials-only courses and sorts catalog without mutating it', () => {
   expect(searchCatalog(catalog.courses, 'ALGORITHMS')[0]?.code).toBe('106106127');
@@ -77,6 +77,12 @@ it('keeps unreadable task dates through edits and uses the local date of ISO tim
   );
   expect(loadTasks('a').map(t => t.dueDate)).toEqual(['2026-12-20', 'unknown', '2026-02-30', '']);
   vi.unstubAllGlobals();
+});
+
+it('shows the year of a due date unless it is this year', () => {
+  expect(dueLabel('2026-12-31', '2026-12-30')).toBe('31 Dec');
+  expect(dueLabel('2027-01-05', '2026-12-30')).toBe('5 Jan 2027');
+  expect(dueLabel('2026-01-05', '2027-01-01')).toBe('5 Jan 2026');
 });
 
 it('tells apart lectures with the same title in the planner', () => {

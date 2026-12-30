@@ -15,6 +15,15 @@ export function calendarDate(raw: string) {
   if (new Date(date).toISOString().slice(0, 10) === date) return date;
 }
 
+/** The year is left out only while it is the current one. */
+export function dueLabel(date: string, today: string) {
+  return new Date(date + 'T12:00').toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    ...(date.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }),
+  });
+}
+
 export function loadTasks(courseCode: string): StudyTask[] {
   const saved = readStorage('studyPlan_' + courseCode);
   if (!record(saved) || !Array.isArray(saved['tasks'])) return [];

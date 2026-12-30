@@ -4,7 +4,7 @@ import { Action, Field, Segments } from './controls';
 import { Sheet, Toast, value } from './sheet';
 import { watchStorage } from '@/lib/storage';
 import { Mark } from './icon';
-import { calendarDate, loadTasks, saveTasks, type StudyTask } from '@/lib/study-plan';
+import { calendarDate, dueLabel, loadTasks, saveTasks, type StudyTask } from '@/lib/study-plan';
 export type TaskSource = { id: string; title: string };
 function day(offset: number) {
   const date = new Date();
@@ -160,12 +160,7 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
                   {t.notes && <small>{t.notes}</small>}
                   <span className={'due ' + (late ? 'overdue' : '')}>
                     {late ? 'Overdue, ' : ''}
-                    {date
-                      ? new Date(date + 'T12:00').toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                        })
-                      : 'Date unknown'}
+                    {date ? dueLabel(date, day(0)) : 'Date unknown'}
                   </span>
                 </span>
                 <Action name="edit" label={'Edit ' + t.title} click={() => open(t)} />
