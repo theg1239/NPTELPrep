@@ -123,3 +123,20 @@ it('says that courses are not loading on every page that lists them', async () =
   for (const path of ['/', '/courses', '/subjects/physics', '/institutes', '/courses/106106126'])
     expect((await go(path))[0], path).toBe(503);
 });
+
+it('lets the browser keep a quiz to go back to, but never a missing page', async () => {
+  vi.stubGlobal('__WORKER_BUILD_ID__', 'test');
+  vi.stubGlobal('caches', { open: async () => ({ put: vi.fn(), match: async () => undefined }) });
+  const policy = async (path: string, headers = {}) => {
+    const res = await worker.fetch(new Request('https://example.test' + path, { headers }), env, {
+      waitUntil() {},
+      passThroughOnException() {},
+    });
+    await res.text();
+    return res.headers.get('cache-control');
+  };
+  const quiz = '/courses/106106126/quiz?count=10&attempt=0000abcd';
+  expect(await policy(quiz)).toBe('private, max-age=0');
+  expect(await policy(quiz, { rsc: '1' })).toBe('private, no-store');
+  expect(await policy(quiz.replace('106106126', '999999999'))).toBe('private, no-store');
+});
