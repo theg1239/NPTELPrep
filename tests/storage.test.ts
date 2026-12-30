@@ -66,6 +66,16 @@ it('refreshes a page when another tab changes its data and when it is shown agai
   page.visibilityState = 'visible';
   tab.dispatchEvent(new Event('visibilitychange'));
   expect(refresh).toHaveBeenCalledTimes(4);
+
+  const multi = vi.fn();
+  const stopMulti = watchStorage(key => key === 'recentWeek' || key.startsWith('answers_'), multi);
+  expect(multi).toHaveBeenCalledOnce();
+  change('other');
+  expect(multi).toHaveBeenCalledOnce();
+  change('recentWeek');
+  change('answers_106106126');
+  expect(multi).toHaveBeenCalledTimes(3);
+  stopMulti();
 });
 
 it('keeps the best percentage and migrates old missed text once, across weeks and courses', async () => {

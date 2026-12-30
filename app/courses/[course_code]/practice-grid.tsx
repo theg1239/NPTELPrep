@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { recent, misses, currentMarks, type IndexedWeek } from '@/lib/progress';
+import { continuation, recent, misses, currentMarks, type IndexedWeek } from '@/lib/progress';
 import { reviewIds, quizProgress, courseProgress, watchStorage } from '@/lib/storage';
 import { unfinished } from '@/lib/saved-attempt';
 import { reviewIndex } from '@/lib/actions/review';
@@ -147,14 +147,20 @@ export function Practice({
   const [left, resume] = useState<ReturnType<typeof unfinished>[number]>(),
     [attempt, renew] = useState('');
   const [week, select] = useState<number>(),
+    [studyWeek, setStudyWeek] = useState<number>(),
     [making, make] = useState(false);
   const path = '/courses/' + code;
   // Saved progress must be in place before the first frame the browser paints here.
   useLayoutEffect(() => {
     function refresh() {
-      set(currentMarks(code, weeks));
+      const current = currentMarks(code, weeks);
+      set(current);
       const last = recent(code)?.week;
-      select(weeks.find(w => w.week === last)?.week ?? weeks[0]?.week);
+      const startWeek = weeks.find(w => w.week === last)?.week ?? weeks[0]?.week;
+      const next =
+        startWeek === undefined ? undefined : continuation(weeks, startWeek, current.marks)?.week;
+      select(next);
+      setStudyWeek(next ?? startWeek);
       const best = courseProgress()[code],
         previous = quizProgress()[code];
       old(
@@ -165,7 +171,7 @@ export function Practice({
             : ''
       );
     }
-    return watchStorage('answers_' + code, refresh);
+    return watchStorage(key => key === 'answers_' + code || key === 'recentWeek', refresh);
   }, [code, weeks]);
   useLayoutEffect(
     () =>
@@ -275,14 +281,14 @@ export function Practice({
           color="h5"
           title="Flashcards"
           detail="Flip to check"
-          href={path + '/flashcards?week=' + (week ?? weeks[0]?.week)}
+          href={path + '/flashcards?week=' + (studyWeek ?? weeks[0]?.week)}
         />
         <Way
           icon="read"
           color="h2"
           title="Answers"
           detail="All at once"
-          href={path + '/week/' + (week ?? weeks[0]?.week) + '/answers'}
+          href={path + '/week/' + (studyWeek ?? weeks[0]?.week) + '/answers'}
         />
         {missed.length > 0 && (
           <Way

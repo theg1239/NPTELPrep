@@ -28,9 +28,10 @@ export function saveStorage(
 }
 
 /** Also runs when the page is shown again, as a phone can keep one open for days. */
-export function watchStorage(key: string, refresh: () => void) {
+export function watchStorage(key: string | ((key: string) => boolean), refresh: () => void) {
   function changed(event: StorageEvent) {
-    if (event.key === null || event.key === key) refresh();
+    if (event.key === null || (typeof key === 'string' ? event.key === key : key(event.key)))
+      refresh();
   }
   function shown() {
     if (document.visibilityState === 'visible') refresh();
