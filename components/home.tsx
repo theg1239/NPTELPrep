@@ -18,6 +18,13 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     done?: string;
     next?: { week: number; at: number; total: number } | undefined;
   }>();
+  useLayoutEffect(() => {
+    const saved: unknown = history.state?.courseSearch;
+    if (typeof saved === 'string' && saved) {
+      set(saved);
+      void load();
+    }
+  }, [load]);
   useEffect(() => {
     if (location.hash === '#search') input.current?.focus();
   }, []);
@@ -74,6 +81,8 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
             value={query}
             onFocus={load}
             onChange={e => {
+              if (history.state?.courseSearch)
+                history.replaceState({ ...history.state, courseSearch: '' }, '');
               set(e.target.value);
               void load();
             }}
@@ -106,7 +115,14 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
         {side}
       </div>
       {query.trim() ? (
-        <div className="body" ref={results}>
+        <div
+          className="body"
+          ref={results}
+          onClickCapture={e => {
+            if (e.target instanceof Element && e.target.closest('a'))
+              history.replaceState({ ...history.state, courseSearch: query }, '');
+          }}
+        >
           <span role="status" className="sr">
             {many(hits.length, 'course')}
           </span>
