@@ -119,7 +119,8 @@ const asciiWord = /[a-z0-9]+(?:\+\+|#)?/g;
 const unicodeWord = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\+\+|#)?/gu;
 function words(text: string) {
   const plain = ascii.test(text);
-  const lower = (plain ? text : text.normalize('NFC')).toLowerCase();
+  // Hindi writes the same nasal sound two ways, as in हिन्दी and हिंदी.
+  const lower = (plain ? text : text.normalize('NFC').replace(/[नम]्(?=[क-भ])/g, 'ं')).toLowerCase();
   const tokens = lower.match(plain ? asciiWord : unicodeWord);
   return tokens?.join(' ') ?? '';
 }
@@ -175,17 +176,13 @@ function fuzzyTokenMatch(p: string, w: string) {
   const limit = p.length >= 7 && w.length >= 7 ? 2 : 1;
   if (Math.abs(p.length - w.length) <= limit && editDistance(p, w, limit) <= limit) return true;
   return (
-    p.length >= 5 &&
-    w.length > p.length + 1 &&
+    w.length > p.length &&
     (p.charCodeAt(0) === w.charCodeAt(0) ||
       p.charCodeAt(1) === w.charCodeAt(0) ||
       p.charCodeAt(0) === w.charCodeAt(1)) &&
-    editDistance(p, w.slice(0, p.length + 1), 1) <= 1
+    (editDistance(p, w.slice(0, p.length), 1) <= 1 ||
+      editDistance(p, w.slice(0, p.length + 1), 1) <= 1)
   );
-}
-function fuzzyMatch(terms: string[], tokens: string[]) {
-  if (!terms.some(p => p.length >= 4)) return false;
-  return terms.every(p => tokens.some(w => fuzzyTokenMatch(p, w)));
 }
 /** Short forms students type, which no course name spells out. */
 const shortForms = new Map([
@@ -204,10 +201,38 @@ const shortForms = new Map([
   ['toc', 'theory of computation'],
   ['nlp', 'natural language processing'],
   ['se', 'software engineering'],
+  ['som', 'strength of material'],
+  ['evs', 'environmental science'],
+  ['intro', 'introduction'],
+  ['हिंदी', 'hindi'],
+  ['தமிழ்', 'tamil'],
+  ['तमिल', 'tamil'],
+  ['বাংলা', 'bengali'],
 ]);
-const honorifics = /^(?:prof|dr|mr|ms|mrs)$/;
-const queryNoise =
-  /^(?:nptel|swayam|answers?|solutions?|assignments?|mcqs?|quiz(?:zes)?|exams?|questions?|notes?|lectures?|mein|me|week)$/;
+const honorifics = /^(?:prof|professor|dr|mr|ms|mrs|sir)$/;
+const smallWords = /^(?:and|of|to|the|in|for|a|an|on|with|its|their|using|through)$/;
+/** Words about studying that students add to a course name. */
+const studyWords = (
+  'nptel swayam noc courses answers solutions solved keys assignments assessments quiz quizzes ' +
+  'mcqs exams questions papers notes lectures videos weeks pdf download free mein me jan january july'
+).split(' ');
+function isStudyWord(term: string) {
+  return (
+    studyWords.includes(term) ||
+    studyWords.includes(term + 's') ||
+    /^(?:(?:week|assignment)\d{1,2}|20[12]\d)$/.test(term)
+  );
+}
+/** True for a search such as "week 3 answers", which names no course. */
+export function namesNoCourse(query: string) {
+  const terms = words(query).split(' ').filter(Boolean);
+  return terms.length > 0 && !withoutStudyWords(terms).length;
+}
+/** NPTEL adds the institute to some names, as in "Heat Transfer - IITKGP". */
+const instituteTag = /\s*[-,(]\s*I{2,3}(?:T|Sc)[A-Z]*(?: [A-Z][A-Za-z]+)?\)?$/;
+const opening =
+  /^(?:an? )?(?:introduction|fundamental|foundation|principle|basics?|concept|element|essential) (?:to|of|in|for) (?:the )?(?=.)/;
+const partNumber = / (?:part )?(?:i{1,3}|iv|v|\d)$/;
 function singular(word: string) {
   if (word.length < 4) return word;
   if (word.endsWith('ies') && word.length > 4) return word.slice(0, -3) + 'y';
@@ -217,8 +242,12 @@ function singular(word: string) {
     return word.slice(0, -1);
   return word;
 }
+/** One spelling for plurals and for British and American forms. */
+function stem(word: string) {
+  return singular(word).replace('isat', 'izat').replace('aviour', 'avior');
+}
 function stemText(text: string) {
-  return text ? text.split(' ').map(singular).join(' ') : '';
+  return text ? text.split(' ').map(stem).join(' ') : '';
 }
 function instituteText(text: string) {
   if (!text) return '';
@@ -240,192 +269,215 @@ function teacherText(text: string) {
   const collapsed = plain.replace(/\b([a-z]) (?=[a-z]\b)/g, '$1');
   return collapsed === plain ? plain : plain + ' ' + collapsed;
 }
-function stripNoise(terms: string[]) {
-  const kept: string[] = [];
-  for (let i = 0; i < terms.length; i++) {
-    const term = terms[i] ?? '';
-    if (queryNoise.test(term)) {
-      if (
-        (term === 'week' || term.startsWith('assignment')) &&
-        /^\d{1,2}$/.test(terms[i + 1] ?? '')
-      )
-        i++;
-      continue;
-    }
-    kept.push(term);
-  }
-  return kept;
+function withoutStudyWords(terms: string[]) {
+  return terms.filter(
+    (term, i) => !isStudyWord(term) && !(/^\d{1,2}$/.test(term) && isStudyWord(terms[i - 1] ?? ''))
+  );
+}
+/** The words that carry meaning, in one order, so "programming in C" equals "c programming". */
+function contentKey(terms: string[]) {
+  return terms
+    .filter(x => !smallWords.test(x))
+    .sort()
+    .join(' ');
 }
 type SearchText = {
   name: string;
-  stemmedName: string;
-  paddedName: string;
+  core: string;
+  key?: string;
   joined: string;
   initials: string;
-  paddedTeacher: string;
-  paddedInstitute: string;
-  paddedEvery: string;
   teacher: string;
   institute: string;
-  nameTokens?: string[];
-  allTokens?: string[];
-  raw: string;
+  every: string;
+  views: number;
+  tokens?: string[];
 };
 const searchTexts = new WeakMap<Listing, SearchText>();
 function searchText(c: Listing): SearchText {
   const known = searchTexts.get(c);
   if (known) return known;
-  const name = words(clean(c.name)),
-    stemmedName = stemText(name),
+  const title = clean(c.name).replace(instituteTag, ''),
+    name = stemText(words(title)),
+    core =
+      (title.includes('(') ? stemText(words(title.replace(/\([^)]*\)/g, ' '))) : name)
+        .replace(opening, '')
+        .replace(partNumber, '') || name,
     teacher = teacherText(words(c.professor ?? '')),
     institute = instituteText(words(c.institute ?? '')),
-    every = [stemmedName, c.code, teacher, institute].filter(Boolean).join(' ');
-  const text: SearchText = {
-    name,
-    stemmedName,
-    paddedName: ' ' + stemmedName + ' ',
-    joined: stemmedName.replaceAll(' ', ''),
-    initials: name
-      .split(' ')
-      .filter(x => !/^(and|of|to|the|in|for|a|an|on|with|its|their)$/.test(x))
-      .map(x => x[0])
-      .join(''),
-    teacher,
-    institute,
-    paddedTeacher: ' ' + teacher + ' ',
-    paddedInstitute: ' ' + institute + ' ',
-    paddedEvery: ' ' + every + ' ',
-    raw: [name, c.code, c.professor, c.institute].join(' ').toLowerCase(),
-  };
+    text: SearchText = {
+      name: ' ' + name + ' ',
+      core: ' ' + core + ' ',
+      joined: name.replaceAll(' ', ''),
+      initials: core
+        .split(' ')
+        .filter(x => !smallWords.test(x))
+        .map(x => x[0])
+        .join(''),
+      teacher: ' ' + teacher + ' ',
+      institute: ' ' + institute + ' ',
+      every: ' ' + [name, c.code, teacher, institute].filter(Boolean).join(' ') + ' ',
+      views: Math.log1p(c.popularity),
+    };
   searchTexts.set(c, text);
   return text;
 }
+/** Whether the name holds these letters from the start of a word, whatever its spaces. */
+function holdsJoined(text: SearchText, joined: string) {
+  if (joined.length < 4) return false;
+  const at = text.joined.indexOf(joined);
+  if (at < 0) return false;
+  let letters = 0;
+  for (const word of text.name.trim().split(' ')) {
+    if (letters === at) return true;
+    letters += word.length;
+  }
+  return false;
+}
+/** How well a course fits, from 0 for not at all. */
+type Score = (c: Listing, text: SearchText) => number;
+function scorer(terms: string[]): Score {
+  const stemmed = terms.map(stem),
+    phrase = stemmed.join(' '),
+    letters = terms.join(' '),
+    joined = stemmed.join(''),
+    key = contentKey(stemmed),
+    starts = stemmed.map(p => ' ' + p),
+    whole = starts.map(p => p + ' '),
+    teacherStarts = terms.map(p => ' ' + p),
+    teacherWhole = teacherStarts.map(p => p + ' '),
+    code = terms.join(''),
+    digits = /^\d{3,}$/.test(code),
+    long = phrase.length > 2,
+    hasAll = (text: string, needles: string[]) => needles.every(n => text.includes(n)),
+    // "hci hindi" is a short form and a word.
+    initialsAndRest = (text: SearchText) =>
+      terms.length > 1 &&
+      terms.some(
+        (p, i) =>
+          p.length > 1 &&
+          text.initials === p &&
+          hasAll(
+            text.every,
+            starts.filter((_, j) => j !== i)
+          )
+      );
+  return (c, text) => {
+    if (digits && c.code.includes(code)) return c.code.startsWith(code) ? 5 : 4;
+    // Most courses hold none of the words, so rule them out before the finer checks.
+    if (!hasAll(text.every, stemmed)) {
+      if (letters.length > 1 && text.initials.startsWith(letters))
+        return text.initials === letters ? 3.1 : 2.2;
+      if (holdsJoined(text, joined)) return 2.7;
+      return initialsAndRest(text) ? 1.7 : 0;
+    }
+    if (key && (text.key ??= contentKey(text.core.trim().split(' '))) === key) return 3.3;
+    if (text.core.startsWith(' ' + phrase + ' ') || text.name.startsWith(' ' + phrase + ' '))
+      return 3.1;
+    if (letters.length > 1 && text.initials === letters) return 3.1;
+    if (hasAll(text.name, whole)) return 2.7;
+    if (holdsJoined(text, joined)) return 2.7;
+    if (text.core.startsWith(' ' + phrase) || text.name.startsWith(' ' + phrase)) return 2.6;
+    if (hasAll(text.institute, whole)) return 2.3;
+    if (long && hasAll(text.teacher, teacherWhole)) return 2.3;
+    if (letters.length > 1 && text.initials.startsWith(letters)) return 2.2;
+    if (hasAll(text.name, starts)) return 2.1;
+    if (!long) return 0;
+    if (hasAll(text.teacher, teacherStarts)) return 1.9;
+    if (hasAll(text.institute, starts)) return 1.8;
+    if (hasAll(text.every, starts)) {
+      // "deep learning iit ropar" is a name and an institute, so the name still counts.
+      const rest = stemmed.filter((_, i) => {
+        const start = starts[i] ?? '';
+        return !text.institute.includes(start) && !text.teacher.includes(start);
+      });
+      const fit = rest.length && rest.length < terms.length ? scorer(rest)(c, text) : 0;
+      return Math.max(1.7, fit - 1.2);
+    }
+    if (initialsAndRest(text)) return 1.7;
+    // A piece from the middle of a word.
+    return stemmed.every((p, i) => text.every.includes(p.length < 4 ? (starts[i] ?? p) : p))
+      ? 1
+      : 0;
+  };
+}
+/** Gets the courses ready a few at a time, so that the first letter typed is as quick as the rest. */
+export function prepareSearch(courses: Listing[], from = 0) {
+  const next = from + 200;
+  for (const c of courses.slice(from, next)) {
+    const text = searchText(c);
+    text.tokens ??= guessable(text);
+  }
+  if (next < courses.length) setTimeout(() => prepareSearch(courses, next));
+}
 export function searchCatalog(courses: Listing[], query: string) {
-  const rawQuery = words(query);
-  if (!rawQuery) return [];
-  const hasAll = (padded: string, needles: string[]) => needles.every(n => padded.includes(n));
-  function rank(score: (c: Listing, text: SearchText) => number) {
-    return courses
-      .flatMap(c => {
-        const found = score(c, searchText(c));
-        return found ? [{ c, rank: found + (c.questionCount ? 0.2 : 0) }] : [];
-      })
-      .sort((a, b) => b.rank - a.rank || b.c.popularity - a.c.popularity)
-      .map(hit => hit.c);
+  let most = 1;
+  for (const c of courses) most = Math.max(most, searchText(c).views);
+  function rank(score: Score) {
+    const hits: { c: Listing; rank: number }[] = [];
+    for (const c of courses) {
+      const text = searchText(c),
+        found = score(c, text);
+      // A handful of questions is no more use than none.
+      if (found)
+        hits.push({
+          c,
+          rank: found + (c.questionCount >= 10 ? 0.1 : 0) + (0.9 * text.views) / most,
+        });
+    }
+    return hits.sort((a, b) => b.rank - a.rank).map(hit => hit.c);
   }
   function exact(terms: string[]) {
-    const t = terms.join(' '),
-      tSpace = t + ' ',
-      stemmed = terms.map(singular),
-      st = stemmed.join(' '),
-      stSpace = st + ' ',
-      joined = stemmed.join(''),
-      pStem = stemmed.map(p => ' ' + p),
-      wStem = stemmed.map(p => ' ' + p + ' '),
-      hasExpansion = terms.some(p => shortForms.has(p)),
-      expanded = hasExpansion
-        ? terms.flatMap(p => shortForms.get(p)?.split(' ').map(singular) ?? [singular(p)])
-        : [],
-      pExpanded = hasExpansion ? expanded.map(p => ' ' + p) : [],
-      expandedPhrase = expanded.join(' '),
-      expandedSpace = expandedPhrase + ' ',
-      expandedJoined = expanded.join(''),
-      teacherTerms = terms.filter(p => !honorifics.test(p)),
-      effectiveTeacher = teacherTerms.length ? teacherTerms : terms,
-      pTeacher = effectiveTeacher.map(p => ' ' + p),
-      wTeacher = effectiveTeacher.map(p => ' ' + p + ' '),
-      rawChecks = terms.map(p => ({ p, prefix: ' ' + p })),
-      initialsRest =
-        terms.length > 1
-          ? terms
-              .map((p, i) => ({ p, rest: pStem.filter((_, j) => j !== i) }))
-              .filter(({ p }) => p.length >= 2)
-          : [];
-    return rank(
-      (
-        c,
-        {
-          name,
-          stemmedName,
-          paddedName,
-          joined: whole,
-          initials,
-          paddedTeacher,
-          paddedInstitute,
-          paddedEvery,
-          raw,
-        }
-      ) => {
-        if (c.code.startsWith(t)) return 4;
-        if (hasExpansion) {
-          if (stemmedName === expandedPhrase || stemmedName.startsWith(expandedSpace)) return 3.7;
-          if (hasAll(paddedName, pExpanded) || whole.includes(expandedJoined)) return 3.5;
-          if (hasAll(paddedEvery, pExpanded)) return 2.8;
-        }
-        if (
-          name === t ||
-          name.startsWith(tSpace) ||
-          stemmedName === st ||
-          stemmedName.startsWith(stSpace) ||
-          (joined.length > 5 && whole.startsWith(joined))
-        )
-          return 3;
-        if (t.length > 1 && initials === t) return 2.7;
-        if (name.startsWith(t) || stemmedName.startsWith(st)) return 2.6;
-        if (t.length > 1 && initials.startsWith(t)) return 2.4;
-        if (hasAll(paddedName, wStem) || (joined.length > 5 && whole.includes(joined))) return 2.1;
-        if (
-          initialsRest.some(
-            ({ p, rest }) =>
-              (p.length === 2 ? initials === p : initials.startsWith(p)) &&
-              hasAll(paddedEvery, rest)
-          )
-        )
-          return 2.05;
-        if (hasAll(paddedInstitute, wStem)) return 1.9;
-        if (t.length >= 3 && hasAll(paddedTeacher, wTeacher)) return 1.9;
-        if (hasAll(paddedName, pStem)) return 1.85;
-        if (t.length < 3) return 0;
-        if (hasAll(paddedTeacher, pTeacher)) return 1.65;
-        if (hasAll(paddedInstitute, pStem)) return 1.6;
-        if (hasAll(paddedEvery, pStem)) return 1.5;
-        if (
-          rawChecks.every(({ p, prefix }) =>
-            p.length >= 4 ? raw.includes(p) : paddedEvery.includes(prefix)
-          )
-        )
-          return 1;
-        return 0;
-      }
-    );
+    const typed = scorer(terms);
+    if (!terms.some(p => shortForms.has(p))) return rank(typed);
+    const spelled = scorer(terms.flatMap(p => shortForms.get(p)?.split(' ') ?? [p]));
+    return rank((c, text) => Math.max(typed(c, text), spelled(c, text)));
   }
-  const baseTerms = rawQuery.split(' ');
-  const hits = exact(baseTerms);
-  if (hits.length) return hits;
-  const cleaned = stripNoise(baseTerms);
-  if (!cleaned.length) return [];
-  if (cleaned.length < baseTerms.length) {
-    const cleanedHits = exact(cleaned);
-    if (cleanedHits.length) return cleanedHits;
+  const terms = words(query).split(' ').filter(Boolean);
+  if (!terms.length) return [];
+  const named = terms.filter(p => !honorifics.test(p));
+  if (!named.length) return exact(terms);
+  const tries = [named],
+    kept = withoutStudyWords(named),
+    last = kept.at(-1) ?? '';
+  if (kept.length < named.length) tries.push(kept);
+  // Someone still typing "iot week 3" is at "iot we", which should keep showing the course.
+  if (kept.length > 1 && (/^20\d?$/.test(last) || studyWords.some(w => w.startsWith(last))))
+    tries.push(kept.slice(0, -1));
+  for (const attempt of tries) {
+    const hits = attempt.length ? exact(attempt) : [];
+    if (hits.length) return hits;
   }
-  const fuzzyTerms = cleaned.map(singular);
-  // Guess at a misspelling only when nothing matches as typed.
-  return rank((_, text) => {
-    // "database" is two words in some names, so neighbours in the title count as one word too.
-    const nameTokens = (text.nameTokens ??= (() => {
-      const list = text.stemmedName ? text.stemmedName.split(' ') : [];
-      const set = new Set(list);
-      for (let i = 1; i < list.length; i++) set.add((list[i - 1] ?? '') + (list[i] ?? ''));
-      return [...set];
-    })());
-    if (fuzzyMatch(fuzzyTerms, nameTokens)) return 2;
-    const allTokens = (text.allTokens ??= [
-      ...new Set([
-        ...nameTokens,
-        ...(text.teacher ? text.teacher.split(' ') : []),
-        ...(text.institute ? text.institute.split(' ') : []),
-      ]),
-    ]);
-    return fuzzyMatch(fuzzyTerms, allTokens) ? 1 : 0;
+  return guess(kept.map(stem), rank);
+}
+/** "database" is two words in some names, so neighbours in the name count as one word too. */
+function guessable(text: SearchText) {
+  const name = text.name.trim().split(' ');
+  return text.every
+    .trim()
+    .split(' ')
+    .concat(name.slice(1).map((word, i) => (name[i] ?? '') + word));
+}
+/** Reads each word as the nearest one the course has. Only for when nothing matches as typed. */
+function guess(terms: string[], rank: (score: Score) => Listing[]) {
+  if (!terms.some(p => p.length >= 4)) return [];
+  const seen = terms.map(() => new Map<string, boolean>()),
+    scorers = new Map<string, Score>();
+  return rank((c, text) => {
+    const tokens = (text.tokens ??= guessable(text)),
+      read: string[] = [];
+    for (const [i, p] of terms.entries()) {
+      const word = tokens.find(w => {
+        let near = seen[i]?.get(w);
+        if (near === undefined) seen[i]?.set(w, (near = fuzzyTokenMatch(p, w)));
+        return near;
+      });
+      if (!word) return 0;
+      read.push(word);
+    }
+    const phrase = read.join(' ');
+    let score = scorers.get(phrase);
+    if (!score) scorers.set(phrase, (score = scorer(read)));
+    return score(c, text);
   });
 }
