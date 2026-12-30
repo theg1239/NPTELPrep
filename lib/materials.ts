@@ -28,40 +28,119 @@ export function filterMaterials(
   });
 }
 
+function idNumber(m: Material) {
+  return m.id.match(/^(?:lecture|transcript|audio)-(\d+)$/)?.[1];
+}
+function titleNumber(m: Material) {
+  return m.title.match(/^(?:Lecture|Lec\.?)\s*[-:]?\s*0*(\d+)(?:\b|_)/i)?.[1];
+}
+function normalizedTitle(title: string) {
+  return title
+    .replace(/\s*-\s*Transcript$/i, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([?,:])/g, '$1')
+    .trim()
+    .toLowerCase();
+}
 export function lectureNumber(m: Material) {
-  return (
-    m.title.match(/^Lecture\s*0*(\d+)/i)?.[1] ??
-    m.id.match(/^(?:lecture|transcript|audio)-(\d+)$/)?.[1]
-  );
+  return titleNumber(m) ?? idNumber(m);
 }
 export function materialTitle(m: Material) {
   if (m.type === 'book' && /^course book$/i.test(m.title)) return 'Course book';
-  return (
-    m.title
-      .replace(/^Lecture\s*\d+\s*:\s*/i, '')
-      .replace(/\s*-\s*Transcript$/i, '')
-      .replace(/\s+/g, ' ')
-      .replace(/\s+([?,:])/g, '$1')
-      .trim() ||
-    m.title ||
-    m.type
-  );
+  const base = m.title
+    .replace(/\s*-\s*Transcript$/i, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([?,:])/g, '$1')
+    .trim();
+  const stripped = base
+    .replace(/^(?:Lecture|Lec\.?)\s*[-:]?\s*\d+\s*(?:[:\-–—_]+|\s+(?=[A-Za-z]))\s*/i, '')
+    .replace(/^L\s*\d+\s*[:\-–—]\s*/i, '')
+    .trim();
+  if (stripped && !/^(?:\d+|new|old|part\s*\w+|\(?contd\.?\)?|[a-z]|\(.*\))$/i.test(stripped))
+    return stripped;
+  return base || m.title || m.type;
 }
+type VideoMaterial = Extract<Material, { type: 'video' }>;
+type LinkMaterial = Exclude<Material, { type: 'video' }>;
+
 export function lectures(materials: Material[]) {
-  const transcripts = new Map(
-    materials
-      .filter((m): m is Exclude<Material, { type: 'video' }> => m.type === 'transcript')
-      .map(m => [lectureNumber(m), m])
-  );
-  const used = new Set<string>();
-  const rows = materials.map(m => {
-    const number = lectureNumber(m);
-    const transcript = m.type === 'video' && number ? transcripts.get(number) : undefined;
-    if (transcript) used.add(transcript.id);
-    return { item: m, title: materialTitle(m), number, transcript };
-  });
-  return rows
-    .filter(row => !used.has(row.item.id))
+  const byId = (a: Material, b: Material) =>
+    Number(idNumber(a) ?? Infinity) - Number(idNumber(b) ?? Infinity);
+  const videos = materials.filter((m): m is VideoMaterial => m.type === 'video').sort(byId);
+  const transcripts = materials
+    .filter((m): m is LinkMaterial => m.type === 'transcript')
+    .sort(byId);
+  const paired = new Map<string, LinkMaterial>();
+  const usedVideos = new Set<string>();
+  const usedTranscripts = new Set<string>();
+  const videosByTitle = new Map<string, VideoMaterial[]>();
+  for (const video of videos) {
+    const key = normalizedTitle(video.title);
+    if (!key) continue;
+    const list = videosByTitle.get(key);
+    if (list) list.push(video);
+    else videosByTitle.set(key, [video]);
+  }
+  for (const transcript of transcripts) {
+    const key = normalizedTitle(transcript.title);
+    const pool = key ? videosByTitle.get(key) : undefined;
+    if (!pool?.length) continue;
+    const tid = idNumber(transcript);
+    const match =
+      (tid ? pool.find(v => !usedVideos.has(v.id) && idNumber(v) === tid) : undefined) ??
+      pool.find(v => !usedVideos.has(v.id));
+    if (!match) continue;
+    paired.set(match.id, transcript);
+    usedVideos.add(match.id);
+    usedTranscripts.add(transcript.id);
+  }
+  const restVideos = videos.filter(v => !usedVideos.has(v.id));
+  const restTranscripts = transcripts.filter(t => !usedTranscripts.has(t.id));
+  if (restVideos.length && restTranscripts.length) {
+    const vCounts = new Map<string, number>();
+    const tCounts = new Map<string, number>();
+    for (const v of restVideos) {
+      const n = lectureNumber(v);
+      if (n) vCounts.set(n, (vCounts.get(n) ?? 0) + 1);
+    }
+    for (const t of restTranscripts) {
+      const n = lectureNumber(t);
+      if (n) tCounts.set(n, (tCounts.get(n) ?? 0) + 1);
+    }
+    for (const transcript of restTranscripts) {
+      const n = lectureNumber(transcript);
+      if (!n || vCounts.get(n) !== 1 || tCounts.get(n) !== 1) continue;
+      const match = restVideos.find(v => !usedVideos.has(v.id) && lectureNumber(v) === n);
+      if (!match) continue;
+      const rest = normalizedTitle(transcript.title)
+        .replace(/^(?:lecture|lec\.?|transcript)\s*[-:]?\s*\d+\s*[:\-–—.]?\s*/i, '')
+        .replace(/\s+transcript$/i, '')
+        .trim();
+      if (!rest || normalizedTitle(match.title).includes(rest)) {
+        paired.set(match.id, transcript);
+        usedVideos.add(match.id);
+        usedTranscripts.add(transcript.id);
+      }
+    }
+  }
+  const videoTitleNumbers = videos.map(titleNumber);
+  const useTitleNumbers =
+    videos.length > 0 &&
+    videoTitleNumbers.every(n => n !== undefined) &&
+    new Set(videoTitleNumbers).size === videos.length;
+  return materials
+    .filter(m => !usedTranscripts.has(m.id))
+    .map(m => ({
+      item: m,
+      title: materialTitle(m),
+      number:
+        m.type === 'book'
+          ? undefined
+          : useTitleNumbers
+            ? (titleNumber(m) ?? idNumber(m))
+            : (idNumber(m) ?? titleNumber(m)),
+      transcript: m.type === 'video' ? paired.get(m.id) : undefined,
+    }))
     .sort(
       (a, b) =>
         Number(b.item.type === 'book') - Number(a.item.type === 'book') ||
