@@ -240,6 +240,12 @@ const byNumber = [
 // "the above circuit" in the opening words has nothing above it. Later on it is part of the question.
 const above =
   /^[^.?!:;\n]{0,70}\b(?:(?:above|previous|earlier|preceding)(?:[- ](?:mentioned|given|stated|described|defined|shown))?(?: (?!the |and )[\w-]+){0,2} (?:examples?|exercise|case|system|data|tables?|figures?|diagram|circuit|statements?|code|program|scenario|passage|charts?|graph|equations?|configuration|information|network|model|matrix|function|plot|map|situation|signal|reaction|schedule|truss|beam|frame|tree|assumptions?|conditions?|results?|answer|list|flow)\b|(?:as|in the) above\b)/i;
+/** A week can lose its questions until they are read again, so its address is kept for now. */
+export function keptWeek(value: unknown) {
+  const week = weekNumber(value);
+  return week !== undefined && week <= 16;
+}
+
 
 /** True when a question cannot be answered without another one, which a mixed quiz does not show. */
 export function needsContext({ text, figures }: Pick<Question, 'text' | 'figures'>) {

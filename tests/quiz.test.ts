@@ -2,9 +2,10 @@ import { it, expect } from 'vitest';
 import type { TypedAnswer } from '@/lib/course-data';
 import { courses } from './fixtures';
 import {
-  grade,
   answerText,
   gradable,
+  grade,
+  keptWeek,
   needsContext,
   practiceWeek,
   selectQuiz,
@@ -273,4 +274,9 @@ it('knows a question that leans on another one from a question that quotes itsel
   ])
     expect(needsContext({ text }), text).toBe(false);
   expect(needsContext({ text: 'Find the gain of the above circuit.', figures })).toBe(false);
+});
+
+it('keeps the address of a week whose questions are being read again', () => {
+  expect(['0', '7', '16'].every(keptWeek)).toBe(true);
+  expect(['17', '-1', 'x', undefined].some(keptWeek)).toBe(false);
 });

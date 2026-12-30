@@ -1,5 +1,5 @@
 import { indexRow } from '@/lib/catalog';
-import { attemptSeed, practiceWeek, weekNumber } from '@/lib/quiz';
+import { attemptSeed, keptWeek, practiceWeek } from '@/lib/quiz';
 import { publicLoad, publicRequest, canStore } from './cache';
 import { answersPath } from '@/lib/seo';
 import { subjectFrom, subjectOf, subjectPath } from '@/lib/subjects';
@@ -38,9 +38,7 @@ async function checkPage(url: URL) {
       return ['practice', 'quick', 'weekly', 'timed', 'progress'].includes(resource);
     if (section === 'week') {
       if (resource !== undefined && practiceWeek(course, resource)) return true;
-      // A week can lose its questions until they are read again, so its address is kept for now.
-      const week = weekNumber(resource);
-      return week !== undefined && week <= 16 && { meanwhile: '/courses/' + code };
+      return keptWeek(resource) && { meanwhile: '/courses/' + code };
     }
     // Reading with answers has its own address for each week.
     if (section === 'practice' && !resource) {
