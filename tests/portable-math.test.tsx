@@ -1,0 +1,44 @@
+import { expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { courseText } from '@/lib/question-view';
+
+function draw(formula: string) {
+  const html = renderToStaticMarkup(<>{courseText('$' + formula + '$')}</>);
+  return html.replace(/<annotation.*<\/annotation>/, '');
+}
+
+it('writes styled letters as characters, since Chrome ignores mathvariant', () => {
+  expect(draw('\\mathbb{R}^n')).toContain('<mi>ℝ</mi>');
+  expect(draw('\\mathbb{E}[X]')).toContain('<mi>𝔼</mi>');
+  expect(draw('\\mathcal{O}(n)')).toContain('<mi>𝒪</mi>');
+  expect(draw('\\mathcal{L}')).toContain('<mi>ℒ</mi>');
+  expect(draw('\\mathfrak{B}')).toContain('<mi>𝔅</mi>');
+  expect(draw('\\mathbf{r}_1')).toContain('<mi>𝐫</mi>');
+  expect(draw('\\mathbf{12}')).toContain('<mn>𝟏𝟐</mn>');
+  expect(draw('\\mathbf{\\nabla}')).toContain('<mi>𝛁</mi>');
+  expect(draw('\\boldsymbol{\\omega}')).toContain('<mi>𝝎</mi>');
+  expect(draw('\\textbf{a \\& b}')).toContain('&amp;');
+  expect(draw('\\mathrm{d}x')).toContain('<mi mathvariant="normal">d</mi>');
+});
+it('uses accents that Safari keeps close to the letter', () => {
+  expect(draw('\\dot{x}')).toContain('<mi>x</mi><mo lspace="0" rspace="0">.</mo></mover>');
+  expect(draw('\\ddot{x}')).toContain('>..</mo></mover>');
+  expect(draw('\\vec{F}')).toContain('>→</mo></mover>');
+  expect(draw('\\underline{x}')).toContain('‾</mo></munder>');
+});
+it('draws the bar over a whole term as a border', () => {
+  expect(draw('\\overline{AB}')).toContain(
+    '<mrow class="over"><mrow><mi>A</mi><mi>B</mi></mrow></mrow>'
+  );
+  const nested = draw('\\overline{\\hat{A}+\\overline{B}}');
+  expect(nested.match(/<mrow class="over">/g)).toHaveLength(2);
+  expect(nested.match(/<mover/g)).toHaveLength(1);
+  expect(nested).not.toContain('‾');
+});
+it('stacks what is written above and below another symbol', () => {
+  for (const formula of ['\\dddot{x}', '\\overset{k_1}{\\underset{k_2}{\\rightleftharpoons}}'])
+    expect(draw(formula)).not.toMatch(/<m[io](?: [^>]*)?><m/);
+  expect(draw('\\dddot{x}').match(/<mrow>/g)?.length).toBe(
+    draw('\\dddot{x}').match(/<\/mrow>/g)?.length
+  );
+});

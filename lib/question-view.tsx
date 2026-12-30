@@ -2,6 +2,7 @@ import { createElement, Fragment, type ReactNode } from 'react';
 import { renderToString } from 'katex';
 import type { Figure, Question } from './course-data';
 import { answerText, questionVersion } from './quiz';
+import { portable } from './portable-math';
 import { formula, textBlocks } from './text-blocks';
 import { tidy } from './tidy-question';
 
@@ -107,7 +108,7 @@ function inline(text: string, plain = styled) {
           <span
             key={match.index}
             className={width(math)}
-            dangerouslySetInnerHTML={{ __html: math }}
+            dangerouslySetInnerHTML={{ __html: portable(math) }}
           />
         );
       } catch {

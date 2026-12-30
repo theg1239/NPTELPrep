@@ -2090,6 +2090,23 @@ main {
     scrollbar-width: none;
   }
 }
+math .over {
+  padding-top: 1px;
+  border-top: 1px solid;
+}
+/* Only Firefox reads the columnalign of a list of cases or of equations lined up at their signs. */
+mtable[columnalign='left left'] mtd {
+  text-align: left;
+}
+mtable[columnalign^='right left'] mtd:nth-child(odd) {
+  padding-right: 0;
+  justify-items: end;
+  text-align: right;
+}
+mtable[columnalign^='right left'] mtd:nth-child(even) {
+  padding-left: 0;
+  text-align: left;
+}
 /* The cut edge fades while there is more to scroll to. */
 @supports (animation-timeline: scroll()) {
   .math:is(.wide, .long),
