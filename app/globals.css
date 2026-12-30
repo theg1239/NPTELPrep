@@ -1743,8 +1743,8 @@ textarea {
   .foot {
     gap: 10px;
   }
-  .typed:focus + .foot {
-    position: static;
+  .typed + .foot {
+    position: sticky;
     margin-top: 0;
   }
   .typed {
@@ -1916,5 +1916,17 @@ textarea {
   .resume:active,
   .weeks a:active {
     transform: none;
+  }
+}
+@media (max-width: 600px) and (max-height: 680px) {
+  .ask {
+    margin-block: 16px;
+  }
+  .opts {
+    gap: 8px;
+  }
+  .opt {
+    min-height: 54px;
+    padding-block: 8px;
   }
 }
