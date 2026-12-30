@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseGuide } from '../scripts/guides';
+import { parseGuide, readGuides } from '../scripts/guides';
 import { articleNode, graph, guidePage, trail } from '@/lib/seo';
 
 const markdown = `---
@@ -50,4 +50,10 @@ it('rejects malformed sources, impossible dates, raw HTML and unsafe links at bu
     markdown.replace('/courses', 'javascript:alert(1)'),
   ])
     expect(() => parseGuide('study', bad)).toThrow();
+});
+
+it('links timed exam examples in the last-week guide to exam mode', () => {
+  const guide = readGuides().find(g => g.path === '/guides/last-week-exam-preparation');
+  expect(guide?.html).toContain('/courses/106105166/quiz?style=exam&count=50');
+  expect(guide?.html).toContain('/courses/106106179/quiz?style=exam&count=50');
 });
