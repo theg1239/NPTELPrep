@@ -22,11 +22,15 @@ export default defineConfig(({ mode }) => ({
       ASSETS: bindings.assets(),
       COURSE_DATA: bindings.r2({ name: 'nptelprep-data' }),
       HYPERDRIVE: hyperdrive(mode),
-      GOOGLE_CLIENT_ID: bindings.secret(),
-      GOOGLE_CLIENT_SECRET: bindings.secret(),
-      NEXTAUTH_URL: bindings.secret(),
-      NEXTAUTH_SECRET: bindings.secret(),
-      ADMIN_EMAILS: bindings.secret(),
+      ...(process.env.ENABLE_GOOGLE_AUTH === 'true'
+        ? {
+            GOOGLE_CLIENT_ID: bindings.secret(),
+            GOOGLE_CLIENT_SECRET: bindings.secret(),
+            NEXTAUTH_URL: bindings.secret(),
+            NEXTAUTH_SECRET: bindings.secret(),
+            ...(process.env.ENABLE_ADMINS === 'true' ? { ADMIN_EMAILS: bindings.secret() } : {}),
+          }
+        : {}),
     },
   }),
 }));

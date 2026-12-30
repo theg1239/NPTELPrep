@@ -1,5 +1,4 @@
-import { getAllCourses } from '@/lib/actions/actions';
-import { getCachedCourses } from '@/lib/cache';
+import { getCatalog } from '@/lib/course-store';
 import CourseListClient from './courses-client';
 import { Metadata } from 'next';
 
@@ -26,20 +25,20 @@ export const metadata: Metadata = {
   },
 };
 
-// Revalidate every 6 hours to reduce ISR writes while keeping course list updated
-export const revalidate = 21600;
-
 export default async function CoursesPage() {
-  try {
-    const courses = await getCachedCourses();
-
-    const sortedCourses = [...courses].sort(
-      (a, b) => Number(b.request_count) - Number(a.request_count)
-    );
-
-    return <CourseListClient initialCourses={sortedCourses} />;
-  } catch (error) {
-    console.error('Error in courses page:', error);
-    return <CourseListClient initialCourses={[]} />;
-  }
+  const { courses } = await getCatalog();
+  return (
+    <CourseListClient
+      initialCourses={courses.map(
+        ({ code, name, questionCount, videoCount, transcriptCount, popularity }) => ({
+          code,
+          name,
+          questionCount,
+          videoCount,
+          transcriptCount,
+          popularity,
+        })
+      )}
+    />
+  );
 }

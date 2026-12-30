@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { GoogleEnabled } from '@/app/providers';
+import { useState, useEffect, useContext } from 'react';
 import { Flag } from 'lucide-react';
 import { signIn, useSession } from 'next-auth/react';
-import { usePathname } from 'next/navigation';
+import { reportQuestion } from '@/lib/actions/reports';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -24,26 +25,24 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 
-const REQUIRE_AUTH_FOR_REPORTING =
-  process.env.NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING === 'true';
+const REQUIRE_AUTH_FOR_REPORTING = process.env.NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING === 'true';
 
 interface ReportQuestionProps {
   questionText: string;
   variant?: 'practice' | 'quiz';
-  requireAuth?: boolean;      // override per-component
-  courseCode?: string;        // optional override
+  requireAuth?: boolean; // override per-component
+  courseCode: string;
 }
 
 export default function ReportQuestion({
   questionText,
   variant = 'practice',
   requireAuth,
-  courseCode: propsCourseCode,
+  courseCode,
 }: ReportQuestionProps) {
+  const googleEnabled = useContext(GoogleEnabled);
   const shouldRequireAuth =
-    typeof requireAuth === 'boolean'
-      ? requireAuth
-      : REQUIRE_AUTH_FOR_REPORTING;
+    typeof requireAuth === 'boolean' ? requireAuth : REQUIRE_AUTH_FOR_REPORTING;
 
   const { data: session } = useSession();
   const { toast } = useToast();
@@ -51,24 +50,12 @@ export default function ReportQuestion({
   const [reason, setReason] = useState<string>('incorrect');
   const [customReason, setCustomReason] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [extractedCourseCode, setExtractedCourseCode] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<{
     show: boolean;
     title: string;
     description: string;
-    variant?: "default" | "destructive";
+    variant?: 'default' | 'destructive';
   } | null>(null);
-
-  const pathname = usePathname();
-
-  useEffect(() => {
-    if (propsCourseCode) {
-      setExtractedCourseCode(propsCourseCode);
-      return;
-    }
-    const match = pathname.match(/\/courses\/([^\/]+)/);
-    setExtractedCourseCode(match ? match[1] : null);
-  }, [pathname, propsCourseCode]);
 
   useEffect(() => {
     if (toastMessage && toastMessage.show) {
@@ -77,7 +64,7 @@ export default function ReportQuestion({
         description: toastMessage.description,
         variant: toastMessage.variant,
       });
-      setToastMessage(prev => prev ? { ...prev, show: false } : null);
+      setToastMessage(prev => (prev ? { ...prev, show: false } : null));
     }
   }, [toastMessage, toast]);
 
@@ -110,24 +97,11 @@ export default function ReportQuestion({
 
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/report/report-question', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: session?.user?.email || 'anonymous',
-        },
-        body: JSON.stringify({
-          question_text: questionText,
-          reason: finalReason,
-          course_code: extractedCourseCode || 'unknown',
-        }),
-      });
+      const data = await reportQuestion(courseCode, questionText, finalReason);
 
-      const data = await res.json();
-
-      if (res.ok) {
+      if (data.success) {
         setOpen(false);
-        
+
         setTimeout(() => {
           setToastMessage({
             show: true,
@@ -135,7 +109,7 @@ export default function ReportQuestion({
             description: 'Thank you for your feedback. We will review this question.',
           });
         }, 200);
-      } else if (res.status === 409) {
+      } else if (data.duplicate) {
         setToastMessage({
           show: true,
           title: 'Already reported',
@@ -146,7 +120,8 @@ export default function ReportQuestion({
         throw new Error(data?.message || 'Failed to submit report');
       }
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to submit report. Please try again later.';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Failed to submit report. Please try again later.';
       setToastMessage({
         show: true,
         title: 'Error',
@@ -163,10 +138,10 @@ export default function ReportQuestion({
       <DialogTrigger asChild>
         <button
           type="button"
-          className="ml-2 inline-flex items-center text-xs hover:opacity-100 transition-opacity duration-200"
+          className="ml-2 inline-flex items-center text-xs transition-opacity duration-200 hover:opacity-100"
           title="Report issue with this question"
         >
-          <Flag className="h-3 w-3 mr-1" />
+          <Flag className="mr-1 h-3 w-3" />
           <span className="sr-only">Report</span>
         </button>
       </DialogTrigger>
@@ -211,17 +186,20 @@ export default function ReportQuestion({
                 id="customReason"
                 placeholder="Please explain the issue with this question..."
                 value={customReason}
-                onChange={(e) => setCustomReason(e.target.value)}
+                onChange={e => setCustomReason(e.target.value)}
                 className="border-gray-700 bg-gray-800/50 text-gray-200 placeholder:text-gray-500"
               />
             </div>
           )}
 
           {/* only show sign-in prompt if we really require auth */}
-          {shouldRequireAuth && !session && (
-            <div className="rounded-md bg-blue-900/30 p-4 text-sm text-blue-300 border border-blue-800/50 flex flex-col items-center">
+          {googleEnabled && shouldRequireAuth && !session && (
+            <div className="flex flex-col items-center rounded-md border border-blue-800/50 bg-blue-900/30 p-4 text-sm text-blue-300">
               <p className="mb-3">You need to be signed in to report a question</p>
-              <Button onClick={handleSignIn} className="bg-blue-600 hover:bg-blue-700 text-white font-medium">
+              <Button
+                onClick={handleSignIn}
+                className="bg-blue-600 font-medium text-white hover:bg-blue-700"
+              >
                 Sign in with Google
               </Button>
             </div>
@@ -229,10 +207,18 @@ export default function ReportQuestion({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} className="border-gray-700 hover:bg-gray-800 hover:text-gray-200">
+          <Button
+            variant="outline"
+            onClick={() => setOpen(false)}
+            className="border-gray-700 hover:bg-gray-800 hover:text-gray-200"
+          >
             Cancel
           </Button>
-          <Button onClick={handleReport} disabled={isSubmitting || (shouldRequireAuth && !session)} className="bg-blue-600 text-white hover:bg-blue-700">
+          <Button
+            onClick={handleReport}
+            disabled={isSubmitting || (shouldRequireAuth && !session)}
+            className="bg-blue-600 text-white hover:bg-blue-700"
+          >
             {isSubmitting ? 'Submitting...' : 'Submit Report'}
           </Button>
         </DialogFooter>

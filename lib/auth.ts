@@ -1,41 +1,48 @@
-import NextAuth, { DefaultSession, Session, User } from 'next-auth';
+import type { DefaultSession, NextAuthOptions } from 'next-auth';
+import { getServerSession } from 'next-auth/next';
 import GoogleProvider from 'next-auth/providers/google';
-import { PrismaAdapter } from '@auth/prisma-adapter';
-import { prisma } from '@/lib/prisma';
+import { PrismaAdapter } from '@next-auth/prisma-adapter';
+import { database } from './prisma';
 
 declare module 'next-auth' {
   interface Session {
-    user: {
-      id: string;
-      name?: string | null;
-      email?: string | null;
-      image?: string | null;
-    } & DefaultSession['user'];
+    user: { id: string; isAdmin: boolean } & DefaultSession['user'];
   }
 }
 
-export const authOptions = {
-  adapter: PrismaAdapter(prisma),
-  providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    }),
-  ],
-  callbacks: {
-    session: async ({
-      session,
-      user,
-    }: {
-      session: Session & DefaultSession;
-      user: User & { id: string };
-    }) => {
-      if (session?.user) {
-        session.user.id = user.id;
-      }
-      return session;
-    },
-  },
-};
+export function isAdmin(email?: string | null) {
+  return Boolean(
+    email?.trim() &&
+    process.env.ADMIN_EMAILS?.split(',').some(
+      value => value.trim().toLowerCase() === email.trim().toLowerCase()
+    )
+  );
+}
 
-export const { handlers, auth, signIn, signOut } = NextAuth(authOptions);
+export function authOptions(): NextAuthOptions {
+  return {
+    adapter: PrismaAdapter(database()),
+    providers: [
+      GoogleProvider({
+        clientId: process.env.GOOGLE_CLIENT_ID!,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+      }),
+    ],
+    callbacks: {
+      session({ session, user }) {
+        session.user.id = user.id;
+        session.user.isAdmin = isAdmin(user.email);
+        return session;
+      },
+    },
+  };
+}
+
+export function googleEnabled() {
+  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+}
+
+export function session() {
+  if (!googleEnabled()) return null;
+  return getServerSession(authOptions());
+}

@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next';
-import { getAllCourses } from '@/lib/actions/actions';
+import { getCatalog } from '@/lib/course-store';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://nptelprep.in';
@@ -19,28 +19,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  try {
-    const courses = await getAllCourses();
+  const { courses, generatedAt } = await getCatalog();
 
-    const courseRoutes: MetadataRoute.Sitemap = courses.map(course => ({
-      url: `${baseUrl}/courses/${course.course_code}`,
-      lastModified: new Date(),
+  const courseRoutes: MetadataRoute.Sitemap = courses.map(course => ({
+    url: `${baseUrl}/courses/${course.code}`,
+    lastModified: generatedAt,
+    changeFrequency: 'weekly' as const,
+    priority: 0.8,
+  }));
+
+  const sectionRoutes: MetadataRoute.Sitemap = courses.flatMap(course =>
+    ['practice', 'discussions', 'materials', 'videos', 'study-planner'].map(section => ({
+      url: `${baseUrl}/courses/${course.code}/${section}`,
+      lastModified: generatedAt,
       changeFrequency: 'weekly' as const,
-      priority: 0.8,
-    }));
+      priority: 0.7,
+    }))
+  );
 
-    const sectionRoutes: MetadataRoute.Sitemap = courses.flatMap(course =>
-      ['practice', 'discussions', 'materials', 'videos', 'study-planner'].map(section => ({
-        url: `${baseUrl}/courses/${course.course_code}/${section}`,
-        lastModified: new Date(),
-        changeFrequency: 'weekly' as const,
-        priority: 0.7,
-      }))
-    );
-
-    return [...staticRoutes, ...courseRoutes, ...sectionRoutes];
-  } catch (error) {
-    console.error('Error generating sitemap:', error);
-    return staticRoutes;
-  }
+  return [...staticRoutes, ...courseRoutes, ...sectionRoutes];
 }

@@ -5,26 +5,25 @@ import { Search, Book, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
-import UnderConstructionModal from '@/components/under-construction-modal';
-import { Course } from '@/types/index';
+import type { CourseSummary } from '@/lib/course-data';
+type Listing = Pick<CourseSummary, 'code' | 'name'>;
 
 interface SearchComponentProps {
-  courses: Course[];
+  courses: Listing[];
 }
 
 const SearchComponent: React.FC<SearchComponentProps> = ({ courses }) => {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [suggestions, setSuggestions] = useState<Course[]>([]);
+  const [suggestions, setSuggestions] = useState<Listing[]>([]);
   const [isSearchFocused, setIsSearchFocused] = useState<boolean>(false);
-  const [showModal, setShowModal] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
       if (searchTerm.length > 0 && courses.length > 0) {
         const filteredCourses = courses.filter(course =>
-          course.course_name.toLowerCase().includes(searchTerm.toLowerCase())
+          course.name.toLowerCase().includes(searchTerm.toLowerCase())
         );
         setSuggestions(filteredCourses.slice(0, 5));
       } else {
@@ -51,15 +50,11 @@ const SearchComponent: React.FC<SearchComponentProps> = ({ courses }) => {
     };
   }, []);
 
-  const handleCourseSelection = (course: Course) => {
-    if (course.question_count === 0 && course.video_count === 0 && course.transcript_count === 0) {
-      setShowModal(true);
-    } else {
-      setSearchTerm('');
-      setSuggestions([]);
-      setIsSearchFocused(false);
-      router.push(`/courses/${course.course_code}`);
-    }
+  const handleCourseSelection = (course: Listing) => {
+    setSearchTerm('');
+    setSuggestions([]);
+    setIsSearchFocused(false);
+    router.push(`/courses/${course.code}`);
   };
 
   return (
@@ -102,7 +97,7 @@ const SearchComponent: React.FC<SearchComponentProps> = ({ courses }) => {
             >
               {suggestions.map(course => (
                 <motion.div
-                  key={course.course_code}
+                  key={course.code}
                   className="border-b border-white/5 last:border-none"
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
@@ -117,8 +112,8 @@ const SearchComponent: React.FC<SearchComponentProps> = ({ courses }) => {
                         <Book className="h-5 w-5" />
                       </div>
                       <div>
-                        <div className="font-medium">{course.course_name}</div>
-                        <div className="text-sm text-blue-300">{course.course_code}</div>
+                        <div className="font-medium">{course.name}</div>
+                        <div className="text-sm text-blue-300">{course.code}</div>
                       </div>
                     </div>
                     <ArrowRight className="h-4 w-4 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100" />
@@ -129,8 +124,6 @@ const SearchComponent: React.FC<SearchComponentProps> = ({ courses }) => {
           )}
         </AnimatePresence>
       </div>
-
-      <UnderConstructionModal isOpen={showModal} onClose={() => setShowModal(false)} />
     </>
   );
 };

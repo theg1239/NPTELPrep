@@ -1,51 +1,39 @@
 'use server';
 
-import { prisma } from '@/lib/prisma';
-import { getServerSession } from 'next-auth';
+import { database } from '@/lib/prisma';
+import { session } from '@/lib/auth';
+import { getCourse, isCourseCode } from '@/lib/course-store';
 import { revalidatePath } from 'next/cache';
-import { authOptions } from '@/lib/auth';
 
-export async function getPosts(courseCode: string) {
-  const posts = await prisma.post.findMany({
-    where: {
-      courseCode,
-    },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          image: true,
-        },
-      },
-      replies: {
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-              image: true,
-            },
-          },
-          likes: {
-            select: {
-              userId: true,
-            },
-          },
-        },
-      },
-      likes: {
-        select: {
-          userId: true,
-        },
-      },
-    },
-    orderBy: {
-      createdAt: 'desc',
-    },
-  });
+function requiredText(value: string) {
+  if (typeof value !== 'string' || !value.trim()) throw new Error('Invalid text');
+  return value.trim();
+}
 
-  return posts;
+async function actor(courseCode: string) {
+  const user = (await session())?.user;
+  if (!user?.id || !isCourseCode(courseCode)) throw new Error('Unauthorized');
+  return user;
+}
+
+async function checkTarget(
+  kind: 'post' | 'reply',
+  id: string,
+  courseCode: string,
+  ownerOnly: boolean
+) {
+  const user = await actor(courseCode);
+  if (typeof id !== 'string' || !id) throw new Error('Unauthorized');
+  const target =
+    kind === 'post'
+      ? await database().post.findFirst({ where: { id, courseCode }, select: { userId: true } })
+      : await database().reply.findFirst({
+          where: { id, post: { courseCode } },
+          select: { userId: true },
+        });
+  if (!target || (ownerOnly && !user.isAdmin && target.userId !== user.id))
+    throw new Error('Unauthorized');
+  return user;
 }
 
 export async function createPost({
@@ -61,17 +49,23 @@ export async function createPost({
   courseCode: string;
   tags: string[];
 }) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) throw new Error('Unauthorized');
+  const user = await actor(courseCode);
+  await getCourse(courseCode);
+  if (
+    !Array.isArray(tags) ||
+    !tags.every(tag => typeof tag === 'string') ||
+    (weekNumber !== null && !Number.isInteger(weekNumber))
+  )
+    throw new Error('Invalid post');
 
-  const post = await prisma.post.create({
+  const post = await database().post.create({
     data: {
-      title,
-      content,
+      title: requiredText(title),
+      content: requiredText(content),
       weekNumber,
       courseCode,
       tags,
-      userId: session.user.id,
+      userId: user.id,
     },
   });
 
@@ -88,14 +82,13 @@ export async function createReply({
   postId: string;
   courseCode: string;
 }) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) throw new Error('Unauthorized');
+  const user = await checkTarget('post', postId, courseCode, false);
 
-  const reply = await prisma.reply.create({
+  const reply = await database().reply.create({
     data: {
-      content,
+      content: requiredText(content),
       postId,
-      userId: session.user.id,
+      userId: user.id,
     },
   });
 
@@ -104,28 +97,27 @@ export async function createReply({
 }
 
 export async function togglePostLike(postId: string, courseCode: string) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) throw new Error('Unauthorized');
+  const user = await checkTarget('post', postId, courseCode, false);
 
-  const existingLike = await prisma.postLike.findUnique({
+  const existingLike = await database().postLike.findUnique({
     where: {
       postId_userId: {
-        userId: session.user.id,
+        userId: user.id,
         postId,
       },
     },
   });
 
   if (existingLike) {
-    await prisma.postLike.delete({
+    await database().postLike.delete({
       where: {
         id: existingLike.id,
       },
     });
   } else {
-    await prisma.postLike.create({
+    await database().postLike.create({
       data: {
-        userId: session.user.id,
+        userId: user.id,
         postId,
       },
     });
@@ -135,28 +127,27 @@ export async function togglePostLike(postId: string, courseCode: string) {
 }
 
 export async function toggleReplyLike(replyId: string, courseCode: string) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) throw new Error('Unauthorized');
+  const user = await checkTarget('reply', replyId, courseCode, false);
 
-  const existingLike = await prisma.replyLike.findUnique({
+  const existingLike = await database().replyLike.findUnique({
     where: {
       replyId_userId: {
-        userId: session.user.id,
+        userId: user.id,
         replyId,
       },
     },
   });
 
   if (existingLike) {
-    await prisma.replyLike.delete({
+    await database().replyLike.delete({
       where: {
         id: existingLike.id,
       },
     });
   } else {
-    await prisma.replyLike.create({
+    await database().replyLike.create({
       data: {
-        userId: session.user.id,
+        userId: user.id,
         replyId,
       },
     });
@@ -176,26 +167,13 @@ export async function updatePost({
   content: string;
   courseCode: string;
 }) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) throw new Error('Unauthorized');
+  await checkTarget('post', postId, courseCode, true);
 
-  const post = await prisma.post.findUnique({
-    where: { id: postId },
-    select: { userId: true },
-  });
-
-  const adminEmails = process.env.ADMIN_EMAILS?.split(',') || [];
-  const isAdmin = adminEmails.includes(session.user.email || '');
-
-  if (!post || (!isAdmin && post.userId !== session.user.id)) {
-    throw new Error('Unauthorized');
-  }
-
-  const updatedPost = await prisma.post.update({
+  const updatedPost = await database().post.update({
     where: { id: postId },
     data: {
-      title,
-      content,
+      title: requiredText(title),
+      content: requiredText(content),
     },
   });
 
@@ -212,25 +190,12 @@ export async function updateReply({
   content: string;
   courseCode: string;
 }) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) throw new Error('Unauthorized');
+  await checkTarget('reply', replyId, courseCode, true);
 
-  const reply = await prisma.reply.findUnique({
-    where: { id: replyId },
-    select: { userId: true },
-  });
-
-  const adminEmails = process.env.ADMIN_EMAILS?.split(',') || [];
-  const isAdmin = adminEmails.includes(session.user.email || '');
-
-  if (!reply || (!isAdmin && reply.userId !== session.user.id)) {
-    throw new Error('Unauthorized');
-  }
-
-  const updatedReply = await prisma.reply.update({
+  const updatedReply = await database().reply.update({
     where: { id: replyId },
     data: {
-      content,
+      content: requiredText(content),
     },
   });
 
@@ -239,67 +204,17 @@ export async function updateReply({
 }
 
 export async function deletePost(postId: string, courseCode: string) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) throw new Error('Unauthorized');
+  await checkTarget('post', postId, courseCode, true);
 
-  const post = await prisma.post.findUnique({
-    where: { id: postId },
-    select: { userId: true },
-  });
-
-  const adminEmails = process.env.ADMIN_EMAILS?.split(',') || [];
-  const isAdmin = adminEmails.includes(session.user.email || '');
-
-  if (!post || (!isAdmin && post.userId !== session.user.id)) {
-    throw new Error('Unauthorized');
-  }
-
-  await prisma.$transaction([
-    prisma.postLike.deleteMany({
-      where: { postId },
-    }),
-    prisma.replyLike.deleteMany({
-      where: {
-        reply: {
-          postId,
-        },
-      },
-    }),
-    prisma.reply.deleteMany({
-      where: { postId },
-    }),
-    prisma.post.delete({
-      where: { id: postId },
-    }),
-  ]);
+  await database().post.delete({ where: { id: postId } });
 
   revalidatePath(`/courses/${courseCode}/discussions`);
 }
 
 export async function deleteReply(replyId: string, courseCode: string) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) throw new Error('Unauthorized');
+  await checkTarget('reply', replyId, courseCode, true);
 
-  const reply = await prisma.reply.findUnique({
-    where: { id: replyId },
-    select: { userId: true },
-  });
-
-  const adminEmails = process.env.ADMIN_EMAILS?.split(',') || [];
-  const isAdmin = adminEmails.includes(session.user.email || '');
-
-  if (!reply || (!isAdmin && reply.userId !== session.user.id)) {
-    throw new Error('Unauthorized');
-  }
-
-  await prisma.$transaction([
-    prisma.replyLike.deleteMany({
-      where: { replyId },
-    }),
-    prisma.reply.delete({
-      where: { id: replyId },
-    }),
-  ]);
+  await database().reply.delete({ where: { id: replyId } });
 
   revalidatePath(`/courses/${courseCode}/discussions`);
 }

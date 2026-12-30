@@ -4,19 +4,7 @@ import SearchComponent from '@/components/search';
 import StatCard from '@/components/stat-card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { getAllCourses, getStats } from '@/lib/actions/actions';
-import { getCachedCourses, getCachedStats } from '@/lib/cache';
-import { Stats } from '@/lib/actions/actions';
-
-interface SearchCourse {
-  course_code: string;
-  course_name: string;
-  question_count: number;
-  video_count: number;
-  transcript_count: number;
-  weeks: string[] | null;
-  request_count: number;
-}
+import { getCatalog } from '@/lib/course-store';
 
 export const metadata: Metadata = {
   title: 'NPTELPrep - Free NPTEL Practice Questions & Study Materials',
@@ -39,9 +27,6 @@ export const metadata: Metadata = {
   },
 };
 
-// Revalidate every 24 hours to reduce ISR writes
-export const revalidate = 86400;
-
 const Logo = () => (
   <div className="flex min-h-[100px] items-center justify-center text-4xl font-bold">
     <span>
@@ -54,48 +39,7 @@ const Logo = () => (
 );
 
 export default async function Page() {
-  const placeholderStats: Stats = {
-    total_courses_from_json: 2987,
-    total_assignments: 11212,
-    total_questions: 114546,
-    total_study_materials: 150750,
-  };
-
-  let courses: SearchCourse[] = [];
-  let statsData: Stats = placeholderStats;
-
-  try {
-    const [coursesData, fetchedStatsData] = await Promise.all([getCachedCourses(), getCachedStats()]);
-
-    courses = coursesData.map(course => ({
-      course_code: course.course_code,
-      course_name: course.course_name || course.title || `Course ${course.course_code}`,
-      question_count: course.question_count || 0,
-      video_count: course.video_count || 0,
-      transcript_count: course.transcript_count || 0,
-      weeks: course.weeks
-        ? course.weeks
-            .filter(week => week && typeof week === 'object')
-            .map(week => week.name || `Week ${course.weeks!.indexOf(week) + 1}`)
-        : null,
-      request_count: Number(course.request_count) || 0,
-    }));
-
-    if (
-      typeof fetchedStatsData.total_courses_from_json === 'number' &&
-      typeof fetchedStatsData.total_assignments === 'number' &&
-      typeof fetchedStatsData.total_questions === 'number' &&
-      typeof fetchedStatsData.total_study_materials === 'number'
-    ) {
-      statsData = fetchedStatsData;
-    } else {
-      console.error('Invalid stats data format. Using placeholder stats.');
-    }
-  } catch (error) {
-    console.error('Error fetching data:', error);
-    courses = [];
-    statsData = placeholderStats;
-  }
+  const { courses, totals } = await getCatalog();
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 p-4 text-gray-100">
@@ -106,27 +50,25 @@ export default async function Page() {
           <p className="mt-4 text-xl text-blue-300"></p>
         </div>
 
-        <SearchComponent courses={courses} />
+        <SearchComponent courses={courses.map(({ name, code }) => ({ name, code }))} />
 
-        {statsData && (
-          <div className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            <StatCard
-              icon={<Book className="h-10 w-10 text-blue-400" />}
-              title="Total Courses"
-              value={statsData.total_courses_from_json}
-            />
-            <StatCard
-              icon={<FileText className="h-10 w-10 text-green-400" />}
-              title="Total Study Materials"
-              value={statsData.total_study_materials}
-            />
-            <StatCard
-              icon={<HelpCircle className="h-10 w-10 text-yellow-400" />}
-              title="Total Questions"
-              value={statsData.total_questions}
-            />
-          </div>
-        )}
+        <div className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <StatCard
+            icon={<Book className="h-10 w-10 text-blue-400" />}
+            title="Total Courses"
+            value={totals.courses}
+          />
+          <StatCard
+            icon={<FileText className="h-10 w-10 text-green-400" />}
+            title="Total Study Materials"
+            value={totals.materials}
+          />
+          <StatCard
+            icon={<HelpCircle className="h-10 w-10 text-yellow-400" />}
+            title="Total Questions"
+            value={totals.questions}
+          />
+        </div>
 
         <div className="mt-16 text-center">
           <h2 className="mb-4 bg-gradient-to-r from-blue-400 to-purple-600 text-3xl font-bold text-transparent"></h2>

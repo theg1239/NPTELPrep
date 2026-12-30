@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
+import { googleEnabled } from '@/lib/auth';
 import { Providers } from './providers';
 import Script from 'next/script';
 
@@ -177,7 +178,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         ))}
       </head>
       <body className={inter.className}>
-        <Providers>{children}</Providers>
+        <Providers googleEnabled={googleEnabled()}>{children}</Providers>
       </body>
     </html>
   );

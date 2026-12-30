@@ -8,15 +8,19 @@ import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Course } from '@/lib/actions/actions';
+import type { CourseSummary } from '@/lib/course-data';
+type Listing = Pick<
+  CourseSummary,
+  'code' | 'name' | 'questionCount' | 'videoCount' | 'transcriptCount' | 'popularity'
+>;
 import Logo from '@/components/gradient-logo';
 
 const ITEMS_PER_PAGE = 9;
 
 interface CourseCardProps {
-  course: Course;
+  course: Listing;
   viewMode: 'grid' | 'list';
-  handleCourseSelection: (course: Course) => void;
+  handleCourseSelection: (course: Listing) => void;
 }
 
 const CourseCard = React.memo(({ course, viewMode, handleCourseSelection }: CourseCardProps) => {
@@ -33,7 +37,7 @@ const CourseCard = React.memo(({ course, viewMode, handleCourseSelection }: Cour
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-base font-semibold text-gray-100 transition-colors group-hover:text-blue-300">
-              {course.course_name || course.title}
+              {course.name}
             </p>
           </div>
         </CardTitle>
@@ -42,17 +46,17 @@ const CourseCard = React.memo(({ course, viewMode, handleCourseSelection }: Cour
         <div className="grid grid-cols-3 gap-2">
           <div className="flex flex-col items-center rounded-lg py-1">
             <Users className="mb-1 h-4 w-4 text-blue-400" />
-            <p className="text-sm font-semibold text-gray-200">{course.request_count}</p>
-            <p className="hidden text-xs text-gray-400 sm:block">Students</p>
+            <p className="text-sm font-semibold text-gray-200">{course.transcriptCount}</p>
+            <p className="hidden text-xs text-gray-400 sm:block">Transcripts</p>
           </div>
           <div className="flex flex-col items-center rounded-lg py-1">
             <Zap className="mb-1 h-4 w-4 text-blue-400" />
-            <p className="text-sm font-semibold text-gray-200">{course.question_count}</p>
+            <p className="text-sm font-semibold text-gray-200">{course.questionCount}</p>
             <p className="hidden text-xs text-gray-400 sm:block">Questions</p>
           </div>
           <div className="flex flex-col items-center rounded-lg py-1">
             <Award className="mb-1 h-4 w-4 text-blue-400" />
-            <p className="text-sm font-semibold text-gray-200">{course.video_count}</p>
+            <p className="text-sm font-semibold text-gray-200">{course.videoCount}</p>
             <p className="hidden text-xs text-gray-400 sm:block">Videos</p>
           </div>
         </div>
@@ -63,29 +67,16 @@ const CourseCard = React.memo(({ course, viewMode, handleCourseSelection }: Cour
 
 CourseCard.displayName = 'CourseCard';
 
-export default function CourseListClient({ initialCourses }: { initialCourses: Course[] }) {
-  const [courses] = useState<Course[]>(initialCourses);
+export default function CourseListClient({ initialCourses }: { initialCourses: Listing[] }) {
+  const [courses] = useState<Listing[]>(initialCourses);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [showModal, setShowModal] = useState(false);
   const [selectedSort, setSelectedSort] = useState<'popular' | 'questions'>('popular');
   const [isTransitioning, setIsTransitioning] = useState(false);
   const router = useRouter();
 
   const filteredCourses = useMemo(() => {
-    return courses
-      .filter(course => {
-        const matchesSearch =
-          (course.course_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-          course.course_code.toLowerCase().includes(searchTerm.toLowerCase());
-        return matchesSearch;
-      })
-      .sort((a, b) => {
-        if (selectedSort === 'popular') return Number(b.request_count) - Number(a.request_count);
-        if (selectedSort === 'questions')
-          return Number(b.question_count) - Number(a.question_count);
-        return 0;
-      });
+    return filterCourses(courses, searchTerm, selectedSort);
   }, [searchTerm, courses, selectedSort]);
 
   const totalPages = useMemo(
@@ -99,12 +90,8 @@ export default function CourseListClient({ initialCourses }: { initialCourses: C
   }, [filteredCourses, currentPage]);
 
   const handleCourseSelection = useCallback(
-    (course: Course) => {
-      if (Number(course.question_count) === 0) {
-        setShowModal(true);
-      } else {
-        router.push(`/courses/${course.course_code}`);
-      }
+    (course: Listing) => {
+      router.push(`/courses/${course.code}`);
     },
     [router]
   );
@@ -233,7 +220,7 @@ export default function CourseListClient({ initialCourses }: { initialCourses: C
               >
                 {currentCourses.map(course => (
                   <motion.div
-                    key={course.course_code}
+                    key={course.code}
                     className="h-fit"
                     variants={itemVariants}
                     initial="hidden"
@@ -284,4 +271,23 @@ export default function CourseListClient({ initialCourses }: { initialCourses: C
       </div>
     </div>
   );
+}
+
+export function filterCourses(
+  courses: Listing[],
+  searchTerm: string,
+  selectedSort: 'popular' | 'questions'
+) {
+  return courses
+    .filter(course => {
+      const matchesSearch =
+        (course.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        course.code.toLowerCase().includes(searchTerm.toLowerCase());
+      return matchesSearch;
+    })
+    .sort((a, b) => {
+      if (selectedSort === 'popular') return Number(b.popularity) - Number(a.popularity);
+      if (selectedSort === 'questions') return Number(b.questionCount) - Number(a.questionCount);
+      return 0;
+    });
 }

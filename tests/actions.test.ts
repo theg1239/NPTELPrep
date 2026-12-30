@@ -1,0 +1,118 @@
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { PGlite } from '@electric-sql/pglite';
+import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
+import { database } from '@/lib/prisma';
+import { lifetime, RequestLifetime } from '@/worker/lifetime';
+import { reportQuestion } from '@/lib/actions/reports';
+import * as mutations from '@/lib/actions/discussions';
+import { isAdmin } from '@/lib/auth';
+
+const state = vi.hoisted(() => ({
+  user: null as null | { id: string; email: string; isAdmin: boolean },
+}));
+vi.mock('next-auth/next', () => ({
+  getServerSession: async () => (state.user ? { user: state.user } : null),
+}));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('cloudflare:workers', () => ({
+  env: {
+    HYPERDRIVE: { connectionString: 'postgresql://postgres:test@127.0.0.1:55438/postgres' },
+    COURSE_DATA: { get: async () => ({ json: async () => ({ code: '106106126' }) }) },
+  },
+}));
+const db = new PGlite();
+const server = new PGLiteSocketServer({ db, port: 55438, host: '127.0.0.1' });
+const owner = { id: 'owner', email: 'owner@example.test', isAdmin: false };
+const other = { id: 'other', email: 'other@example.test', isAdmin: false };
+const courseCode = '106106126';
+const request = new RequestLifetime();
+beforeAll(async () => {
+  vi.stubEnv('GOOGLE_CLIENT_ID', 'preview');
+  vi.stubEnv('GOOGLE_CLIENT_SECRET', 'preview');
+  const sql = execFileSync(
+    'node_modules/.bin/prisma',
+    ['migrate', 'diff', '--from-empty', '--to-schema', 'prisma/schema.prisma', '--script'],
+    { encoding: 'utf8' }
+  );
+  await db.exec(sql);
+  await db.exec(
+    `INSERT INTO "User" ("id","email") VALUES ('owner','owner@example.test'),('other','other@example.test')`
+  );
+  await server.start();
+}, 20000);
+afterAll(async () => {
+  await request.finish();
+  await server.stop();
+  await db.close();
+  vi.unstubAllEnvs();
+});
+
+it('matches only nonempty server-side admin addresses', () => {
+  vi.stubEnv('ADMIN_EMAILS', ' Other@example.test, ');
+  expect(isAdmin(other.email)).toBe(true);
+  expect(isAdmin('')).toBe(false);
+  expect(isAdmin(owner.email)).toBe(false);
+});
+
+it('deduplicates per reporter, course and question and respects required sign-in', () =>
+  lifetime.run(request, async () => {
+    state.user = null;
+    vi.stubEnv('NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING', 'true');
+    expect((await reportQuestion(courseCode, 'q', 'incorrect')).success).toBe(false);
+    vi.stubEnv('NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING', 'false');
+    expect((await reportQuestion(courseCode, '', 'incorrect')).success).toBe(false);
+    expect((await reportQuestion(courseCode, ' q ', 'incorrect')).success).toBe(true);
+    expect((await reportQuestion(courseCode, 'q', 'different reason')).duplicate).toBe(true);
+    state.user = owner;
+    expect((await reportQuestion(courseCode, 'q', 'unclear')).success).toBe(true);
+    expect(await database().questionReport.count()).toBe(2);
+  }));
+
+it('enforces authentication, course membership of targets, ownership and moderation for posts and replies', () =>
+  lifetime.run(request, async () => {
+    const input = { courseCode, title: 'Title', content: 'Text', tags: [], weekNumber: null };
+    state.user = owner;
+    const { id: postId } = await mutations.createPost(input);
+    const { id: replyId } = await mutations.createReply({ ...input, postId });
+    const editAndDelete = (code: string) => [
+      () => mutations.updatePost({ ...input, postId, courseCode: code }),
+      () => mutations.updateReply({ ...input, replyId, courseCode: code }),
+      () => mutations.deleteReply(replyId, code),
+      () => mutations.deletePost(postId, code),
+    ];
+    const participate = (code: string) => [
+      () => mutations.createReply({ ...input, postId, courseCode: code }),
+      () => mutations.togglePostLike(postId, code),
+      () => mutations.toggleReplyLike(replyId, code),
+    ];
+    state.user = null;
+    for (const act of [
+      () => mutations.createPost(input),
+      ...participate(courseCode),
+      ...editAndDelete(courseCode),
+    ])
+      await expect(act()).rejects.toThrow('Unauthorized');
+    state.user = other;
+    for (const act of editAndDelete(courseCode))
+      await expect(act()).rejects.toThrow('Unauthorized');
+    await mutations.togglePostLike(postId, courseCode);
+    await mutations.toggleReplyLike(replyId, courseCode);
+    expect(await database().postLike.count()).toBe(1);
+    expect(await database().replyLike.count()).toBe(1);
+    state.user = owner;
+    await mutations.updatePost({ ...input, postId, title: 'Changed' });
+    await mutations.updateReply({ ...input, replyId, content: 'Changed' });
+    state.user = { ...other, isAdmin: true };
+    for (const act of [...participate('106106127'), ...editAndDelete('106106127')])
+      await expect(act()).rejects.toThrow('Unauthorized');
+    for (const act of editAndDelete(courseCode)) await act();
+    expect(await database().post.count()).toBe(0);
+    expect(await database().replyLike.count()).toBe(0);
+  }));
+
+it('disables posting without a Google client ID', async () => {
+  vi.stubEnv('GOOGLE_CLIENT_ID', '');
+  state.user = owner;
+  await expect(mutations.togglePostLike('id', courseCode)).rejects.toThrow('Unauthorized');
+});
