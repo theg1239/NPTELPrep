@@ -11,7 +11,7 @@ it('escapes course HTML, preserves literal dollars, line breaks and bad formulas
   expect(html).toContain('$5<br/>$\\broken{$');
   expect(html).toContain('<math');
   expect(html).toContain('<msup>');
-  expect(html).toContain('aria-label="x^2"');
+  expect(html).not.toContain('aria-label');
   expect(
     renderToStaticMarkup(<div>{courseText('$\\href{javascript:foo}{evil}$')}</div>)
   ).not.toContain('href="');
@@ -51,12 +51,11 @@ it('renders tables with MathML, text and figure-only choices', () => {
   const html = renderToStaticMarkup(
     <div>
       {q.content}
-      {q.choices[1]}
-      {q.solution}
+      {q.choices}
     </div>
   );
   expect(html).toContain('<table>');
-  expect(html).toContain('aria-label="x &lt; y"');
+  expect(html).not.toContain('aria-label');
   expect(html).toContain('<math');
   expect(html).toContain('&lt;script&gt;');
   expect(html).toContain('src="/figures/');

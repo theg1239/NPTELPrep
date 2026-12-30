@@ -743,6 +743,7 @@ sub {
   }
   .subs {
     gap: 2px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
   }
   .subs :is(button, a) {
     gap: 10px;
@@ -753,7 +754,7 @@ sub {
   }
   .weeks {
     gap: 10px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
   }
   .weeks a {
     padding: 14px 16px;
@@ -1594,7 +1595,7 @@ button {
 }
 @media (max-width: 600px) {
   .hasnav {
-    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
   .hasnav ~ .site {
     display: none;
@@ -1605,7 +1606,7 @@ button {
     inset: auto 0 0;
     width: auto;
     max-width: none;
-    overflow-x: auto;
+    flex-wrap: wrap;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     gap: 0;
     border-radius: 0;
@@ -2629,5 +2630,170 @@ main {
   }
   .play > .foot {
     padding-block: 6px max(6px, env(safe-area-inset-bottom));
+  }
+}
+
+/* A desktop zoomed to 400%. Phones stay taller than this, even with the keyboard open. */
+@media (max-width: 539px) and (max-height: 300px) {
+  .hasnav {
+    padding-bottom: 24px;
+  }
+  .hasnav ~ .site {
+    display: flex;
+  }
+  .hasnav .tabs {
+    position: static;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 4px 0 8px;
+    margin: 0 0 16px;
+  }
+  .foot {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .math:is(.wide, .long) {
+    animation: none;
+    mask-image: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .search:focus-within,
+  .typed:focus,
+  .field :is(input, select, textarea):focus,
+  .rw input:focus {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+  dialog,
+  .btn,
+  .find,
+  .resume,
+  .cont,
+  .strip button,
+  .seg,
+  .tabs,
+  .ro .good,
+  #toast {
+    border: 2px solid ButtonBorder;
+  }
+  dialog {
+    border-color: CanvasText;
+  }
+  .seg button,
+  .tabs a,
+  .weeks a,
+  .opt,
+  .wks button,
+  .card {
+    border: 2px solid ButtonBorder;
+  }
+  .seg [aria-pressed='true'],
+  .tabs [aria-current],
+  .hasnav .tabs [aria-current],
+  .wks [aria-pressed='true'],
+  .weeks .now,
+  .opt.on,
+  .strip [aria-current],
+  .tick.on::after {
+    forced-color-adjust: none;
+    background: SelectedItem !important;
+    border-color: SelectedItem !important;
+    color: SelectedItemText !important;
+  }
+  .hasnav .tabs [aria-current] .ic {
+    color: SelectedItemText;
+  }
+  .tick.on svg {
+    forced-color-adjust: none;
+    color: SelectedItemText;
+  }
+  .strip [aria-current] {
+    box-shadow: none;
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+  .opt.ok,
+  .opt.no,
+  .ro .good,
+  .weeks .full {
+    border-color: CanvasText;
+  }
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #fff;
+    --card: #fff;
+    --fg: #000;
+    --dim: #444;
+    --line: #ccc;
+    --soft: #f5f5f5;
+    --ok: #0b5d33;
+    --okbg: #eef7f1;
+    --no: #9e1c13;
+    --nobg: #fdebe8;
+  }
+  html,
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 100%;
+  }
+  .bar,
+  .site,
+  .qhead .back,
+  .qhead .ib,
+  .tools,
+  .acts,
+  .foot,
+  .rq .ib,
+  #toast,
+  .script-error {
+    display: none !important;
+  }
+  .quiz {
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+  }
+  .qhead {
+    min-height: 0;
+    padding: 0 0 12px;
+    border-bottom: 2px solid #ccc;
+  }
+  .read .qhead h1 {
+    font-size: 1.4rem;
+  }
+  .read .qhead h1 .sr {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .read .wrongs > li {
+    display: block;
+    break-inside: avoid;
+    padding: 14px 0;
+    border-bottom: 1px solid #ccc;
+  }
+  .read .ro {
+    margin-top: 8px;
+  }
+  .ro .good {
+    border: 1.5px solid #0b5d33;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .math:is(.wide, .long) {
+    overflow: visible;
+    mask-image: none;
+    animation: none;
   }
 }

@@ -114,37 +114,60 @@ export function people(c: Listing) {
 export function many(n: number, word: string) {
   return n.toLocaleString('en-IN') + ' ' + word + (n === 1 ? '' : 's');
 }
+const ascii = /^[\x00-\x7f]*$/;
+const asciiWord = /[a-z0-9]+(?:\+\+|#)?/g;
+const unicodeWord = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\+\+|#)?/gu;
 function words(text: string) {
-  const tokens = text
-    .normalize('NFC')
-    .toLowerCase()
-    .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\+\+|#)?/gu);
+  const plain = ascii.test(text);
+  const lower = (plain ? text : text.normalize('NFC')).toLowerCase();
+  const tokens = lower.match(plain ? asciiWord : unicodeWord);
   return tokens?.join(' ') ?? '';
 }
+let row0 = new Int32Array(64);
+let row1 = new Int32Array(64);
+let row2 = new Int32Array(64);
 function editDistance(a: string, b: string, limit: number) {
-  if (Math.abs(a.length - b.length) > limit) return limit + 1;
-  let prev2: number[] = [];
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const curr = [i];
+  const al = a.length,
+    bl = b.length;
+  if (Math.abs(al - bl) > limit) return limit + 1;
+  if (bl + 1 > row0.length) {
+    const size = Math.max(bl + 1, row0.length * 2);
+    row0 = new Int32Array(size);
+    row1 = new Int32Array(size);
+    row2 = new Int32Array(size);
+  }
+  let prev2 = row0,
+    prev = row1,
+    curr = row2;
+  for (let j = 0; j <= bl; j++) prev[j] = j;
+  for (let i = 1; i <= al; i++) {
+    curr[0] = i;
     let rowMin = i;
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= bl; j++) {
+      const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
       let val = Math.min(
         (prev[j] ?? limit + 1) + 1,
         (curr[j - 1] ?? limit + 1) + 1,
         (prev[j - 1] ?? limit + 1) + cost
       );
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+      if (
+        i > 1 &&
+        j > 1 &&
+        ca === b.charCodeAt(j - 2) &&
+        a.charCodeAt(i - 2) === b.charCodeAt(j - 1)
+      )
         val = Math.min(val, (prev2[j - 2] ?? limit + 1) + 1);
       curr[j] = val;
       if (val < rowMin) rowMin = val;
     }
     if (rowMin > limit) return limit + 1;
+    const next = prev2;
     prev2 = prev;
     prev = curr;
+    curr = next;
   }
-  return prev[b.length] ?? limit + 1;
+  return prev[bl] ?? limit + 1;
 }
 function fuzzyMatch(terms: string[], tokens: string[]) {
   if (!terms.some(p => p.length >= 4)) return false;
@@ -161,22 +184,50 @@ function fuzzyMatch(terms: string[], tokens: string[]) {
     );
   });
 }
-type SearchText = { name: string; initials: string; teacher: string; every: string; raw: string };
+/** Short forms students type, which no course name spells out. */
+const shortForms = new Map([
+  ['ai', 'artificial intelligence'],
+  ['ml', 'machine learning'],
+  ['dl', 'deep learning'],
+  ['iot', 'internet of things'],
+  ['os', 'operating system'],
+  ['cn', 'computer network'],
+  ['dsa', 'data structure algorithm'],
+  ['ds', 'data structure'],
+  ['daa', 'design analysis algorithm'],
+  ['dbms', 'database'],
+  ['oop', 'object oriented'],
+  ['oops', 'object oriented'],
+  ['toc', 'theory of computation'],
+  ['nlp', 'natural language processing'],
+  ['se', 'software engineering'],
+]);
+type SearchText = {
+  name: string;
+  joined: string;
+  initials: string;
+  teacher: string;
+  every: string;
+  tokens?: string[];
+  raw: string;
+};
 const searchTexts = new WeakMap<Listing, SearchText>();
 function searchText(c: Listing): SearchText {
   const known = searchTexts.get(c);
   if (known) return known;
   const name = words(clean(c.name)),
-    teacher = words(c.professor ?? '');
-  const text = {
+    teacher = words(c.professor ?? ''),
+    every = [name, c.code, teacher, words(c.institute ?? '')].join(' ');
+  const text: SearchText = {
     name,
+    joined: name.replaceAll(' ', ''),
     initials: name
       .split(' ')
       .filter(x => !/^(and|of|to|the|in|for|a|an|on|with|its|their)$/.test(x))
       .map(x => x[0])
       .join(''),
     teacher,
-    every: [name, c.code, teacher, words(c.institute ?? '')].join(' '),
+    every,
     raw: [name, c.code, c.professor, c.institute].join(' ').toLowerCase(),
   };
   searchTexts.set(c, text);
@@ -185,8 +236,10 @@ function searchText(c: Listing): SearchText {
 export function searchCatalog(courses: Listing[], query: string) {
   const t = words(query);
   if (!t) return [];
-  const terms = t.split(' ');
-  const inside = (text: string) => terms.every(p => (' ' + text).includes(' ' + p));
+  const terms = t.split(' '),
+    joined = terms.join(''),
+    meant = shortForms.get(t)?.split(' ');
+  const inside = (text: string, all = terms) => all.every(p => (' ' + text).includes(' ' + p));
   function rank(score: (c: Listing, text: SearchText) => number) {
     return courses
       .flatMap(c => {
@@ -196,25 +249,37 @@ export function searchCatalog(courses: Listing[], query: string) {
       .sort((a, b) => b.rank - a.rank || b.c.popularity - a.c.popularity)
       .map(hit => hit.c);
   }
-  const hits = rank((c, { name, initials, teacher, every, raw }) =>
+  const hits = rank((c, { name, joined: whole, initials, teacher, every, raw }) =>
     c.code.startsWith(t)
       ? 4
-      : name.startsWith(t)
-        ? 3
-        : t.length > 1 && initials.startsWith(t)
-          ? 2.5
-          : inside(name)
-            ? 2
-            : t.length < 3
-              ? 0
-              : inside(teacher)
-                ? 1.8
-                : inside(every)
-                  ? 1.5
-                  : terms.every(p => raw.includes(p))
-                    ? 1
-                    : 0
+      : meant && (inside(name, meant) || whole.includes(meant.join('')))
+        ? 3.5
+        : name.startsWith(t) || (joined.length > 5 && whole.startsWith(joined))
+          ? 3
+          : t.length > 1 && initials.startsWith(t)
+            ? 2.5
+            : inside(name) || (joined.length > 5 && whole.includes(joined))
+              ? 2
+              : t.length < 3
+                ? 0
+                : inside(teacher)
+                  ? 1.8
+                  : inside(every)
+                    ? 1.5
+                    : terms.every(p => raw.includes(p))
+                      ? 1
+                      : 0
   );
   // Guess at a misspelling only when nothing matches as typed.
-  return hits.length ? hits : rank((_, { every }) => (fuzzyMatch(terms, every.split(' ')) ? 1 : 0));
+  return hits.length
+    ? hits
+    : rank((_, text) => {
+        // "database" is two words in some names, so neighbours count as one word too.
+        const list = text.every.split(' ');
+        const tokens = (text.tokens ??= [
+          ...list,
+          ...list.slice(1).map((word, i) => list[i] + word),
+        ]);
+        return fuzzyMatch(terms, tokens) ? 1 : 0;
+      });
 }

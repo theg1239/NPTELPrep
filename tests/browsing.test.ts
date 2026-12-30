@@ -161,3 +161,23 @@ it('guesses at a misspelling only when nothing matches as typed', () => {
   expect(names('java')).toEqual(['Programming in Java']);
   expect(names('programing java')).toEqual(['Programming in Java']);
 });
+
+it('finds courses by short forms and by words joined or split differently', () => {
+  const listing = (code: string, name: string) => ({ ...courses[0], code, name, professor: null });
+  const rows = [
+    listing('106105175', 'Data Base Management System'),
+    listing('103107084', 'Air pollution and Control'),
+    listing('106105077', 'Artificial Intelligence'),
+    listing('106105166', 'Introduction to Internet of Things'),
+    listing('108105159', 'Phase-locked loops'),
+    listing('106106129', 'Cyber Security and Privacy'),
+  ];
+  const first = (query: string) => searchCatalog(rows, query)[0]?.code;
+  expect(first('database management')).toBe('106105175');
+  expect(first('databse managment')).toBe('106105175');
+  expect(first('dbms')).toBe('106105175');
+  expect(first('ai')).toBe('106105077');
+  expect(first('iot')).toBe('106105166');
+  expect(first('cybersecurity')).toBe('106106129');
+  expect(first('air')).toBe('103107084');
+});

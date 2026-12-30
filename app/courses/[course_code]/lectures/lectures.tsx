@@ -1,5 +1,13 @@
 'use client';
-import { useState, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { loadBookmarks, saveBookmarks, watchStorage } from '@/lib/storage';
 import { lectures, lectureMaterial, taskSources, videoEmbed, videoId } from '@/lib/materials';
 import type { Material } from '@/lib/course-data';
@@ -39,6 +47,90 @@ function Player({ row, item }: { row: Row; item: Material }) {
     </div>
   );
 }
+const LectureRow = memo(function LectureRow({
+  row,
+  doc,
+  active,
+  bookmarked,
+  onOpen,
+  onPlan,
+  onToggle,
+}: {
+  row: Row;
+  doc: Material;
+  active: boolean;
+  bookmarked: boolean;
+  onOpen: (row: Row, button: Element) => void;
+  onPlan: (source: TaskSource) => void;
+  onToggle: (row: Row) => void;
+}) {
+  const { item, title, number, transcript } = row;
+  const video = doc.type === 'video',
+    book = doc.type === 'book';
+  const text = (
+    <>
+      <Icon
+        name={video || doc.type === 'audio' ? 'play' : 'doc'}
+        color={book || active ? 'h1' : 'h0'}
+      />
+      <span className="t">
+        <b>{title}</b>
+        <small>
+          {book
+            ? 'All transcripts in one file'
+            : number
+              ? 'Lecture ' +
+                number +
+                (doc.type === 'transcript' ? ' transcript' : doc.type === 'audio' ? ' audio' : '')
+              : doc.type === 'transcript'
+                ? 'Transcript'
+                : doc.type === 'audio'
+                  ? 'Audio'
+                  : ''}
+        </small>
+      </span>
+    </>
+  );
+  const file = !video && doc.type !== 'audio' && doc.links.length === 1 ? doc.links[0] : undefined;
+  return (
+    <li>
+      <div className="row">
+        {file ? (
+          <a href={file.url} target="_blank" rel="noopener">
+            {text}
+          </a>
+        ) : (
+          <button aria-expanded={active} onClick={e => onOpen(row, e.currentTarget)}>
+            {text}
+          </button>
+        )}
+        {video &&
+          transcript?.links[0] &&
+          (transcript.links.length === 1 ? (
+            <a className="mini" href={transcript.links[0].url} target="_blank" rel="noopener">
+              Transcript
+            </a>
+          ) : (
+            <button className="mini" onClick={e => onOpen(row, e.currentTarget)}>
+              Transcript
+            </button>
+          ))}
+        <Action
+          name="calendar"
+          label={'Add ' + title + ' to planner'}
+          click={() => onPlan({ id: item.id, title })}
+        />
+        <Action
+          name="bookmark"
+          label={bookmarked ? 'Remove ' + title + ' from saved' : 'Save ' + title}
+          pressed={bookmarked}
+          click={() => onToggle(row)}
+        />
+      </div>
+      {active && !file && <Player row={row} item={doc} />}
+    </li>
+  );
+});
 export function Lectures({
   code,
   weeks,
@@ -54,6 +146,8 @@ export function Lectures({
   const [current, play] = useState(target),
     [filter, choose] = useState<'all' | 'docs' | 'saved'>('all'),
     [query, search] = useState('');
+  const deferredQuery = useDeferredValue(query),
+    deferredFilter = useDeferredValue(filter);
   const [saved, set] = useState<string[]>([]),
     [task, add] = useState<TaskSource>(),
     [message, say] = useState('');
@@ -73,29 +167,43 @@ export function Lectures({
   useLayoutEffect(() => {
     if (target) list.current?.querySelector('[aria-expanded=true]')?.scrollIntoView();
   }, [target]);
-  const active = rows.find(r => r.item.id === current || r.transcript?.id === current);
-  function open(row: Row, button: Element) {
+  const active = useMemo(
+    () => rows.find(r => r.item.id === current || r.transcript?.id === current),
+    [rows, current]
+  );
+  const savedSet = useMemo(() => new Set(saved), [saved]);
+  const open = useCallback((row: Row, button: Element) => {
     held.current = { row: button, top: button.getBoundingClientRect().top };
-    play(row === active ? '' : row.item.id);
-  }
-  function bookmark(row: Row) {
-    return saved.includes(row.item.id) || (!!row.transcript && saved.includes(row.transcript.id));
-  }
-  function toggle(row: Row) {
-    const latest = loadBookmarks(code, materials),
-      on = bookmark(row),
-      next = on
-        ? latest.filter(id => id !== row.item.id && id !== row.transcript?.id)
-        : [...new Set([...latest, row.item.id])];
-    if (!saveBookmarks(code, next)) return say('Could not save the change on this device.');
-    set(next);
-    say(on ? 'Removed from saved' : 'Saved');
-  }
-  const show = rows.flatMap(row => {
-    if (filter === 'saved' && !bookmark(row)) return [];
-    const doc = lectureMaterial(row, query, filter === 'docs');
-    return doc ? [{ row, doc }] : [];
-  });
+    play(prev => (prev === row.item.id || prev === row.transcript?.id ? '' : row.item.id));
+  }, []);
+  const toggle = useCallback(
+    (row: Row) => {
+      const latest = loadBookmarks(code, materials),
+        on =
+          latest.includes(row.item.id) || (!!row.transcript && latest.includes(row.transcript.id)),
+        next = on
+          ? latest.filter(id => id !== row.item.id && id !== row.transcript?.id)
+          : [...new Set([...latest, row.item.id])];
+      if (!saveBookmarks(code, next)) return say('Could not save the change on this device.');
+      set(next);
+      say(on ? 'Removed from saved' : 'Saved');
+    },
+    [code, materials]
+  );
+  const show = useMemo(
+    () =>
+      rows.flatMap(row => {
+        if (
+          deferredFilter === 'saved' &&
+          !savedSet.has(row.item.id) &&
+          !(row.transcript && savedSet.has(row.transcript.id))
+        )
+          return [];
+        const doc = lectureMaterial(row, deferredQuery, deferredFilter === 'docs');
+        return doc ? [{ row, doc }] : [];
+      }),
+    [rows, deferredFilter, deferredQuery, savedSet]
+  );
   if (!rows.length) return <p className="none">No lectures yet.</p>;
   return (
     <>
@@ -114,91 +222,24 @@ export function Lectures({
       </div>
       {show.length ? (
         <ul className="rows media" ref={list}>
-          {show.map(({ row, doc }) => {
-            const { item, title, number, transcript } = row;
-            const video = doc.type === 'video',
-              book = doc.type === 'book';
-            const text = (
-              <>
-                <Icon
-                  name={video || doc.type === 'audio' ? 'play' : 'doc'}
-                  color={book || row === active ? 'h1' : 'h0'}
-                />
-                <span className="t">
-                  <b>{title}</b>
-                  <small>
-                    {book
-                      ? 'All transcripts in one file'
-                      : number
-                        ? 'Lecture ' +
-                          number +
-                          (doc.type === 'transcript'
-                            ? ' transcript'
-                            : doc.type === 'audio'
-                              ? ' audio'
-                              : '')
-                        : doc.type === 'transcript'
-                          ? 'Transcript'
-                          : doc.type === 'audio'
-                            ? 'Audio'
-                            : ''}
-                  </small>
-                </span>
-              </>
-            );
-            const file =
-              !video && doc.type !== 'audio' && doc.links.length === 1 ? doc.links[0] : undefined;
-            return (
-              <li key={item.id}>
-                <div className="row">
-                  {file ? (
-                    <a href={file.url} target="_blank" rel="noopener">
-                      {text}
-                    </a>
-                  ) : (
-                    <button
-                      aria-expanded={row === active}
-                      onClick={e => open(row, e.currentTarget)}
-                    >
-                      {text}
-                    </button>
-                  )}
-                  {video &&
-                    transcript?.links[0] &&
-                    (transcript.links.length === 1 ? (
-                      <a
-                        className="mini"
-                        href={transcript.links[0].url}
-                        target="_blank"
-                        rel="noopener"
-                      >
-                        Transcript
-                      </a>
-                    ) : (
-                      <button className="mini" onClick={e => open(row, e.currentTarget)}>
-                        Transcript
-                      </button>
-                    ))}
-                  <Action
-                    name="calendar"
-                    label={'Add ' + title + ' to planner'}
-                    click={() => add({ id: item.id, title })}
-                  />
-                  <Action
-                    name="bookmark"
-                    label={bookmark(row) ? 'Remove ' + title + ' from saved' : 'Save ' + title}
-                    pressed={bookmark(row)}
-                    click={() => toggle(row)}
-                  />
-                </div>
-                {row === active && !file && <Player row={row} item={doc} />}
-              </li>
-            );
-          })}
+          {show.map(({ row, doc }) => (
+            <LectureRow
+              key={row.item.id}
+              row={row}
+              doc={doc}
+              active={row === active}
+              bookmarked={
+                savedSet.has(row.item.id) || (!!row.transcript && savedSet.has(row.transcript.id))
+              }
+              onOpen={open}
+              onPlan={add}
+              onToggle={toggle}
+            />
+          ))}
         </ul>
       ) : (
         <p className="none">
-          {!query && filter === 'saved'
+          {!deferredQuery && deferredFilter === 'saved'
             ? 'Nothing saved yet. Use the bookmark beside a lecture.'
             : 'Nothing matches that.'}
         </p>

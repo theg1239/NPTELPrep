@@ -1,10 +1,12 @@
 import { notFound } from 'next/navigation';
 import { Data } from '@/components/data';
+import { Mark } from '@/components/icon';
+import { Report, Solution } from '@/components/question';
 import { Reader } from '@/components/reader';
 import { clean } from '@/lib/catalog';
 import { getCourse } from '@/lib/course-store';
 import { presentQuestion } from '@/lib/question-view';
-import { practiceWeek } from '@/lib/quiz';
+import { practiceWeek, spoken } from '@/lib/quiz';
 import { answersPage, answersPath, courseTrail, graph, answersNode } from '@/lib/seo';
 type Props = { params: Promise<{ course_code: string; n: string }> };
 async function read({ params }: Props) {
@@ -20,6 +22,7 @@ export async function generateMetadata(props: Props) {
 }
 export default async function Answers(props: Props) {
   const { course, week, questions } = await read(props);
+  const views = questions.map(presentQuestion);
   return (
     <>
       <Data
@@ -34,9 +37,45 @@ export default async function Answers(props: Props) {
         name={clean(course.name)}
         weeks={course.weeks}
         week={week}
-        cards={false}
-        questions={questions.map(presentQuestion)}
-      />
+        speech={questions.map(spoken)}
+      >
+        <ol className="wrongs">
+          {views.map(item => (
+            <li key={item.number} id={'q' + item.number}>
+              <div className="rq">
+                <Report code={course.code} week={week} number={item.number} />
+                <div className="t">{item.content}</div>
+              </div>
+              {item.kind === 'choice' ? (
+                <ul className="ro">
+                  {item.options.map((o, j) => {
+                    const good = item.answers.includes(o.label);
+                    return (
+                      <li key={o.label} className={good ? 'good' : ''}>
+                        <span>
+                          {good ? (
+                            <>
+                              <Mark name="yes" />
+                              <span className="sr">Right answer</span>
+                            </>
+                          ) : (
+                            o.label
+                          )}
+                        </span>
+                        <span className="t">{item.choices[j]}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <div className="ro">
+                  <Solution q={item} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      </Reader>
     </>
   );
 }

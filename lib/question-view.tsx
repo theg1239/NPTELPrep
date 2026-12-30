@@ -8,6 +8,7 @@ import { tidy } from './tidy-question';
 export type QuestionView = Question & {
   content: ReactNode;
   choices: ReactNode[];
+  /** The typed answer. Choices show their own right options. */
   solution: ReactNode;
 };
 
@@ -99,8 +100,6 @@ function inline(text: string, plain = styled) {
           <span
             key={match.index}
             className={width(math)}
-            role="math"
-            aria-label={source}
             dangerouslySetInnerHTML={{ __html: math }}
           />
         );
@@ -186,12 +185,5 @@ export function presentQuestion(input: Question): QuestionView {
       courseText(option.text)
     )
   );
-  const solution = question.options.map((option, i) =>
-    question.answers.includes(option.label) ? (
-      <div key={option.label}>
-        {option.label}. {choices[i]}
-      </div>
-    ) : null
-  );
-  return { ...question, content, choices, solution };
+  return { ...question, content, choices, solution: null };
 }

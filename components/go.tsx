@@ -8,10 +8,14 @@ function Pending() {
   return pending ? <span className="going" hidden /> : null;
 }
 
-/** The browser's data saver, which TypeScript's DOM types leave out. */
+/** Data saver or a 2G connection, which TypeScript's DOM types leave out. */
 export function savingData() {
   const link: unknown = 'connection' in navigator ? navigator.connection : null;
-  return typeof link === 'object' && link !== null && 'saveData' in link && link.saveData === true;
+  if (typeof link !== 'object' || link === null) return false;
+  return (
+    ('saveData' in link && link.saveData === true) ||
+    ('effectiveType' in link && String(link.effectiveType).endsWith('2g'))
+  );
 }
 
 /** A link that has its page ready before the click. */

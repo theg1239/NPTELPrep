@@ -1,27 +1,30 @@
 'use client';
-import { useRef, useState, useEffect, useEffectEvent } from 'react';
+import { useRef, useState, useEffect, useEffectEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import type { QuestionView } from '@/lib/question-view';
-import { answerText, untagged } from '@/lib/quiz';
+import type { spoken } from '@/lib/quiz';
 import { recordStudy } from '@/lib/storage';
 import { Toast } from './sheet';
 import { Go } from './go';
-import { Icon, Mark } from './icon';
-import { Back, Report, Solution } from './question';
+import { Icon } from './icon';
+import { Back, Solution } from './question';
 export function Reader({
   code,
   name,
   weeks,
   week,
+  speech,
   cards,
-  questions,
+  children,
 }: {
   code: string;
   name: string;
   weeks: number[];
   week: number;
-  cards: boolean;
-  questions: QuestionView[];
+  speech: ReturnType<typeof spoken>[];
+  /** The questions as flashcards. Without them the reader shows its children. */
+  cards?: QuestionView[];
+  children?: ReactNode;
 }) {
   const [at, set] = useState(0),
     [flipped, flip] = useState(false),
@@ -34,7 +37,7 @@ export function Reader({
     path = (w: number | string) =>
       base + (cards ? '/flashcards?week=' + w : '/week/' + w + '/answers');
   const next = weeks[weeks.indexOf(week) + 1],
-    q = questions[at];
+    q = cards?.[at];
   useEffect(() => {
     recordStudy(code, weeks.length, week);
     return () => {
@@ -48,8 +51,8 @@ export function Reader({
     talk(false);
   }
   function speak(i: number) {
-    const item = questions[i];
-    if (!item) {
+    const line = speech[i];
+    if (!line) {
       stop();
       return;
     }
@@ -60,12 +63,8 @@ export function Reader({
     if (cards) {
       set(i);
       flip(false);
-    } else document.getElementById('q' + item.number)?.scrollIntoView({ block: 'center' });
-    const u = new SpeechSynthesisUtterance(
-      untagged(item.text + '. Answer: ' + answerText(item))
-        .replace(/\\times/g, ' times ')
-        .replace(/[$\\]/g, '')
-    );
+    } else document.getElementById('q' + line.number)?.scrollIntoView({ block: 'center' });
+    const u = new SpeechSynthesisUtterance(line.text);
     utterance.current = u;
     talk(true);
     u.onend = () => {
@@ -81,7 +80,7 @@ export function Reader({
   }
   function move(offset: number) {
     stop();
-    set((at + offset + questions.length) % questions.length);
+    set((at + offset + speech.length) % speech.length);
     flip(false);
     window.scrollTo(0, 0);
   }
@@ -99,7 +98,6 @@ export function Reader({
     window.addEventListener('keydown', keys);
     return () => window.removeEventListener('keydown', keys);
   }, []);
-  if (!q) return null;
   return (
     <main className={cards ? 'quiz cards' : 'quiz read'}>
       <header className="qhead">
@@ -144,7 +142,7 @@ export function Reader({
           </Go>
         )}
       </div>
-      {cards ? (
+      {q ? (
         <>
           <button
             className={'card ' + (flipped ? 'back2' : '')}
@@ -197,7 +195,7 @@ export function Reader({
           </button>
           <footer className="foot">
             <p aria-live="polite">
-              {at + 1} of {questions.length}
+              {at + 1} of {speech.length}
             </p>
             <button className="btn quiet" onClick={() => move(-1)}>
               Previous
@@ -209,42 +207,7 @@ export function Reader({
         </>
       ) : (
         <>
-          <ol className="wrongs">
-            {questions.map(item => (
-              <li key={item.number} id={'q' + item.number}>
-                <div className="rq">
-                  <Report code={code} week={week} number={item.number} />
-                  <div className="t">{item.content}</div>
-                </div>
-                {item.kind === 'choice' ? (
-                  <ul className="ro">
-                    {item.options.map((o, j) => {
-                      const good = item.answers.includes(o.label);
-                      return (
-                        <li key={o.label} className={good ? 'good' : ''}>
-                          <span>
-                            {good ? (
-                              <>
-                                <Mark name="yes" />
-                                <span className="sr">Right answer</span>
-                              </>
-                            ) : (
-                              o.label
-                            )}
-                          </span>
-                          <span className="t">{item.choices[j]}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <div className="ro">
-                    <Solution q={item} />
-                  </div>
-                )}
-              </li>
-            ))}
-          </ol>
+          {children}
           <div className="acts">
             <Go soon className="btn" href={base + '/week/' + week}>
               Take week {week} as a quiz

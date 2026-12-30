@@ -5,7 +5,7 @@ import { courseMetadata, type CourseParams, type Query } from '@/components/site
 import { clean } from '@/lib/catalog';
 import { getCourse } from '@/lib/course-store';
 import { presentQuestion } from '@/lib/question-view';
-import { practiceWeek } from '@/lib/quiz';
+import { practiceWeek, spoken } from '@/lib/quiz';
 export const generateMetadata = courseMetadata('flashcards');
 export default async function Flashcards({
   params,
@@ -29,8 +29,8 @@ export default async function Flashcards({
       name={name}
       weeks={course.weeks}
       week={section.week}
-      cards
-      questions={section.questions.map(presentQuestion)}
+      speech={section.questions.map(spoken)}
+      cards={section.questions.map(presentQuestion)}
     />
   );
 }

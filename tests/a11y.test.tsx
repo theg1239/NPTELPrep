@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { presentQuestion } from '@/lib/question-view';
+import { spoken } from '@/lib/quiz';
 import { courses } from './fixtures';
 
 vi.mock('@/lib/actions/reports', () => ({ reportQuestion: vi.fn() }));
@@ -31,6 +32,7 @@ vi.mock('next/link', () => ({
 }));
 
 import { Listings } from '@/components/listings';
+import { savingData } from '@/components/go';
 import { Quiz } from '@/components/quiz';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
@@ -47,8 +49,8 @@ it('gives flashcards an h1 heading and pressed state on the card button', () => 
       name={course.name}
       weeks={course.weeks}
       week={week.week}
-      cards
-      questions={week.questions.map(presentQuestion)}
+      speech={week.questions.map(spoken)}
+      cards={week.questions.map(presentQuestion)}
     />
   );
   expect(html).toContain(`<h1><span class="sr">${course.name} </span>Flashcards</h1>`);
@@ -65,10 +67,14 @@ it('gives answers pages a quiz link in the top toolbar', () => {
       name={course.name}
       weeks={course.weeks}
       week={week.week}
-      cards={false}
-      questions={week.questions.map(presentQuestion)}
-    />
+      speech={week.questions.map(spoken)}
+    >
+      <ol className="wrongs">
+        <li id="q1">Server rendered answer</li>
+      </ol>
+    </Reader>
   );
+  expect(html).toContain('Server rendered answer');
   const toolbar = html.split('<ol class="wrongs">')[0] ?? '';
   expect(toolbar).toContain(`href="/courses/${course.code}/week/${week.week}"`);
   expect(toolbar).toContain('Take quiz');
@@ -141,4 +147,21 @@ it('shows question progress and End exam during timed exams', () => {
   expect(html).toContain('role="timer"');
   expect(html).toContain('Question 1 of 4');
   expect(html).toContain('End exam');
+});
+
+it('treats data saver and slow connections as saving data', () => {
+  const check = (connection: Record<string, unknown> | undefined) => {
+    vi.stubGlobal('navigator', connection ? { connection } : {});
+    try {
+      return savingData();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  };
+  expect(check(undefined)).toBe(false);
+  expect(check({ saveData: false, effectiveType: '4g', downlink: 10, rtt: 50 })).toBe(false);
+  expect(check({ saveData: true, effectiveType: '4g', downlink: 10, rtt: 50 })).toBe(true);
+  expect(check({ saveData: false, effectiveType: '2g' })).toBe(true);
+  // Most phones on mobile data look like this, and tabs must still open at once.
+  expect(check({ saveData: false, effectiveType: '3g', downlink: 1.5, rtt: 300 })).toBe(false);
 });
