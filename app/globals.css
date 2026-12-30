@@ -1358,6 +1358,7 @@ dialog .none {
   display: block;
   align-content: center;
   flex: 1;
+  width: 100%;
   padding: 20px 0;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -1490,6 +1491,8 @@ dialog .none {
 }
 .co {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
   gap: 8px;
   margin-top: 18px;
   font-size: 1.0588rem;
@@ -1498,6 +1501,10 @@ dialog .none {
 .co > span {
   display: flex;
   gap: 12px;
+  min-width: 0;
+}
+.co > span > .t {
+  flex: 1;
 }
 /* A slanted letter leans into the word after it. */
 .t i {
@@ -2257,7 +2264,6 @@ main {
   }
   .cards .card {
     flex: 1;
-    max-height: 620px;
     margin-bottom: 24px;
   }
 }

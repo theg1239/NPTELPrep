@@ -112,6 +112,22 @@ it('keeps the indentation and line breaks of a program', () => {
     '<pre>def f(x):\n    if x &gt; 1: # Line 2\n        return **x\n    return 0</pre>'
   );
   expect(html).toContain('Pick one.');
+  const fenced = renderToStaticMarkup(
+    <>{courseText('Trace:\n\n```cpp\nint x = 1;\n\nreturn x;\n```\n\nOutput?')}</>
+  );
+  expect(fenced).toContain('<pre>int x = 1;\n\nreturn x;</pre>');
+  expect(fenced).not.toContain('```');
+  const sql = renderToStaticMarkup(
+    <>
+      {courseText('Query:\nSELECT name\nFROM student\n    WHERE id = 1;\nSelect the right answer.')}
+    </>
+  );
+  expect(sql).toContain('<pre>SELECT name\nFROM student\n    WHERE id = 1;</pre>');
+  expect(sql).toContain('<br/>Select the right answer.');
+  const py = renderToStaticMarkup(
+    <>{courseText('Output?\nimport numpy as np\na, b = np.array([1]), 2\nprint(a)')}</>
+  );
+  expect(py).toContain('<pre>import numpy as np\na, b = np.array([1]), 2\nprint(a)</pre>');
   const sets = 'Let\nL1 = {w | w is even}\nL2 = {w | w is odd}\nWhich is regular?';
   expect(renderToStaticMarkup(<>{courseText(sets)}</>)).not.toContain('<pre>');
 });
@@ -173,6 +189,19 @@ it('drops labels and choices that the scan printed twice', () => {
     const kept = view('Pick', options);
     expect(kept.kind === 'choice' && kept.options.map(o => o.text)).toEqual(options);
   }
+  const two = view('Pick', ['(a) True', '(b) False'], ['A', 'B']);
+  expect(two.kind === 'choice' && two.options.map(o => o.text)).toEqual(['True', 'False']);
+  const onlyPhrase = view('Pick', ['(a) One', '(b) Only two', '(c) Three'], ['A', 'B', 'C']);
+  expect(onlyPhrase.kind === 'choice' && onlyPhrase.options.map(o => o.text)).toEqual([
+    'One',
+    'Only two',
+    'Three',
+  ]);
+  const onlyLabel = view('Pick', ['a. only', 'b. only'], ['A', 'B']);
+  expect(onlyLabel.kind === 'choice' && onlyLabel.options.map(o => o.text)).toEqual([
+    'a. only',
+    'b. only',
+  ]);
 });
 
 it('breaks the rows of a matrix but not a program that prints \\n', () => {
@@ -228,10 +257,14 @@ it('draws a table that has bars but no rule, and leaves grammars and |x| alone',
     html('ID | A | B\n1 | 2 | 3')
   );
   expect(html('| a | b | c |\n1 | 2 | 3 | 4')).toContain('<th></th><th>a</th>');
+  expect(html('Dest | Next Hop\nA | D\nB | C')).toContain(
+    '<th>Dest</th><th>Next Hop</th></tr></thead><tbody><tr><td>A</td><td>D</td></tr>'
+  );
   for (const text of [
     'A→aAa | aAb | b\nB→BaB | bBa | b',
     '0.18 for |X| <= 2,\n0.15 for 2 < |X| <= 4',
     '||x + y|| = ||x|| + ||y||\n||x|| = ||y|| + ||z||',
+    'A = {x | x is even}\nB = {x | x is odd}\nC = {x | x is prime}',
   ])
     expect(html(text)).not.toContain('<table>');
 });
