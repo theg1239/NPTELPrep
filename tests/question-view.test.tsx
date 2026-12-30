@@ -143,6 +143,13 @@ it('keeps a template line and a line to fill in inside the program', () => {
   expect(html).toContain('};</pre><br/>Which?');
 });
 
+it('keeps a minus on the same line as what it belongs to', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  expect(html('{P(a), -Q(a)}')).toBe('{P(a), -\u2060Q(a)}');
+  expect(html('A-1, k-means, a - b, -5')).toBe('A-1, k-means, a - b, -5');
+  expect(html('int main() {\n  x = -y;\n}')).toContain('x = -y;');
+});
+
 it('draws rows that are split by tabs, and a table whose rule is short', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('Data:\nArea 1\tArea 2\nBase\t500\t600\nLoad\t1\t2\nFind x.')).toContain(

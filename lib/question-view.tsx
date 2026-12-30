@@ -79,8 +79,14 @@ function marked(text: string): ReactNode {
   return start ? [...parts, text.slice(start)] : text;
 }
 
+// A line can end after a hyphen, which would leave the minus of -x behind. A word joiner keeps them together.
+function signed(text: string) {
+  return text.replace(/(?<=[\s([{,=<≤≥])-(?=[\p{L}(√∞])/gu, '-\u2060');
+}
+
 // Some questions carry Markdown. In f**2 + d**2, int *a and *NOTE* the stars are part of the question.
-function styled(text: string): ReactNode {
+function styled(source: string): ReactNode {
+  const text = signed(source);
   const parts: ReactNode[] = [];
   let start = 0;
   for (const match of text.matchAll(
