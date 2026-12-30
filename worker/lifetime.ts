@@ -7,6 +7,7 @@ export class RequestLifetime {
     readonly clientIp = 'unknown',
     readonly signal = new AbortController().signal
   ) {}
+  sessionFailed = false;
   client?: PrismaClient;
   catalog?: Catalog;
   course?: CourseDocument;

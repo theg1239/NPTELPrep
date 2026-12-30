@@ -4,6 +4,10 @@ const publicPage =
 const tracking =
   /^(?:utm_.+|gclid|dclid|fbclid|msclkid|twclid|ttclid|gbraid|wbraid|mc_cid|mc_eid)$/i;
 
+export function hasSessionCookie(headers: Headers) {
+  return /(?:^|;\s*)(?:__Secure-)?next-auth\.session-token/i.test(headers.get('cookie') ?? '');
+}
+
 export function publicRequest(request: Request) {
   const url = new URL(request.url);
   if (request.method !== 'GET' || !publicPage.test(url.pathname)) return null;
@@ -23,8 +27,7 @@ export function publicRequest(request: Request) {
     ].some(key => headers.has(key))
   )
     return null;
-  if (/(?:^|;\s*)(?:__Secure-)?next-auth\.session-token/i.test(headers.get('cookie') ?? ''))
-    return null;
+  if (hasSessionCookie(headers)) return null;
   // A shared render must remain anonymous even if a future component reads cookies.
   headers.delete('cookie');
   return new Request(url, { headers, signal: request.signal });

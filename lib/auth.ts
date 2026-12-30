@@ -2,6 +2,7 @@ import type { DefaultSession, NextAuthOptions } from 'next-auth';
 import { getServerSession } from 'next-auth/next';
 import GoogleProvider from 'next-auth/providers/google';
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
+import { lifetime } from '@/worker/lifetime';
 import { database } from './prisma';
 
 declare module 'next-auth' {
@@ -25,6 +26,13 @@ export function authOptions(): NextAuthOptions {
   if (!clientId || !clientSecret) throw new Error('Google sign-in is disabled');
   return {
     adapter: PrismaAdapter(database()),
+    logger: {
+      error(code) {
+        const request = lifetime.getStore();
+        if (request && code === 'SESSION_ERROR') request.sessionFailed = true;
+        console.error('Authentication failed', code);
+      },
+    },
     providers: [GoogleProvider({ clientId, clientSecret })],
     callbacks: {
       session({ session, user }) {
@@ -40,7 +48,9 @@ export function googleEnabled() {
   return Boolean(process.env['GOOGLE_CLIENT_ID'] && process.env['GOOGLE_CLIENT_SECRET']);
 }
 
-export function session() {
+export async function session() {
   if (!googleEnabled()) return null;
-  return getServerSession(authOptions());
+  const result = await getServerSession(authOptions());
+  if (lifetime.getStore()?.sessionFailed) throw new Error('Sign-in is temporarily unavailable.');
+  return result;
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
+import { headers } from 'next/headers';
+import { hasSessionCookie } from '@/worker/cache';
 import { googleEnabled } from '@/lib/auth';
 import { Providers } from './providers';
 import Script from 'next/script';
@@ -97,7 +99,9 @@ interface MetaTag {
   content: string;
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const enabled = googleEnabled();
+  const hadSession = enabled && hasSessionCookie(await headers());
   const additionalMetaTags: MetaTag[] = [
     {
       name: 'viewport',
@@ -178,7 +182,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         ))}
       </head>
       <body className={inter.className}>
-        <Providers googleEnabled={googleEnabled()}>{children}</Providers>
+        <Providers googleEnabled={enabled} hadSession={hadSession}>
+          {children}
+        </Providers>
       </body>
     </html>
   );
