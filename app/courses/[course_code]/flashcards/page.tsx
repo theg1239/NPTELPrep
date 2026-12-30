@@ -3,8 +3,7 @@ import { Reader } from '@/components/reader';
 import { courseMetadata, type CourseParams, type Query } from '@/components/site';
 import { clean } from '@/lib/catalog';
 import { getCourse, getWeek } from '@/lib/course-store';
-import { presentQuestion } from '@/lib/question-view';
-import { spoken } from '@/lib/quiz';
+import { presentQuestion, spoken } from '@/lib/question-view';
 export const generateMetadata = courseMetadata('flashcards');
 export default async function Flashcards({
   params,

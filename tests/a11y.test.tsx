@@ -1,7 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { presentQuestion } from '@/lib/question-view';
-import { spoken } from '@/lib/quiz';
+import { presentQuestion, spoken } from '@/lib/question-view';
 import { courses } from './fixtures';
 
 vi.mock('@/lib/actions/reports', () => ({ reportQuestion: vi.fn() }));

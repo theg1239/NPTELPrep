@@ -1,8 +1,7 @@
 'use client';
 import { useRef, useState, useEffect, useEffectEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import type { QuestionView } from '@/lib/question-view';
-import type { spoken } from '@/lib/quiz';
+import type { QuestionView, spoken } from '@/lib/question-view';
 import { recordStudy } from '@/lib/storage';
 import { Toast } from './sheet';
 import { Go } from './go';

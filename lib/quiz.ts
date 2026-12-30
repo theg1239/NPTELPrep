@@ -200,16 +200,6 @@ export function answerText(question: Question) {
     .join(question.multiple ? ', ' : ' or ');
 }
 
-/** A question and its answer as one line to read aloud. */
-export function spoken(question: Question) {
-  return {
-    number: question.number,
-    text: untagged(question.text + '. Answer: ' + answerText(question))
-      .replace(/\\times/g, ' times ')
-      .replace(/[$\\]/g, ''),
-  };
-}
-
 export function toggleOption(question: Question, selected: number[], index: number) {
   if (question.kind !== 'choice' || !question.multiple) return [index];
   return selected.includes(index) ? selected.filter(i => i !== index) : [...selected, index];

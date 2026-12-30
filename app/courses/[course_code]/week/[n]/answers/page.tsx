@@ -4,8 +4,7 @@ import { Report, Solution } from '@/components/question';
 import { Reader } from '@/components/reader';
 import { clean } from '@/lib/catalog';
 import { getWeek } from '@/lib/course-store';
-import { presentQuestion } from '@/lib/question-view';
-import { spoken } from '@/lib/quiz';
+import { presentQuestion, spoken } from '@/lib/question-view';
 import { answersPage, answersPath, courseTrail, graph, answersNode } from '@/lib/seo';
 type Props = { params: Promise<{ course_code: string; n: string }> };
 async function read({ params }: Props) {
