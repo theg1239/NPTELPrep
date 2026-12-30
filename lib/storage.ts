@@ -121,6 +121,11 @@ export async function reviewIds(
   return [...missed];
 }
 
+export function recordMissed(course: string, missed: string[]) {
+  const { all, entry } = quizRecord(course);
+  saveStorage('quizProgress', { ...all, [course]: { ...entry, missed } });
+}
+
 export function recordStudy(course: string, totalWeeks: number, activity: number | Progress) {
   const viewed = viewedWeeks(course);
   if (typeof activity === 'number') {

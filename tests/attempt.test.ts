@@ -127,6 +127,23 @@ it('keeps a correction from another tab when checking or finishing an older week
   expect(loadMarks(code)).toEqual({});
 });
 
+it('does not bring back corrected mistakes when a week is started over', async () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const toRetry = async () => misses(loadMarks(code), await reviewIds(code, async () => []));
+  const week = start(questions.slice(0, 2), 'week', 0);
+  let state = advance(week, { type: 'pick', index: 0 }, 1);
+  state = advance(advance(state, { type: 'go', at: 1 }, 2), { type: 'pick', index: 1 }, 3);
+  const result = advance(state, { type: 'finish' }, 4);
+  persist(code, 2, result, week);
+  expect(await toRetry()).toEqual(['1-1', '1-2']);
+  const retry = start(questions.slice(0, 2), 'mistakes', 5);
+  persist(code, 2, advance(retry, { type: 'pick', index: 1 }, 6), retry);
+  persist(code, 2, advance(result, { type: 'restart' }, 7), result);
+  expect(loadMarks(code)).toEqual({});
+  expect(await toRetry()).toEqual(['1-2']);
+});
+
 it('updates an open exam when another tab answers or submits the same attempt', () => {
   const saved = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
