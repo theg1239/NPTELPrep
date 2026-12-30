@@ -35,7 +35,7 @@ export function loadTasks(courseCode: string): StudyTask[] {
 }
 
 export function saveTasks(courseCode: string, tasks: StudyTask[]) {
-  saveStorage('studyPlan_' + courseCode, {
+  return saveStorage('studyPlan_' + courseCode, {
     courseCode,
     tasks,
     lastUpdated: new Date().toISOString(),

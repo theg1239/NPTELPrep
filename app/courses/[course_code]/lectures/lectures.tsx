@@ -1,7 +1,7 @@
 'use client';
 import { useState, useLayoutEffect, useMemo, useRef } from 'react';
-import { loadBookmarks, saveBookmarks } from '@/lib/storage';
-import { lectures, taskSources, videoEmbed, videoId } from '@/lib/materials';
+import { loadBookmarks, saveBookmarks, watchStorage } from '@/lib/storage';
+import { lectures, lectureMaterial, taskSources, videoEmbed, videoId } from '@/lib/materials';
 import type { Material } from '@/lib/course-data';
 import { Icon } from '@/components/icon';
 import { Search, Segments, Action } from '@/components/controls';
@@ -11,8 +11,8 @@ import { Toast } from '@/components/sheet';
 type Row = ReturnType<typeof lectures>[number];
 const kinds = { transcript: 'Transcript', book: 'Book', audio: 'Audio' };
 /** Opens under its own row. */
-function Player({ row }: { row: Row }) {
-  const { item, title, transcript } = row;
+function Player({ row, item }: { row: Row; item: Material }) {
+  const { title, transcript } = row;
   const doc = item.type === 'video' ? transcript : item;
   return (
     <div className="player">
@@ -59,7 +59,10 @@ export function Lectures({
     [message, say] = useState('');
   const list = useRef<HTMLUListElement>(null),
     held = useRef<{ row: Element; top: number } | null>(null);
-  useLayoutEffect(() => set(loadBookmarks(code, materials)), [code, materials]);
+  useLayoutEffect(
+    () => watchStorage('bookmarks_' + code, () => set(loadBookmarks(code, materials))),
+    [code, materials]
+  );
   // Opening one row closes another. When that one was above, this keeps the clicked row still.
   useLayoutEffect(() => {
     if (held.current)
@@ -79,20 +82,20 @@ export function Lectures({
     return saved.includes(row.item.id) || (!!row.transcript && saved.includes(row.transcript.id));
   }
   function toggle(row: Row) {
-    const on = bookmark(row),
+    const latest = loadBookmarks(code, materials),
+      on = bookmark(row),
       next = on
-        ? saved.filter(id => id !== row.item.id && id !== row.transcript?.id)
-        : [...saved, row.item.id];
-    saveBookmarks(code, next);
+        ? latest.filter(id => id !== row.item.id && id !== row.transcript?.id)
+        : [...new Set([...latest, row.item.id])];
+    if (!saveBookmarks(code, next)) return say('Could not save the change on this device.');
     set(next);
     say(on ? 'Removed from saved' : 'Saved');
   }
-  const show = rows.filter(
-    r =>
-      (filter !== 'saved' || bookmark(r)) &&
-      (filter !== 'docs' || r.item.type !== 'video' || r.transcript) &&
-      [r.number, r.title, r.item.type].join(' ').toLowerCase().includes(query.toLowerCase().trim())
-  );
+  const show = rows.flatMap(row => {
+    if (filter === 'saved' && !bookmark(row)) return [];
+    const doc = lectureMaterial(row, query, filter === 'docs');
+    return doc ? [{ row, doc }] : [];
+  });
   if (!rows.length) return <p className="none">No lectures yet.</p>;
   return (
     <>
@@ -111,9 +114,8 @@ export function Lectures({
       </div>
       {show.length ? (
         <ul className="rows media" ref={list}>
-          {show.map(row => {
-            const { item, title, number, transcript } = row,
-              doc = filter === 'docs' && transcript ? transcript : item;
+          {show.map(({ row, doc }) => {
+            const { item, title, number, transcript } = row;
             const video = doc.type === 'video',
               book = doc.type === 'book';
             const text = (
@@ -182,7 +184,7 @@ export function Lectures({
                     click={() => toggle(row)}
                   />
                 </div>
-                {row === active && <Player row={row} />}
+                {row === active && !file && <Player row={row} item={doc} />}
               </li>
             );
           })}

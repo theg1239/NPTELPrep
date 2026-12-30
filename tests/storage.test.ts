@@ -9,9 +9,10 @@ import {
   viewedWeeks,
   loadBookmarks,
   saveStorage,
+  watchStorage,
 } from '@/lib/storage';
 import { courses } from './fixtures';
-import { loadTasks } from '@/lib/study-plan';
+import { loadTasks, saveTasks } from '@/lib/study-plan';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -38,6 +39,24 @@ it('isolates corrupt records and ignores malformed JSON or blocked storage', () 
   vi.stubGlobal('localStorage', undefined);
   expect(() => saveStorage('quizProgress', {})).not.toThrow();
   expect(quizProgress()).toEqual({});
+});
+
+it('refreshes a planner when another tab changes it or clears storage', () => {
+  const tab = new EventTarget();
+  vi.stubGlobal('window', tab);
+  const refresh = vi.fn();
+  const stop = watchStorage('studyPlan_a', refresh);
+  const change = (key: string | null) =>
+    tab.dispatchEvent(Object.assign(new Event('storage'), { key }));
+  expect(refresh).toHaveBeenCalledOnce();
+  change('studyPlan_b');
+  expect(refresh).toHaveBeenCalledOnce();
+  change('studyPlan_a');
+  change(null);
+  expect(refresh).toHaveBeenCalledTimes(3);
+  stop();
+  change('studyPlan_a');
+  expect(refresh).toHaveBeenCalledTimes(3);
 });
 
 it('keeps the best percentage and migrates old missed text once, across weeks and courses', async () => {
@@ -101,4 +120,15 @@ it('matches old bookmark IDs with study-plan titles and links, retaining unknown
     ids.filter(id => id !== 'lecture-1')
   );
   expect(readStorage(key)).toEqual(['transcript-1', '99', 'Unknown title']);
+});
+
+it('reports failed planner and bookmark writes when storage is full', () => {
+  vi.stubGlobal('localStorage', {
+    getItem: () => null,
+    setItem: () => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    },
+  });
+  expect(saveTasks('106106126', [])).toBe(false);
+  expect(saveBookmarks('106106126', ['lecture-1'])).toBe(false);
 });

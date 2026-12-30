@@ -14,9 +14,24 @@ export function readStorage(key: string): unknown {
 export function saveStorage(key: string, value: Record<string, unknown> | unknown[]) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
     // Blocked storage or a full quota must not interrupt a quiz.
+    return false;
   }
+}
+
+export function watchStorage(key: string, refresh: () => void) {
+  function changed(event: StorageEvent) {
+    if (event.key === null || event.key === key) refresh();
+  }
+  refresh();
+  window.addEventListener('storage', changed);
+  window.addEventListener('pageshow', refresh);
+  return () => {
+    window.removeEventListener('storage', changed);
+    window.removeEventListener('pageshow', refresh);
+  };
 }
 
 function entries<T>(key: string, valid: (value: unknown, id: string) => value is T) {
@@ -170,5 +185,5 @@ export function saveBookmarks(course: string, ids: string[]) {
   const key = 'bookmarks_' + course;
   const saved = readStorage(key);
   const unmatched = Array.isArray(saved) ? saved.filter(item => !bookmarkId(item)) : [];
-  saveStorage(key, [...ids, ...unmatched]);
+  return saveStorage(key, [...ids, ...unmatched]);
 }

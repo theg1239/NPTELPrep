@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
 import { filterCourses, searchCatalog, parseIndex, indexRow } from '@/lib/catalog';
-import { filterMaterials, lectures } from '@/lib/materials';
+import { filterMaterials, lectures, lectureMaterial } from '@/lib/materials';
 import { loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
 
 it('finds materials-only courses and sorts catalog without mutating it', () => {
@@ -11,6 +11,16 @@ it('finds materials-only courses and sorts catalog without mutating it', () => {
   expect(filterCourses(reversed, '', 'popular')).toEqual(catalog.courses);
   expect(reversed[0]?.code).toBe('106106127');
 });
+it('finds non-Latin titles and distinguishes C++ and C# from C', () => {
+  const rows = ['Computer Networks', 'Programming in C++', 'C# basics', 'डिजिटल स्विचिंग'].map(
+    name => ({ ...courses[0], name })
+  );
+  expect(searchCatalog(rows, 'C++')).toEqual([rows[1]]);
+  expect(searchCatalog(rows, 'c#')).toEqual([rows[2]]);
+  expect(searchCatalog(rows, 'डिजिटल स्विचिंग')).toEqual([rows[3]]);
+  expect(searchCatalog(rows, '++#')).toEqual([]);
+});
+
 it('filters materials and bookmarks using stable string IDs', () => {
   const items = courses[0].materials;
   expect(filterMaterials(items, '', 'bookmarked', ['lecture-1'])).toEqual([items[0]]);
@@ -70,6 +80,18 @@ it('round-trips compact listings and matches unordered terms across fields', () 
   expect(filterCourses(listings, 'structures programming', 'popular')).toHaveLength(1);
   expect(searchCatalog(listings, 'ada missing')).toEqual([]);
   expect(() => parseIndex([['invalid']])).toThrow();
+});
+
+it('shows the document students search for, including transcripts paired with videos', () => {
+  const rows = lectures([...courses[0].materials, ...courses[1].materials]);
+  const matches = (query: string, documents: boolean) =>
+    rows.map(row => lectureMaterial(row, query, documents)?.id).filter(Boolean);
+  expect(matches('', true)).toEqual(['book-1', 'transcript-1']);
+  expect(matches('Transcript', true)).toEqual(['transcript-1']);
+  expect(matches('Lecture 1', true)).toEqual(['transcript-1']);
+  expect(matches('audio', true)).toEqual([]);
+  expect(matches('audio', false)).toEqual(['audio-1']);
+  expect(matches('transcript', false)).toEqual(['lecture-1']);
 });
 
 it('groups a lecture with each transcript language and keeps unpaired audio and books', () => {

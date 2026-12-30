@@ -2,6 +2,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { Action, Field, Segments } from './controls';
 import { Sheet, Toast, value } from './sheet';
+import { watchStorage } from '@/lib/storage';
 import { Mark } from './icon';
 import { calendarDate, loadTasks, saveTasks, type StudyTask } from '@/lib/study-plan';
 export type TaskSource = { id: string; title: string };
@@ -34,16 +35,19 @@ export function TaskSheet({
       onSubmit={data => {
         const dueDate = value(data, 'due');
         if (!title.trim() || !dueDate) return 'Add a title and a date.';
+        const list = loadTasks(code);
+        const current = task && list.find(t => t.id === task.id);
+        if (task && !current) return 'This task has been deleted.';
         const next = {
           id: task?.id ?? crypto.randomUUID(),
           title: title.trim(),
           dueDate,
           materialId: task?.materialId ?? value(data, 'from'),
-          completed: task?.completed ?? false,
+          completed: current?.completed ?? false,
           notes: value(data, 'notes'),
         };
-        const list = loadTasks(code);
-        saveTasks(code, task ? list.map(t => (t.id === task.id ? next : t)) : [...list, next]);
+        const tasks = task ? list.map(t => (t.id === task.id ? next : t)) : [...list, next];
+        if (!saveTasks(code, tasks)) return 'Could not save the task on this device.';
         saved();
       }}
     >
@@ -84,10 +88,10 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
     [filter, choose] = useState<'todo' | 'done'>('todo'),
     [edit, open] = useState<StudyTask | 'add'>(),
     [message, say] = useState('');
-  useLayoutEffect(() => set(loadTasks(code)), [code]);
+  useLayoutEffect(() => watchStorage('studyPlan_' + code, () => set(loadTasks(code))), [code]);
   const tasks = loaded ?? [];
   function update(list: StudyTask[], text: string) {
-    saveTasks(code, list);
+    if (!saveTasks(code, list)) return say('Could not save the change on this device.');
     set(list);
     say(text);
   }
@@ -125,7 +129,9 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
                   aria-label={'Done: ' + t.title}
                   onClick={() =>
                     update(
-                      tasks.map(x => (x.id === t.id ? { ...x, completed: !x.completed } : x)),
+                      loadTasks(code).map(x =>
+                        x.id === t.id ? { ...x, completed: !t.completed } : x
+                      ),
                       t.completed ? 'Back on your list' : 'Done'
                     )
                   }
@@ -151,7 +157,7 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
                   label="Delete"
                   click={() =>
                     update(
-                      tasks.filter(x => x.id !== t.id),
+                      loadTasks(code).filter(x => x.id !== t.id),
                       'Task deleted'
                     )
                   }
