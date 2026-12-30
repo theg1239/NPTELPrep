@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { site } from '@/lib/seo';
 import { early } from '@/lib/early';
-import { stay } from '@/lib/stay';
+import { retry, stay } from '@/lib/stay';
 import { Ready } from '@/components/ready';
 import './globals.css';
 // What the layout imports comes with the first page. A page's own code would only be asked for once
@@ -46,41 +46,6 @@ try{
   if(s.recentWeek&&JSON.parse(s.recentWeek).last||/"open":true/.test(s.quizAttempts))d.resume='';
   if(c&&(s['answers_'+c[1]]||s.quizAttempts))d.saved=''
 }catch{}`;
-// A failed entry script, or a page cut off half way, cannot reach the React error boundary. Chrome
-// leaves a cut off page loading for good, so one that has stopped growing counts as well.
-const retry = `{
-  const data=document.documentElement.dataset;
-  let size=0,stalled;
-  const broken=()=>data.scriptError='';
-  addEventListener('error',e=>{
-    if(e.target instanceof HTMLScriptElement && e.target.src.startsWith(location.origin+'/_next/static/')){
-      stalled=false;
-      broken()
-    }
-  },true);
-  const watch=setInterval(()=>{
-    const now=document.getElementsByTagName('*').length;
-    if(now===size&&!('scriptError' in data)){stalled=true;broken()}
-    size=now
-  },6000);
-  document.addEventListener('DOMContentLoaded',()=>{
-    clearInterval(watch);
-    const page=self[Symbol.for('vinext.navigationRuntime')]?.bootstrap?.rsc;
-    if(!document.getElementById('offline')||page&&!page.done)broken();
-    else if(stalled)delete data.scriptError
-  });
-  // On the window, as React holds back clicks on a page it is still waiting for.
-  addEventListener('click',e=>{if(e.target.id==='retry-script')location.reload()},true);
-  // The next page can be cut off too. The router then shows an error page of its own.
-  addEventListener('error',()=>setTimeout(()=>{
-    if(document.documentElement.id!=='__next_error__')return;
-    try{
-      if(Date.now()-sessionStorage.getItem('reloaded')<30000)return;
-      sessionStorage.setItem('reloaded',Date.now())
-    }catch{return}
-    location.reload()
-  }))
-}`;
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
