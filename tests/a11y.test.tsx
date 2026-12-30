@@ -66,6 +66,7 @@ import { Lectures, revealOffset } from '@/app/courses/[course_code]/lectures/lec
 import { Forum } from '@/app/courses/[course_code]/discussions/forum';
 import { Practice } from '@/app/courses/[course_code]/practice-grid';
 import { CoursePage } from '@/components/site';
+import { TaskSheet } from '@/components/tasks';
 
 it('gives flashcards an h1 heading and pressed state on the card button', () => {
   const [course] = courses;
@@ -455,4 +456,13 @@ it('hides Previous and Next on single-question flashcards and gives empty quizze
   );
   expect(emptyQuiz).toContain(`<h1><span class="sr">${course.name} </span>Quiz</h1>`);
   expect(emptyQuiz).toContain('No questions here.');
+});
+
+it('opens the task sheet with the chosen lecture before the rest of a long menu', () => {
+  const items = Array.from({ length: 500 }, (_, i) => ({ id: 'l' + i, title: 'Lecture ' + i }));
+  const html = renderToStaticMarkup(
+    <TaskSheet code="106106126" items={items} source="l300" close={vi.fn()} saved={vi.fn()} />
+  );
+  expect(html).toContain('<option value="l300" selected="">Lecture 300</option>');
+  expect(html.match(/<option/g)).toHaveLength(2);
 });

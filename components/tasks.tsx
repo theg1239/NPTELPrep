@@ -1,5 +1,5 @@
 'use client';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useDeferredValue, useLayoutEffect, useRef, useState } from 'react';
 import { Action, Field, Segments } from './controls';
 import { Sheet, Toast, value } from './sheet';
 import { watchStorage } from '@/lib/storage';
@@ -27,6 +27,11 @@ export function TaskSheet({
   saved: () => void;
 }) {
   const [title, set] = useState(task?.title ?? items.find(i => i.id === source)?.title ?? '');
+  // A course can have hundreds of lectures, and the sheet must not wait for a menu that is closed.
+  const listed = useDeferredValue(
+    items,
+    items.filter(i => i.id === source)
+  );
   return (
     <Sheet
       title={task ? 'Edit task' : 'Add a task'}
@@ -59,7 +64,7 @@ export function TaskSheet({
             onChange={e => set(items.find(i => i.id === e.target.value)?.title ?? '')}
           >
             <option value="">Something else</option>
-            {items.map(item => (
+            {listed.map(item => (
               <option key={item.id} value={item.id}>
                 {item.title}
               </option>
