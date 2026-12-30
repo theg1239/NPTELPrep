@@ -46,32 +46,51 @@ it('rejects invalid documents before any page or action can use them', async () 
         },
       ],
     },
-    {
-      ...courses[0],
-      assignments: [
-        {
-          week: 1,
-          title: 'Week',
-          questions: [
-            { kind: 'text', number: 1, text: 'Test', answers: [{ type: 'range', min: 5, max: 4 }] },
-          ],
-        },
-      ],
-    },
-    {
-      ...courses[0],
-      assignments: [
-        {
-          week: 1,
-          title: 'Week',
-          questions: [{ kind: 'choice', number: 1, text: 'Test', answers: ['A'], options: [] }],
-        },
-      ],
-    },
+    { ...courses[0], assignments: [{ week: 1, title: 'Week', questions: null }] },
   ]) {
     get.mockResolvedValueOnce({ json: async () => invalid });
     await expect(getCourse(courses[0].code)).rejects.toThrow('mismatch');
   }
-  get.mockResolvedValueOnce({ json: async () => ({ ...catalog, courses: [{ code: 'bogus' }] }) });
+  get.mockResolvedValueOnce({ json: async () => ({ ...catalog, courses: {} }) });
   await expect(getCatalog()).rejects.toThrow('Invalid course catalog');
+});
+
+it('keeps valid rows and the first valid question per week and number without logging content', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const course = courses[0];
+  const [first, second] = course.assignments[0]?.questions ?? [];
+  const bad = {
+    number: 2,
+    kind: 'text',
+    text: 'sensitive',
+    answers: [{ type: 'range', min: 5, max: 4 }],
+  };
+  const assignment = { week: 1, title: 'First', questions: [first, bad] };
+  get
+    .mockResolvedValueOnce({
+      json: async () => ({ ...catalog, courses: [{ code: 'sensitive' }, ...catalog.courses] }),
+    })
+    .mockResolvedValueOnce({
+      json: async () => ({
+        ...course,
+        assignments: [assignment, { ...assignment, questions: [first, second] }],
+      }),
+    });
+  try {
+    expect((await getCatalog()).courses).toEqual(catalog.courses);
+    expect((await getCourse(course.code)).assignments.map(a => a.questions)).toEqual([
+      [first],
+      [second],
+    ]);
+    expect(warn).toHaveBeenCalledTimes(3);
+    expect(warn).toHaveBeenCalledWith('Dropped question', {
+      code: course.code,
+      week: 1,
+      number: 1,
+      reason: 'duplicate',
+    });
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('sensitive');
+  } finally {
+    warn.mockRestore();
+  }
 });

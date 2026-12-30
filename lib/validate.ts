@@ -132,46 +132,57 @@ function summary(value: unknown): value is CourseSummary {
   );
 }
 
-export function isCatalog(value: unknown): value is Catalog {
+export function parseCatalog(value: unknown): Catalog | null {
+  if (!record(value)) return null;
+  const { generatedAt, totals, courses } = value;
   if (
-    !record(value) ||
-    typeof value['generatedAt'] !== 'string' ||
-    !Number.isFinite(Date.parse(value['generatedAt']))
+    typeof generatedAt !== 'string' ||
+    !Number.isFinite(Date.parse(generatedAt)) ||
+    !record(totals) ||
+    !Array.isArray(courses)
   )
-    return false;
-  const totals = value['totals'];
-  return (
-    record(totals) &&
-    count(totals['courses']) &&
-    count(totals['questions']) &&
-    count(totals['assignments']) &&
-    count(totals['materials']) &&
-    Array.isArray(value['courses']) &&
-    value['courses'].every(summary)
-  );
+    return null;
+  const { courses: courseCount, questions, assignments, materials } = totals;
+  if (!count(courseCount) || !count(questions) || !count(assignments) || !count(materials))
+    return null;
+  return {
+    generatedAt,
+    totals: { courses: courseCount, questions, assignments, materials },
+    courses: courses.filter((row: unknown): row is CourseSummary => {
+      if (summary(row)) return true;
+      const code = record(row) && isCourseCode(row['code']) ? row['code'] : null;
+      console.warn('Dropped catalog row', { code, reason: 'invalid summary' });
+      return false;
+    }),
+  };
 }
 
-export function isCourse(value: unknown): value is CourseDocument {
-  if (!record(value) || !summary(value)) return false;
-  const assignments = value['assignments'];
-  const materials = value['materials'];
+export function parseCourse(value: unknown): CourseDocument | null {
+  if (!record(value) || !summary(value)) return null;
+  const { assignments, materials, code } = value;
   if (!Array.isArray(assignments) || !Array.isArray(materials) || !materials.every(material))
-    return false;
+    return null;
   const ids = new Set<string>();
+  const parsed: CourseDocument['assignments'] = [];
   for (const assignment of assignments) {
-    if (
-      !record(assignment) ||
-      !count(assignment['week']) ||
-      typeof assignment['title'] !== 'string' ||
-      !Array.isArray(assignment['questions'])
-    )
-      return false;
-    for (const q of assignment['questions']) {
-      if (!question(q)) return false;
-      const id = assignment['week'] + '-' + q.number;
-      if (ids.has(id)) return false;
+    if (!record(assignment)) return null;
+    const { week, title, questions } = assignment;
+    if (!count(week) || typeof title !== 'string' || !Array.isArray(questions)) return null;
+    const valid = questions.filter((q: unknown): q is Question => {
+      if (!question(q)) {
+        const number = record(q) && count(q['number']) ? q['number'] : null;
+        console.warn('Dropped question', { code, week, number, reason: 'invalid question' });
+        return false;
+      }
+      const id = week + '-' + q.number;
+      if (ids.has(id)) {
+        console.warn('Dropped question', { code, week, number: q.number, reason: 'duplicate' });
+        return false;
+      }
       ids.add(id);
-    }
+      return true;
+    });
+    parsed.push({ week, title, questions: valid });
   }
-  return true;
+  return { ...value, assignments: parsed, materials };
 }
