@@ -18,6 +18,8 @@ export default defineConfig(({ mode }) => ({
     compatibilityDate: '2026-12-17',
     compatibilityFlags: ['nodejs_compat'],
     assets: { notFoundHandling: 'none' },
+    domains: ['nptelprep.in', 'www.nptelprep.in'],
+    workersDev: true,
     env: {
       ASSETS: bindings.assets(),
       REPORT_LIMIT: bindings.rateLimit({ namespace: '1001', simple: { limit: 10, period: 60 } }),
