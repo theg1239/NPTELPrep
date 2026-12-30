@@ -1622,9 +1622,6 @@ button {
     align-items: center;
   }
 }
-.home:has(.acts button) .subs li:nth-child(n + 13) {
-  display: none;
-}
 .strip {
   flex-wrap: wrap;
 }
@@ -2124,31 +2121,6 @@ main {
     grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   }
 
-  [data-resume] .top {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    grid-template-rows: auto auto;
-    column-gap: 24px;
-  }
-  .top h1 {
-    grid-column: 1;
-  }
-  .top .search {
-    align-self: end;
-  }
-  [data-resume] .held {
-    grid-area: 1 / 2 / 3 / 3;
-    margin-top: 28px;
-  }
-  .home .subs {
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  }
-  .home:has(.acts button) .subs li:nth-child(n + 13) {
-    display: block;
-  }
-  .home .acts button {
-    display: none;
-  }
   .list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2261,4 +2233,162 @@ main {
 .title > a {
   flex: none;
   display: flex;
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(72px, 18vh, 200px) 0 60px;
+}
+.notice .ic {
+  width: 60px;
+  height: 60px;
+  margin-bottom: 22px;
+}
+.notice p {
+  margin: 10px 0 26px;
+  color: var(--dim);
+}
+.notice .acts {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+}
+
+/* Home: subjects beside the search and the courses, laid out like a course page. */
+.subjects ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 8px;
+  margin: 0 -10px;
+}
+.subjects a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 10px;
+  border-radius: 12px;
+}
+.subjects .tile {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+.subjects b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.subjects small,
+.shelves small {
+  flex: none;
+  color: var(--dim);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.subjects .btn {
+  margin-top: 12px;
+}
+.shelves h2 {
+  margin: 0 0 6px;
+}
+.shelves section {
+  min-width: 0;
+  margin-top: 36px;
+}
+.shelves ul {
+  margin: 0 -12px;
+}
+.shelves li a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 12px;
+}
+.shelves li span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.shelves .all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  color: var(--hi);
+  font-weight: 600;
+}
+.shelves + .btn {
+  margin-top: 28px;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.subjects, .shelves li) a:hover {
+    background: var(--soft);
+  }
+  .shelves :is(h2, .all):hover {
+    text-decoration: underline;
+  }
+}
+@media (max-width: 999px) {
+  .side[data-searching],
+  .subjects ul:not([data-all]) li:nth-child(n + 9) {
+    display: none;
+  }
+}
+@media (max-width: 639px) {
+  .shelves section:nth-child(n + 4) {
+    display: none;
+  }
+}
+@media (min-width: 640px) {
+  .shelves {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 48px;
+  }
+}
+@media (min-width: 640px) and (max-width: 999px) {
+  .subjects ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1000px) {
+  .home {
+    display: grid;
+    grid-template: auto 1fr / 272px minmax(0, 1fr);
+    gap: 0 clamp(40px, 5vw, 72px);
+    padding-top: 28px;
+  }
+  .side {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  .top {
+    grid-area: 1 / 2;
+  }
+  .body {
+    grid-area: 2 / 2;
+  }
+  .home h1 {
+    margin: 0 0 18px;
+  }
+  .subjects h2 {
+    margin: 8px 0 12px;
+  }
+  .subjects ul {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0 0 0 -14px;
+  }
+  .subjects a {
+    min-height: 42px;
+    padding: 0 14px;
+  }
+  .subjects .btn {
+    display: none;
+  }
 }

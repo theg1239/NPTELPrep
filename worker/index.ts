@@ -46,21 +46,26 @@ async function checkPage(url: URL) {
   return true;
 }
 
-function errorPage(status: number, message: string) {
+/** Shown when storage is down, so it cannot use the app. Looks like `Notice`. */
+function unavailable() {
   return new Response(
     `<!doctype html><html lang="en"><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${message} | NPTELPrep</title>
+<title>Back soon | NPTELPrep</title>
 <style>
 @font-face{font-family:Source;src:url(/source.woff2) format('woff2');font-display:swap}
-body{font:17px/1.45 Source,system-ui,sans-serif;max-width:952px;margin:auto;padding:28px 20px;background:#fff;color:#14171c}
-h1{margin:0 0 16px;font-size:clamp(28px,6vw,34px);line-height:1.15;letter-spacing:-.02em}
-a{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:14px;text-decoration:none;font-weight:600;background:#1452cc;color:white}
+body{font:17px/1.45 Source,system-ui,sans-serif;min-height:90vh;margin:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:20px;background:#fff;color:#14171c}
+h1{margin:0;font-size:28px;line-height:1.15;letter-spacing:-.02em}p{margin:10px 0 24px}
+a{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:14px;text-decoration:none;font-weight:600;background:#1452cc;color:#fff}
 @media(prefers-color-scheme:dark){body{background:#14161a;color:#eef0f3}a{background:#7eaaff;color:#0c1730}}
-</style></head><body><main><h1>${message}</h1><a href="/">Go home</a></main></body></html>`,
+</style></head><body><h1>Courses aren’t loading</h1><p>The problem is on our side. Try again in a minute.</p><a href="">Try again</a></body></html>`,
     {
-      status,
-      headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store' },
+      status: 503,
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'private, no-store',
+        'retry-after': '60',
+      },
     }
   );
 }
@@ -108,7 +113,8 @@ const worker = {
       request.signal
     );
     return lifetime.run(scope, async () => {
-      let sent: Promise<void> | undefined;
+      let sent: Promise<void> | undefined,
+        missing = false;
       try {
         if (
           (request.method === 'GET' || request.method === 'HEAD') &&
@@ -117,8 +123,9 @@ const worker = {
         ) {
           try {
             const page = await checkPage(url);
-            if (!page) return errorPage(404, 'Page not found');
+            missing = !page;
             if (
+              page &&
               /^\/courses\/\d{9}\/quiz\/?$/.test(url.pathname) &&
               !url.searchParams.has('review') &&
               (url.searchParams.getAll('attempt').length !== 1 ||
@@ -133,7 +140,7 @@ const worker = {
                 },
               });
             }
-            const redirect = typeof page === 'string' ? page : legacyRoute(url);
+            const redirect = typeof page === 'string' ? page : page && legacyRoute(url);
             if (redirect)
               return new Response(null, {
                 status: 308,
@@ -141,7 +148,7 @@ const worker = {
               });
           } catch (error) {
             console.error('Course storage unavailable', error);
-            return errorPage(503, 'Course data is temporarily unavailable');
+            return unavailable();
           }
         }
         const response = await handler.fetch(anonymous ?? request, bindings, {
@@ -149,14 +156,16 @@ const worker = {
           passThroughOnException: () => ctx.passThroughOnException(),
         });
         const headers = new Headers(response.headers);
-        const shared = anonymous && canStore(response);
+        const shared = anonymous && !missing && canStore(response);
         headers.set(
           'Cache-Control',
           shared ? 'public, max-age=0, s-maxage=3600' : 'private, no-store'
         );
         // The test address must not compete with nptelprep.in in search results.
         if (url.hostname.endsWith('.workers.dev')) headers.set('X-Robots-Tag', 'noindex');
-        const init = { status: response.status, statusText: response.statusText, headers };
+        const init = missing
+          ? { status: 404, headers }
+          : { status: response.status, statusText: response.statusText, headers };
         if (!response.body) return new Response(null, init);
         const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
         sent = response.body.pipeTo(writable);

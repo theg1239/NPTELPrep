@@ -1,46 +1,11 @@
 import { Go } from './go';
 import type { ReactNode } from 'react';
-import { Icon, Mark, Tile } from './icon';
+import { Icon, Tile } from './icon';
+import { Page } from './shell';
 import { clean, people, type Listing } from '@/lib/catalog';
 import { subjectOf, subjectPath, subjects } from '@/lib/subjects';
 import { getCourse } from '@/lib/course-store';
-export const github = 'https://github.com/theg1239/nptel-quiz';
-export function Page({
-  children,
-  home = false,
-  course = false,
-}: {
-  children: ReactNode;
-  home?: boolean;
-  course?: boolean;
-}) {
-  return (
-    <>
-      <header className="bar">
-        <Go className="logo" href="/" soon={!home}>
-          <svg className="n" width="29" height="24" viewBox="0 0 34 28" aria-hidden="true">
-            <path d="M0 26 7 2h7l7 13 4-13h8l-7 24h-7l-7-13-4 13z" />
-          </svg>
-          NPTELPrep
-        </Go>
-        {!home && (
-          <Go className="find" href="/#search">
-            <Mark name="find" />
-            <span>Find a course</span>
-          </Go>
-        )}
-      </header>
-      <main className={'wrap ' + (home ? 'home' : course ? 'hasnav' : '')}>{children}</main>
-      <footer className="wrap site">
-        <Go href="/about">About</Go>
-        <a href={github} target="_blank" rel="noopener">
-          GitHub
-        </a>
-        <span>Free, and not run by NPTEL.</span>
-      </footer>
-    </>
-  );
-}
+export { Page, github } from './shell';
 const tabs = [
   ['', 'Practice', 'list'],
   ['lectures', 'Lectures', 'play'],

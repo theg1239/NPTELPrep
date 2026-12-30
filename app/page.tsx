@@ -1,13 +1,12 @@
 import { getCatalog } from '@/lib/course-store';
-import { subjectCounts, subjectPath, subjects } from '@/lib/subjects';
-import { filterCourses, many } from '@/lib/catalog';
+import { subjectCounts, subjectOf, subjectPath, subjects } from '@/lib/subjects';
+import { clean, filterCourses, many } from '@/lib/catalog';
 import { graph, page, site } from '@/lib/seo';
 import { Data } from '@/components/data';
-import { Listings } from '@/components/listings';
 import { Page } from '@/components/site';
 import { Go } from '@/components/go';
 import { Tile } from '@/components/icon';
-import { Search, More } from '@/components/home';
+import { Search, Subjects } from '@/components/home';
 export const metadata = page(
   '/',
   'NPTELPrep: NPTEL assignment answers, quizzes and lectures',
@@ -15,12 +14,13 @@ export const metadata = page(
 );
 export default async function Home() {
   const { courses } = await getCatalog(),
-    counts = subjectCounts(courses),
-    popular = filterCourses(
-      courses.filter(c => c.questionCount >= 50),
-      '',
-      'popular'
-    ).slice(0, 12);
+    counts = subjectCounts(courses);
+  // Enough questions to be worth starting with.
+  const full = filterCourses(
+    courses.filter(c => c.questionCount >= 60),
+    '',
+    'popular'
+  );
   return (
     <Page home>
       <Data
@@ -29,29 +29,52 @@ export default async function Home() {
           { '@type': 'Organization', name: 'NPTELPrep', url: site, logo: site + '/icon-512.png' }
         )}
       />
-      <Search>
-        <h2>Subjects</h2>
-        <ul className="subs">
-          {counts.map(([id, n]) => (
-            <li key={id}>
-              <Go soon href={subjectPath(id)}>
-                <Tile id={id} />
-                <span className="t">
+      <Search
+        side={
+          <Subjects count={counts.length}>
+            {counts.map(([id, n]) => (
+              <li key={id}>
+                <Go soon href={subjectPath(id)}>
+                  <Tile id={id} />
                   <b>{subjects[id].name}</b>
-                  <small>{many(n, 'course')}</small>
-                </span>
+                  <small>
+                    {n}
+                    <span className="sr"> courses</span>
+                  </small>
+                </Go>
+              </li>
+            ))}
+          </Subjects>
+        }
+      >
+        <div className="shelves">
+          {counts.slice(0, 6).map(([id, n]) => (
+            <section key={id}>
+              <h2>
+                <Go href={subjectPath(id)}>{subjects[id].name}</Go>
+              </h2>
+              <ul>
+                {full
+                  .filter(c => subjectOf(c.code) === id)
+                  .slice(0, 5)
+                  .map(c => (
+                    <li key={c.code}>
+                      <Go soon href={'/courses/' + c.code}>
+                        <span>{clean(c.name)}</span>
+                        <small>{many(c.questionCount, 'question')}</small>
+                      </Go>
+                    </li>
+                  ))}
+              </ul>
+              <Go className="all" href={subjectPath(id)}>
+                All {many(n, 'course')}
               </Go>
-            </li>
+            </section>
           ))}
-        </ul>
-        <div className="acts">
-          {counts.length > 12 && <More count={counts.length} />}
-          <Go soon className="btn quiet" href="/courses">
-            All courses
-          </Go>
         </div>
-        <h2>Popular courses</h2>
-        <Listings courses={popular} plain />
+        <Go soon className="btn quiet" href="/courses">
+          Browse all {many(courses.length, 'course')}
+        </Go>
       </Search>
     </Page>
   );

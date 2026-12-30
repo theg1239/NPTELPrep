@@ -1,16 +1,35 @@
 'use client';
-import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { Go } from '@/components/go';
+import { Notice } from '@/components/shell';
 
-export default function ErrorPage({ reset }: { reset: () => void }) {
+const key = 'reloaded';
+/** A tab from before an update, or a dropped request, is fixed by loading the page afresh. */
+function retry() {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(key)) < 30_000) return false;
+    sessionStorage.setItem(key, String(Date.now()));
+  } catch {
+    return false;
+  }
+  location.reload();
+  return true;
+}
+
+export default function ErrorPage() {
+  const [failed, fail] = useState(false);
+  useEffect(() => {
+    if (!retry()) fail(true);
+  }, []);
+  if (!failed) return null;
   return (
-    <main className="wrap">
-      <h1 className="solo">This page could not load.</h1>
-      <Link prefetch={false} className="btn" href="/">
-        Go home
-      </Link>{' '}
-      <button className="btn" onClick={reset}>
+    <Notice icon="redo" title="This page didn’t load" text="Check your connection, then try again.">
+      <button className="btn" onClick={() => location.reload()}>
         Try again
       </button>
-    </main>
+      <Go className="btn quiet" href="/">
+        Go home
+      </Go>
+    </Notice>
   );
 }

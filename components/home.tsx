@@ -7,23 +7,33 @@ import { recent, loadMarks, continuation } from '@/lib/progress';
 import { Go } from './go';
 import { Mark } from './icon';
 import { Listings } from './listings';
-export function More({ count }: { count: number }) {
-  const [expanded, set] = useState(false);
-  return expanded ? null : (
-    <button
-      className="btn quiet"
-      onClick={() => {
-        set(true);
-        requestAnimationFrame(() =>
-          document.querySelector<HTMLAnchorElement>('.subs li:nth-child(13) a')?.focus()
-        );
-      }}
-    >
-      All {count} subjects
-    </button>
+/** The subject list. Phones start with the largest eight. */
+export function Subjects({ count, children }: { count: number; children: ReactNode }) {
+  const [expanded, set] = useState(false),
+    list = useRef<HTMLUListElement>(null);
+  return (
+    <nav className="subjects" aria-label="Subjects">
+      <h2>Subjects</h2>
+      <ul ref={list} data-all={expanded || undefined}>
+        {children}
+      </ul>
+      {!expanded && count > 8 && (
+        <button
+          className="btn quiet"
+          onClick={() => {
+            set(true);
+            requestAnimationFrame(() =>
+              list.current?.querySelector<HTMLAnchorElement>('li:nth-child(9) a')?.focus()
+            );
+          }}
+        >
+          All {count} subjects
+        </button>
+      )}
+    </nav>
   );
 }
-export function Search({ children }: { children: ReactNode }) {
+export function Search({ side, children }: { side: ReactNode; children: ReactNode }) {
   const input = useRef<HTMLInputElement>(null),
     results = useRef<HTMLDivElement>(null);
   const [query, set] = useState('');
@@ -116,8 +126,11 @@ export function Search({ children }: { children: ReactNode }) {
           )}
         </div>
       </div>
+      <div className="side" data-searching={!!query.trim() || undefined}>
+        {side}
+      </div>
       {query.trim() ? (
-        <div ref={results}>
+        <div className="body" ref={results}>
           <span role="status" className="sr">
             {many(hits.length, 'course')}
           </span>
@@ -134,7 +147,7 @@ export function Search({ children }: { children: ReactNode }) {
           )}
         </div>
       ) : (
-        children
+        <div className="body">{children}</div>
       )}
     </>
   );
