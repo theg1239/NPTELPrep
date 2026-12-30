@@ -1,3 +1,5 @@
+import { readStorage, saveStorage } from './storage';
+import { record } from './validate';
 export type StudyTask = {
   id: string;
   materialId: string;
@@ -8,15 +10,28 @@ export type StudyTask = {
 };
 
 export function loadTasks(courseCode: string): StudyTask[] {
-  const saved = localStorage.getItem('studyPlan_' + courseCode);
-  return saved ? (JSON.parse(saved).tasks ?? []) : [];
+  const saved = readStorage('studyPlan_' + courseCode);
+  if (!record(saved) || !Array.isArray(saved['tasks'])) return [];
+  return saved['tasks'].filter(
+    (task: unknown): task is StudyTask =>
+      record(task) &&
+      typeof task['id'] === 'string' &&
+      typeof task['materialId'] === 'string' &&
+      typeof task['title'] === 'string' &&
+      typeof task['completed'] === 'boolean' &&
+      typeof task['notes'] === 'string' &&
+      typeof task['dueDate'] === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(task['dueDate']) &&
+      Number.isFinite(Date.parse(task['dueDate']))
+  );
 }
 
 export function saveTasks(courseCode: string, tasks: StudyTask[]) {
-  localStorage.setItem(
-    'studyPlan_' + courseCode,
-    JSON.stringify({ courseCode, tasks, lastUpdated: new Date().toISOString() })
-  );
+  saveStorage('studyPlan_' + courseCode, {
+    courseCode,
+    tasks,
+    lastUpdated: new Date().toISOString(),
+  });
 }
 
 export function summarizeTasks(tasks: StudyTask[]) {

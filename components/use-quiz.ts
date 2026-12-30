@@ -1,3 +1,4 @@
+import { saveStorage, quizProgress, courseProgress, viewedWeeks } from '@/lib/storage';
 import { useCallback, useEffect, useState } from 'react';
 import type { QuestionView } from '@/lib/question-view';
 import { grade, questionId, type Answer, type QuizType } from '@/lib/quiz';
@@ -52,21 +53,19 @@ export function useQuiz({ quizType, questions, courseCode, quizTime, totalWeeks 
 
   useEffect(() => {
     if (!quizEnded) return;
-    const progress = JSON.parse(localStorage.getItem('quizProgress') || '{}');
+    const progress = quizProgress();
     progress[courseCode] = {
       missed: questions.filter((_, i) => !userAnswers[i]?.correct).map(questionId),
       score,
       total: questions.length,
     };
-    localStorage.setItem('quizProgress', JSON.stringify(progress));
-    const viewed = Object.keys(
-      JSON.parse(localStorage.getItem('weekProgress_' + courseCode) || '{}')
-    ).length;
-    const courses = JSON.parse(localStorage.getItem('courseProgress') || '{}');
+    saveStorage('quizProgress', progress);
+    const viewed = Object.keys(viewedWeeks(courseCode)).length;
+    const courses = courseProgress();
     courses[courseCode] = Math.round(
       (60 * score) / questions.length + 40 * Math.min(viewed / Math.max(1, totalWeeks), 1)
     );
-    localStorage.setItem('courseProgress', JSON.stringify(courses));
+    saveStorage('courseProgress', courses);
   }, [quizEnded, courseCode, questions, score, userAnswers, totalWeeks]);
 
   const navigate = useCallback((index: number) => {

@@ -1,5 +1,6 @@
 'use client';
 
+import { courseProgress } from '@/lib/storage';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -145,14 +146,14 @@ export default function QuizPortal({
 
       <main className="relative w-full max-w-6xl">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
-          <Card className="border-violet-700 bg-gray-800 bg-opacity-40 backdrop-blur-sm md:col-span-2">
+          <Card className="bg-opacity-40 border-violet-700 bg-gray-800 backdrop-blur-sm md:col-span-2">
             <CardHeader className="pb-4">
               <CardTitle className="mb-2 flex items-center gap-2 text-xl text-violet-300">
                 <Award className="h-5 w-5 text-yellow-400" />
                 Your Progress
               </CardTitle>
             </CardHeader>
-            <CardContent className="px-4 pb-6 pt-4">
+            <CardContent className="px-4 pt-4 pb-6">
               <div className="mb-3 flex justify-between text-sm text-violet-200">
                 <span>Course Completion</span>
                 <span>{progress}%</span>
@@ -161,7 +162,7 @@ export default function QuizPortal({
             </CardContent>
           </Card>
 
-          <Card className="border-violet-700 bg-gray-800 bg-opacity-40 backdrop-blur-sm">
+          <Card className="bg-opacity-40 border-violet-700 bg-gray-800 backdrop-blur-sm">
             <CardHeader className="pb-6">
               <CardTitle className="flex items-center gap-2 text-xl text-violet-300">
                 <BookOpen className="h-5 w-5 text-emerald-400" />
@@ -184,7 +185,7 @@ export default function QuizPortal({
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
-          <Card className="border-violet-700 bg-gray-800 bg-opacity-40 backdrop-blur-sm md:col-span-3">
+          <Card className="bg-opacity-40 border-violet-700 bg-gray-800 backdrop-blur-sm md:col-span-3">
             <CardHeader className="pb-2">
               <CardTitle className="text-xl font-semibold text-violet-300">Quiz Options</CardTitle>
               <CardDescription className="text-sm text-violet-200">
@@ -199,7 +200,7 @@ export default function QuizPortal({
                       <TooltipTrigger asChild>
                         <Button
                           variant="outline"
-                          className={`flex h-auto w-full flex-col items-center border-violet-600 bg-violet-900 bg-opacity-50 p-3 text-left hover:border-violet-400 hover:bg-opacity-75 ${
+                          className={`bg-opacity-50 hover:bg-opacity-75 flex h-auto w-full flex-col items-center border-violet-600 bg-violet-900 p-3 text-left hover:border-violet-400 ${
                             selectedQuiz === option.title.toLowerCase().split(' ')[0]
                               ? 'ring-2 ring-violet-400'
                               : ''
@@ -226,7 +227,7 @@ export default function QuizPortal({
             </CardContent>
           </Card>
 
-          <Card className="mt-6 border-violet-700 bg-gray-800 bg-opacity-40 backdrop-blur-sm md:col-span-3">
+          <Card className="bg-opacity-40 mt-6 border-violet-700 bg-gray-800 backdrop-blur-sm md:col-span-3">
             <CardHeader className="pb-2">
               <CardTitle className="text-xl font-semibold text-violet-300">
                 Learning Features
@@ -243,7 +244,7 @@ export default function QuizPortal({
                       <TooltipTrigger asChild>
                         <Button
                           variant="outline"
-                          className="flex h-auto w-full flex-col items-center border-violet-600 bg-violet-900 bg-opacity-50 p-3 text-left hover:border-violet-400 hover:bg-opacity-75"
+                          className="bg-opacity-50 hover:bg-opacity-75 flex h-auto w-full flex-col items-center border-violet-600 bg-violet-900 p-3 text-left hover:border-violet-400"
                           onClick={feature.onClick}
                         >
                           <feature.icon className="mb-2 h-6 w-6 text-violet-300" />
@@ -356,7 +357,7 @@ export default function QuizPortal({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
-              className="fixed bottom-0 left-0 right-0 z-40 md:fixed md:inset-0 md:flex md:items-center md:justify-center md:bg-black/40 md:p-4"
+              className="fixed right-0 bottom-0 left-0 z-40 md:fixed md:inset-0 md:flex md:items-center md:justify-center md:bg-black/40 md:p-4"
             >
               <Card className="rounded-t-2xl border-violet-700 bg-gray-800/95 shadow-xl backdrop-blur-md md:w-full md:max-w-md md:rounded-2xl">
                 <CardHeader className="pb-2">
@@ -402,7 +403,7 @@ export default function QuizPortal({
                           max={totalQuestions}
                           value={questionCount}
                           onChange={e => setQuestionCount(Number(e.target.value))}
-                          className="w-full rounded border border-violet-600 bg-violet-900 p-2 text-sm text-violet-100 focus:border-violet-400 focus:ring focus:ring-violet-400 focus:ring-opacity-50"
+                          className="focus:ring-opacity-50 w-full rounded border border-violet-600 bg-violet-900 p-2 text-sm text-violet-100 focus:border-violet-400 focus:ring focus:ring-violet-400"
                         />
                       </div>
                       <div>
@@ -415,7 +416,7 @@ export default function QuizPortal({
                           min={1}
                           value={quizTime}
                           onChange={e => setQuizTime(Number(e.target.value))}
-                          className="w-full rounded border border-violet-600 bg-violet-900 p-2 text-sm text-violet-100 focus:border-violet-400 focus:ring focus:ring-violet-400 focus:ring-opacity-50"
+                          className="focus:ring-opacity-50 w-full rounded border border-violet-600 bg-violet-900 p-2 text-sm text-violet-100 focus:border-violet-400 focus:ring focus:ring-violet-400"
                         />
                       </div>
                     </div>
@@ -459,7 +460,7 @@ function useQuizPortal({
   const [showWeekSelector, setShowWeekSelector] = useState<boolean>(false);
 
   useEffect(() => {
-    const storedProgress = JSON.parse(localStorage.getItem('courseProgress') || '{}');
+    const storedProgress = courseProgress();
     const progressPercentage = storedProgress[courseCode] || 0;
     setProgress(progressPercentage);
   }, [courseCode, totalQuestions]);

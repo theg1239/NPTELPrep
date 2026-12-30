@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { saveStorage, announcements } from '@/lib/storage';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -26,12 +27,12 @@ const FeatureAnnounce: React.FC<FeatureAnnounceProps> = ({
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    const announcements = JSON.parse(localStorage.getItem('feature-announcements') || '{}');
-    const viewCount = announcements[id] || 0;
+    const views = announcements();
+    const viewCount = views[id] || 0;
 
     if (viewCount < maxViews) {
-      announcements[id] = viewCount + 1;
-      localStorage.setItem('feature-announcements', JSON.stringify(announcements));
+      views[id] = viewCount + 1;
+      saveStorage('feature-announcements', announcements);
       setIsOpen(true);
     }
   }, [id, maxViews]);
@@ -44,7 +45,7 @@ const FeatureAnnounce: React.FC<FeatureAnnounceProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60">
+    <div className="bg-opacity-60 fixed inset-0 z-50 flex items-center justify-center bg-black">
       <div className="mx-4 w-full max-w-sm overflow-hidden rounded-3xl bg-purple-900 text-white shadow-xl">
         <div className="flex justify-end px-4 pt-4">
           <Button
@@ -57,7 +58,7 @@ const FeatureAnnounce: React.FC<FeatureAnnounceProps> = ({
           </Button>
         </div>
 
-        <div className="px-8 pb-8 pt-2 text-center">
+        <div className="px-8 pt-2 pb-8 text-center">
           <div className="mb-5 flex justify-center">
             <div className="rounded-full border-2 border-purple-600 bg-purple-700 p-4 shadow-inner">
               {icon || (

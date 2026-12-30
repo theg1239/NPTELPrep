@@ -1,5 +1,6 @@
 'use client';
 
+import { quizProgress } from '@/lib/storage';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -724,7 +725,7 @@ export default function InteractiveQuiz(props: QuizProps) {
   useEffect(() => {
     if (quizType !== 'progress' || new URLSearchParams(window.location.search).has('review'))
       return;
-    const previous = JSON.parse(localStorage.getItem('quizProgress') || '{}')[courseCode];
+    const previous = quizProgress()[courseCode];
     if (previous?.missed?.length)
       router.replace('?review=' + encodeURIComponent(previous.missed.slice(0, 20).join(',')));
   }, [courseCode, quizType, router]);

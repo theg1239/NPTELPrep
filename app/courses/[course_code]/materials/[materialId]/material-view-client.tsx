@@ -1,5 +1,6 @@
 'use client';
 
+import { saveStorage, loadBookmarks } from '@/lib/storage';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -28,9 +29,7 @@ export default function MaterialViewClient({
   const [bookmarked, setBookmarked] = useState(false);
 
   useEffect(() => {
-    setBookmarked(
-      JSON.parse(localStorage.getItem('bookmarks_' + courseCode) || '[]').includes(material.id)
-    );
+    setBookmarked(loadBookmarks(courseCode).includes(material.id));
   }, [courseCode, material.id]);
   const toggleBookmark = () => {
     if (!material) return;
@@ -38,8 +37,7 @@ export default function MaterialViewClient({
     setBookmarked(prev => {
       const newState = !prev;
 
-      const savedBookmarks = localStorage.getItem(`bookmarks_${courseCode}`);
-      let bookmarks: string[] = savedBookmarks ? JSON.parse(savedBookmarks) : [];
+      let bookmarks = loadBookmarks(courseCode);
 
       if (newState) {
         if (!bookmarks.includes(material.id)) {
@@ -49,7 +47,7 @@ export default function MaterialViewClient({
         bookmarks = bookmarks.filter(id => id !== material.id);
       }
 
-      localStorage.setItem(`bookmarks_${courseCode}`, JSON.stringify(bookmarks));
+      saveStorage(`bookmarks_${courseCode}`, bookmarks);
       return newState;
     });
   };
@@ -102,7 +100,7 @@ export default function MaterialViewClient({
             </Button>
           </div>
 
-          <Card className="border-gray-700 bg-gray-800 bg-opacity-50 backdrop-blur-md">
+          <Card className="bg-opacity-50 border-gray-700 bg-gray-800 backdrop-blur-md">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-900">
