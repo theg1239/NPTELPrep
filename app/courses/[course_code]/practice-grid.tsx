@@ -1,7 +1,14 @@
 'use client';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { continuation, recent, misses, currentMarks, type IndexedWeek } from '@/lib/progress';
+import {
+  continuation,
+  recent,
+  misses,
+  currentMarks,
+  currentMissed,
+  type IndexedWeek,
+} from '@/lib/progress';
 import { reviewIds, quizProgress, courseProgress, watchStorage } from '@/lib/storage';
 import { unfinished } from '@/lib/saved-attempt';
 import { reviewIndex } from '@/lib/actions/review';
@@ -138,10 +145,7 @@ export function Practice({
   hasLectures: boolean;
   bookOnly?: boolean;
 }) {
-  const [{ marks, stale }, set] = useState<ReturnType<typeof currentMarks>>({
-      marks: {},
-      stale: new Set(),
-    }),
+  const [marks, set] = useState<ReturnType<typeof currentMarks>>({}),
     [legacy, load] = useState<string[]>([]),
     [summary, old] = useState('');
   const [left, resume] = useState<ReturnType<typeof unfinished>[number]>(),
@@ -158,7 +162,7 @@ export function Practice({
       const last = recent(code)?.week;
       const startWeek = weeks.find(w => w.week === last)?.week ?? weeks[0]?.week;
       const next =
-        startWeek === undefined ? undefined : continuation(weeks, startWeek, current.marks)?.week;
+        startWeek === undefined ? undefined : continuation(weeks, startWeek, current)?.week;
       select(next);
       setStudyWeek(next ?? startWeek);
       const best = courseProgress()[code],
@@ -187,10 +191,10 @@ export function Practice({
     function refresh() {
       void reviewIds(code, reviewIndex)
         .then(ids => {
-          if (live) load(ids);
+          if (live) load(currentMissed(code, weeks, ids));
         })
         .catch(() => {
-          if (live) load(quizProgress()[code]?.missed ?? []);
+          if (live) load(currentMissed(code, weeks, quizProgress()[code]?.missed ?? []));
         });
     }
     const stop = watchStorage('quizProgress', refresh);
@@ -198,7 +202,7 @@ export function Practice({
       live = false;
       stop();
     };
-  }, [code]);
+  }, [code, weeks]);
   if (!weeks.length)
     return (
       <>
@@ -213,7 +217,7 @@ export function Practice({
       </>
     );
   const all = new Set(weeks.flatMap(w => w.ids)),
-    missed = misses(marks, legacy).filter(id => all.has(id) && !stale.has(id));
+    missed = misses(marks, legacy);
   const done = [...all].filter(id => marks[id]);
   return (
     <>

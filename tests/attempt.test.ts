@@ -8,10 +8,11 @@ import {
   watchAttempt,
 } from '@/lib/saved-attempt';
 import { advance, start, stray, timeNotice } from '@/lib/attempt';
-import { gradable, questionVersion, selectQuiz } from '@/lib/quiz';
+import { gradable, markable, questionId, questionVersion, selectQuiz } from '@/lib/quiz';
 import {
   continuation,
   currentMarks,
+  currentMissed,
   loadMarks,
   misses,
   persist,
@@ -321,6 +322,10 @@ function versioned(options: string[], answers: string[]) {
   };
   return { ...question, week: 1, version: questionVersion(question) };
 }
+function index(questions: ReturnType<typeof versioned>[]) {
+  const marked = questions.map(q => markable(q, 1));
+  return [{ week: 1, ids: marked.map(questionId), questions: marked }];
+}
 const before = versioned(['Jupiter', 'Mars'], ['A']);
 const reordered = versioned(['Mars', 'Jupiter'], ['B']);
 
@@ -330,11 +335,9 @@ it('asks again when a corrected question replaces one that was answered', () => 
   const week = start([before], 'week', 0);
   persist(code, 1, advance(week, { type: 'pick', index: 0 }, 1), week);
   expect(resumeWeek(code, [before]).answers['1-1']?.correct).toBe(true);
-  const index = (version: string) => [{ week: 1, ids: ['1-1'], versions: [version] }];
-  expect(currentMarks(code, index(before.version)).marks['1-1']?.correct).toBe(true);
-  const { marks, stale } = currentMarks(code, index(reordered.version));
-  expect(marks).toEqual({});
-  expect([...stale]).toEqual(['1-1']);
+  expect(currentMarks(code, index([before]))['1-1']?.correct).toBe(true);
+  expect(currentMarks(code, index([reordered]))).toEqual({});
+  expect(currentMissed(code, index([reordered]), ['1-1'])).toEqual([]);
   const again = resumeWeek(code, [reordered]);
   expect(again.phase.kind).toBe('practice');
   expect(again.answers).toEqual({});

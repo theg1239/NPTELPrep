@@ -35,13 +35,8 @@ export function start<Q extends QuizQuestion>(
   const answers: Record<string, Entry> = {};
   if (mode === 'week')
     for (const q of questions) {
-      const id = questionId(q),
-        saved = marks[id];
-      if (!saved || !filled(saved) || changed(q, saved) || !validResponse(q, saved)) continue;
-      const correct = grade(q, saved);
-      // Answers saved without a version may belong to an earlier question under this number.
-      if (saved.version === undefined && saved.correct && !correct) continue;
-      answers[id] = answered(q, { ...saved, correct });
+      const mark = savedMark(q, marks);
+      if (mark) answers[questionId(q)] = mark;
     }
   const at = questions.findIndex(q => !answers[questionId(q)]);
   return {
@@ -75,8 +70,38 @@ export function filled(answer?: ResponseValue) {
 export function changed(q: QuizQuestion, saved: { version?: string }) {
   return saved.version !== undefined && saved.version !== q.version;
 }
-export function answered(q: QuizQuestion, entry: Entry): Entry {
+export function answered<E extends Entry>(q: QuizQuestion, entry: E): E {
   return q.version === undefined ? entry : { ...entry, version: q.version };
+}
+/**
+ * The number an answer is saved under. A corrected set can number its questions again, so that may
+ * be another number of the same week.
+ */
+export function slot(marks: Marks, q: { week: number; number: number; version?: string }) {
+  const id = q.week + '-' + q.number,
+    own = marks[id],
+    { version } = q;
+  if (own && (own.version === undefined || own.version === version)) return id;
+  if (version === undefined) return own && id;
+  return Object.keys(marks).find(
+    key => key.startsWith(q.week + '-') && marks[key]?.version === version
+  );
+}
+/** Marks a saved answer again, or gives nothing when it no longer fits the question. */
+export function remark(q: QuizQuestion, saved: Entry): Mark | undefined {
+  if (!filled(saved) || changed(q, saved) || !validResponse(q, saved)) return;
+  const correct = grade(q, saved);
+  // It may belong to an earlier question under this number, or only one option could be picked then.
+  const outdated =
+    saved.version === undefined ||
+    (q.kind === 'choice' && q.multiple && saved.selectedOptions.length === 1);
+  if (saved.correct && !correct && outdated) return;
+  return answered(q, { ...saved, correct });
+}
+export function savedMark(q: QuizQuestion, marks: Marks) {
+  const at = slot(marks, q),
+    saved = at === undefined ? undefined : marks[at];
+  return saved && remark(q, saved);
 }
 export function validResponse(q: QuizQuestion, { text, selectedOptions }: ResponseValue) {
   if (q.kind === 'text') return selectedOptions.length === 0;

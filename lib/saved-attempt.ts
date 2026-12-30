@@ -1,5 +1,5 @@
-import { attemptSeed, grade, questionId, type QuizQuestion } from './quiz';
-import { answered, changed, filled, validResponse, type Attempt } from './attempt';
+import { attemptSeed, questionId, type QuizQuestion } from './quiz';
+import { answered, changed, filled, remark, validResponse, type Attempt } from './attempt';
 import { count, isCourseCode, record } from './validate';
 import { missedIds, readStorage, saveStorage } from './storage';
 
@@ -13,8 +13,16 @@ function snapshots(): Record<string, unknown>[] {
 function snapshotOf(key: string | undefined, state: Attempt<QuizQuestion>, name: string) {
   const { phase, answers, mode, at, questions } = state;
   const open = phase.kind !== 'result' && Object.values(answers).some(filled);
-  const ids = questions.map(questionId);
-  return { key, name, open, saved: Date.now(), phase, answers, mode, at, ids };
+  const ids = questions.map(questionId),
+    versions = questions.map(q => q.version);
+  return { key, name, open, saved: Date.now(), phase, answers, mode, at, ids, versions };
+}
+
+export function closeAttempt(key: string) {
+  saveStorage(
+    storageKey,
+    snapshots().map(s => (s['key'] === key ? { ...s, open: false } : s))
+  );
 }
 
 /** Puts an attempt first in the list every tab shares. Finished ones make way for the others. */
@@ -28,7 +36,7 @@ export function listAttempt(key: string, state: Attempt<QuizQuestion>, name = ''
 
 /** The quizzes and exams with answers that were not finished, latest first. */
 export function unfinished(code?: string) {
-  return snapshots().flatMap(({ key, name, open, saved, phase, mode, at, ids }) => {
+  return snapshots().flatMap(({ key, name, open, saved, phase, mode, at, ids, versions }) => {
     if (open !== true || typeof key !== 'string' || typeof name !== 'string') return [];
     const [course, attempt] = key.split(':');
     if (!isCourseCode(course) || attemptSeed(attempt) === undefined) return [];
@@ -36,6 +44,9 @@ export function unfinished(code?: string) {
     if (!count(saved) || !count(at) || !missedIds(ids) || at >= ids.length || !record(phase))
       return [];
     const exam = mode === 'exam';
+    const known: unknown[] = Array.isArray(versions) ? versions : [];
+    // The version finds a question again after the course has been given other numbers.
+    const list = ids.map((id, i) => (typeof known[i] === 'string' ? id + '.' + known[i] : id));
     const picked =
       mode === 'mistakes' ? 'review=' : (exam ? 'style=exam' : 'style=practice') + '&ids=';
     return {
@@ -47,7 +58,7 @@ export function unfinished(code?: string) {
       at,
       total: ids.length,
       expired: exam && count(phase['ends']) && Date.now() >= phase['ends'],
-      href: '/courses/' + course + '/quiz?' + picked + ids.join() + '&attempt=' + attempt,
+      href: '/courses/' + course + '/quiz?' + picked + list.join() + '&attempt=' + attempt,
     };
   });
 }
@@ -89,6 +100,20 @@ export function saveAttempt(key: string | undefined, state: Attempt<QuizQuestion
   }
 }
 
+function response(
+  value: unknown
+): value is { selectedOptions: number[]; text: string; correct?: boolean; version?: string } {
+  if (!record(value)) return false;
+  const { selectedOptions, text, correct, version } = value;
+  return (
+    typeof text === 'string' &&
+    Array.isArray(selectedOptions) &&
+    selectedOptions.every(count) &&
+    (correct === undefined || typeof correct === 'boolean') &&
+    (version === undefined || typeof version === 'string')
+  );
+}
+
 export function restoreAttempt<Q extends QuizQuestion>(
   key: string | undefined,
   initial: Attempt<Q>
@@ -99,56 +124,65 @@ export function restoreAttempt<Q extends QuizQuestion>(
   const saved =
     record(page) && page['key'] === key ? page : key && snapshots().find(s => s['key'] === key);
   if (!saved) return;
-  const { ids, phase, at, answers, mode } = saved;
+  const { ids, versions, phase, at, answers, mode } = saved;
   if (!missedIds(ids) || !count(at) || at >= ids.length || !record(phase) || !record(answers))
     return;
   if (mode !== initial.mode && mode !== 'mistakes') return;
-  const subset = new Set(ids);
-  const questions =
-    mode === 'mistakes'
-      ? initial.questions.filter(q => subset.has(questionId(q)))
-      : initial.questions;
+  const known: unknown[] = Array.isArray(versions) ? versions : [];
+  const placeOf = (q: Q) => {
+    const own = ids.indexOf(questionId(q));
+    if (q.version === undefined || (own >= 0 && known[own] === q.version)) return own;
+    const moved = ids.findIndex((id, i) => known[i] === q.version && id.startsWith(q.week + '-'));
+    return moved < 0 ? own : moved;
+  };
+  let questions =
+    mode === 'mistakes' ? initial.questions.filter(q => placeOf(q) >= 0) : initial.questions;
   // A question may have been taken out of the course since. The others must be in the same order.
-  const places = questions.map(q => ids.indexOf(questionId(q)));
+  const places = questions.map(placeOf);
   if (!places.length || places.some((place, i) => place <= (places[i - 1] ?? -1))) return;
   const next = places.findIndex(place => place >= at);
+  const ended = phase['kind'] === 'result';
+  if (ended) {
+    // A result says nothing about an answer to a question that has changed since.
+    questions = questions.filter((q, i) => {
+      const entry = answers[ids[places[i] ?? -1] ?? ''];
+      return !response(entry) || !filled(entry) || remark(q, entry);
+    });
+    // A week asks it again instead.
+    if (!questions.length || (mode === 'week' && questions.length < places.length)) return;
+  }
 
   const result: Attempt<Q> = {
     ...initial,
     questions,
     mode: mode === 'mistakes' ? mode : initial.mode,
-    at: next < 0 ? questions.length - 1 : next,
+    at: next < 0 || next >= questions.length ? questions.length - 1 : next,
     answers: mode === 'week' ? { ...initial.answers } : {},
   };
   if (phase['kind'] === 'result' && typeof phase['expired'] === 'boolean') {
     result.phase = { kind: 'result', expired: phase['expired'] };
   } else if (mode === 'exam' && phase['kind'] === 'exam' && count(phase['ends'])) {
-    result.phase = { kind: 'exam', ends: phase['ends'] };
+    // With the clock set back since, it would show more time than the exam has.
+    const { phase: fresh } = initial;
+    const most =
+      fresh.kind === 'exam'
+        ? fresh.ends + (ids.length - initial.questions.length) * 60000
+        : Infinity;
+    result.phase = { kind: 'exam', ends: Math.min(phase['ends'], most) };
   } else if (mode !== 'exam' && phase['kind'] === 'practice') {
     result.phase = { kind: 'practice' };
   } else return;
 
   for (const q of questions) {
     const id = questionId(q),
-      entry = answers[id];
-    if (!record(entry) || result.answers[id]) continue;
-    const { selectedOptions, text, correct, version } = entry;
-    if (
-      typeof text !== 'string' ||
-      !Array.isArray(selectedOptions) ||
-      !selectedOptions.every(count)
-    )
-      continue;
-    const answer = { selectedOptions, text };
-    if (typeof version === 'string' && changed(q, { version })) continue;
-    if (!validResponse(q, answer)) continue;
-    const checked =
-      result.phase.kind === 'result' ||
-      (result.phase.kind === 'practice' && typeof correct === 'boolean');
-    result.answers[id] = answered(
-      q,
-      checked && filled(answer) ? { ...answer, correct: grade(q, answer) } : answer
-    );
+      entry = answers[ids[placeOf(q)] ?? ''];
+    if (result.answers[id] || !response(entry)) continue;
+    if (changed(q, entry) || !validResponse(q, entry)) continue;
+    const { selectedOptions, text, correct } = entry;
+    const checked = ended || (result.phase.kind === 'practice' && correct !== undefined);
+    const answer =
+      checked && filled(entry) ? remark(q, entry) : answered(q, { selectedOptions, text });
+    if (answer) result.answers[id] = answer;
   }
   if (mode === 'week' && initial.phase.kind === 'result') return initial;
   return result;

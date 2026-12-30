@@ -236,7 +236,8 @@ export function Lectures({
         next = on
           ? latest.filter(id => id !== row.item.id && id !== row.transcript?.id)
           : [...new Set([...latest, row.item.id])];
-      if (!saveBookmarks(code, next)) return say('Could not save the change on this device.');
+      if (!saveBookmarks(code, next, materials))
+        return say('Could not save the change on this device.');
       set(next);
       say(on ? 'Removed from saved' : 'Saved');
     },

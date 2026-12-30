@@ -58,6 +58,7 @@ function entries<T>(key: string, valid: (value: unknown, id: string) => value is
 }
 
 type Progress = { score: number; total: number; missed: string[] };
+type Missed = { missed: string[]; versions?: Record<string, unknown> };
 
 export function missedIds(value: unknown): value is string[] {
   return (
@@ -122,12 +123,26 @@ export async function reviewIds(
   return [...missed];
 }
 
-export function recordMissed(course: string, missed: string[]) {
+export function recordMissed(course: string, missed: Missed) {
   const { all, entry } = quizRecord(course);
-  return saveStorage('quizProgress', { ...all, [course]: { ...entry, missed } });
+  return saveStorage('quizProgress', { ...all, [course]: { ...entry, ...missed } });
 }
 
-export function recordStudy(course: string, totalWeeks: number, activity: number | Progress) {
+/** The version each missed question had, by the number it had then. */
+export function missedVersions(course: string) {
+  const { versions } = quizRecord(course).entry,
+    result: Record<string, string> = {};
+  if (record(versions))
+    for (const [id, version] of Object.entries(versions))
+      if (missedIds([id]) && typeof version === 'string') result[id] = version;
+  return result;
+}
+
+export function recordStudy(
+  course: string,
+  totalWeeks: number,
+  activity: number | (Progress & Missed)
+) {
   const viewed = viewedWeeks(course);
   let saved = true;
   if (typeof activity === 'number') {
@@ -165,19 +180,52 @@ function bookmarkId(value: unknown): value is string {
   return typeof value === 'string' && /^[\w-]+$/.test(value);
 }
 
+function links(m: Material) {
+  return m.type === 'video' ? [m.url] : m.links.map(link => link.url);
+}
+
+/** The title and address of each saved lecture, as a new list can give its ID to another one. */
+function describe(course: string, saved: unknown[], shown: string[], materials: Material[]) {
+  const key = 'bookmarkDetails_' + course,
+    old = readStorage(key),
+    details: Record<string, unknown> = {};
+  for (const id of saved.filter(bookmarkId)) {
+    const m = shown.includes(id) && materials.find(m => m.id === id);
+    if (m) details[id] = { title: m.title, url: links(m)[0] ?? '' };
+    else if (record(old) && old[id]) details[id] = old[id];
+  }
+  if (JSON.stringify(old) !== JSON.stringify(details)) saveStorage(key, details);
+}
+
 export function loadBookmarks(course: string, materials: Material[] = []): string[] {
   const key = 'bookmarks_' + course;
   const saved = readStorage(key);
   if (!Array.isArray(saved)) return [];
-  const current = new Set(materials.map(m => m.id));
-  if (!materials.length || saved.every(id => current.has(id))) return saved.filter(bookmarkId);
+  if (!materials.length) return saved.filter(bookmarkId);
+  const details = readStorage('bookmarkDetails_' + course);
+  const known = record(details) ? details : {};
+  const current = new Set(
+    materials
+      .filter(m => {
+        const was = known[m.id];
+        return (
+          !record(was) ||
+          normalize(String(was['title'])) === normalize(m.title) ||
+          links(m).some(url => url === was['url'])
+        );
+      })
+      .map(m => m.id)
+  );
   const plan = readStorage('studyPlan_' + course);
   const tasks: unknown[] = record(plan) && Array.isArray(plan['tasks']) ? plan['tasks'] : [];
   const converted = saved.map((item: unknown) => {
     if (typeof item === 'string' && current.has(item)) return item;
+    const was = typeof item === 'string' ? known[item] : undefined;
     const hint = record(item)
       ? item
-      : tasks.find((t: unknown) => record(t) && t['materialId'] === item);
+      : record(was)
+        ? was
+        : tasks.find((t: unknown) => record(t) && t['materialId'] === item);
     const url = record(hint) ? hint['url'] : item;
     const title = record(hint) ? hint['title'] : item;
     if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
@@ -197,12 +245,19 @@ export function loadBookmarks(course: string, materials: Material[] = []): strin
   });
   const unique = [...new Set(converted)];
   if (converted.some((value, i) => value !== saved[i])) saveStorage(key, unique);
-  return unique.filter(bookmarkId);
+  // An ID that now belongs to another lecture must not show that one as saved.
+  const ids = unique
+    .filter(bookmarkId)
+    .filter(id => current.has(id) || !materials.some(m => m.id === id));
+  describe(course, unique, ids, materials);
+  return ids;
 }
 
-export function saveBookmarks(course: string, ids: string[]) {
+export function saveBookmarks(course: string, ids: string[], materials: Material[] = []) {
   const key = 'bookmarks_' + course;
   const saved = readStorage(key);
   const unmatched = Array.isArray(saved) ? saved.filter(item => !bookmarkId(item)) : [];
-  return saveStorage(key, [...ids, ...unmatched]);
+  if (!saveStorage(key, [...ids, ...unmatched])) return false;
+  describe(course, ids, ids, materials);
+  return true;
 }

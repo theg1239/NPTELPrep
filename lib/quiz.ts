@@ -239,6 +239,15 @@ export function questionVersion(question: Question) {
   return (hash >>> 0).toString(36);
 }
 
+/** What it takes to mark an answer. Only a typed one needs the wording of its question. */
+export function markable(question: Question, week: number): QuizQuestion {
+  const version = questionVersion(question);
+  if (question.kind === 'text') return { ...question, week, version };
+  const { kind, number, multiple, options, answers } = question;
+  const labels = options.map(({ label }) => ({ label, text: '' }));
+  return { kind, number, text: '?', multiple, options: labels, answers, week, version };
+}
+
 export function weekNumber(value: unknown) {
   return typeof value === 'string' && /^(0|[1-9]\d{0,8})$/.test(value) ? Number(value) : undefined;
 }
@@ -282,14 +291,22 @@ export function attemptSeed(value: unknown) {
   return typeof value === 'string' && /^[a-f0-9]{8}$/.test(value) ? parseInt(value, 16) : undefined;
 }
 
-function idList(value: string | string[]) {
-  return new Set(
-    typeof value === 'string' &&
-      value.length <= 16000 &&
-      /^\d{1,9}-\d{1,9}(,\d{1,9}-\d{1,9})*$/.test(value)
-      ? value.split(',')
-      : []
-  );
+/** Reads "1-4,1-7". With a version, as in "1-4.8ko2ab", a question is found under its new number. */
+function listed(value: string | string[], questions: QuizQuestion[]) {
+  const id = '\\d{1,9}-\\d{1,9}(?:\\.[a-z0-9]{1,9})?';
+  if (typeof value !== 'string' || value.length > 16000) return [];
+  if (!new RegExp(`^${id}(?:,${id})*$`).test(value)) return [];
+  const byId = new Map(questions.map(q => [questionId(q), q]));
+  const byVersion = value.includes('.')
+    ? new Map(questions.map(q => [q.week + '.' + questionVersion(q), q]))
+    : byId;
+  const found = value.split(',').flatMap(item => {
+    const [number = '', version] = item.split('.');
+    const own = byId.get(number);
+    if (own && (version === undefined || questionVersion(own) === version)) return own;
+    return byVersion.get(number.split('-')[0] + '.' + version) ?? own ?? [];
+  });
+  return [...new Set(found)];
 }
 
 /** The same for two copies of a question, which some courses set again in a later week. */
@@ -323,14 +340,11 @@ export function selectQuiz(
     .filter(a => raw === undefined || (!weeks.includes(undefined) && weeks.includes(a.week)))
     .flatMap(a => a.questions.filter(gradable).map(q => ({ ...q, week: a.week })));
   if (review !== undefined) {
-    const ids = idList(review);
-    return { mode: 'mistakes' as const, questions: questions.filter(q => ids.has(questionId(q))) };
+    const ids = new Set(listed(review, questions));
+    return { mode: 'mistakes' as const, questions: questions.filter(q => ids.has(q)) };
   }
   const mode = params['style'] === 'exam' ? ('exam' as const) : ('practice' as const);
-  if (resumed !== undefined) {
-    const byId = new Map(questions.map(q => [questionId(q), q]));
-    return { mode, questions: [...idList(resumed)].flatMap(id => byId.get(id) ?? []) };
-  }
+  if (resumed !== undefined) return { mode, questions: listed(resumed, questions) };
   if (typeof count !== 'string' || !['10', '20', '50', 'all'].includes(count))
     return { mode, questions: [] };
   const pool = questions.filter(q => !needsContext(q));
