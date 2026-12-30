@@ -70,6 +70,24 @@ function pipeCells(line: string) {
   );
 }
 
+/** The cells of a row, or none when the bars belong to |x|, to a norm or to a grammar such as A → a | b. */
+function spacedCells(line: string) {
+  const plain = line.replace(formula, '');
+  const mathematical = /→|->|::=|\|\||[^\s|]\|[^\s|]|(?:^|\s)\|[^\s|]+\|(?:\s|$)/.test(plain);
+  return mathematical ? [] : pipeCells(line);
+}
+
+/** A table without the rule under its header, whose first cell may be missing or doubled. */
+function plainTable(lines: string[], from: number) {
+  const header = spacedCells(lines[from] ?? '');
+  const columns = spacedCells(lines[from + 1] ?? '').length;
+  if (header.length < 3 || columns < 3) return null;
+  if (header.length === columns - 1) header.unshift('');
+  else if (header.length === columns + 1 && !header[0]) header.shift();
+  if (header.length !== columns) return null;
+  return { header, rows: rowsFrom(lines, from + 1, columns, spacedCells) };
+}
+
 function tabCells(line: string) {
   return line
     .trimEnd()
@@ -89,7 +107,8 @@ function rowsFrom(lines: string[], from: number, columns: number, cells: typeof 
 
 /** Splits text into lines, tables and programs. The code and tables of old scans are not marked. */
 export function textBlocks(text: string): Block[] {
-  const lines = splitOutsideMath(text, /\r?\n/g);
+  // A database prints its tables between lines such as +----+------+.
+  const lines = splitOutsideMath(text, /\r?\n/g).filter(line => !/^\+(?:-+\+)+$/.test(line.trim()));
   const blocks: Block[] = [];
   for (let i = 0; i < lines.length;) {
     const line = lines[i] ?? '';
@@ -99,6 +118,12 @@ export function textBlocks(text: string): Block[] {
       const rows = rowsFrom(lines, i + 2, header.length, pipeCells);
       blocks.push({ type: 'table', header, rows });
       i += 2 + rows.length;
+      continue;
+    }
+    const plain = plainTable(lines, i);
+    if (plain) {
+      blocks.push({ type: 'table', ...plain });
+      i += 1 + plain.rows.length;
       continue;
     }
     const end = codeEnd(lines, i);

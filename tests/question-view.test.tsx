@@ -195,3 +195,20 @@ it('drops choices that the scan ran together after the prompt', () => {
   expect(text('Sort 4 1 3', '4', '1', '3')).toBe('Sort 4 1 3');
   expect(text('Which loop ends?\ns = 1;\ns = 2;', 's = 1;', 's = 2;')).toBe('Which loop ends?');
 });
+
+it('draws a table that has bars but no rule, and leaves grammars and |x| alone', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  expect(html('S No | Item | X\n1 | Cash | 8000\n2 | Debtors | 16000\nFind X.')).toContain(
+    '<th>X</th></tr></thead><tbody><tr><td>1</td><td>Cash</td><td>8000</td></tr>'
+  );
+  expect(html('+--+----+---+\n| ID | A | B |\n+--+----+---+\n| 1 | 2 | 3 |\n+--+----+---+')).toBe(
+    html('ID | A | B\n1 | 2 | 3')
+  );
+  expect(html('| a | b | c |\n1 | 2 | 3 | 4')).toContain('<th></th><th>a</th>');
+  for (const text of [
+    'A→aAa | aAb | b\nB→BaB | bBa | b',
+    '0.18 for |X| <= 2,\n0.15 for 2 < |X| <= 4',
+    '||x + y|| = ||x|| + ||y||\n||x|| = ||y|| + ||z||',
+  ])
+    expect(html(text)).not.toContain('<table>');
+});
