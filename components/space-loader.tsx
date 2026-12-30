@@ -44,10 +44,10 @@ const SpaceLoader = ({ size = 100 }) => {
           key={i}
           className="absolute rounded-full bg-white"
           style={{
-            width: Math.random() * 2 + 1,
-            height: Math.random() * 2 + 1,
-            top: `${Math.random() * 100}%`,
-            left: `${Math.random() * 100}%`,
+            width: (((i * 37) % 101) / 101) * 2 + 1,
+            height: (((i * 59) % 97) / 97) * 2 + 1,
+            top: `${(((i * 13) % 17) / 17) * 100}%`,
+            left: `${(((i * 13) % 17) / 17) * 100}%`,
           }}
           variants={starVariants}
           animate="animate"

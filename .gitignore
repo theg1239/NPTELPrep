@@ -36,6 +36,7 @@ yarn-error.log*
 .wrangler/
 .cf/
 .cloudflare/
+.vinext/
 dist/
 .dev.vars*
 prisma/generated/

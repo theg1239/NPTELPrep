@@ -12,6 +12,7 @@ dist/
 .wrangler/
 .cf/
 .cloudflare/
+.vinext/
 .local/
 prisma/generated/
 

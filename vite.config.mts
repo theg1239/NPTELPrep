@@ -4,6 +4,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   define: {
+    __WORKER_BUILD_ID__: JSON.stringify(crypto.randomUUID()),
     'process.env.NEXT_PUBLIC_REQUIRE_AUTH_FOR_REPORTING': JSON.stringify(
       process.env.REQUIRE_AUTH_FOR_REPORTING ?? 'false'
     ),

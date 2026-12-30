@@ -16,11 +16,11 @@ const ParticleBackground = () => {
           key={i}
           className="animate-float absolute rounded-full bg-blue-500 opacity-20"
           style={{
-            top: `${Math.random() * 100}%`,
-            left: `${Math.random() * 100}%`,
-            width: `${Math.random() * 4 + 1}px`,
-            height: `${Math.random() * 4 + 1}px`,
-            animationDelay: `${Math.random() * 5}s`,
+            top: `${(((i * 37) % 101) / 101) * 100}%`,
+            left: `${(((i * 59) % 97) / 97) * 100}%`,
+            width: `${(((i * 13) % 17) / 17) * 4 + 1}px`,
+            height: `${(((i * 13) % 17) / 17) * 4 + 1}px`,
+            animationDelay: `${((i % 7) / 7) * 5}s`,
           }}
         />
       ))}

@@ -2,7 +2,6 @@
   "name": "nptelprep",
   "version": "1.0.0",
   "private": true,
-  "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "prisma generate && cf build --mode preview && next typegen",
