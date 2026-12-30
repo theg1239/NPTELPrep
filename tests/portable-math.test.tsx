@@ -21,8 +21,10 @@ it('writes styled letters as characters, since Chrome ignores mathvariant', () =
   expect(draw('\\mathrm{d}x')).toContain('<mi mathvariant="normal">d</mi>');
 });
 it('uses accents that Safari keeps close to the letter', () => {
-  expect(draw('\\dot{x}')).toContain('<mi>x</mi><mo lspace="0" rspace="0">.</mo></mover>');
-  expect(draw('\\ddot{x}')).toContain('>..</mo></mover>');
+  expect(draw('\\dot{x}')).toContain(
+    '<mi>x</mi><mrow><mo lspace="0" rspace="0">.</mo><mspace depth="0.08em"></mspace></mrow></mover>'
+  );
+  expect(draw('\\ddot{x}')).toContain('>..</mo><mspace depth="0.08em">');
   expect(draw('\\vec{F}')).toContain('>→</mo></mover>');
   expect(draw('\\underline{x}')).toContain('‾</mo></munder>');
 });
@@ -41,4 +43,25 @@ it('stacks what is written above and below another symbol', () => {
   expect(draw('\\dddot{x}').match(/<mrow>/g)?.length).toBe(
     draw('\\dddot{x}').match(/<\/mrow>/g)?.length
   );
+});
+it('keeps the two signs of >> and << together', () => {
+  expect(draw('R >> r')).toContain('>&gt;&gt;</mo>');
+  expect(draw('a << b')).toContain('>&lt;&lt;</mo>');
+  expect(draw('a < b > c')).not.toMatch(/(&[lg]t;){2}/);
+});
+it('leaves a thin space around the name of a function, but none before a bracket', () => {
+  const spaced = (formula: string) =>
+    draw(formula)
+      .replace(/<mspace width="0.1667em">/g, ' ')
+      .replace(/<[^>]+>|\u2061/g, '');
+  expect(spaced('l_1\\cos\\theta_1')).toBe('l1 cos θ1');
+  expect(spaced('\\cos(x)\\sin x')).toBe('cos(x) sin x');
+  expect(spaced('\\sin^2 x')).toBe('sin2 x');
+  expect(spaced('\\sin^{2}(x)')).toBe('sin2(x)');
+  expect(spaced('\\arg\\min_L x')).toBe('arg minL x');
+  expect(spaced('\\frac{1}{\\log_2 n}')).toBe('1log2 n');
+  expect(spaced('\\frac{a}{\\log_2}')).toBe('alog2');
+  expect(spaced('\\ln\\left(\\frac{a}{b}\\right)')).toBe('ln(ab)');
+  expect(spaced('\\left(a\\right)\\cos x')).toBe('(a) cos x');
+  expect(spaced('xy + z')).toBe('xy+z');
 });

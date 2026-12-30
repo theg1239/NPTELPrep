@@ -2128,9 +2128,13 @@ main {
   flex: 1 0 auto;
 }
 
+.math {
+  white-space: nowrap;
+}
 /* A long formula scrolls in its own box. As a flex box it stays on the baseline of the text. */
 .math.wide {
   display: inline-flex;
+  align-items: baseline;
   max-width: 100%;
   padding-block: 0.2em;
   overflow: auto hidden;
@@ -2139,6 +2143,7 @@ main {
 @media (max-width: 600px) {
   .math.long {
     display: inline-flex;
+    align-items: baseline;
     max-width: 100%;
     padding-block: 0.2em;
     overflow: auto hidden;

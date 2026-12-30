@@ -35,10 +35,11 @@ function letter(char: string, style: string) {
 }
 
 // Safari stacks an accent by the full height of its character, so one drawn high in its box floats
-// far above the letter. These are drawn low in theirs.
+// far above the letter. These are drawn low in theirs, and dots need a gap or they touch the letter.
+const gap = '<mspace depth="0.08em"></mspace>';
 const accents: Record<string, string> = {
-  '˙': '<mo lspace="0" rspace="0">.</mo>',
-  '¨': '<mo lspace="0" rspace="0">..</mo>',
+  '˙': `<mrow><mo lspace="0" rspace="0">.</mo>${gap}</mrow>`,
+  '¨': `<mrow><mo lspace="0" rspace="0">..</mo>${gap}</mrow>`,
   '\u20d7': '<mo lspace="0" rspace="0" stretchy="false" mathsize="70%">→</mo>',
 };
 
@@ -59,9 +60,42 @@ function bars(math: string) {
   return parts.join('');
 }
 
+const functionName =
+  /^(?:<m(?:sub|sup|subsup|under|underover)><mrow>)?<mi[^>]*>[^<]+<\/mi><mo>\u2061<\/mo>/;
+const setsOwnSpace = /^(?:<mrow>)*<m(?:o|space)\b|^<mtext>\s/;
+
+// Browsers run cos and min into what stands beside them. TeX leaves a thin space there, though not
+// before a bracket.
+function spaceNames(math: string) {
+  const parts = math.split(/(?=<)/);
+  const open: { tag: string; at: number; last?: 'name' | 'term' | undefined }[] = [];
+  return parts
+    .map((part, at) => {
+      const tag = /^<(\w+)/.exec(part)?.[1];
+      const parent = open.at(-1);
+      if (tag) {
+        open.push({ tag, at });
+        if (parent?.tag !== 'mrow' || !parent.last) return part;
+        const next = parts.slice(at, at + 8).join('');
+        const apart = parent.last === 'name' ? !setsOwnSpace.test(next) : functionName.test(next);
+        return apart ? '<mspace width="0.1667em"></mspace>' + part : part;
+      }
+      const closed = open.pop();
+      const row = open.at(-1);
+      if (!closed || !row) return part;
+      const drawn = parts.slice(closed.at, at).join('');
+      if (closed.tag === 'mo')
+        row.last = drawn.endsWith('\u2061') ? 'name' : /[)\]]$/.test(drawn) ? 'term' : undefined;
+      else if (/^<(?:mspace|mtext>\s)/.test(drawn)) row.last = undefined;
+      else row.last = closed.tag !== 'mi' && functionName.test(drawn) ? 'name' : 'term';
+      return part;
+    })
+    .join('');
+}
+
 export function portable(math: string) {
   return (
-    bars(math)
+    bars(spaceNames(math))
       .replace(
         /<(m[ion]|mtext) mathvariant="([\w-]+)">([^<]+)</g,
         (whole, tag: string, style: string, text: string) => {
@@ -74,6 +108,11 @@ export function portable(math: string) {
       .replace(
         /<mo(?: stretchy="true")?>([˙¨\u20d7])<\/mo>(?=<\/mover>)/g,
         (whole, accent: string) => accents[accent] ?? whole
+      )
+      // Two signs in a row, as in R >> r, are one operator.
+      .replace(
+        /<mo>(&[lg]t;)<\/mo><mo>\1<\/mo>/g,
+        '<mo lspace="0.2778em" rspace="0.2778em">$1$1</mo>'
       )
       // Letters and operators hold text only. Anything stacked inside one is drawn flat.
       .replace(/<m[io](?: [^>]*)?>(?=<m)/g, '<mrow>')

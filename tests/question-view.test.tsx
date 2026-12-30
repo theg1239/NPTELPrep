@@ -25,6 +25,7 @@ it('draws subscripts and superscripts, and leaves other tags as written', () => 
       '<sup role="math" aria-label="superscript 2">2</sup></sup> + <i>L</i><sub>a</sub>'
   );
   expect(html('$\\nabla<sup>2</sup>U$')).toContain('<msup>');
+  expect(html('We went to a <u>fancy</u> place')).toBe('We went to a <u>fancy</u> place');
   expect(html('The <sub> tag, a <b>b and <sup onclick=x>1</sup>')).toBe(
     'The &lt;sub&gt; tag, a &lt;b&gt;b and &lt;sup onclick=x&gt;1&lt;/sup&gt;'
   );
@@ -100,6 +101,20 @@ it('spaces a leading minus as a sign and boxes only a formula that may not fit',
     html('$\\begin{bmatrix} -6 & 1 & 0 & 0 & 0 & -20 & 0 & -10 & 0 & 0 \\end{bmatrix}$')
   ).toContain('math wide');
   expect(html('$' + 'a + '.repeat(40) + 'b$')).toContain('math wide');
+});
+
+it('keeps the punctuation beside a formula in its box, so that it cannot wrap alone', () => {
+  const html = (text: string) =>
+    renderToStaticMarkup(<>{courseText(text)}</>)
+      .replace(/<span class="katex">(.*?)<\/span>/g, '$1')
+      .replace(/<math.*?<\/math>/g, 'M');
+  expect(html('Area (in $m^2$), of $x$. Next')).toBe(
+    'Area (in <span class="math">M),</span> of <span class="math">M.</span> Next'
+  );
+  expect(html('at ($x$, $y$)')).toBe(
+    'at <span class="math">(M,</span> <span class="math">M)</span>'
+  );
+  expect(html('($\\bad{$, \\$5.')).toBe('($\\bad{$, $5.');
 });
 
 it('keeps the indentation and line breaks of a program', () => {
