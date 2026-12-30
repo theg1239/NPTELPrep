@@ -52,6 +52,25 @@ it('gives flashcards an h1 heading and pressed state on the card button', () => 
   expect(html).toContain('aria-pressed="false"');
 });
 
+it('gives answers pages a quiz link in the top toolbar', () => {
+  const [course] = courses;
+  const week = course.assignments[0];
+  if (!week) throw Error('Missing week fixture');
+  const html = renderToStaticMarkup(
+    <Reader
+      code={course.code}
+      name={course.name}
+      weeks={course.weeks}
+      week={week.week}
+      cards={false}
+      questions={week.questions.map(presentQuestion)}
+    />
+  );
+  const toolbar = html.split('<ol class="wrongs">')[0] ?? '';
+  expect(toolbar).toContain(`href="/courses/${course.code}/week/${week.week}"`);
+  expect(toolbar).toContain('Take quiz');
+});
+
 it('gives repeated report and lecture action buttons distinct accessible names', () => {
   const reportHtml = renderToStaticMarkup(<Report code="106106126" week={1} number={3} />);
   expect(reportHtml).toContain('aria-label="Report question 3"');

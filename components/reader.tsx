@@ -135,6 +135,11 @@ export function Reader({
           )}
         </button>
         <span className="gap" />
+        {!cards && (
+          <Go soon className="btn" href={base + '/week/' + week}>
+            Take quiz
+          </Go>
+        )}
         {next !== undefined && (
           <Go soon className="btn quiet" href={path(next)}>
             Next week

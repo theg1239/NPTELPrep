@@ -1516,9 +1516,6 @@ dialog .none {
   .tools.tasks-filter .seg {
     flex: 1 1 0;
   }
-  .qhead + .tools {
-    flex-wrap: nowrap;
-  }
   .qhead + .tools .btn {
     padding: 0 14px;
   }
@@ -1751,15 +1748,10 @@ textarea {
     flex-basis: calc(16.66% - 5px);
   }
   .qhead + .tools .sel {
-    flex-basis: 90px;
+    flex: 0 1 auto;
   }
   .qhead + .tools .btn {
-    padding-inline: 10px;
-  }
-  .qhead + .tools select {
-    padding-left: 8px;
-    padding-right: 22px;
-    background-position: right 5px center;
+    padding-inline: 12px;
   }
 }
 @media (max-width: 349px) {
