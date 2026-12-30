@@ -31,19 +31,65 @@ const program = [
   /^\s*(?:public|private|protected|static|final|virtual|inline|typedef|struct|class|enum|namespace|template)\b.*[;{(]/,
   /^\s*(?:unsigned |const )?(?:int|void|char|float|double|long|short|bool|boolean|String|auto)\b[\w\s*&<>[\]]*(?:[=(;,]|$)/,
   /^\s*(?:for|while|if|switch|printf|scanf|cout|cin)\s*(?:\(|<<|>>).*[;{)]/,
-  /^\s*(?:def \w+\(|(?:for|while|if|elif) .*:\s*(?:#.*)?$)/,
-  /^\s*(?:using namespace \w|import [\w.*]+;?\s*$|from \w+ import |module \w+\s*\()/,
+  /^\s*(?:for|while)\s+[\w=,\s]+\{\s*$/,
+  /^\s*(?:def \w+\(|class \w+(?:\([^)]*\))?:|(?:for|while|if|elif) .*:\s*(?:#.*)?$)/,
+  /^\s*(?:using namespace \w|import [\w.*]+(?: as \w+)?;?\s*$|from [\w.]+ import |module \w+\s*\(|library\(\w+\)\s*$)/,
+  /^\s*print\s*\(/,
+  /^\s*[\w.]+\s*<-\s*(?!.*\?\s*$)(?!.*\band\s*$)\S/,
+  /^\s*(?:wire|reg|assign)\b.*;\s*$/,
 ];
 // Lines that belong to a program when one is around them.
 const statement = [
   /[;{]\s*(?:(?:\/\/|\/\*|#).*)?$/,
   /^\s*(?:\/\/|\}|\{)/,
   /^\s*(?:else|do|try|begin|end|endmodule|public|private|protected)\s*:?\s*$/,
-  /^\s*(?:return|print|import|elif|else if|except|finally)\b/,
-  /^\s*[\w.[\]]+\s*[-+*/]?=(?!=)/,
+  /^\s*(?:return|print|import|from|elif|else if|except|finally)\b/,
+  /^\s*[\w.[\]'"]+(?:\s*,\s*[\w.[\]'"]+)*\s*[-+*/]?=(?!=)/,
+  /^\s*['"][^'"]+['"]\s*:/,
+  /^\s*[\w.]+\s*<-/,
   /^\s*[\w.]+\(.*\)\s*$/,
 ];
 const indented = /^(?: {2,}|\t)\s*\S/;
+
+const sqlStart =
+  /^\s*(?:CREATE\s+(?:TABLE|VIEW|INDEX)|ALTER\s+TABLE|DROP\s+(?:TABLE|VIEW)|INSERT\s+INTO|DELETE\s+FROM|EXEC\s+SQL)\b/i;
+const sqlClause =
+  /^\s*(?:\(?\s*SELECT|FROM|WHERE|GROUP\s+BY|HAVING|ORDER\s+BY|VALUES|SET|MODIFY|UNION|INTERSECT|EXCEPT|(?:(?:LEFT|RIGHT|INNER|OUTER)\s+)?JOIN|DECLARE|END_EXEC|INTO)\b/i;
+
+function sqlEnd(lines: string[], from: number) {
+  const first = lines[from] ?? '';
+  const second = lines[from + 1] ?? '';
+  const starts =
+    sqlStart.test(first) ||
+    (/^\s*SELECT\b/i.test(first) && /^\s*FROM\b/i.test(second)) ||
+    (/^\s*UPDATE\s+\w+\s*$/i.test(first) && /^\s*SET\b/i.test(second));
+  if (!starts) return from;
+  const inside = (i: number) => {
+    const l = lines[i] ?? '';
+    return (
+      !/[.?]\s*$/.test(l) &&
+      (sqlStart.test(l) ||
+        sqlClause.test(l) ||
+        indented.test(l) ||
+        /^\s*\(/.test(l) ||
+        /[,;)]\s*$/.test(l))
+    );
+  };
+  let end = from + 1;
+  for (let i = from + 1; i < lines.length; i++) {
+    if (inside(i)) end = i + 1;
+    else if (
+      i > end ||
+      !(
+        lines[i]?.trim() === '' &&
+        (sqlStart.test(lines[i + 1] ?? '') ||
+          (/^\s*SELECT\b/i.test(lines[i + 1] ?? '') && /^\s*FROM\b/i.test(lines[i + 2] ?? '')))
+      )
+    )
+      break;
+  }
+  return end > from + 1 ? end : from;
+}
 
 function codeEnd(lines: string[], from: number) {
   const line = (i: number) => (lines[i] ?? '').replace(/^\d+: ?/, '');
@@ -134,7 +180,7 @@ export function textBlocks(text: string): Block[] {
       i += 1 + plain.rows.length;
       continue;
     }
-    const end = codeEnd(lines, i);
+    const end = codeEnd(lines, i) > i ? codeEnd(lines, i) : sqlEnd(lines, i);
     if (end > i) {
       blocks.push({ type: 'code', text: lines.slice(i, end).join('\n') });
       i = end;

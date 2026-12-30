@@ -117,6 +117,15 @@ it('keeps the indentation and line breaks of a program', () => {
   );
   expect(fenced).toContain('<pre>int x = 1;\n\nreturn x;</pre>');
   expect(fenced).not.toContain('```');
+  const sql = renderToStaticMarkup(
+    <>{courseText('Query:\nSELECT name\nFROM student\n    WHERE id = 1;\nSelect the right answer.')}</>
+  );
+  expect(sql).toContain('<pre>SELECT name\nFROM student\n    WHERE id = 1;</pre>');
+  expect(sql).toContain('<br/>Select the right answer.');
+  const py = renderToStaticMarkup(
+    <>{courseText('Output?\nimport numpy as np\na, b = np.array([1]), 2\nprint(a)')}</>
+  );
+  expect(py).toContain('<pre>import numpy as np\na, b = np.array([1]), 2\nprint(a)</pre>');
   const sets = 'Let\nL1 = {w | w is even}\nL2 = {w | w is odd}\nWhich is regular?';
   expect(renderToStaticMarkup(<>{courseText(sets)}</>)).not.toContain('<pre>');
 });
