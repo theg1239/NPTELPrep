@@ -1,3 +1,4 @@
+import type { Viewport } from 'next';
 import { getCatalog } from '@/lib/course-store';
 import { subjectCounts, subjectOf, subjectPath, subjects } from '@/lib/subjects';
 import { clean, many, sortCourses } from '@/lib/catalog';
@@ -12,6 +13,8 @@ export const metadata = page(
   'NPTELPrep: NPTEL assignment answers, quizzes and lectures',
   'Practise past NPTEL assignments week by week. Take each week as a quiz, read the questions with answers, and find lecture videos and transcripts. Free.'
 );
+// The keyboard goes over the page. Were the page made shorter, the search box would move on a tap.
+export const viewport: Viewport = { interactiveWidget: 'resizes-visual' };
 export default async function Home() {
   const { courses } = await getCatalog(),
     counts = subjectCounts(courses);
