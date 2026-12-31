@@ -134,33 +134,49 @@ export function listAttempt(key: string, state: Attempt<QuizQuestion>, name = ''
   return false;
 }
 
-/** The quizzes and exams with answers that were not finished, latest first. */
-export function unfinished(code?: string) {
-  return snapshots().flatMap(({ key, name, open, saved, phase, mode, at, ids, versions }) => {
-    if (open !== true || typeof key !== 'string' || typeof name !== 'string') return [];
-    const [course, attempt] = key.split(':');
-    if (!isCourseCode(course) || attemptSeed(attempt) === undefined) return [];
-    if (code && code !== course) return [];
-    if (!count(saved) || !count(at) || !missedIds(ids) || at >= ids.length || !record(phase))
-      return [];
-    const exam = mode === 'exam';
-    const known: unknown[] = Array.isArray(versions) ? versions : [];
-    // The version finds a question again after the course has been given other numbers.
-    const list = ids.map((id, i) => (typeof known[i] === 'string' ? id + '.' + known[i] : id));
-    const picked =
-      mode === 'mistakes' ? 'review=' : (exam ? 'style=exam' : 'style=practice') + '&ids=';
-    return {
+/** Reads a saved quiz or exam, with the address that brings its own questions up again. */
+function listing(snapshot: Record<string, unknown>) {
+  const { key, name, open, saved, phase, mode, at, ids, versions } = snapshot;
+  if (typeof key !== 'string' || typeof name !== 'string') return [];
+  const [course, attempt] = key.split(':');
+  if (!isCourseCode(course) || attemptSeed(attempt) === undefined) return [];
+  if (!count(saved) || !count(at) || !missedIds(ids) || at >= ids.length || !record(phase))
+    return [];
+  const exam = mode === 'exam';
+  const known: unknown[] = Array.isArray(versions) ? versions : [];
+  // The version finds a question again after the course has been given other numbers.
+  const list = ids.map((id, i) => (typeof known[i] === 'string' ? id + '.' + known[i] : id));
+  const picked =
+    mode === 'mistakes' ? 'review=' : (exam ? 'style=exam' : 'style=practice') + '&ids=';
+  return [
+    {
       key,
       course,
       name,
       saved,
+      open: open === true,
       title: exam ? 'Exam' : mode === 'mistakes' ? 'Mistakes' : 'Quiz',
       at,
       total: ids.length,
+      versions: known.filter(version => typeof version === 'string'),
       expired: exam && count(phase['ends']) && Date.now() >= phase['ends'],
       href: '/courses/' + course + '/quiz?' + picked + list.join() + '&attempt=' + attempt,
-    };
-  });
+    },
+  ];
+}
+
+/** The quizzes and exams with answers that were not finished, latest first. */
+export function unfinished(code?: string) {
+  return snapshots()
+    .flatMap(listing)
+    .filter(({ open, course }) => open && (!code || code === course));
+}
+
+/** A quiz or exam by its key, also once it is finished. */
+export function savedQuiz(key: string) {
+  return snapshots()
+    .filter(s => s['key'] === key)
+    .flatMap(listing)[0];
 }
 
 export function saveAttempt(key: string | undefined, state: Attempt<QuizQuestion>, name = '') {

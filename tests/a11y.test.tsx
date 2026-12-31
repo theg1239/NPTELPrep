@@ -574,16 +574,28 @@ it('opens the task sheet with the chosen lecture before the rest of a long menu'
 });
 
 it('links planner tasks to their lecture or week when that item exists in the course', () => {
-  const valid = new Set(['week-2', 'lecture-12', 'course-book']);
-  expect(taskHref('106105191', 'week-2', valid)).toBe('/courses/106105191/week/2');
-  expect(taskHref('106105191', 'lecture-12', valid)).toBe(
-    '/courses/106105191/lectures?material=lecture-12'
-  );
-  expect(taskHref('106105191', 'course-book', valid)).toBe(
-    '/courses/106105191/lectures?material=course-book'
-  );
-  expect(taskHref('106105191', '', valid)).toBeUndefined();
-  expect(taskHref('106105191', 'lecture-99', valid)).toBeUndefined();
+  const sources = [
+    { id: 'week-2', title: 'Week 2 questions' },
+    { id: 'lecture-11', title: 'Graphs' },
+    { id: 'lecture-12', title: 'Trees' },
+    { id: 'lecture-13', title: 'Lecture 13: Revision' },
+    { id: 'lecture-14', title: 'Lecture 14: Revision' },
+    { id: 'course-book', title: 'Course book' },
+  ];
+  const href = (materialId: string, title: string) =>
+    taskHref('106105191', { materialId, title }, sources)?.replace('/courses/106105191', '');
+  expect(href('week-2', 'Week 2 questions')).toBe('/week/2');
+  expect(href('week-2', 'Finish this')).toBe('/week/2');
+  expect(href('lecture-12', 'Trees')).toBe('/lectures?material=lecture-12');
+  expect(href('course-book', 'Course book')).toBe('/lectures?material=course-book');
+  expect(href('', 'Trees')).toBeUndefined();
+  expect(href('lecture-99', 'Sorting')).toBeUndefined();
+  // The list has been numbered again since the task was added.
+  expect(href('lecture-12', 'Graphs')).toBe('/lectures?material=lecture-11');
+  expect(href('lecture-99', 'Lecture 10 : Graphs')).toBe('/lectures?material=lecture-11');
+  // The student's own title, and one that two lectures have.
+  expect(href('lecture-12', 'Watch again')).toBe('/lectures?material=lecture-12');
+  expect(href('lecture-12', 'Revision')).toBe('/lectures?material=lecture-12');
 });
 
 it('renders every lecture on the server so search engines and deep links see the whole list', () => {
