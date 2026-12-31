@@ -89,12 +89,15 @@ function Result({
   weeks,
   state,
   whole,
+  inWeek,
   send,
 }: {
   code: string;
   weeks: number[];
   state: State;
   whole: boolean;
+  /** On a week's page, also after its mistakes were retried there. */
+  inWeek: boolean;
   send: (event: Event) => void;
 }) {
   const wrong = state.questions.filter(q => state.answers[questionId(q)]?.correct === false);
@@ -103,7 +106,7 @@ function Result({
     skipped = n - score - wrong.length;
   const [view, set] = useState<'mistakes' | 'all'>(wrong.length || !skipped ? 'mistakes' : 'all');
   const week = state.questions[0]?.week;
-  const next = state.mode === 'week' && week !== undefined ? weeks.find(w => w > week) : undefined;
+  const next = inWeek && week !== undefined ? weeks.find(w => w > week) : undefined;
   const rows = view === 'all' ? state.questions : wrong;
   // Drawing hundreds of questions holds up the tap that asked for them. The first ones fill the
   // screen, and the rest follow a few at a time. After Back they are all needed to find the place.
@@ -550,7 +553,14 @@ export function Quiz({
       </noscript>
       <Strip ready={ready} state={state} send={send} />
       {ended ? (
-        <Result state={state} weeks={weeks} code={code} whole={restored} send={send} />
+        <Result
+          state={state}
+          weeks={weeks}
+          code={code}
+          whole={restored}
+          inWeek={mode === 'week'}
+          send={send}
+        />
       ) : (
         <>
           {(state.mode !== 'week' || state.questions.length > 12) && (

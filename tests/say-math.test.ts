@@ -48,3 +48,20 @@ it('reads a question with its formulas and powers aloud', () => {
     'Mass of K sub 2 O (ρ) in g m superscript minus 3 end superscript. Answer: 5'
   );
 });
+it('reads aloud the options that the right one refers to', () => {
+  const read = (options: string[]) =>
+    spoken({
+      kind: 'choice',
+      number: 1,
+      text: 'Heat travels by',
+      multiple: false,
+      answers: ['C'],
+      options: options.map((text, i) => ({ label: 'ABC'.charAt(i), text })),
+    }).text;
+  expect(read(['radiation', 'convection', 'both (a) and (b)'])).toBe(
+    'Heat travels by. Answer: both (a) and (b): radiation, convection'
+  );
+  expect(read(['radiation', 'convection', 'conduction'])).toBe(
+    'Heat travels by. Answer: conduction'
+  );
+});

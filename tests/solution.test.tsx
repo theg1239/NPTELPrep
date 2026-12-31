@@ -120,3 +120,59 @@ it('tells the student when a single-choice question accepts more than one option
   const multi = presentQuestion({ ...base, multiple: true });
   expect(renderToStaticMarkup(<Solution q={multi} />)).not.toContain('any one counts');
 });
+
+function review(options: string[], answers: string[], picked?: number, multiple = false) {
+  const q = presentQuestion({
+    kind: 'choice',
+    multiple,
+    number: 1,
+    text: 'Which are fruit?',
+    options: options.map((text, i) => ({ label: 'ABCDE'.charAt(i), text })),
+    answers,
+  });
+  const mistake = picked === undefined ? undefined : { selectedOptions: [picked], text: '' };
+  return Array.from(
+    renderToStaticMarkup(<Solution q={q} mistake={mistake} />).matchAll(/>([^<]+)/g),
+    match => match[1]
+  ).join('');
+}
+
+it('says what the options are that the right one refers to', () => {
+  const both = ['Apple', 'Pear', 'Stone', 'Both a and b'];
+  expect(review(both, ['D'])).toBe('Right answer: D. Both a and bA. AppleB. Pear');
+  expect(review(both, ['A'], 3)).toBe(
+    'Right answer: A. AppleYour answer, wrong: D. Both a and bA. AppleB. Pear'
+  );
+  for (const text of [
+    'Both (A) & (B)',
+    'a. and b.',
+    'Both ‘a’ and ‘b’ are correct',
+    'Only A and B',
+  ])
+    expect(review(['Apple', 'Pear', 'Stone', text], ['D'])).toContain('A. AppleB. Pear');
+  expect(review(['Apple', 'Pear', 'Plum', 'All of the above.'], ['D'])).toContain(
+    'A. AppleB. PearC. Plum'
+  );
+  expect(review(['Apple', 'Pear', 'Both A and B', 'All of these'], ['D'])).toBe(
+    'Right answer: D. All of theseA. AppleB. Pear'
+  );
+});
+
+it('keeps the review short when an option needs no explaining', () => {
+  expect(review(['Apple', 'Stone', 'Sand', 'None of the above'], ['D'])).toBe(
+    'Right answer: D. None of the above'
+  );
+  expect(review(['Vitamin A and B', 'Stone'], ['A'])).toBe('Right answer: A. Vitamin A and B');
+  // Every option it names already has a line.
+  expect(review(['Apple', 'Pear', 'All of the above'], ['A', 'B', 'C'], 0, true)).toBe(
+    'Right answer: A. AppleRight answer: B. Pear (missed)Right answer: C. All of the above (missed)'
+  );
+  // The letters are those of statements in the question.
+  expect(review(['Only A', 'Only B', 'Both A and B', 'Neither A nor B'], ['C'])).toBe(
+    'Right answer: C. Both A and B'
+  );
+  expect(
+    review(['Statement A is true and Statement B is false', 'Pear', 'Both A and B are true'], ['C'])
+  ).toBe('Right answer: C. Both A and B are true');
+  expect(review(['A, B, C', 'B, A, C', 'C, B, A'], ['A'])).toBe('Right answer: A. A, B, C');
+});

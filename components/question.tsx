@@ -1,6 +1,7 @@
 'use client';
 import { useState, type ReactNode } from 'react';
 import type { ResponseValue } from '@/lib/attempt';
+import { namedOptions } from '@/lib/named-options';
 import type { QuestionView } from '@/lib/question-view';
 import { record } from '@/lib/validate';
 import { Go } from './go';
@@ -115,6 +116,7 @@ export function Note({ q, hidden = false }: { q: QuestionView; hidden?: boolean 
     </div>
   );
 }
+type Option = Extract<QuestionView, { kind: 'choice' }>['options'][number];
 export function Solution({
   q,
   mistake,
@@ -139,14 +141,26 @@ export function Solution({
         <Note q={q} />
       </>
     );
-  const lines = q.options.map((o, i) => {
-    const right = q.answers.includes(o.label);
-    const selected = mistake?.selectedOptions.includes(i);
-    if (!right && !selected) return null;
+  const isRight = (o: Option) => q.answers.includes(o.label);
+  const isPicked = (o: Option) => !!mistake?.selectedOptions.includes(q.options.indexOf(o));
+  const written = (o: Option) => (
+    <>
+      {o.label}. {q.choices[q.options.indexOf(o)]}
+    </>
+  );
+  const shown = q.options.filter(o => isRight(o) || isPicked(o));
+  const lines = shown.map(o => {
+    const named = namedOptions(q, o);
     return (
-      <AnswerLine key={o.label} bad={!right}>
-        {o.label}. {q.choices[i]}
-        {mistake && q.multiple && !selected && ' (missed)'}
+      <AnswerLine key={o.label} bad={!isRight(o)}>
+        {written(o)}
+        {mistake && q.multiple && !isPicked(o) && ' (missed)'}
+        {!named.every(other => shown.includes(other)) &&
+          named.map(other => (
+            <div key={other.label} className="named">
+              {written(other)}
+            </div>
+          ))}
       </AnswerLine>
     );
   });

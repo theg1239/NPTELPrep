@@ -366,6 +366,15 @@ input::-webkit-search-cancel-button {
 .rows .t {
   flex: 1;
 }
+/* The count goes below a name whose longest word needs the room. */
+.rows a:has(> b.t) {
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.rows b.t {
+  min-width: min-content;
+  overflow-wrap: break-word;
+}
 .rows small {
   display: block;
   margin-top: 2px;
@@ -496,9 +505,10 @@ input::-webkit-search-cancel-button {
 }
 .qhead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 0 16px;
   min-height: 72px;
   padding-block: 8px;
 }
@@ -738,7 +748,7 @@ img {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 10px 16px;
   margin-top: 24px;
 }
@@ -812,7 +822,8 @@ sub {
   }
   .subs {
     gap: 2px;
-    grid-template-columns: repeat(auto-fill, minmax(max(50% - 2px, 8.6rem), 1fr));
+    /* Android apps can enlarge the text alone. Of all units only ch follows it. */
+    grid-template-columns: repeat(auto-fill, minmax(max(50% - 2px, 17ch), 1fr));
   }
   .subs :is(button, a) {
     gap: 10px;
@@ -903,6 +914,12 @@ sub {
 }
 .was svg {
   margin-top: 3px;
+}
+/* What "Both a and b" stands for, below it. */
+.named {
+  margin-top: 4px;
+  color: var(--fg);
+  font-weight: 400;
 }
 .note {
   margin-top: 12px;
@@ -1344,10 +1361,12 @@ dialog .none {
 .toast.up {
   opacity: 1;
 }
+/* Beside the rest, or on a line of its own when large text leaves it no room there. */
 .qhead .back {
-  flex: 1;
+  flex: 1 1 max(4rem, (15ch + 141px - 100%) * 99);
 }
-.qhead .ib {
+/* Only the flag. The sheet it opens has a button of its own. */
+.qhead > .ib {
   margin: 0 -11px 0 -8px;
 }
 .status {
@@ -1702,7 +1721,7 @@ dialog .none {
 .endq {
   min-height: 44px;
   padding: 0 14px;
-  margin-right: -14px;
+  margin: 0 -14px 0 auto;
   border-radius: 12px;
   color: var(--dim);
   font-weight: 600;
@@ -1872,6 +1891,10 @@ tbody tr:last-child td {
 .foot p {
   overflow-wrap: anywhere;
 }
+/* "Wrong" and "1 of 20" stay whole. With large text the buttons go below them. */
+.foot p:not(.typed-feedback) {
+  flex: 1 0 auto;
+}
 html {
   scroll-padding-bottom: 94px;
 }
@@ -1931,7 +1954,12 @@ textarea {
 }
 @media (max-width: 349px) {
   .bar,
-  .wrap {
+  .wrap,
+  .quiz {
+    padding-inline: 14px;
+  }
+  .foot {
+    margin-inline: -14px;
     padding-inline: 14px;
   }
   .find {
@@ -1963,6 +1991,9 @@ textarea {
 @media (max-width: 349px) {
   .find span {
     position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
   .find {
@@ -1993,6 +2024,9 @@ textarea {
   }
   .qhead + .tools .talk span {
     position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
 }
@@ -2449,11 +2483,12 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
 }
 
-/* Wide screens: the course stays on the left, and answers sit beside their question. */
-@media (min-width: 1000px) {
+/* Wide screens: the course stays on the left, and answers sit beside their question.
+   In em, so that large text gets the layout with more room for it. */
+@media (min-width: 62.5em) {
   .hasnav {
     display: grid;
-    grid-template-columns: 272px minmax(0, 1fr);
+    grid-template-columns: 16rem minmax(0, 1fr);
     gap: 0 clamp(40px, 5vw, 72px);
     align-content: start;
     padding-top: 28px;
@@ -2782,13 +2817,13 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 .body:has(+ .browse[data-searching]) {
   display: flow-root;
 }
-@media (max-width: 999px) {
+@media (max-width: 62.49em) {
   .browse[data-searching] {
     display: none;
   }
 }
 /* Phones get search, the last course and the main subjects. The rest is a tap away. */
-@media (max-width: 599px), (max-width: 999px) and (max-height: 500px) {
+@media (max-width: 599px), (max-width: 62.49em) and (max-height: 500px) {
   .home .shelves,
   .subjects :is(h2, small),
   .subjects li:nth-child(n + 9) {
@@ -2798,7 +2833,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     display: none;
   }
   .subjects ul {
-    grid-template-columns: repeat(auto-fill, minmax(max(50% - 8px, 8.6rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(50% - 8px, 17ch), 1fr));
     gap: 2px 0;
     margin-top: 20px;
   }
@@ -2811,7 +2846,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     margin-top: 16px;
   }
 }
-@media (max-width: 599px) and (max-height: 819px), (max-width: 999px) and (max-height: 500px) {
+@media (max-width: 599px) and (max-height: 819px), (max-width: 62.49em) and (max-height: 500px) {
   .home {
     padding-bottom: 12px;
   }
@@ -2836,7 +2871,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     font-size: 0.8235rem;
   }
 }
-@media (max-width: 599px) and (max-height: 680px), (max-width: 999px) and (max-height: 500px) {
+@media (max-width: 599px) and (max-height: 680px), (max-width: 62.49em) and (max-height: 500px) {
   .home h1 {
     margin-block: 0 10px;
     font-size: 1.4118rem;
@@ -2860,27 +2895,27 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
 }
 /* Two columns only when the shelves have room beside the sidebar or on their own. */
-@media (min-width: 720px) and (max-width: 999px), (min-width: 1180px) {
+@media (min-width: 45em) and (max-width: 62.49em), (min-width: 73.75em) {
   .shelves {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 48px;
   }
 }
-@media (min-width: 1000px) and (max-width: 1179px) {
+@media (min-width: 62.5em) and (max-width: 73.74em) {
   :is(.home, .hasnav) .list {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (min-width: 600px) and (max-width: 999px) {
+@media (min-width: 600px) and (max-width: 62.49em) {
   .subjects ul {
-    grid-template-columns: repeat(auto-fill, minmax(11.6rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(23ch, 1fr));
   }
 }
-@media (min-width: 1000px) {
+@media (min-width: 62.5em) {
   .home {
     display: grid;
-    grid-template: auto 1fr / 272px minmax(0, 1fr);
+    grid-template: auto 1fr / 16rem minmax(0, 1fr);
     gap: 0 clamp(40px, 5vw, 72px);
     padding-top: 28px;
   }
@@ -2909,7 +2944,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
 }
 
-@media (min-width: 540px) and (max-width: 999px) and (max-height: 500px) {
+@media (min-width: 540px) and (max-width: 62.49em) and (max-height: 500px) {
   .bar:has(+ .home) {
     min-height: 44px;
     padding-block: 0;
@@ -2948,7 +2983,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     font-size: 0.8824rem;
   }
 }
-@media (min-width: 540px) and (max-width: 999px) and (max-height: 360px) {
+@media (min-width: 540px) and (max-width: 62.49em) and (max-height: 360px) {
   .home h1 {
     margin-bottom: 6px;
   }
@@ -3102,6 +3137,39 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 @media (max-width: 599px) and (max-height: 300px) {
   .foot {
     position: static;
+  }
+}
+
+/* Only words too long for the line get a hyphen. */
+@supports (hyphenate-limit-chars: 13) {
+  @media (max-width: 14.8em) {
+    .title h1,
+    .rows b {
+      hyphens: auto;
+      hyphenate-limit-chars: 13 4 4;
+    }
+  }
+}
+/* A phone zoomed to 200%: the icon goes above the title, which needs the whole line. */
+@media (max-width: 14.8em) {
+  .title,
+  .hasnav .title {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .qhead {
+    column-gap: 4px;
+  }
+  .foot p:not(:empty) {
+    flex-basis: 100%;
+  }
+  .wks {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  }
+  .foot .btn {
+    flex: 1 1 auto;
+    min-width: 44px;
+    padding-inline: 8px;
   }
 }
 

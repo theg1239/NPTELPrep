@@ -314,11 +314,24 @@ function isStudyWord(term: string) {
     /^(?:(?:week|wk|w|assignment)\d{1,2}|wk|\d{1,2}(?:st|nd|rd|th)|20[12]\d|noc\d\d)$/.test(term)
   );
 }
-/** The week in "iot week 3", "assignment 3 iot", "3rd week" or a pasted address. */
+const counted = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
+const ordered =
+  'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth'.split(' ');
+const weekInWords = new RegExp(
+  `\\b(weeks?|wk|assignments?|quiz) (${counted.join('|')})\\b|\\b(${ordered.join('|')}) (?=week|assignment)`,
+  'g'
+);
+/** The words of a search, with "week three" and "third week" as "week 3" and "3th week". */
+function searchWords(query: string) {
+  return words(query).replace(weekInWords, (_, before: string, count: string, place: string) =>
+    place ? ordered.indexOf(place) + 1 + 'th ' : before + ' ' + (counted.indexOf(count) + 1)
+  );
+}
+/** The week in "iot week 3", "assignment three iot", "3rd week" or a pasted address. */
 export function askedWeek(query: string) {
   const [, after, before] =
     /(?:^| )(?:(?:weeks?|wk|w|assignments?|quiz) ?(?:no )?0?(\d{1,2})|(\d{1,2})(?:st|nd|rd|th) (?:week|assignment))(?= |$)/.exec(
-      words(query)
+      searchWords(query)
     ) ?? [];
   const week = after ?? before;
   return week === undefined ? undefined : Number(week);
@@ -329,7 +342,7 @@ export function asksForAnswers(query: string) {
 }
 /** True for a search such as "week 3 answers", which names no course. */
 export function namesNoCourse(query: string) {
-  const terms = words(query).split(' ').filter(Boolean);
+  const terms = searchWords(query).split(' ').filter(Boolean);
   return terms.length > 0 && !withoutStudyWords(terms).length;
 }
 /** NPTEL adds the institute to some names, as in "Heat Transfer - IITKGP". */
@@ -689,7 +702,7 @@ export function searchCatalog(courses: Listing[], query: string) {
   const code = /(?:^|\D)(\d{9})(?!\d)/.exec(query)?.[1],
     coded = code && courses.find(c => c.code === code);
   if (coded) return [coded];
-  const terms = words(query).split(' ').filter(Boolean);
+  const terms = searchWords(query).split(' ').filter(Boolean);
   // No course name is this long, so it is a pasted question.
   if (!terms.length || terms.length > 30) return [];
   const rank = ranker(courses, query);
@@ -709,8 +722,11 @@ export function searchCatalog(courses: Listing[], query: string) {
   const meaning = kept.filter(p => !smallWords.test(p));
   if (meaning.length < named.length) tries.push(meaning.length ? meaning : kept);
   // Someone still typing "iot week 3" is at "iot we", which should keep showing the course.
-  if (kept.length > 1 && (/^20\d?$/.test(last) || studyWords.some(w => w.startsWith(last))))
-    tries.push(kept.slice(0, -1));
+  const typing =
+    /^20\d?$/.test(last) ||
+    studyWords.some(w => w.startsWith(last)) ||
+    (/^(?:week|assignment)$/.test(terms.at(-2) ?? '') && counted.some(w => w.startsWith(last)));
+  if (kept.length > 1 && typing) tries.push(kept.slice(0, -1));
   for (const attempt of tries) {
     const hits = attempt.length ? exact(attempt) : [];
     if (hits.length) return hits;
@@ -795,7 +811,7 @@ function guess(terms: string[], rank: (score: Score) => Listing[]) {
 export function closeCourses(courses: Listing[], query: string) {
   const terms = [
     ...new Set(
-      spellOut(withoutStudyWords(words(query).split(' ')))
+      spellOut(withoutStudyWords(searchWords(query).split(' ')))
         .filter(p => p && !smallWords.test(p) && !honorifics.test(p))
         .map(stem)
     ),
