@@ -2264,6 +2264,10 @@ main {
 .math {
   white-space: nowrap;
 }
+/* Without this the fractions of two lines touch. */
+math:has(mfrac) {
+  padding-block: 2px;
+}
 /* A long formula scrolls in its own box. As a flex box it stays on the baseline of the text. */
 .math.wide {
   display: inline-flex;
