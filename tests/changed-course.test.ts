@@ -3,8 +3,10 @@ import {
   closeAttempt,
   restoreAttempt,
   saveAttempt,
+  saveDrafts,
   savedQuiz,
   unfinished,
+  withDrafts,
 } from '@/lib/saved-attempt';
 import { advance, start, type Attempt } from '@/lib/attempt';
 import { markable, questionId, selectQuiz, type QuizQuestion } from '@/lib/quiz';
@@ -247,6 +249,24 @@ it('goes back to a finished week when one of its questions has changed', () => {
   const changed = week(ask('a, reworded'), b, c, d);
   expect(restoreAttempt(undefined, resumeWeek(code, old))?.phase.kind).toBe('result');
   expect(restoreAttempt(undefined, resumeWeek(code, changed))).toBeUndefined();
+});
+
+it('keeps an answer that was picked but not checked when its question gets another number', () => {
+  const several = week(a, ask('b', ['A', 'B']), c, d);
+  const picked = advance(start(several, 'week', 1), { type: 'go', at: 1 }, 1);
+  saveDrafts(code, advance(picked, { type: 'pick', index: 2 }, 1), picked);
+  const draft = (questions: ReturnType<typeof week>) =>
+    withDrafts(code, resumeWeek(code, questions)).answers;
+  expect(draft(several)['1-2']?.selectedOptions).toEqual([2]);
+  const [, moved] = several;
+  if (!moved) throw Error('Missing question');
+  const fewer = week({ ...moved, text: 'b?' }, c, d);
+  expect(draft(fewer)).toMatchObject({ '1-1': { selectedOptions: [2] } });
+  // Another question has its old number now, and must not take the answer.
+  expect(draft(fewer)['1-2']).toBeUndefined();
+  const open = withDrafts(code, resumeWeek(code, fewer));
+  saveDrafts(code, advance(open, { type: 'check' }, 2), open);
+  expect(draft(fewer)).toEqual({});
 });
 
 it('counts the answers to a question whose options are stored in another order', () => {

@@ -4,6 +4,7 @@ import {
   changed,
   examTime,
   filled,
+  keep,
   marked,
   remark,
   slot,
@@ -225,9 +226,8 @@ export function saveAttempt(key: string | undefined, state: Attempt<QuizQuestion
   }
 }
 
-function response(
-  value: unknown
-): value is { selectedOptions: number[]; text: string; correct?: boolean; version?: string } {
+type Draft = { selectedOptions: number[]; text: string; correct?: boolean; version?: string };
+function response(value: unknown): value is Draft {
   if (!record(value)) return false;
   const { selectedOptions, text, correct, version } = value;
   return (
@@ -239,20 +239,29 @@ function response(
   );
 }
 
+function loadDrafts(code: string) {
+  const raw = readStorage('drafts_' + code),
+    drafts: Record<string, Draft> = {};
+  for (const [id, draft] of Object.entries(record(raw) ? raw : {}))
+    if (response(draft)) drafts[id] = draft;
+  return drafts;
+}
+
 /** An answer picked in a week's quiz but not checked yet. Only checked ones are kept as marks. */
 export function saveDrafts(
   code: string,
   next: Attempt<QuizQuestion>,
   previous: Attempt<QuizQuestion>
 ) {
-  const raw = readStorage('drafts_' + code),
-    drafts = record(raw) ? raw : {};
+  const drafts = loadDrafts(code);
   let edited = false;
-  for (const id of next.questions.map(questionId)) {
-    const entry = next.answers[id];
+  for (const q of next.questions) {
+    const id = questionId(q),
+      entry = next.answers[id];
     if (entry === previous.answers[id]) continue;
-    if (filled(entry) && !marked(entry)) drafts[id] = entry;
-    else if (id in drafts) delete drafts[id];
+    const old = slot(drafts, q);
+    if (entry && filled(entry) && !marked(entry)) keep(drafts, q, entry);
+    else if (old !== undefined) delete drafts[old];
     else continue;
     edited = true;
   }
@@ -260,13 +269,12 @@ export function saveDrafts(
 }
 
 export function withDrafts<Q extends QuizQuestion>(code: string, week: Attempt<Q>): Attempt<Q> {
-  const drafts = readStorage('drafts_' + code);
-  if (!record(drafts)) return week;
+  const drafts = loadDrafts(code);
   const answers = { ...week.answers };
   for (const q of week.questions) {
     const id = questionId(q),
-      draft = drafts[id];
-    if (answers[id] || !response(draft) || changed(q, draft) || !validResponse(q, draft)) continue;
+      draft = drafts[slot(drafts, q) ?? ''];
+    if (answers[id] || !draft || !validResponse(q, draft)) continue;
     const { selectedOptions, text } = draft;
     answers[id] = answered(q, { selectedOptions, text });
   }
