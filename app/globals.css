@@ -3121,6 +3121,13 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     flex-basis: auto;
     max-height: none;
   }
+  /* The keyboard leaves room for one line, which must be the answer and not the buttons. */
+  html:has(.typed:focus) {
+    scroll-padding-bottom: 0;
+  }
+  .play:has(.typed:focus) > .foot {
+    position: static;
+  }
   .player :is(video, iframe, .unplayable) {
     width: min(100%, calc((100dvh - 104px) * 16 / 9));
   }
