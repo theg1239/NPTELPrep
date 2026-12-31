@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FoundQuestion } from '@/lib/question-index';
+import { readJson } from '@/lib/read-json';
 import { count, record } from '@/lib/validate';
 
 export function parseFound(input: unknown): FoundQuestion[] {
@@ -36,14 +37,8 @@ export function useQuestions(query: string) {
     const delay = immediate.current ? 0 : 200;
     immediate.current = false;
     const timer = setTimeout(() => {
-      fetch('/questions.json?' + new URLSearchParams({ q: query.slice(0, 600) }), {
-        credentials: 'omit',
-        signal: stop.signal,
-      })
-        .then(async response => {
-          if (!response.ok) throw new Error('Question search unavailable');
-          setFound({ query, attempt, rows: parseFound(await response.json()) });
-        })
+      readJson('/questions.json?' + new URLSearchParams({ q: query.slice(0, 600) }), stop.signal)
+        .then(found => setFound({ query, attempt, rows: parseFound(found) }))
         .catch(() => {
           if (!stop.signal.aborted) setFound({ query, attempt, rows: [], failed: true });
         });
