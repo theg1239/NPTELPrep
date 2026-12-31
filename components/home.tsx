@@ -442,7 +442,11 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
           {close.length > 0 && (
             <>
               <h2>Closest courses</h2>
-              <Listings courses={close} />
+              <Listings
+                courses={close}
+                week={askedWeek(deferredQuery)}
+                answers={asksForAnswers(deferredQuery)}
+              />
             </>
           )}
         </div>
