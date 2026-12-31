@@ -1,7 +1,7 @@
 ---
 title: NPTEL courses for CS, ECE, Mechanical, Civil and Management
 description: Core and elective NPTEL courses for CS, ECE, Mechanical, Civil, and Management students. Every course links to past assignments you can practise now.
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - title: NPTEL Courses Catalogue
     url: https://nptel.ac.in/courses
@@ -13,7 +13,7 @@ sources:
     url: https://nptel.ac.in/semester
 ---
 
-Every course below is on this site with past weekly assignments you can practise as quizzes right now. Active courses change each semester, so check [nptel.ac.in/semester](https://nptel.ac.in/semester) to make sure a course is running this term, and confirm credit approval with your college before paying for an exam.
+Every course below is on this site with past weekly assignments you can practise as quizzes right now. Active courses change each semester, so check [this semester's list](/semester) to make sure a course is running, and confirm credit approval with your college before paying for an exam.
 
 ## Computer science
 

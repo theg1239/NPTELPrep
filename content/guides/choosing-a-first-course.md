@@ -1,7 +1,7 @@
 ---
 title: How to pick your first NPTEL course
 description: Pick one 4-week or 8-week NPTEL course for your first semester so weekly deadlines don't clash with college exams. Preview starter courses first.
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - title: NPTEL FAQ
     url: https://nptel.ac.in/faq
@@ -32,11 +32,11 @@ During a regular college semester, stick to one 8-week or 12-week course. If you
 - Check the prerequisites. Anyone can enrol regardless of age or degree, but advanced courses expect prior calculus, linear algebra, or coding experience.
 - Watch two lectures first. NPTEL's FAQ says there's no withdraw button once you enrol, so if a professor's pace doesn't suit you, all you can do is unsubscribe from course emails and skip exam registration.
 - Open the course on [nptel.ac.in/courses](https://nptel.ac.in/courses) and check its Course Statistics tab. Recurring courses show past enrolment, certification counts, and average scores, so you can spot tough papers early.
-- Compare the tentative exam date on [nptel.ac.in/semester](https://nptel.ac.in/semester) with your university exam calendar so the two don't clash.
+- Compare the exam date in [this semester's course list](/semester) with your university exam calendar so the two don't clash.
 
 ## Starter courses you can preview first
 
-You can try past weekly assignments for all of these on this site before you enrol. Check [nptel.ac.in/semester](https://nptel.ac.in/semester) to see which ones are running this term.
+You can try past weekly assignments for all of these on this site before you enrol. Check [this semester's courses](/semester) to see which ones are running.
 
 - 4-week courses: [Understanding Design](/courses/107101087) from IIT Bombay, [Body Language: Key To Professional Success](/courses/109107154) from IIT Roorkee, and [Electronic Waste Management - Issues And Challenges](/courses/105105169) from IIT Kharagpur.
 - 8-week courses: [Wildlife Conservation](/courses/102104068) from IIT Kanpur, [Data Science for Engineers](/courses/106106179) from IIT Madras, and [Fundamentals of Cost Accounting](/courses/110106511).
