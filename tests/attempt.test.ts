@@ -496,6 +496,52 @@ it('uses the finished shared retry when going back to a week mistakes page', () 
   expect(restored?.answers['1-2']?.correct).toBe(true);
 });
 
+it('closes stale unfinished mistake retries once resolved or superseded', () => {
+  browserStorage();
+  const qs = questions.slice(0, 2);
+  // Start a week mistake retry and answer only Q1, leaving Q2 unanswered.
+  const retry = start(qs, 'mistakes', 0);
+  const partial = advance(retry, { type: 'pick', index: 1 }, 1);
+  listAttempt(code + ':00000001', partial, 'Course');
+  persist(code, 2, partial, retry, code + ':00000001');
+  expect(unfinished(code).map(u => u.key)).toEqual([code + ':00000001']);
+
+  // Answering an unrelated question leaves the mistake retry open.
+  const week2 = start(questions.slice(2, 3), 'week', 2);
+  const week2Ans = advance(advance(week2, { type: 'type', value: '8' }, 3), { type: 'check' }, 4);
+  persist(code, 2, week2Ans, week2);
+  expect(unfinished(code).map(u => u.key)).toEqual([code + ':00000001']);
+
+  // Finishing another "Your mistakes" attempt covering Q2 closes the stale retry even if Q2 was missed again.
+  const another = start(qs.slice(1), 'mistakes', 5);
+  const anotherWrong = advance(
+    advance(another, { type: 'pick', index: 0 }, 6),
+    { type: 'check' },
+    7
+  );
+  const anotherDone = advance(anotherWrong, { type: 'finish' }, 8);
+  saveAttempt(code + ':aaaa1111', anotherDone, 'Course');
+  persist(code, 2, anotherDone, anotherWrong, code + ':aaaa1111');
+  expect(unfinished(code)).toEqual([]);
+
+  // Fixing the remaining mistake in a practice quiz also closes an open mistake retry.
+  listAttempt(code + ':bbbb2222', partial, 'Course');
+  const practice = start(qs.slice(1), 'practice', 9);
+  const fixed = advance(
+    advance(advance(practice, { type: 'pick', index: 0 }, 10), { type: 'pick', index: 2 }, 11),
+    { type: 'check' },
+    12
+  );
+  persist(code, 2, fixed, practice, code + ':cccc3333');
+  expect(unfinished(code)).toEqual([]);
+
+  // Starting a week over closes that week's partial mistake retry.
+  listAttempt(code + ':00000001', partial, 'Course');
+  const weekResult = advance(start(qs, 'week', 13), { type: 'finish' }, 14);
+  persist(code, 2, advance(weekResult, { type: 'restart' }, 15), weekResult);
+  expect(unfinished(code)).toEqual([]);
+});
+
 it('keeps an unfinished quiz however many others are finished after it', () => {
   browserStorage();
   const state = advance(start(questions, 'practice', 0), { type: 'pick', index: 0 }, 1);

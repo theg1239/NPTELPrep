@@ -303,7 +303,8 @@ export function Quiz({
     // Going back can bring up answers that Start over has since cleared.
     const stored = mode === 'week' ? initial : saved;
     if (resumed !== stored)
-      savedStorage = persist(code, weeks.length, resumed, stored) && savedStorage;
+      savedStorage =
+        persist(code, weeks.length, resumed, stored, attemptKey ?? weekRetryKey) && savedStorage;
     update(resumed);
     settle(true);
     if (short && !restored) say('Only ' + many(questions.length, 'question') + ' available.');
@@ -336,8 +337,10 @@ export function Quiz({
     let saved = saveAttempt(attemptKey, next, name);
     if (next.mode === 'week') saved = saveDrafts(code, next, state) && saved;
     // Mistakes retried on a week's page have no address, so each week's are listed under one.
-    if (!attemptKey && next.mode === 'mistakes')
-      saved = listAttempt(code + ':' + String(q?.week).padStart(8, '0'), next, name) && saved;
+    const activeKey =
+      attemptKey ??
+      (next.mode === 'mistakes' && q ? code + ':' + String(q.week).padStart(8, '0') : undefined);
+    if (!attemptKey && activeKey) saved = listAttempt(activeKey, next, name) && saved;
     update(next);
     act(false);
     const entry = q ? next.answers[questionId(q)] : undefined;
@@ -347,7 +350,7 @@ export function Quiz({
       next.phase.kind === 'result' ||
       (event.type === 'restart' && next.mode === 'week')
     )
-      saved = persist(code, weeks.length, next, state) && saved;
+      saved = persist(code, weeks.length, next, state, activeKey) && saved;
     if (!saved) warn();
     if (next.at !== at || ended || next.phase.kind === 'result') {
       requestAnimationFrame(() => {

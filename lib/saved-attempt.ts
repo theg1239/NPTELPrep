@@ -6,8 +6,10 @@ import {
   filled,
   marked,
   remark,
+  slot,
   validResponse,
   type Attempt,
+  type Marks,
 } from './attempt';
 import { count, isCourseCode, record } from './validate';
 import { missedIds, readStorage, saveStorage } from './storage';
@@ -32,6 +34,65 @@ export function closeAttempt(key: string) {
     storageKey,
     snapshots().map(s => (s['key'] === key ? { ...s, open: false } : s))
   );
+}
+
+/** Closes unfinished mistake retries for a course once their remaining questions are resolved. */
+export function closeResolvedMistakes(
+  code: string,
+  marks: Marks,
+  options: {
+    currentKey?: string | undefined;
+    finished?: readonly QuizQuestion[];
+    restartedWeek?: number | undefined;
+  } = {}
+) {
+  const current = snapshots();
+  if (!current.length) return;
+  const prefix = code + ':';
+  const restartedKey =
+    options.restartedWeek !== undefined
+      ? prefix + String(options.restartedWeek).padStart(8, '0')
+      : undefined;
+  const finishedIds = new Set(options.finished?.map(questionId));
+  const finishedVersions = new Set(
+    options.finished?.flatMap(q => (q.version ? [q.week + '.' + q.version] : []))
+  );
+  let edited = false;
+  const next = current.map(s => {
+    const key = s['key'];
+    if (
+      s['open'] !== true ||
+      s['mode'] !== 'mistakes' ||
+      typeof key !== 'string' ||
+      !key.startsWith(prefix) ||
+      key === options.currentKey
+    )
+      return s;
+    if (key === restartedKey) {
+      edited = true;
+      return { ...s, open: false };
+    }
+    const { ids, versions, answers } = s;
+    if (!missedIds(ids) || !record(answers)) return s;
+    const known: unknown[] = Array.isArray(versions) ? versions : [];
+    const resolved = ids.every((id, i) => {
+      const entry = answers[id];
+      if (record(entry) && typeof entry['correct'] === 'boolean') return true;
+      const [w = '0', n = '0'] = id.split('-');
+      const version = typeof known[i] === 'string' ? known[i] : undefined;
+      if (finishedIds.has(id) || (version && finishedVersions.has(w + '.' + version))) return true;
+      const at = slot(marks, {
+        week: Number(w),
+        number: Number(n),
+        ...(version && { version }),
+      });
+      return at !== undefined && marks[at]?.correct === true;
+    });
+    if (!resolved) return s;
+    edited = true;
+    return { ...s, open: false };
+  });
+  if (edited) saveStorage(storageKey, next);
 }
 
 /** Puts an attempt first in the list every tab shares. Finished ones make way for the others. */
