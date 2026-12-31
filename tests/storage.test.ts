@@ -11,6 +11,8 @@ import {
   saveStorage,
   watchStorage,
   flashcardAt,
+  recentLecture,
+  rememberLecture,
   saveFlashcard,
 } from '@/lib/storage';
 import { courses } from './fixtures';
@@ -182,4 +184,42 @@ it('computes local calendar dates, year labels and next midnight across December
   expect(dueLabel('2027-01-02', '2026-12-31')).toBe('2 Jan 2027');
   expect(dueLabel('2026-12-31', '2027-01-01')).toBe('31 Dec 2026');
   expect(dueLabel('2027-01-02', '2027-01-01')).toBe('2 Jan');
+});
+
+it('remembers the last opened lecture globally and per course and ignores corrupt entries', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  expect(recentLecture()).toBeUndefined();
+  expect(
+    rememberLecture('106105191', 'Programming In Java', {
+      id: 'lecture-30',
+      title: 'I-O Stream-I',
+      number: '30',
+    })
+  ).toBe(true);
+  expect(
+    rememberLecture('117106108', 'Basic Electrical Circuits', {
+      id: 'lecture-70',
+      title: "Norton's theorem",
+      number: '70',
+    })
+  ).toBe(true);
+  expect(recentLecture()).toMatchObject({
+    course: '117106108',
+    name: 'Basic Electrical Circuits',
+    id: 'lecture-70',
+    title: "Norton's theorem",
+    number: '70',
+  });
+  expect(recentLecture('106105191')).toMatchObject({
+    course: '106105191',
+    id: 'lecture-30',
+    title: 'I-O Stream-I',
+    number: '30',
+  });
+  saved.set(
+    'recentLecture',
+    JSON.stringify({ last: { course: 'bad', id: 'lecture-1', title: 'X' } })
+  );
+  expect(recentLecture()).toBeUndefined();
 });

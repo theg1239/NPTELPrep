@@ -43,7 +43,9 @@ try{
   const d=document.documentElement.dataset;
   if(history.state?.quizAttempt)d.saved='';
   const s=localStorage,c=/^\\/courses\\/(\\d{9})/.exec(location.pathname);
-  if(s.recentWeek&&JSON.parse(s.recentWeek).last||/"open":true/.test(s.quizAttempts))d.resume='';
+  const has=k=>{try{return JSON.parse(s[k])}catch{}};
+  if(has('recentWeek')?.last||has('recentLecture')?.last||/"open":true/.test(s.quizAttempts))d.resume='';
+  if(c&&location.pathname==='/courses/'+c[1]+'/lectures'&&!location.search&&has('recentLecture')?.[c[1]])d.resumeLecture='';
   if(c&&(s['answers_'+c[1]]||s.quizAttempts))d.saved=''
 }catch{}`;
 export default function Layout({ children }: { children: ReactNode }) {

@@ -9,7 +9,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { loadBookmarks, saveBookmarks, watchStorage } from '@/lib/storage';
+import {
+  loadBookmarks,
+  recentLecture,
+  rememberLecture,
+  saveBookmarks,
+  watchStorage,
+  type RecentLecture,
+} from '@/lib/storage';
 import {
   languageLabel,
   lectures,
@@ -278,11 +285,13 @@ function visibleBottom() {
 }
 export function Lectures({
   code,
+  name = '',
   weeks,
   materials,
   target,
 }: {
   code: string;
+  name?: string;
   weeks: number[];
   materials: Material[];
   target: string;
@@ -299,10 +308,12 @@ export function Lectures({
   const deferredQuery = useDeferredValue(query),
     deferredFilter = useDeferredValue(filter);
   const [saved, set] = useState<string[]>([]),
+    [last, setLast] = useState<RecentLecture>(),
     [task, add] = useState(''),
     [message, say] = useState('');
   const list = useRef<HTMLUListElement>(null),
-    held = useRef<{ row: Element; top: number } | null>(null);
+    held = useRef<{ row: Element; top: number } | null>(null),
+    scrollTarget = useRef('');
   useLayoutEffect(
     () =>
       watchStorage('bookmarks_' + code, () => {
@@ -313,6 +324,7 @@ export function Lectures({
       }),
     [code, materials]
   );
+  useLayoutEffect(() => watchStorage('recentLecture', () => setLast(recentLecture(code))), [code]);
   // Opening one row closes another. When that one was above, keep the clicked row still,
   // then scroll just enough so a newly opened player does not sit below the screen.
   useLayoutEffect(() => {
@@ -375,6 +387,27 @@ export function Lectures({
     () => rows.find(r => r.item.id === current || r.transcript?.id === current),
     [rows, current]
   );
+  useEffect(() => {
+    if (active && active.item.type !== 'book' && name)
+      rememberLecture(code, name, {
+        id: active.item.id,
+        title: active.title,
+        number: active.number,
+      });
+  }, [code, name, active]);
+  const resumeRow = useMemo(
+    () =>
+      last ? rows.find(r => r.item.id === last.id || r.transcript?.id === last.id) : undefined,
+    [rows, last]
+  );
+  const showResume = !!resumeRow && !current && !deferredQuery && deferredFilter === 'all';
+  useLayoutEffect(() => {
+    if (showResume) document.documentElement.dataset['resumeLecture'] = '';
+    else delete document.documentElement.dataset['resumeLecture'];
+    return () => {
+      delete document.documentElement.dataset['resumeLecture'];
+    };
+  }, [showResume]);
   const savedSet = useMemo(() => new Set(saved), [saved]);
   const open = useCallback((row: Row, button: Element) => {
     held.current = { row: button, top: button.getBoundingClientRect().top };
@@ -415,6 +448,16 @@ export function Lectures({
   }
   const visibleCount = target ? show.length : Math.min(show.length, shown);
   const complete = visibleCount >= show.length;
+  useLayoutEffect(() => {
+    if (!scrollTarget.current || scrollTarget.current !== current) return;
+    const item = list.current?.querySelector('[data-active],[aria-expanded=true]');
+    if (!item) return;
+    scrollTarget.current = '';
+    item.scrollIntoView();
+    const { top, bottom } = item.getBoundingClientRect();
+    const delta = revealOffset(top, bottom, visibleBottom());
+    if (delta) window.scrollBy(0, delta);
+  }, [current, visibleCount]);
   useEffect(() => {
     if (complete) return;
     const timer = setTimeout(() => grow(n => Math.min(show.length, n + growStep)), 0);
@@ -502,6 +545,25 @@ export function Lectures({
           {(deferredQuery || deferredFilter !== 'all') &&
             (show.length ? many(show.length, 'result') : empty)}
         </span>
+      </div>
+      <div className="held-lecture">
+        {showResume && resumeRow && (
+          <button
+            type="button"
+            className="resume"
+            onClick={() => {
+              scrollTarget.current = resumeRow.item.id;
+              grow(rows.length);
+              play(resumeRow.item.id);
+            }}
+          >
+            <span className="t">
+              <b>{resumeRow.title}</b>
+              <span>{resumeRow.number ? 'Lecture ' + resumeRow.number : 'Last watched'}</span>
+            </span>
+            <span className="cont">Continue</span>
+          </button>
+        )}
       </div>
       {show.length ? (
         <ul className="rows media" ref={list}>

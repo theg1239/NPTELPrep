@@ -1,6 +1,7 @@
 import { MoreCourses } from '@/components/more-courses';
 import { Data } from '@/components/data';
 import { CoursePage, type CourseParams, type Query } from '@/components/site';
+import { clean } from '@/lib/catalog';
 import { courseNode, courseTrail, graph, lecturesPage } from '@/lib/seo';
 import { getCourse } from '@/lib/course-store';
 import { Lectures } from './lectures';
@@ -27,6 +28,7 @@ export default async function Page({
       />
       <Lectures
         code={course.code}
+        name={clean(course.name)}
         weeks={course.weeks}
         materials={course.materials}
         target={typeof target === 'string' ? target : ''}

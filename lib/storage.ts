@@ -273,3 +273,57 @@ export function saveFlashcard(course: string, week: number, card: number) {
   const saved = readStorage(key);
   return saveStorage(key, { ...(record(saved) ? saved : {}), [String(week)]: card });
 }
+
+export type RecentLecture = {
+  course: string;
+  name: string;
+  id: string;
+  title: string;
+  number?: string;
+  opened: number;
+};
+
+export function recentLecture(code?: string): RecentLecture | undefined {
+  const input = readStorage('recentLecture');
+  if (!record(input)) return;
+  const item = code ? input[code] : input['last'];
+  if (!record(item)) return;
+  const { course, name, id, title, number, opened } = item;
+  if (
+    isCourseCode(course) &&
+    (!code || code === course) &&
+    typeof name === 'string' &&
+    bookmarkId(id) &&
+    typeof title === 'string' &&
+    title.trim()
+  )
+    return {
+      course,
+      name,
+      id,
+      title,
+      ...(typeof number === 'string' && /^\d+$/.test(number) && { number }),
+      opened: count(opened) ? opened : 0,
+    };
+}
+
+export function rememberLecture(
+  course: string,
+  name: string,
+  lecture: { id: string; title: string; number?: string | undefined }
+) {
+  const input = readStorage('recentLecture');
+  const next = {
+    course,
+    name,
+    id: lecture.id,
+    title: lecture.title,
+    ...(lecture.number && { number: lecture.number }),
+    opened: Date.now(),
+  };
+  return saveStorage('recentLecture', {
+    ...(record(input) ? input : {}),
+    last: next,
+    [course]: next,
+  });
+}

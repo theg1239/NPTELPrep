@@ -2307,7 +2307,8 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 }
 
 /* Room for what this browser has saved, held before the first paint. */
-.held {
+.held,
+.held-lecture {
   display: none;
 }
 [data-resume] .held {
@@ -2315,12 +2316,26 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   min-height: 96px;
   margin-top: 16px;
 }
+[data-resume-lecture] .held-lecture {
+  display: block;
+  min-height: 90px;
+  margin-bottom: 14px;
+}
 .held .resume {
   height: 100%;
   min-height: 96px;
   margin: 0;
 }
-.held .t b {
+.held-lecture .resume {
+  height: 100%;
+  min-height: 90px;
+  margin: 0;
+  padding: 16px 20px;
+}
+.held .t b,
+.held .t > span,
+.held-lecture .t b,
+.held-lecture .t > span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
