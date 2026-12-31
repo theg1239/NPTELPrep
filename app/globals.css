@@ -1354,7 +1354,8 @@ dialog .none {
 .qhead .back {
   flex: 1 1 max(4rem, (15ch + 141px - 100%) * 99);
 }
-.qhead .ib {
+/* Only the flag. The sheet it opens has a button of its own. */
+.qhead > .ib {
   margin: 0 -11px 0 -8px;
 }
 .status {
