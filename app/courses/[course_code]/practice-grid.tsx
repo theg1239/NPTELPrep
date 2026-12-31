@@ -250,11 +250,7 @@ export function Practice({
         </p>
         {left && (
           <Go soon href={left.href}>
-            {left.expired
-              ? 'See exam score'
-              : left.title === 'Exam'
-                ? 'Continue exam'
-                : 'Continue quiz'}
+            {left.expired ? 'See exam score' : 'Continue ' + left.title.toLowerCase()}
           </Go>
         )}
       </div>
