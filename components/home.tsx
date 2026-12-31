@@ -231,7 +231,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       const current = latest().week;
       if (!active || mine !== turn || current?.course !== course || current.week !== week) return;
       const now = opened(weeks?.find(w => w.week === (next?.week ?? week))?.questions ?? []);
-      if (left && now) rememberWeek(course, name, now);
+      if ((left || next) && now) rememberWeek(course, name, now);
       update(weekCard(course, name, next, done));
     }
     const stop = watchStorage(resumeKey, () => void refresh());

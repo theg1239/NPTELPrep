@@ -279,6 +279,17 @@ export function Quiz({
   const ended = phase.kind === 'result',
     checked = marked(current),
     last = at === state.questions.length - 1;
+  const syncExternalWeek = useEffectEvent((marks: Parameters<typeof syncWeek>[1]) => {
+    const synced = syncWeek(state, marks, Date.now());
+    if (synced === state) return;
+    saveAttempt(undefined, synced, name);
+    update(synced);
+  });
+  const syncExternalRetry = useEffectEvent((next: State) => {
+    if (state.mode !== 'mistakes') return;
+    saveAttempt(undefined, next, name);
+    update(next);
+  });
   const initialize = useEffectEvent(() => {
     const week = opened(questions);
     const left = attemptKey ? unfinished(code).find(u => u.key === attemptKey) : undefined;
@@ -316,13 +327,9 @@ export function Quiz({
     }
     if (!savedStorage) warn();
     if (mode === 'week') {
-      const stopWeek = watchWeek(code, marks =>
-        update(current => syncWeek(current, marks, Date.now()))
-      );
+      const stopWeek = watchWeek(code, syncExternalWeek);
       const stopRetry = weekRetryKey
-        ? watchAttempt(weekRetryKey, initial, next =>
-            update(current => (current.mode === 'mistakes' ? next : current))
-          )
+        ? watchAttempt(weekRetryKey, initial, syncExternalRetry)
         : undefined;
       return () => {
         stopWeek();
