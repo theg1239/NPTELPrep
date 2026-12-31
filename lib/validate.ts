@@ -5,7 +5,10 @@ import type {
   Figure,
   Material,
   Question,
+  Run,
+  Semester,
   TypedAnswer,
+  Updated,
 } from './course-data';
 
 export function record(value: unknown): value is Record<string, unknown> {
@@ -22,6 +25,16 @@ export function isCourseCode(value: unknown): value is string {
 
 export function isFigureKey(value: unknown): value is string {
   return typeof value === 'string' && /^figures\/[a-f0-9]{64}\.webp$/.test(value);
+}
+
+/** An ISO day, such as "2027-01-18". */
+export function isDay(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0, 10) === value
+  );
 }
 
 function nonempty(value: unknown): value is string {
@@ -94,7 +107,7 @@ function question(value: unknown): value is Question {
   );
 }
 
-function validUrl(value: unknown) {
+function validUrl(value: unknown): value is string {
   return typeof value === 'string' && /^https?:\/\//i.test(value) && URL.canParse(value);
 }
 
@@ -208,4 +221,43 @@ export function parseCourse(value: unknown): CourseDocument | null {
   }
   const course = { ...value, assignments: parsed, materials, questionCount };
   return { ...course, weeks: playableWeeks(course) };
+}
+
+function run(value: unknown): value is Run {
+  return (
+    record(value) &&
+    (value['code'] === undefined || isCourseCode(value['code'])) &&
+    nonempty(value['id']) &&
+    nonempty(value['name']) &&
+    typeof value['teacher'] === 'string' &&
+    typeof value['institute'] === 'string' &&
+    count(value['weeks']) &&
+    ['starts', 'ends', 'exam', 'enrolBy', 'registerBy'].every(key => isDay(value[key])) &&
+    validUrl(value['url'])
+  );
+}
+
+export function parseSemester(value: unknown): Semester | null {
+  if (!record(value) || !Array.isArray(value['courses'])) return null;
+  const { name, checked, source } = value,
+    courses = value['courses'].filter(run);
+  if (!nonempty(name) || !isDay(checked) || !validUrl(source) || !courses.length) return null;
+  const dropped = value['courses'].length - courses.length;
+  if (dropped) console.warn('Dropped semester rows', { dropped });
+  return { name, checked, source, courses };
+}
+
+export function parseUpdated(value: unknown): Updated | null {
+  if (!record(value)) return null;
+  const updated: Updated = {};
+  for (const [code, days] of Object.entries(value)) {
+    if (!record(days) || !record(days['weeks'])) continue;
+    const { page, lectures } = days,
+      weeks = Object.entries(days['weeks']).filter((entry): entry is [string, string] =>
+        isDay(entry[1])
+      );
+    if (isDay(page) && isDay(lectures))
+      updated[code] = { page, lectures, weeks: Object.fromEntries(weeks) };
+  }
+  return updated;
 }

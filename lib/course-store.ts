@@ -3,9 +3,9 @@ import { readR2 } from '@/worker/r2';
 import { lifetime } from '@/worker/lifetime';
 import { notFound, redirect } from 'next/navigation';
 import { coursePath } from './catalog';
-import { CATALOG_KEY, courseKey } from './course-data';
+import { CATALOG_KEY, courseKey, SEMESTER_KEY, UPDATED_KEY } from './course-data';
 import { lostWeek, practiceWeek } from './quiz';
-import { isCourseCode, parseCatalog, parseCourse } from './validate';
+import { isCourseCode, parseCatalog, parseCourse, parseSemester, parseUpdated } from './validate';
 export { isCourseCode };
 
 function readDocument(key: string) {
@@ -24,6 +24,32 @@ export async function getCatalog() {
   if (!catalog) throw new Error('Invalid course catalog');
   if (scope) scope.catalog = catalog;
   return catalog;
+}
+
+/** A file the site can do without. When it is missing or broken, the parts it feeds are left out. */
+async function readOptional<T>(key: string, parse: (document: unknown) => T | null) {
+  try {
+    const document = await readDocument(key);
+    if (document === undefined) return null;
+    const parsed = parse(document);
+    if (!parsed) console.error('Invalid ' + key);
+    return parsed;
+  } catch (error) {
+    console.error(key + ' unavailable', error);
+    return null;
+  }
+}
+
+/** The courses NPTEL runs this semester. */
+export function getSemester() {
+  const scope = lifetime.getStore();
+  const semester = scope?.semester ?? readOptional(SEMESTER_KEY, parseSemester);
+  if (scope) scope.semester = semester;
+  return semester;
+}
+
+export function getUpdated() {
+  return readOptional(UPDATED_KEY, parseUpdated);
 }
 
 export async function readCourse(code: string) {

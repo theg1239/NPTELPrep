@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { people } from '@/lib/catalog';
 import { bySubject, institutes, professors, courseLinks, relatedCourses } from '@/lib/directory';
+import { subjectOf } from '@/lib/subjects';
 import { courses } from './fixtures';
 
 it('merges known institute spellings, counts by subject and skips short lists', () => {
@@ -15,7 +16,12 @@ it('merges known institute spellings, counts by subject and skips short lists', 
   expect([...groups.keys()]).toEqual(['iit-bhu-varanasi', 'iit-hyderabad']);
   const group = groups.get('iit-bhu-varanasi');
   expect(group?.name).toBe('IIT (BHU) Varanasi');
-  expect(bySubject(group?.courses ?? []).map(({ title, rows }) => [title, rows.length])).toEqual([
+  expect(
+    bySubject(group?.courses ?? [], c => subjectOf(c.code)).map(({ title, rows }) => [
+      title,
+      rows.length,
+    ])
+  ).toEqual([
     ['Computer Science', 2],
     ['Mathematics', 1],
   ]);

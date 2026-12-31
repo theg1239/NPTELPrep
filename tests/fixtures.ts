@@ -1,4 +1,4 @@
-import type { Catalog, CourseDocument } from '../lib/course-data';
+import type { Catalog, CourseDocument, Run, Semester, Updated } from '../lib/course-data';
 export const courses: [CourseDocument, CourseDocument] = [
   {
     code: '106106126',
@@ -109,4 +109,37 @@ export const catalog: Catalog = {
   generatedAt: '2026-12-01T00:00:00Z',
   totals: { courses: 2, assignments: 2, questions: 4, materials: 4 },
   courses: courses.map(({ assignments, materials, ...summary }) => summary),
+};
+
+const run: Run & { code: string } = {
+  code: '106106126',
+  id: 'noc27-cs01',
+  name: 'Programming and Data Structures',
+  teacher: 'Prof. A Rao Prof. B Kumar',
+  institute: 'IIT Madras',
+  weeks: 12,
+  starts: '2027-01-18',
+  ends: '2027-04-09',
+  exam: '2027-04-24',
+  enrolBy: '2027-01-25',
+  registerBy: '2027-02-12',
+  url: 'https://onlinecourses.nptel.ac.in/e-learning/preview/noc27_cs01',
+};
+const { code, ...unlisted } = run;
+export const semester: Semester & { courses: [Run & { code: string }, Run, Run] } = {
+  name: 'January 2027',
+  checked: '2026-12-31',
+  source: 'https://nptel.ac.in/semester',
+  courses: [
+    run,
+    { ...run, code: '106106127', id: 'noc27-cs02', name: 'Introduction to Algorithms' },
+    { ...unlisted, id: 'noc27-cs03', name: 'A New Course' },
+  ],
+};
+export const updated: Updated = {
+  '106106126': {
+    page: '2026-12-31',
+    lectures: '2026-12-29',
+    weeks: { '1': '2026-12-30', '2': '2026-12-31' },
+  },
 };

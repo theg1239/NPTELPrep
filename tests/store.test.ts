@@ -1,6 +1,6 @@
 import { beforeEach, it, expect, vi } from 'vitest';
-import { getCatalog, getCourse, getWeek } from '@/lib/course-store';
-import { catalog, courses } from './fixtures';
+import { getCatalog, getCourse, getSemester, getUpdated, getWeek } from '@/lib/course-store';
+import { catalog, courses, semester, updated } from './fixtures';
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock('cloudflare:workers', () => ({ env: { COURSE_DATA: { get } } }));
@@ -38,6 +38,25 @@ it('distinguishes missing documents and storage failures', async () => {
   get.mockRejectedValue(new Error('storage offline'));
   await expect(getCourse('106106126')).rejects.toThrow('storage offline');
   await expect(getCatalog()).rejects.toThrow('storage offline');
+});
+
+it('goes on without the semester and update files when they are missing, broken or out of reach', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  get.mockResolvedValueOnce({ json: async () => semester });
+  expect(await getSemester()).toEqual(semester);
+  get.mockResolvedValueOnce({ json: async () => updated });
+  expect(await getUpdated()).toEqual(updated);
+  for (const read of [getSemester, getUpdated]) {
+    get.mockResolvedValueOnce(null);
+    expect(await read()).toBeNull();
+    get.mockResolvedValueOnce({ json: async () => 'not a list' });
+    expect(await read()).toBeNull();
+    get.mockResolvedValueOnce({ json: async () => JSON.parse('{') });
+    expect(await read()).toBeNull();
+    get.mockRejectedValueOnce(new Error('storage offline'));
+    expect(await read()).toBeNull();
+  }
+  error.mockRestore();
 });
 
 it('rejects invalid documents before any page or action can use them', async () => {

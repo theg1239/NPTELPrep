@@ -5,6 +5,8 @@
  *   catalog.json          Catalog
  *   courses/<code>.json   CourseDocument
  *   figures/<sha256>.webp Images cropped from the printed assignments
+ *   semester.json         Semester, optional
+ *   updated.json          Updated, optional
  *
  * Question and option text is plain text with LaTeX between single dollar signs. A literal dollar
  * sign is written \$. Line breaks are kept. Tables use Markdown pipe rows.
@@ -110,6 +112,41 @@ export interface CourseDocument extends CourseSummary {
   materials: Material[];
 }
 
+/** One course in the list NPTEL publishes for a semester. Days are ISO days, such as "2027-01-18". */
+export interface Run {
+  /** Missing when the course is not on this site. */
+  code?: string;
+  /** NPTEL's ID for the run, such as "noc27-ae13". The letters stand for the department. */
+  id: string;
+  name: string;
+  teacher: string;
+  institute: string;
+  weeks: number;
+  starts: string;
+  ends: string;
+  exam: string;
+  enrolBy: string;
+  registerBy: string;
+  url: string;
+}
+
+export interface Semester {
+  /** Such as "January 2027". */
+  name: string;
+  /** The day the list was read from `source`. */
+  checked: string;
+  source: string;
+  courses: Run[];
+}
+
+/** The day each page of a course last changed, by course code. */
+export type Updated = Record<
+  string,
+  { page: string; lectures: string; weeks: Record<string, string> }
+>;
+
 export const CATALOG_KEY = 'catalog.json';
+export const SEMESTER_KEY = 'semester.json';
+export const UPDATED_KEY = 'updated.json';
 export const courseKey = (code: string) => `courses/${code}.json`;
 export const figureKey = (sha256: string) => `figures/${sha256}.webp`;

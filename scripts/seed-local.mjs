@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { catalog, courses } from '../tests/fixtures.ts';
-import { CATALOG_KEY, courseKey } from '../lib/course-data.ts';
+import { catalog, courses, semester, updated } from '../tests/fixtures.ts';
+import { CATALOG_KEY, courseKey, SEMESTER_KEY, UPDATED_KEY } from '../lib/course-data.ts';
 
 function put(key, data) {
   execFileSync(
@@ -22,4 +22,6 @@ function put(key, data) {
   );
 }
 put(CATALOG_KEY, catalog);
+put(SEMESTER_KEY, semester);
+put(UPDATED_KEY, updated);
 for (const course of courses) put(courseKey(course.code), course);

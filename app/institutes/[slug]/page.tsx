@@ -7,6 +7,7 @@ import { getCatalog } from '@/lib/course-store';
 import { many, sortCourses } from '@/lib/catalog';
 import { bySubject, institutes } from '@/lib/directory';
 import { graph, institutePage, trail } from '@/lib/seo';
+import { subjectOf } from '@/lib/subjects';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -24,7 +25,7 @@ export default async function Institute(props: Props) {
   const { name, path, courses: listed } = await read(props);
   const courses = sortCourses(listed, 'popular');
   // A short list reads better whole than split into subjects.
-  const sections = courses.length > 20 ? bySubject(courses) : undefined;
+  const sections = courses.length > 20 ? bySubject(courses, c => subjectOf(c.code)) : undefined;
   return (
     <Page>
       <Data json={graph(trail(['Institutes', '/institutes'], [name, path]))} />
