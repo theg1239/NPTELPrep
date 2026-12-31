@@ -175,6 +175,10 @@ it('keeps the indentation and line breaks of a program', () => {
   expect(py).toContain('<pre>import numpy as np\na, b = np.array([1]), 2\nprint(a)</pre>');
   const sets = 'Let\nL1 = {w | w is even}\nL2 = {w | w is odd}\nWhich is regular?';
   expect(renderToStaticMarkup(<>{courseText(sets)}</>)).not.toContain('<pre>');
+  const pseudo = renderToStaticMarkup(
+    <>{courseText('Which phase?\n\nif yes\n    reply with ACCEPTED\nif no\n    do not respond')}</>
+  );
+  expect(pseudo).toContain('<pre>if yes\n    reply with ACCEPTED\nif no\n    do not respond</pre>');
 });
 
 it('keeps a template line and a line to fill in inside the program', () => {
