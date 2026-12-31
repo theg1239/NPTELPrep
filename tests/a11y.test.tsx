@@ -70,6 +70,7 @@ import { Report } from '@/components/question';
 import {
   keepOffset,
   Lectures,
+  narrowed,
   revealOffset,
   Unplayable,
 } from '@/app/courses/[course_code]/lectures/lectures';
@@ -606,6 +607,15 @@ it('scrolls an opened lecture player into view without pushing its title off the
   expect(keepOffset(484, 810, 390)).toBe(436);
   expect(keepOffset(-120, 200, 390)).toBe(-136);
   expect(keepOffset(40, 350, 390)).toBe(0);
+});
+
+it('brings back the search and filter of a lecture list after Back', () => {
+  const left = { lectureList: '106106183', lectureSearch: 'catalan', lectureFilter: 'docs' };
+  expect(narrowed(left, '106106183')).toEqual({ query: 'catalan', filter: 'docs' });
+  const whole = { query: '', filter: 'all' };
+  expect(narrowed(left, '106106182')).toEqual(whole);
+  for (const other of [undefined, null, 'x', {}, { ...left, lectureSearch: 5, lectureFilter: 1 }])
+    expect(narrowed(other, '106106183')).toEqual(whole);
 });
 
 it('hides discussion search and filters when there are no posts or no weeks', () => {

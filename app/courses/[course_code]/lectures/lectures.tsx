@@ -282,6 +282,25 @@ export function revealOffset(top: number, bottom: number, viewportHeight: number
 export function keepOffset(top: number, bottom: number, viewportHeight: number, margin = 16) {
   return top < margin ? top - margin : revealOffset(top, bottom, viewportHeight, margin);
 }
+type Filter = 'all' | 'docs' | 'saved';
+/** The search and filter a list had when it was left. Back needs the same rows to find the place. */
+export function narrowed(state: unknown, code: string): { query: string; filter: Filter } {
+  const kept = typeof state === 'object' && state ? state : {};
+  // A link from another course's list can still show that list's entry.
+  if (!('lectureList' in kept) || kept.lectureList !== code) return { query: '', filter: 'all' };
+  const query = 'lectureSearch' in kept ? kept.lectureSearch : '',
+    filter = 'lectureFilter' in kept ? kept.lectureFilter : '';
+  return {
+    query: typeof query === 'string' ? query : '',
+    filter: filter === 'docs' || filter === 'saved' ? filter : 'all',
+  };
+}
+function keep(code: string, query: string, filter: Filter) {
+  history.replaceState(
+    { ...history.state, lectureList: code, lectureSearch: query, lectureFilter: filter },
+    ''
+  );
+}
 /** The lecture that the address names. */
 function addressed() {
   return new URLSearchParams(location.search).get('material') ?? '';
@@ -306,10 +325,11 @@ export function Lectures({
   target: string;
 }) {
   const rows = useMemo(() => lectures(materials), [materials]);
-  const [from, leave] = useState(target),
+  const [left] = useState(() => narrowed(isHydrated() ? history.state : undefined, code)),
+    [from, leave] = useState(target),
     [current, play] = useState(target),
-    [filter, choose] = useState<'all' | 'docs' | 'saved'>('all'),
-    [query, search] = useState('');
+    [filter, choose] = useState(left.filter),
+    [query, search] = useState(left.query);
   if (from !== target) {
     leave(target);
     play(target);
@@ -410,6 +430,11 @@ export function Lectures({
     window.addEventListener('popstate', follow);
     return () => window.removeEventListener('popstate', follow);
   }, [code]);
+  // A reload shows the whole list again, and so must Back after it.
+  useEffect(() => {
+    const { query, filter } = narrowed(history.state, code);
+    if (query !== left.query || filter !== left.filter) keep(code, left.query, left.filter);
+  }, [code, left]);
   // The address opens the same lecture for whoever it is sent to.
   useEffect(() => {
     if (current === addressed()) return;
@@ -543,7 +568,14 @@ export function Lectures({
   return (
     <>
       <div className="tools">
-        <Search label="Search lectures" value={query} change={search} />
+        <Search
+          label="Search lectures"
+          value={query}
+          change={text => {
+            search(text);
+            keep(code, text, filter);
+          }}
+        />
         <Segments
           label="Lectures"
           options={[
@@ -552,7 +584,10 @@ export function Lectures({
             ['saved', 'Saved'],
           ]}
           value={filter}
-          choose={choose}
+          choose={next => {
+            choose(next);
+            keep(code, query, next);
+          }}
         />
         <span role="status" className="sr">
           {(deferredQuery || deferredFilter !== 'all') &&
