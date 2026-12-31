@@ -97,15 +97,22 @@ function AnswerLine({ children, bad = false }: { children: ReactNode; bad?: bool
     </div>
   );
 }
+export function eitherNote(q: QuestionView) {
+  return q.kind === 'choice' && !q.multiple && q.answers.length > 1
+    ? 'More than one option is right; any one counts.'
+    : '';
+}
 /** Why the answer differs from NPTEL's key. `hidden` keeps its room before the question is answered. */
 export function Note({ q, hidden = false }: { q: QuestionView; hidden?: boolean }) {
+  const either = eitherNote(q);
+  if (!either && !q.remark) return null;
   return (
-    q.remark && (
-      <div className={hidden ? 'note later' : 'note'} aria-hidden={hidden || undefined}>
-        <span className="sr">Note: </span>
-        {q.remark}
-      </div>
-    )
+    <div className={hidden ? 'note later' : 'note'} aria-hidden={hidden || undefined}>
+      <span className="sr">Note: </span>
+      {either}
+      {either && q.remark && ' '}
+      {q.remark}
+    </div>
   );
 }
 export function Solution({
