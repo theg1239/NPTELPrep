@@ -153,38 +153,55 @@ function named(math: string) {
     .replace('<math', () => '<math aria-label="' + label + '"');
 }
 
+// Browsers break a line on either side of a formula, even before a full stop or between the K, the 2
+// and the O of K$_2$O. What touches a formula goes in its box, with the minus of -j$\omega$.
+const joinedBefore = /(?:(?<![^\s([{,=<≤≥])-)?[\p{L}\p{M}\p{N}()[\]“‘]*$/u;
+const joinedAfter = /^[\p{L}\p{M}\p{N}.,;:?!)\]’”%]*/u;
+
 function inline(text: string, plain = styled) {
   const parts: ReactNode[] = [];
   let start = 0;
+  let box: { key: number; html: string; drawn: string } | undefined;
+  const close = () => {
+    if (!box) return;
+    parts.push(
+      <span
+        key={box.key}
+        className={width(box.drawn)}
+        dangerouslySetInnerHTML={{ __html: box.html }}
+      />
+    );
+    box = undefined;
+  };
   for (const match of text.matchAll(formula)) {
     const source = match[1];
     let end = match.index + match[0].length;
     let before = '';
     let after = '';
     if (source) {
-      // Browsers break a line on either side of a formula, even before a full stop.
-      before = /[([“‘]*$/.exec(text.slice(start, match.index))?.[0] ?? '';
-      after = /^[.,;:?!)\]’”%]*/.exec(text.slice(end))?.[0] ?? '';
+      before = joinedBefore.exec(text.slice(start, match.index))?.[0] ?? '';
+      after = joinedAfter.exec(text.slice(end))?.[0] ?? '';
       end += after.length;
     }
-    parts.push(plain(text.slice(start, match.index - before.length)));
+    // The 3 of K$_2$CO$_3$ hangs on the O, which is in the box already.
+    if (start < match.index || !/^[_^]/.test(source ?? '')) close();
+    if (start < match.index - before.length)
+      parts.push(plain(text.slice(start, match.index - before.length)));
     if (!source) parts.push('$');
     else {
       try {
         const math = mathml(source);
-        parts.push(
-          <span
-            key={match.index}
-            className={width(math)}
-            dangerouslySetInnerHTML={{ __html: before + named(math) + after }}
-          />
-        );
+        box ??= { key: match.index, html: '', drawn: '' };
+        box.html += before + named(math) + after;
+        box.drawn += (math.split('<annotation')[0] ?? '') + before + after;
       } catch {
+        close();
         parts.push(before + match[0] + after);
       }
     }
     start = end;
   }
+  close();
   if (!start) return plain(text);
   parts.push(plain(text.slice(start)));
   return parts;
