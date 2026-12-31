@@ -31,7 +31,7 @@ function signs(math: string) {
 
 // A formula never wraps, so one that may not fit gets a box to scroll in. The count is close to
 // twice the width in ems: a cell of a matrix and a sign such as = take more room than a letter.
-function width(math: string) {
+function room(math: string) {
   // The source of the formula follows the drawing as an annotation.
   const [drawn = ''] = math.split('<annotation');
   const symbols = Array.from(drawn.matchAll(/>([^<]+)/g), ([, text = '']) =>
@@ -41,8 +41,11 @@ function width(math: string) {
   const spaced =
     drawn.match(/<mo[^>]*>(?:[=+−×±∓⋅⊗⊕→↔⇒⇔↦⇌≤≥≠≈≡∈∉⊂⊆⊃⊇∩∪∣∖,]|&lt;|&gt;)<\/mo>|<mspace/g)
       ?.length ?? 0;
-  const room = symbols + cells * 1.7 + spaced * 0.9;
-  return room > 29 ? 'math wide' : room > 15 ? 'math long' : 'math';
+  return symbols + cells * 1.7 + spaced * 0.9;
+}
+function width(math: string) {
+  const needed = room(math);
+  return needed > 29 ? 'math wide' : needed > 15 ? 'math long' : 'math';
 }
 
 // The April 2025 questions write x₁ as x<sub>1</sub>, sometimes one inside another.
@@ -161,7 +164,7 @@ const relation =
 const reaching =
   /\\(?:over|atop|choose|color|rm|bf|it|sf|tt|cal|(?:display|text|script)style)(?![A-Za-z])/;
 const token =
-  /\\(left|right)(?![A-Za-z])\s*(?:\\[A-Za-z]+|\\?.)|\\(begin|end)(?![A-Za-z])|\\([{}])|\\(?:[A-Za-z]+|.)|[{}()[\],;]/g;
+  /\\(left|right)(?![A-Za-z])\s*(?:\\[A-Za-z]+|\\?.)|\\(begin|end)(?![A-Za-z])|\\([{}])|\\(?:[A-Za-z]+|.)|[{}()[\],;=<>+-]/g;
 
 /** The equations of a list such as a = 1, b = 2. In 1,000 or x = 1, 2 or f(a = 1, b) no comma ends one. */
 function equations(source: string) {
@@ -193,16 +196,58 @@ function equations(source: string) {
   return depth || reaching.test(source) ? [] : [...list, source.slice(start)];
 }
 
-// A formula never wraps, so a long list of equations is drawn as one formula for each.
+const joint = /^(?:[+-]|\\(?:pm|mp|rightleftharpoons|x?(?:long)?(?:left|right|leftright)arrow))$/i;
+// After one of these a + or a - is a sign, and a second = or > is part of the first.
+const signNext =
+  /(?:^|[=<>+\-*/,;:^_&|]|\\(?:not|pm|mp|times|cdot|div|[lg]eq?|[lg]eqslant|[lg]t|neq?|approx|equiv|sim(?:eq)?|cong|propto|in|to|[rR]ightarrow))\s*$/;
+
+/** One formula cut before each =, + and - and after each comma that stands outside all brackets. */
+function terms(source: string) {
+  const list: string[] = [];
+  let depth = 0;
+  let start = 0;
+  // The empty group keeps the room on both sides of a sign.
+  let lead = '';
+  for (const match of source.matchAll(token)) {
+    const sign = match[1] ?? match[2] ?? match[3] ?? match[0];
+    if (/^(?:left|begin|[{([])$/.test(sign)) depth++;
+    else if (/^(?:right|end|[})\]])$/.test(sign)) depth--;
+    else if (depth === 0) {
+      const comma = /^[,;]$/.test(sign);
+      const cut = match.index + (comma ? 1 : 0);
+      if (
+        comma
+          ? !/^(?:\d|\s*$)/.test(source.slice(cut))
+          : (joint.test(sign) || relation.test(sign)) && !signNext.test(source.slice(start, cut))
+      ) {
+        list.push(lead + source.slice(start, cut));
+        start = cut;
+        lead = comma ? '' : '{}';
+      }
+    }
+    if (depth < 0) return [source];
+  }
+  return depth || reaching.test(source) ? [source] : [...list, lead + source.slice(start)];
+}
+
+// A formula never wraps, so a long list of equations is drawn as one formula for each. One that a
+// phone still has no room for is drawn in pieces, which a line may end between. Otherwise the end
+// is out of sight, and that is often all that tells two options apart.
 function separated(text: string) {
   return text.replace(formula, (whole: string, source: string | undefined) => {
-    const list = source ? equations(source) : [];
-    if (!source || list.length < 2) return whole;
+    if (!source) return whole;
+    const list = equations(source);
+    if (list.length < 2 && terms(source).length < 2) return whole;
     try {
       if (width(mathml(source)) === 'math') return whole;
-      const parts = list.map(part => part.replace(/^(?:\s|\\[,;: ]|\\q?quad(?![A-Za-z]))+/, ''));
-      parts.forEach(mathml);
-      return '$' + parts.join('$ $') + '$';
+      return (list.length < 2 ? [source] : list)
+        .map(part => part.replace(/^(?:\s|\\[,;: ]|\\q?quad(?![A-Za-z]))+/, ''))
+        .map(part => {
+          const pieces = room(mathml(part)) > 22 ? terms(part) : [part];
+          pieces.forEach(mathml);
+          return '$' + pieces.join('$$') + '$';
+        })
+        .join(' ');
     } catch {
       return whole;
     }

@@ -328,6 +328,14 @@ it('finds a question from a line of it, with its options or with a slip', async 
     1,
     1,
   ]);
+  // The index has the letters of $y_1 = \\beta_0 + \\beta_1 y_2$ one by one.
+  const formula = Array.from({ length: 12 }, (_, i) => `β${i}y${i + 1}`).join(' + ');
+  expect(await at('With y1 = ' + formula + ' data structure uses first in first out')).toEqual([
+    '106106126',
+    1,
+    1,
+  ]);
+  expect(await at('y1 = ' + formula)).toBeUndefined();
   expect(await at('photosynthesis in green plants')).toBeUndefined();
   expect(await at('Which da\u00adta struc\u00adture uses first in, first out order?')).toEqual([
     '106106126',

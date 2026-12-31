@@ -26,6 +26,9 @@ type Store = {
 const lookups = 10,
   opened = 5;
 
+/** A piece of a formula, such as β1y2. It is copied in one run, where the index has single letters. */
+const piece = /\p{L}\p{N}|\p{N}\p{L}|\p{Script=Greek}/u;
+
 /** The words of a pasted line. A PDF marks where a word may break with characters nobody sees. */
 export function pastedWords(query: string) {
   return questionWords(
@@ -48,11 +51,14 @@ export async function findQuestions(query: string, store: Store): Promise<FoundQ
   const index = await store.read(INDEX_KEY);
   if (!isIndex(index)) return [];
   const { version, questions, courses, common } = index;
-  const words = pastedWords(query);
+  const pasted = pastedWords(query);
   const held = (word: string) => (Object.hasOwn(common, word) ? (common[word] ?? 0) : 0);
-  const rare = words
+  const rare = pasted
     .filter(word => held(word) <= most)
-    .sort((a, b) => held(a) - held(b) || b.length - a.length)
+    .sort(
+      (a, b) =>
+        Number(piece.test(a)) - Number(piece.test(b)) || held(a) - held(b) || b.length - a.length
+    )
     .slice(0, lookups);
   const shards = new Map(
     await Promise.all(
@@ -62,6 +68,7 @@ export async function findQuestions(query: string, store: Store): Promise<FoundQ
     )
   );
   const scores = new Map<number, number>(),
+    known = new Set<string>(),
     unknown = new Set<string>();
   for (const word of rare) {
     const shard = shards.get(shardOf(word));
@@ -70,6 +77,7 @@ export async function findQuestions(query: string, store: Store): Promise<FoundQ
       unknown.add(word);
       continue;
     }
+    known.add(word);
     const worth = Math.log(questions / steps.length);
     let place = 0;
     for (const step of steps) {
@@ -77,6 +85,7 @@ export async function findQuestions(query: string, store: Store): Promise<FoundQ
       scores.set(place, (scores.get(place) ?? 0) + worth);
     }
   }
+  const words = pasted.filter(word => known.has(word) || !piece.test(word));
   // A word no question has is most likely a slip, so it counts for less.
   const weight = (word: string) =>
     Math.log(questions / Math.max(held(word), 20)) * (unknown.has(word) ? 0.4 : 1);
@@ -104,8 +113,8 @@ export async function findQuestions(query: string, store: Store): Promise<FoundQ
       const matched = words.filter(word => has.has(word)),
         share = total(matched) / asked;
       // A forwarded message carries names, times and other questions around the whole of this one.
-      const known = total(matched),
-        whole = (shared > 20 && held > 0.8) || (known > 20 && known > 0.8 * total([...has]));
+      const sum = total(matched),
+        whole = (shared > 20 && held > 0.8) || (sum > 20 && sum > 0.8 * total([...has]));
       // One word out of two is a different question. A long line may hold a slip or a stray label.
       if (!whole && matched.length < words.length && (matched.length < 3 || share < 0.6)) return [];
       return {
