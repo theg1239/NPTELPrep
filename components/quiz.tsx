@@ -305,7 +305,6 @@ export function Quiz({
       return;
     }
     let savedStorage = true;
-    if (mode === 'week') savedStorage = rememberWeek(code, name, week) && savedStorage;
     const now = Date.now();
     const initial =
       mode === 'week' ? withDrafts(code, resumeWeek(code, questions)) : start(questions, mode, now);
@@ -322,6 +321,10 @@ export function Quiz({
     if (resumed !== stored)
       savedStorage =
         persist(code, weeks.length, resumed, stored, attemptKey ?? weekRetryKey) && savedStorage;
+    // After a reload in the middle of a retry, home must still lead to it and not to the week.
+    if (weekRetryKey && resumed.mode === 'mistakes' && savedQuiz(weekRetryKey)?.open)
+      savedStorage = listAttempt(weekRetryKey, resumed, name) && savedStorage;
+    else if (mode === 'week') savedStorage = rememberWeek(code, name, week) && savedStorage;
     update(resumed);
     settle(true);
     if (short && !restored) say('Only ' + many(questions.length, 'question') + ' available.');
