@@ -26,6 +26,15 @@ export default async function Page({
           ])
         )}
       />
+      {!course.weeks.length && course.materials.length > 0 && (
+        <div className="prog">
+          <p>
+            {bookOnly
+              ? 'No questions yet, only the course book.'
+              : 'No questions yet, only lectures.'}
+          </p>
+        </div>
+      )}
       <Lectures
         code={course.code}
         name={clean(course.name)}
