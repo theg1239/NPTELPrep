@@ -154,6 +154,17 @@ it('finds the questions of an unfinished quiz under their new numbers', () => {
   expect(right(restored?.answers ?? {})).toEqual(['1-3 right', '1-1 wrong']);
 });
 
+it('resumes an unfinished mistakes retry after its questions are reordered', () => {
+  const retry = start(old.slice(0, 2), 'mistakes', 0);
+  const answered = advance(advance(retry, { type: 'pick', index: 0 }, 1), { type: 'go', at: 1 }, 2);
+  saveAttempt(code + ':0000beef', answered, 'Course');
+  const { key, page } = follow(week(b, a, c, d));
+  expect(page.questions.map(q => q.text)).toEqual(['a', 'b']);
+  const restored = restoreAttempt(key, page);
+  expect(restored?.at).toBe(1);
+  expect(right(restored?.answers ?? {})).toEqual(['1-2 right']);
+});
+
 it('leaves a changed question out of a finished result', () => {
   const quiz = start(old, 'practice', 0);
   saveAttempt('x', play(quiz, [0, 0, 0, 0], true));

@@ -383,10 +383,8 @@ export function selectQuiz(
   const questions = assignments
     .filter(a => raw === undefined || (!weeks.includes(undefined) && weeks.includes(a.week)))
     .flatMap(a => a.questions.filter(gradable).map(q => ({ ...q, week: a.week })));
-  if (review !== undefined) {
-    const ids = new Set(listed(review, questions));
-    return { mode: 'mistakes' as const, questions: questions.filter(q => ids.has(q)) };
-  }
+  if (review !== undefined)
+    return { mode: 'mistakes' as const, questions: listed(review, questions) };
   const mode = params['style'] === 'exam' ? ('exam' as const) : ('practice' as const);
   if (resumed !== undefined) return { mode, questions: listed(resumed, questions) };
   if (typeof count !== 'string' || !['10', '20', '50', 'all'].includes(count))

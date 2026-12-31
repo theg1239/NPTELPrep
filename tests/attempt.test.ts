@@ -453,6 +453,24 @@ it('leads back to mistakes that were being retried', () => {
   expect(restoreAttempt(left.key, start(again, mode, 2))?.answers).toEqual(state.answers);
 });
 
+it('resumes shuffled mistakes retried from a custom quiz or exam', () => {
+  browserStorage();
+  const shuffled = questions.filter(gradable).toReversed();
+  const retry = start(shuffled, 'mistakes', 0);
+  let state = advance(retry, { type: 'type', value: '8' }, 1);
+  state = advance(advance(state, { type: 'check' }, 2), { type: 'go', at: 1 }, 3);
+  saveAttempt(code + ':0000cafe', state, 'Course');
+  const [left] = unfinished(code);
+  if (!left) throw Error('Missing shuffled retry');
+  const { mode, questions: again } = follow(left.href);
+  expect(mode).toBe('mistakes');
+  expect(again.map(q => q.text)).toEqual(shuffled.map(q => q.text));
+  expect(restoreAttempt(left.key, start(again, mode, 4))).toMatchObject({
+    at: 1,
+    answers: state.answers,
+  });
+});
+
 it('uses the finished shared retry when going back to a week mistakes page', () => {
   browserStorage();
   const history = tabHistory();
