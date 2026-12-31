@@ -1,7 +1,7 @@
 'use client';
 import Link, { useLinkStatus } from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, type ComponentProps } from 'react';
+import { useCallback, useEffect, useRef, type ComponentProps } from 'react';
 
 function Pending() {
   const { pending } = useLinkStatus();
@@ -23,6 +23,11 @@ export function savingData() {
   return saver || type.endsWith('2g');
 }
 
+/** The router never uses a page fetched ahead when only the query differs from the open one. */
+export function worthFetching(href: string, here: string) {
+  return new URL(href, here).pathname !== new URL(here).pathname;
+}
+
 /** A link that has its page ready before the click. */
 export function Go({
   href,
@@ -39,9 +44,10 @@ export function Go({
 }) {
   const router = useRouter(),
     link = useRef<HTMLAnchorElement>(null);
-  const warm = () => {
-    if (navigator.onLine) router.prefetch(href, { kind: 'full' });
-  };
+  const warm = useCallback(() => {
+    if (navigator.onLine && worthFetching(href, location.href))
+      router.prefetch(href, { kind: 'full' });
+  }, [href, router]);
   useEffect(() => {
     if (!soon || !link.current || savingData()) return;
     if (soon === 'later' && connection().type === '3g') return;
@@ -52,8 +58,7 @@ export function Go({
       timer = setTimeout(
         () => {
           seen.disconnect();
-          if (document.querySelector('.going') || !navigator.onLine) return;
-          router.prefetch(href, { kind: 'full' });
+          if (!document.querySelector('.going')) warm();
         },
         soon === 'later' ? 2000 : 100
       );
@@ -63,7 +68,7 @@ export function Go({
       clearTimeout(timer);
       seen.disconnect();
     };
-  }, [soon, href, router]);
+  }, [soon, warm]);
   return (
     <Link
       {...props}
@@ -72,7 +77,10 @@ export function Go({
       prefetch={false}
       onPointerEnter={warm}
       onTouchStart={warm}
-      onFocus={warm}
+      onFocus={e => {
+        // Show more moves the focus by itself, which says nothing about where the reader goes next.
+        if (e.currentTarget.matches(':focus-visible')) warm();
+      }}
     >
       {children}
       <Pending />
