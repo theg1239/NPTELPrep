@@ -1,5 +1,14 @@
 import { attemptSeed, questionId, type QuizQuestion } from './quiz';
-import { answered, changed, filled, marked, remark, validResponse, type Attempt } from './attempt';
+import {
+  answered,
+  changed,
+  examTime,
+  filled,
+  marked,
+  remark,
+  validResponse,
+  type Attempt,
+} from './attempt';
 import { count, isCourseCode, record } from './validate';
 import { missedIds, readStorage, saveStorage } from './storage';
 
@@ -150,13 +159,24 @@ export function withDrafts<Q extends QuizQuestion>(code: string, week: Attempt<Q
 
 export function restoreAttempt<Q extends QuizQuestion>(
   key: string | undefined,
-  initial: Attempt<Q>
+  initial: Attempt<Q>,
+  sharedKey?: string
 ): Attempt<Q> | undefined {
   const current: unknown = globalThis.history?.state?.quizAttempt;
   const page =
     typeof current === 'string' ? readStorage('quiz_' + current, 'sessionStorage') : current;
-  const saved =
+  let saved =
     record(page) && page['key'] === key ? page : key && snapshots().find(s => s['key'] === key);
+  if (saved && !key && sharedKey && saved['mode'] === 'mistakes') {
+    const shared = snapshots().find(s => s['key'] === sharedKey);
+    if (
+      shared &&
+      shared['mode'] === 'mistakes' &&
+      count(shared['saved']) &&
+      (!count(saved['saved']) || shared['saved'] >= saved['saved'])
+    )
+      saved = shared;
+  }
   if (!saved) return;
   const { ids, versions, phase, at, answers, mode } = saved;
   if (!missedIds(ids) || !count(at) || at >= ids.length || !record(phase) || !record(answers))
@@ -228,7 +248,14 @@ export function watchAttempt<Q extends QuizQuestion>(
   update: (state: Attempt<Q>) => void
 ) {
   function refresh() {
-    const saved = restoreAttempt(key, initial);
+    const fresh =
+      initial.phase.kind === 'exam'
+        ? {
+            ...initial,
+            phase: { kind: 'exam' as const, ends: Date.now() + examTime(initial.questions) },
+          }
+        : initial;
+    const saved = restoreAttempt(key, fresh);
     if (saved) update(saved);
   }
   function changed(event: StorageEvent) {

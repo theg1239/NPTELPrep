@@ -2,6 +2,7 @@
 import {
   useDeferredValue,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useState,
@@ -37,8 +38,21 @@ function latest() {
   return quiz && (!week || past(quiz.saved) > past(week.opened)) ? { quiz } : { week };
 }
 /** The search an address holds. It follows the #, so the page itself is the same for everyone. */
-function sharedSearch() {
-  return new URLSearchParams(location.hash.slice(1)).get('q') ?? '';
+function sharedSearch(hash = location.hash) {
+  return new URLSearchParams(hash.slice(1)).get('q') ?? '';
+}
+export function homeHashQuery(hash: string) {
+  if (hash === '#search') return { focus: true as const };
+  return { query: sharedSearch(hash) };
+}
+export function isHomeResetLink(href: string, base: string) {
+  try {
+    const dest = new URL(href, base),
+      here = new URL(base);
+    return dest.origin === here.origin && dest.pathname === '/' && !dest.search && !dest.hash;
+  } catch {
+    return false;
+  }
 }
 function shareSearch(query: string) {
   if (query === sharedSearch()) return;
@@ -87,12 +101,17 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     if (!savingData()) void load();
   }, [load]);
   useLayoutEffect(() => {
+    let initialized = false;
     function refresh() {
-      const saved: unknown = input.current?.value || history.state?.courseSearch || sharedSearch();
-      if (typeof saved === 'string' && saved) {
-        set(saved);
-        restore(saved);
-        void load();
+      if (!initialized) {
+        initialized = true;
+        const saved: unknown =
+          input.current?.value || history.state?.courseSearch || sharedSearch();
+        if (typeof saved === 'string' && saved) {
+          set(saved);
+          restore(saved);
+          void load();
+        }
       }
       const { quiz, week: item } = latest();
       // Holds the card's place, as the script in the document head does on a full load.
@@ -123,11 +142,42 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
   }, [query]);
   useEffect(() => {
     function follow() {
-      const shared = sharedSearch();
-      if (shared) set(shared);
+      const next = homeHashQuery(location.hash);
+      if ('focus' in next) {
+        input.current?.focus();
+        return;
+      }
+      set(next.query);
+      restore(next.query);
+      if (next.query) void load();
     }
     window.addEventListener('hashchange', follow);
-    return () => window.removeEventListener('hashchange', follow);
+    window.addEventListener('popstate', follow);
+    return () => {
+      window.removeEventListener('hashchange', follow);
+      window.removeEventListener('popstate', follow);
+    };
+  }, [load]);
+  const onLinkClick = useEffectEvent((e: MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+      return;
+    const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
+    if (!(link instanceof HTMLAnchorElement) || link.target) return;
+    if (isHomeResetLink(link.href, location.href)) {
+      if (query) {
+        if (history.state?.courseSearch)
+          history.replaceState({ ...history.state, courseSearch: '' }, '');
+        set('');
+        restore('');
+      }
+      return;
+    }
+    shareSearch(query.trim().slice(0, 600));
+    history.replaceState({ ...history.state, courseSearch: query }, '');
+  });
+  useEffect(() => {
+    document.addEventListener('click', onLinkClick, true);
+    return () => document.removeEventListener('click', onLinkClick, true);
   }, []);
   // With the last week finished, the server says which one follows. It is also asked about a week
   // opened long ago, which can have other questions by now. That needs a mounted router.
@@ -287,15 +337,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
         </div>
       </div>
       {typed && (
-        <div
-          className="body"
-          ref={results}
-          onClickCapture={e => {
-            if (!(e.target instanceof Element && e.target.closest('a'))) return;
-            shareSearch(query.trim().slice(0, 600));
-            history.replaceState({ ...history.state, courseSearch: query }, '');
-          }}
-        >
+        <div className="body" ref={results}>
           {hits.length ? (
             <Listings
               courses={hits.slice(0, 20)}

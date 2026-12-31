@@ -293,7 +293,9 @@ export function Quiz({
     const now = Date.now();
     const initial =
       mode === 'week' ? withDrafts(code, resumeWeek(code, questions)) : start(questions, mode, now);
-    const restored = restoreAttempt(attemptKey, initial);
+    const weekRetryKey =
+      !attemptKey && mode === 'week' ? code + ':' + String(week.week).padStart(8, '0') : undefined;
+    const restored = restoreAttempt(attemptKey, initial, weekRetryKey);
     // After a change to the course, this address picks other questions than the ones being answered.
     if (!restored && elsewhere) return router.replace(elsewhere);
     const saved = restored ?? initial;
@@ -311,8 +313,20 @@ export function Quiz({
       return watchAttempt(attemptKey, initial, update);
     }
     if (!savedStorage) warn();
-    if (mode === 'week')
-      return watchWeek(code, marks => update(current => syncWeek(current, marks, Date.now())));
+    if (mode === 'week') {
+      const stopWeek = watchWeek(code, marks =>
+        update(current => syncWeek(current, marks, Date.now()))
+      );
+      const stopRetry = weekRetryKey
+        ? watchAttempt(weekRetryKey, initial, next =>
+            update(current => (current.mode === 'mistakes' ? next : current))
+          )
+        : undefined;
+      return () => {
+        stopWeek();
+        stopRetry?.();
+      };
+    }
   });
   useLayoutEffect(() => initialize(), []);
   function send(event: Event) {

@@ -214,6 +214,24 @@ it('updates an open exam when another tab answers or submits the same attempt', 
   expect(update).toHaveBeenCalledTimes(2);
 });
 
+it('keeps the fresh deadline when another tab restarts an exam later', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const tab = new EventTarget();
+  vi.stubGlobal('window', tab);
+  const startAt = Date.now() - 600_000;
+  const exam = start(questions.slice(0, 3), 'exam', startAt);
+  const update = vi.fn();
+  const stop = watchAttempt('a', exam, update);
+
+  const now = Date.now();
+  const restarted = start(questions.slice(0, 3), 'exam', now);
+  saveAttempt('a', restarted);
+  tab.dispatchEvent(Object.assign(new Event('storage'), { key: 'quizAttempts' }));
+  expect(update).toHaveBeenCalledWith(restarted);
+  stop();
+});
+
 it('reopens a damaged week answer without losing other checked answers', () => {
   const saved = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
@@ -433,6 +451,31 @@ it('leads back to mistakes that were being retried', () => {
   const { mode, questions: again } = follow(left.href);
   expect(mode).toBe('mistakes');
   expect(restoreAttempt(left.key, start(again, mode, 2))?.answers).toEqual(state.answers);
+});
+
+it('uses the finished shared retry when going back to a week mistakes page', () => {
+  browserStorage();
+  const history = tabHistory();
+  const qs = questions.slice(0, 2);
+  const key = code + ':00000001';
+  const retry = start(qs, 'mistakes', 0);
+  const partial = advance(retry, { type: 'pick', index: 1 }, 1);
+  // Saved on the week page in history state and listed under the shared week retry key.
+  saveAttempt(undefined, partial, 'Course');
+  listAttempt(key, partial, 'Course');
+  const weekEntry = history.state;
+  // Finished later on another history entry via Continue quiz under the shared key.
+  history.state = { existing: true };
+  let done = advance(partial, { type: 'go', at: 1 }, 2);
+  done = advance(advance(done, { type: 'pick', index: 0 }, 3), { type: 'pick', index: 2 }, 4);
+  done = advance(advance(done, { type: 'check' }, 5), { type: 'finish' }, 6);
+  saveAttempt(key, done, 'Course');
+  // Returning via Back restores the week history entry.
+  history.state = weekEntry;
+  const restored = restoreAttempt(undefined, start(qs, 'week', 7), key);
+  expect(restored?.phase).toEqual({ kind: 'result', expired: false });
+  expect(restored?.answers['1-1']?.correct).toBe(true);
+  expect(restored?.answers['1-2']?.correct).toBe(true);
 });
 
 it('keeps an unfinished quiz however many others are finished after it', () => {
