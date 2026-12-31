@@ -312,7 +312,9 @@ export function Quiz({
     const weekRetryKey = !attemptKey && mode === 'week' ? weekKey(code, week.week) : undefined;
     const restored = restoreAttempt(attemptKey, initial, weekRetryKey);
     // After a change to the course, this address picks other questions than the ones being answered.
-    if (!restored && elsewhere) return router.replace(elsewhere);
+    const here = new Set(questions.map(q => q.version));
+    if (elsewhere && (!restored || left?.versions.some(version => !here.has(version))))
+      return router.replace(elsewhere);
     const saved = restored ?? initial;
     const resumed = advance(saved, { type: 'tick' }, now);
     // The page's own copy can hold answers that did not fit in storage.

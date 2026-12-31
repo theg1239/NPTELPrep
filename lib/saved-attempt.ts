@@ -158,6 +158,7 @@ function listing(snapshot: Record<string, unknown>) {
       title: exam ? 'Exam' : mode === 'mistakes' ? 'Mistakes' : 'Quiz',
       at,
       total: ids.length,
+      versions: known.filter(version => typeof version === 'string'),
       expired: exam && count(phase['ends']) && Date.now() >= phase['ends'],
       href: '/courses/' + course + '/quiz?' + picked + list.join() + '&attempt=' + attempt,
     },

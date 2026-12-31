@@ -204,6 +204,7 @@ it('shows a finished exam again after the course has got more questions', () => 
   expect(unfinished(code)).toEqual([]);
   // Its first address now picks other questions.
   expect(restoreAttempt(key, start(more, 'exam', Date.now()))).toBeUndefined();
+  expect(savedQuiz(key)?.versions).toEqual(old.slice(0, 3).map(q => q.version));
   const { page } = follow(more, savedQuiz(key));
   expect(page.questions.map(q => q.text)).toEqual(['a', 'b', 'c']);
   const restored = restoreAttempt(key, page);
