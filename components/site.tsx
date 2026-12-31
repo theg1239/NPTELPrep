@@ -55,7 +55,13 @@ export function CoursePage({
             <Tile id={subject} />
           )}
           <div>
-            <h1>{clean(course.name)}</h1>
+            <h1>
+              {clean(course.name)
+                .split('/')
+                .flatMap((part, i, all) =>
+                  i < all.length - 1 ? [part + '/', <wbr key={i} />] : part
+                )}
+            </h1>
             {people(course) && <p>{people(course)}</p>}
           </div>
         </div>

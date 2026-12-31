@@ -366,6 +366,15 @@ input::-webkit-search-cancel-button {
 .rows .t {
   flex: 1;
 }
+/* The count goes below a name whose longest word needs the room. */
+.rows a:has(> b.t) {
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.rows b.t {
+  min-width: min-content;
+  overflow-wrap: break-word;
+}
 .rows small {
   display: block;
   margin-top: 2px;
@@ -3122,6 +3131,39 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 @media (max-width: 599px) and (max-height: 300px) {
   .foot {
     position: static;
+  }
+}
+
+/* Only words too long for the line get a hyphen. */
+@supports (hyphenate-limit-chars: 13) {
+  @media (max-width: 14.8em) {
+    .title h1,
+    .rows b {
+      hyphens: auto;
+      hyphenate-limit-chars: 13 4 4;
+    }
+  }
+}
+/* A phone zoomed to 200%: the icon goes above the title, which needs the whole line. */
+@media (max-width: 14.8em) {
+  .title,
+  .hasnav .title {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .qhead {
+    column-gap: 4px;
+  }
+  .foot p:not(:empty) {
+    flex-basis: 100%;
+  }
+  .wks {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  }
+  .foot .btn {
+    flex: 1 1 auto;
+    min-width: 44px;
+    padding-inline: 8px;
   }
 }
 
