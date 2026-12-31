@@ -2757,6 +2757,24 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     margin-top: 0;
   }
 }
+/* A tall question would hide the box under the buttons, with nothing to say that there is one. It
+   waits above them, where it is at the end of the page. The shade covers the question below it. */
+@media (max-width: 599px) and (min-height: 501px) {
+  .play .typed {
+    --foot: calc(max(50px, 1.45rem + 16px) + 14px + max(14px, env(safe-area-inset-bottom)) + 12px);
+    position: sticky;
+    bottom: var(--foot);
+    box-shadow:
+      0 30px var(--bg),
+      0 60px var(--bg);
+  }
+  .play .typed ~ .note {
+    position: relative;
+  }
+  .play .typed:is(:has(~ .typed-room), .no) {
+    bottom: calc(var(--foot) + 1.45 * 1.1176rem + 10px);
+  }
+}
 /* The line brings the smaller gap of the buttons with it. */
 @media (max-width: 349px) {
   .typed-room {
