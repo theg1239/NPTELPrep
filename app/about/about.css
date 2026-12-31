@@ -5,6 +5,7 @@
 .about p,
 .about li {
   font-size: 1.0588rem;
+  text-wrap: pretty;
 }
 .dots {
   min-width: 0;
