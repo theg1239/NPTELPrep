@@ -18,7 +18,25 @@ export type QuestionView = Question & {
   right: string;
   remark: ReactNode;
   noteWords: string;
+  /** Set when most of the question is not in English. */
+  lang: string | undefined;
 };
+
+const scripts = [
+  ['hi-IN', /\p{Script=Devanagari}/gu],
+  ['ta-IN', /\p{Script=Tamil}/gu],
+  ['ja-JP', /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/gu],
+  ['ko-KR', /\p{Script=Hangul}/gu],
+] as const;
+/** Which voice can read a question. Sanskrit goes to the Hindi one, as few devices have its own. */
+function language(question: Question) {
+  const text = [question.text, ...(question.kind === 'choice' ? question.options : [])]
+    .map(part => (typeof part === 'string' ? part : part.text))
+    .join(' ')
+    .replace(/\\[A-Za-z]+/g, '');
+  const latin = text.match(/[A-Za-z]/g)?.length ?? 0;
+  return scripts.find(([, script]) => (text.match(script)?.length ?? 0) > latin)?.[0];
+}
 
 // Browsers space a minus as subtraction unless it starts a row. After an opening bracket, a
 // comma or a relation it is a sign.
@@ -365,6 +383,7 @@ export function presentQuestion(input: Question, eager = false): QuestionView {
   const prompt = courseText(question.text);
   const remark = question.note ? courseText(question.note) : null;
   const noteWords = question.note ? words(question.note) : '';
+  const lang = language(question);
   const content = question.figures?.length ? (
     <>
       {prompt}
@@ -384,6 +403,7 @@ export function presentQuestion(input: Question, eager = false): QuestionView {
       right: '',
       remark,
       noteWords,
+      lang,
     };
   const choices = question.options.map(option =>
     option.figure ? (
@@ -399,7 +419,7 @@ export function presentQuestion(input: Question, eager = false): QuestionView {
     .filter(o => question.answers.includes(o.label))
     .map(o => o.label + ' ' + words(o.text || o.figure?.alt || ''))
     .join(question.multiple ? ' and ' : ' or ');
-  return { ...question, content, choices, solution: null, right, remark, noteWords };
+  return { ...question, content, choices, solution: null, right, remark, noteWords, lang };
 }
 
 function words(text: string) {
@@ -431,6 +451,7 @@ function meant(question: Question) {
 export function spoken(question: Question) {
   return {
     number: question.number,
+    lang: language(question),
     text: words(question.text + '. Answer: ' + answerText(question) + meant(question)),
   };
 }

@@ -97,6 +97,8 @@ export function Reader({
     if (cards) show(i);
     else document.getElementById('q' + line.number)?.scrollIntoView({ block: 'center' });
     const u = new SpeechSynthesisUtterance(line.text);
+    // An English voice is silent on Hindi, Tamil, Japanese and Korean.
+    if (line.lang) u.lang = line.lang;
     utterance.current = u;
     talk(true);
     u.onend = () => {
@@ -208,7 +210,7 @@ export function Reader({
             }}
           >
             <span className="side">{flipped ? 'Answer' : 'Question'}</span>
-            <span className="ct">
+            <span className="ct" lang={q.lang}>
               {flipped ? (
                 <Solution q={q} />
               ) : (

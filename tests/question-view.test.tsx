@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { courseText, presentQuestion } from '@/lib/question-view';
+import { courseText, presentQuestion, spoken } from '@/lib/question-view';
 import { questionVersion } from '@/lib/quiz';
 
 it('escapes course HTML, preserves literal dollars, line breaks and bad formulas', () => {
@@ -462,6 +462,30 @@ it('draws a table that has bars but no rule, and leaves grammars and |x| alone',
     'A = {x | x is even}\nB = {x | x is odd}\nC = {x | x is prime}',
   ])
     expect(html(text)).not.toContain('<table>');
+});
+it('names the language of a question that is mostly not in English', () => {
+  const lang = (text: string, option: string) => {
+    const question = {
+      kind: 'choice' as const,
+      number: 1,
+      text,
+      multiple: false,
+      options: [
+        { label: 'A', text: option },
+        { label: 'B', text: '2' },
+      ],
+      answers: ['A'],
+    };
+    expect(spoken(question).lang).toBe(presentQuestion(question).lang);
+    return spoken(question).lang;
+  };
+  expect(lang('क्या यह सही है (NFHS)?', 'हां')).toBe('hi-IN');
+  expect(lang('भवतः $\\underline{\\text{भ्राता}}$ गच्छति।', 'कर्म')).toBe('hi-IN');
+  expect(lang('ஆர்க் இல்லாதது?', 'வெப்பம்')).toBe('ta-IN');
+  expect(lang('明日、旅行へ行きます。', 'です')).toBe('ja-JP');
+  expect(lang('저는 학생입니다.', '한국')).toBe('ko-KR');
+  expect(lang('Which word means प्यार?', 'love')).toBeUndefined();
+  expect(lang('Hören Sie die Dialoge', '2')).toBeUndefined();
 });
 it('keeps a hyphen and a danda on the line of the formula before them', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);

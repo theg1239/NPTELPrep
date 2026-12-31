@@ -42,7 +42,7 @@ export default async function Answers(props: Props) {
       >
         <ol className="wrongs">
           {views.map(item => (
-            <li key={item.number} id={'q' + item.number}>
+            <li key={item.number} id={'q' + item.number} lang={item.lang}>
               <div className="rq">
                 <Report code={course.code} week={week} number={item.number} />
                 <div className="t">{item.content}</div>

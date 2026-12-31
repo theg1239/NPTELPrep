@@ -165,7 +165,7 @@ function Result({
             const id = questionId(q),
               a = state.answers[id];
             return (
-              <li key={id}>
+              <li key={id} lang={q.lang}>
                 <div className="t">{q.content}</div>
                 <div className="t">
                   <Solution
@@ -586,7 +586,7 @@ export function Quiz({
               </button>
             </div>
           )}
-          <div className="pair">
+          <div className="pair" lang={q.lang}>
             <div className="t">
               <h1
                 className={q.text.length > 170 ? 'ask long' : 'ask'}
