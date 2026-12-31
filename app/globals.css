@@ -1278,7 +1278,7 @@ textarea:focus-visible,
 dialog {
   width: min(460px, calc(100% - 32px));
   margin: auto;
-  padding: 22px;
+  padding: 0;
   border: 0;
   border-radius: 20px;
   background: var(--bg);
@@ -1288,6 +1288,10 @@ dialog {
 }
 dialog::backdrop {
   background: #0009;
+}
+/* Not on the sheet itself, where a tap counts as one outside and closes it. */
+dialog form {
+  padding: 22px;
 }
 .dh {
   display: flex;
@@ -1556,6 +1560,8 @@ dialog .none {
     width: 100%;
     max-width: none;
     border-radius: 22px 22px 0 0;
+  }
+  dialog form {
     padding-bottom: max(22px, env(safe-area-inset-bottom));
   }
   .qhead b,
@@ -1969,7 +1975,7 @@ textarea {
   .wks {
     gap: 6px;
   }
-  dialog {
+  dialog form {
     padding-inline: 13px;
   }
   .subs :is(button, a) {
