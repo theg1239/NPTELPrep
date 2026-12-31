@@ -2457,6 +2457,10 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   width: 22px;
   height: 22px;
 }
+/* Room for Listen, so nothing moves when it says Stop. */
+.talk span {
+  min-width: 2.6em;
+}
 .talk.on {
   color: var(--hi);
 }
