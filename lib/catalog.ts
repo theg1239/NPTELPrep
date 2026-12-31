@@ -132,9 +132,12 @@ const ascii = /^[\x00-\x7f]*$/;
 const asciiWord = /[a-z0-9]+(?:\+\+|#)?/g;
 const unicodeWord = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\+\+|#)?/gu;
 export function words(text: string) {
-  const plain = ascii.test(text);
+  const spaced = text.includes('&') ? text.replace(/(^|\s)&(?=\s|$)/g, '$1and') : text;
+  const plain = ascii.test(spaced);
   // Hindi writes the same nasal sound two ways, as in हिन्दी and हिंदी.
-  const lower = (plain ? text : text.normalize('NFC').replace(/[नम]्(?=[क-भ])/g, 'ं')).toLowerCase();
+  const lower = (
+    plain ? spaced : spaced.normalize('NFC').replace(/[नम]्(?=[क-भ])/g, 'ं')
+  ).toLowerCase();
   const tokens = lower.match(plain ? asciiWord : unicodeWord);
   return tokens?.join(' ') ?? '';
 }

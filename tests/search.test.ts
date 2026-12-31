@@ -82,6 +82,19 @@ it('finds courses whose title carries a different institute tag', () => {
   );
 });
 
+it('matches courses with "&" when searched with "and"', () => {
+  const sample = [
+    { ...courses[0], code: '105106149', name: 'Project Planning & Control' },
+    {
+      ...courses[0],
+      code: '110105100',
+      name: 'Project Management: Planning, Execution, Evaluation and Control',
+    },
+  ];
+  expect(searchCatalog(sample, 'Project Planning and Control')[0]?.code).toBe('105106149');
+  expect(searchCatalog(sample, 'Project Planning & Control')[0]?.code).toBe('105106149');
+});
+
 const files = indexQuestions(courses, () => 'v1');
 const store = {
   read: async (key: string): Promise<unknown> => {
