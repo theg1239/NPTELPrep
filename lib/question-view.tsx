@@ -277,8 +277,12 @@ function separated(text: string) {
 const joinedBefore = /(?:(?<![^\s([{,=<≤≥])-)?[\p{L}\p{M}\p{N}()[\]“‘]*$/u;
 const joinedAfter = /^[\p{L}\p{M}\p{N}.,;:?!)\]’”%।॥]*(?:[-–](?=\p{L}))?/u;
 
+// The parts between formulas are read on their own, so stars around a formula would never pair up.
+// Those of x**y and int **p touch a letter or a space on the side that a bold phrase does not.
+const boldFormula = /(?<![\w*)\]])\*\*(?=[^\s*])([^*\n]*\$[^*\n]*[^\s*])\*\*(?![\w*])/g;
+
 function inline(written: string, plain = styled) {
-  const text = separated(written);
+  const text = separated(plain === styled ? written.replace(boldFormula, '$1') : written);
   const parts: ReactNode[] = [];
   let start = 0;
   let box: { key: number; html: string; drawn: string } | undefined;

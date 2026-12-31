@@ -330,6 +330,13 @@ it('draws Markdown bold and code but leaves powers and shell quotes', () => {
     expect(html(text)).toBe(text);
 });
 
+it('drops the stars of a bold phrase that has a formula in it', () => {
+  const words = (text: string) =>
+    renderToStaticMarkup(<>{courseText(text)}</>).replace(/<[^>]*>/g, '');
+  expect(words('It is **$x$** in air and **5.0 $y$**.')).toBe('It is x in air and 5.0 y.');
+  expect(words('**One** $x$ **two**')).toBe('One x two');
+  expect(words('a**2 + $x$ + b**2')).toBe('a**2 + x + b**2');
+});
 it('drops labels and choices that the scan printed twice', () => {
   const view = (text: string, options: string[], labels = ['a.', 'b.', 'c.']) =>
     presentQuestion({
