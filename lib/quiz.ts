@@ -232,7 +232,7 @@ export function grade(question: Question, answer: { selectedOptions: number[]; t
 
 /** Text for places that cannot draw x<sub>1</sub>, such as a search result or a voice. */
 export function untagged(text: string) {
-  return text.replace(/<\/?(?:sub|sup|i|u)>/g, '');
+  return text.replace(/<br\s*\/?>/gi, ' ').replace(/<\/?(?:sub|sup|i|u)>/g, '');
 }
 
 export function answerText(question: Question) {

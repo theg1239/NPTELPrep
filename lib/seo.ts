@@ -189,6 +189,13 @@ export function toolPage(course: CourseDocument, section: ToolSection): Metadata
         : section === 'study-planner'
           ? 'Planner'
           : 'Discussion';
+  const bookOnly = course.materials.length > 0 && course.materials.every(m => m.type === 'book');
+  const planned = [
+    course.weeks.length > 0 && 'weeks',
+    course.materials.length > 0 && (bookOnly ? 'course book' : 'lectures'),
+  ]
+    .filter(Boolean)
+    .join(' and ');
   const description =
     section === 'quiz'
       ? course.questionCount
@@ -207,7 +214,7 @@ export function toolPage(course: CourseDocument, section: ToolSection): Metadata
             '.'
           : 'No flashcards are listed for ' + named + ' yet.'
         : section === 'study-planner'
-          ? 'Plan your weeks and lectures for ' + named + '.'
+          ? 'Plan your ' + (planned || 'study') + ' for ' + named + '.'
           : 'Read student posts and questions about ' + named + '.';
   return {
     ...preview(
