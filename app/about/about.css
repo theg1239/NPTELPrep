@@ -7,16 +7,43 @@
   font-size: 1.0588rem;
   text-wrap: pretty;
 }
+.made .solo {
+  margin-bottom: 0;
+}
+.made-totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-inline: -14px;
+}
+.made-totals button {
+  padding: 10px 14px;
+  border-radius: 14px;
+  color: var(--dim);
+}
+.made-totals b {
+  display: block;
+  color: var(--fg);
+  font-size: 1.8824rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.made-totals [aria-pressed='true'] {
+  background: var(--hibg);
+  color: var(--fg);
+}
+.made-totals [aria-pressed='true'] b {
+  color: var(--hi);
+}
 .made-dots {
   min-width: 0;
 }
 .made-dots svg {
   display: block;
   width: 100%;
-  stroke-width: 0.76;
 }
-.made-dots .pale {
-  opacity: 0.26;
+.made-dots .none {
+  opacity: 0.5;
 }
 .made-dots circle {
   color: var(--fg);
@@ -63,13 +90,16 @@
   .made-dots svg {
     cursor: pointer;
   }
+  .made-totals [aria-pressed='false']:hover {
+    background: var(--soft);
+  }
 }
 @media (min-width: 821px) {
   .made {
-    grid-template: auto 1fr / minmax(0, 2fr) minmax(0, 3fr);
+    grid-template: auto auto 1fr / minmax(0, 2fr) minmax(0, 3fr);
   }
   .made-dots {
-    grid-area: 1 / 2 / 3 / 3;
+    grid-area: 1 / 2 / 4 / 3;
     margin-top: 28px;
   }
 }

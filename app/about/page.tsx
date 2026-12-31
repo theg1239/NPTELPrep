@@ -1,9 +1,8 @@
 import { Icon } from '@/components/icon';
 import { Page, github } from '@/components/site';
 import { getCatalog } from '@/lib/course-store';
-import { inOrder, layOut } from '@/lib/dots';
+import { amount, draw, inOrder, layOut, type Measure } from '@/lib/dots';
 import { page } from '@/lib/seo';
-import { subjectOf, subjects } from '@/lib/subjects';
 import { Dots } from './dots';
 import './about.css';
 
@@ -14,30 +13,24 @@ export const metadata = page(
 );
 
 export default async function About() {
-  const { courses } = await getCatalog(),
-    { places, columns, rows } = layOut(courses.length),
-    lines = new Map<string, { d: string; column: number; row: number }>();
-  inOrder(courses).forEach((course, i) => {
-    const place = places[i],
-      id = subjectOf(course.code);
-    if (!place) return;
-    const look = (id ? subjects[id].color : 'h0') + (course.questionCount ? '' : ' pale'),
-      last = lines.get(look) ?? { d: '', column: 0, row: 0 },
-      // Steps from the last dot repeat, so they compress far better than positions.
-      step = `m${place.column - last.column} ${place.row - last.row}h0`;
-    lines.set(look, { ...place, d: last.d + step });
-  });
+  const { courses, totals } = await getCatalog(),
+    { places, columns, rows } = layOut(courses.length);
+  const sum = (measure: Measure) => courses.reduce((n, course) => n + amount(course, measure), 0);
   return (
     <Page>
       <div className="made">
         <h1 className="solo">About NPTELPrep</h1>
-        <Dots count={courses.length} columns={columns} rows={rows}>
-          <g transform="translate(.5 .5)">
-            {[...lines].map(([look, { d }]) => (
-              <path key={look} className={look} d={d} />
-            ))}
-          </g>
-        </Dots>
+        <Dots
+          totals={[
+            { measure: 'courses', total: courses.length },
+            { measure: 'questions', total: totals.questions },
+            { measure: 'videos', total: sum('videos') },
+            { measure: 'transcripts', total: sum('transcripts') },
+          ]}
+          first={draw(inOrder(courses), places, 'courses')}
+          columns={columns}
+          rows={rows}
+        />
         <div>
           <ul>
             <li>
