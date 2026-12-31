@@ -1,23 +1,27 @@
 import { redirect } from 'next/navigation';
 import { MoreCourses } from '@/components/more-courses';
 import { coursePath } from '@/lib/catalog';
-import { getCourse } from '@/lib/course-store';
+import { getCourse, getSemester } from '@/lib/course-store';
 import { weekIndex } from '@/lib/actions/review';
 import { packWeeks } from '@/lib/progress';
+import { currentRun } from '@/lib/semester';
 import { Data } from '@/components/data';
 import { CoursePage, type CourseParams } from '@/components/site';
 import { courseNode, coursePage, courseTrail, graph } from '@/lib/seo';
 import { Practice } from './practice-grid';
 export async function generateMetadata({ params }: CourseParams) {
-  return coursePage(await getCourse((await params).course_code));
+  const course = await getCourse((await params).course_code);
+  return coursePage(course, currentRun(await getSemester(), course.code));
 }
 export default async function Course({ params }: CourseParams) {
   const course = await getCourse((await params).course_code);
   if (!course.weeks.length && course.materials.length > 0) redirect(coursePath(course));
-  const weeks = await weekIndex(course.code);
+  const [weeks, semester] = await Promise.all([weekIndex(course.code), getSemester()]);
   return (
     <CoursePage course={course} section="">
-      <Data json={graph(courseNode(course), courseTrail(course))} />
+      <Data
+        json={graph(courseNode(course, currentRun(semester, course.code)), courseTrail(course))}
+      />
       <Practice
         key={course.code}
         code={course.code}

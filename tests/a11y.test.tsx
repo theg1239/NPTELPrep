@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { prerender } from 'react-dom/static';
 import { presentQuestion, spoken } from '@/lib/question-view';
-import { courses } from './fixtures';
+import { courses, semester } from './fixtures';
 
 vi.mock('@/lib/actions/review', () => ({ reviewIndex: vi.fn() }));
 vi.mock('@/lib/actions/discussions', () => ({
@@ -14,6 +16,7 @@ vi.mock('@/lib/actions/discussions', () => ({
   updatePost: vi.fn(),
 }));
 vi.mock('@/lib/course-store', () => ({
+  getSemester: async () => semester,
   getCatalog: async () => ({
     generatedAt: '2026-12-01T00:00:00Z',
     playableWeeks: true,
@@ -208,7 +211,37 @@ it('waits for saved progress before the quiz moves on, while an option can be ta
   }
 });
 
-it('links to lectures with a visible button when a course has no questions', () => {
+/** For pages with parts that wait for data. */
+async function renderPage(page: ReactNode) {
+  const { prelude } = await prerender(page);
+  return new Response(prelude).text();
+}
+
+it('says when a course runs, with a link to enrol while that is possible', async () => {
+  const page = (code: string) =>
+    renderPage(
+      <CoursePage course={{ ...courses[0], code }} section="">
+        <div />
+      </CoursePage>
+    );
+  const text = (html: string) => html.replace(/<!-- -->/g, '');
+  try {
+    vi.useFakeTimers({ now: new Date('2027-01-20T12:00:00+05:30'), toFake: ['Date'] });
+    const open = text(await page('106106126'));
+    expect(open).toContain(
+      'Runs in January 2027, exam 24 April. <a href="https://onlinecourses.nptel.ac.in/e-learning/preview/noc27_cs01">Enrol on NPTEL</a> by 25 January.'
+    );
+    expect(await page('106106128')).not.toContain('Runs in');
+    vi.setSystemTime(new Date('2027-02-20T12:00:00+05:30'));
+    expect(text(await page('106106126'))).toContain('<p>Runs in January 2027, exam 24 April.</p>');
+    vi.setSystemTime(new Date('2027-05-01T12:00:00+05:30'));
+    expect(await page('106106126')).not.toContain('Runs in');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('links to lectures with a visible button when a course has no questions', async () => {
   const withLectures = renderToStaticMarkup(<Practice code="106106127" weeks={[]} hasLectures />);
   expect(withLectures).toContain('href="/courses/106106127/lectures"');
   expect(withLectures).toContain('Open lectures');
@@ -233,13 +266,13 @@ it('links to lectures with a visible button when a course has no questions', () 
   expect(emptyLectures).toContain('href="/courses/106106126"');
   expect(emptyLectures).toContain('Open practice');
 
-  const noLectNav = renderToStaticMarkup(
+  const noLectNav = await renderPage(
     <CoursePage course={{ ...courses[0], materials: [] }} section="">
       <div />
     </CoursePage>
   );
   expect(noLectNav).not.toContain('/lectures');
-  const noQNav = renderToStaticMarkup(
+  const noQNav = await renderPage(
     <CoursePage course={courses[1]} section="lectures">
       <div />
     </CoursePage>
