@@ -1,3 +1,4 @@
+import { savedPlace } from '@/components/ready';
 import { worthFetching } from '@/components/go';
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
@@ -757,4 +758,10 @@ it('a page that differs only in its query is not fetched ahead', () => {
   expect(worthFetching('/courses/106106126', here)).toBe(true);
   const cards = 'https://nptelprep.in/courses/106106126/flashcards?week=1';
   expect(worthFetching('/courses/106106126/flashcards?week=2', cards)).toBe(false);
+});
+it('reads where a page was left from the history entry, for a Back that arrives late', () => {
+  expect(savedPlace({ __vinext_scrollX: 0, __vinext_scrollY: 2728 })).toBe(2728);
+  expect(savedPlace({ __vinext_scrollY: 'x' })).toBeUndefined();
+  expect(savedPlace({})).toBeUndefined();
+  expect(savedPlace(null)).toBeUndefined();
 });
