@@ -32,7 +32,13 @@ export function Sheet({
     // Safari would draw a focus ring around the Close button after a tap.
     heading.current?.focus();
     const marker = crypto.randomUUID();
-    history.pushState({ ...history.state, sheet: marker }, '');
+    // A page returned to with Back still says where it was scrolled to then, and the router would go
+    // there again when the sheet closes.
+    const state: Record<string, unknown> = { ...history.state };
+    delete state['__vinext_scrollX'];
+    delete state['__vinext_scrollY'];
+    history.replaceState(state, '');
+    history.pushState({ ...state, sheet: marker }, '');
     function back() {
       el?.close();
       dismiss.current();
