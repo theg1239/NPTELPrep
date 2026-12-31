@@ -907,13 +907,16 @@ sub {
 .was {
   display: flex;
   gap: 8px;
-  align-items: flex-start;
+  align-items: baseline;
   margin-top: 8px;
   color: var(--ok);
   font-weight: 600;
 }
+/* On the letter's line, which a tall fraction pushes down. */
 .was svg {
-  margin-top: 3px;
+  position: relative;
+  top: 5px;
+  margin-top: -5px;
 }
 /* What "Both a and b" stands for, below it. */
 .named {
