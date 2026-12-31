@@ -27,6 +27,8 @@ async function checkPage(url: URL) {
   } else if (root === 'courses' && code) {
     const course = await readCourse(code);
     if (!course) return false;
+    if (!section && !course.weeks.length && course.materials.length > 0)
+      return { meanwhile: coursePath(course) };
     if (
       section === 'materials' &&
       resource &&
@@ -47,10 +49,10 @@ async function checkPage(url: URL) {
         const normalized = String(Number(raw));
         if (practiceWeek(course, normalized))
           return '/courses/' + code + '/week/' + normalized + (answers ? '/answers' : '');
-        return lostWeek(normalized) && { meanwhile: coursePath(course) };
+        return lostWeek(normalized, course.weeks.at(-1)) && { meanwhile: coursePath(course) };
       }
       if (resource !== undefined && practiceWeek(course, resource)) return true;
-      return lostWeek(resource) && { meanwhile: coursePath(course) };
+      return lostWeek(resource, course.weeks.at(-1)) && { meanwhile: coursePath(course) };
     }
     // Reading with answers has its own address for each week.
     if (section === 'practice' && !resource) {
@@ -63,8 +65,15 @@ async function checkPage(url: URL) {
       const weeks = url.searchParams.getAll('week');
       if (!course.weeks.length && !weeks.length) return true;
       if (weeks.length > 1) return false;
-      if (practiceWeek(course, weeks[0])) return true;
-      return lostWeek(weeks[0]) && { meanwhile: coursePath(course) };
+      const raw = weeks[0];
+      if (raw && /^0\d{1,8}$/.test(raw)) {
+        const normalized = String(Number(raw));
+        if (practiceWeek(course, normalized))
+          return '/courses/' + code + '/flashcards?week=' + normalized;
+        return lostWeek(normalized, course.weeks.at(-1)) && { meanwhile: coursePath(course) };
+      }
+      if (practiceWeek(course, raw)) return true;
+      return lostWeek(raw, course.weeks.at(-1)) && { meanwhile: coursePath(course) };
     }
   }
   return true;
@@ -167,7 +176,7 @@ const worker = {
               return new Response(null, {
                 status: 307,
                 headers: {
-                  location: url.pathname + url.search,
+                  location: url.pathname.replace(/\/$/, '') + url.search,
                   'cache-control': 'private, no-store',
                 },
               });

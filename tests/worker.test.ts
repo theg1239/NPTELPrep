@@ -103,6 +103,8 @@ it('redirects legacy subject slugs, leading-zero weekly links and timed week fil
   ]);
   // A week without questions leads to its course for now. A number that is no week is still missing.
   expect(await go('/courses/106106126/week/11/answers')).toEqual([307, '/courses/106106126']);
+  expect(await go('/courses/106106127')).toEqual([307, '/courses/106106127/lectures']);
+  expect(await go('/courses/106106127/')).toEqual([307, '/courses/106106127/lectures']);
   expect(await go('/courses/106106127/week/1/answers')).toEqual([
     307,
     '/courses/106106127/lectures',
@@ -130,6 +132,14 @@ it('sends capital letters and shortened addresses to a real page', async () => {
     '/courses/106106126/week/1/answers',
   ]);
   expect(await go('/courses/106106126/week/01')).toEqual([308, '/courses/106106126/week/1']);
+  expect(await go('/courses/106106126/flashcards?week=01')).toEqual([
+    308,
+    '/courses/106106126/flashcards?week=1',
+  ]);
+  expect(await go('/courses/106106126/flashcards?week=011')).toEqual([307, '/courses/106106126']);
+  const [quizStatus, quizLocation] = await go('/courses/106106126/quiz/');
+  expect(quizStatus).toBe(307);
+  expect(quizLocation).toMatch(/^\/courses\/106106126\/quiz\?attempt=[a-f0-9]{8}$/);
   expect(await go('/courses/106106126/practice?week=01')).toEqual([
     308,
     '/courses/106106126/week/1/answers',

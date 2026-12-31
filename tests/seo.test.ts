@@ -294,3 +294,37 @@ it('matches institute and guide index descriptions to what those pages show', ()
   expect(guideIndex.description).not.toMatch(/check the sources/i);
   expect(guideIndex.description).toMatch(/exams|assignment/i);
 });
+
+it('strips <br> tags from answer snippets and matches planner descriptions to course contents', () => {
+  const broken = choice(1, 'It can be shown that<br>x<sup>2</sup> holds for all x.');
+  const about = answersPage(course, 2, [broken]);
+  expect(about.description).toContain('It can be shown that x2 holds for all x.');
+  expect(about.description).not.toContain('<br>');
+  expect(answersNode(course, 2, [broken])).toMatchObject([
+    { hasPart: [{ text: 'It can be shown that x2 holds for all x.' }] },
+  ]);
+
+  const video: CourseDocument['materials'] = [
+    { id: 'lecture-1', type: 'video', title: 'Intro', url: 'https://example.org/v.mp4' },
+  ];
+  const book: CourseDocument['materials'] = [
+    {
+      id: 'book-1',
+      type: 'book',
+      title: 'Book',
+      links: [{ language: 'English', url: 'https://example.org/b.pdf' }],
+    },
+  ];
+  expect(toolPage({ ...course, materials: [] }, 'study-planner').description).toBe(
+    'Plan your weeks for Data Structures (106106126).'
+  );
+  expect(toolPage({ ...course, weeks: [], materials: video }, 'study-planner').description).toBe(
+    'Plan your lectures for Data Structures (106106126).'
+  );
+  expect(toolPage({ ...course, weeks: [], materials: book }, 'study-planner').description).toBe(
+    'Plan your course book for Data Structures (106106126).'
+  );
+  expect(toolPage({ ...course, materials: video }, 'study-planner').description).toBe(
+    'Plan your weeks and lectures for Data Structures (106106126).'
+  );
+});

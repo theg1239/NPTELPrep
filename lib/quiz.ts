@@ -237,7 +237,7 @@ export function grade(question: Question, answer: { selectedOptions: number[]; t
 
 /** Text for places that cannot draw x<sub>1</sub>, such as a search result or a voice. */
 export function untagged(text: string) {
-  return text.replace(/<\/?(?:sub|sup|i|u)>/g, '');
+  return text.replace(/<br\s*\/?>/gi, ' ').replace(/<\/?(?:sub|sup|i|u)>/g, '');
 }
 
 export function answerText(question: Question) {
@@ -311,9 +311,9 @@ export function practiceWeek(course: CourseDocument, requested: unknown) {
 }
 
 /** A week can lose its questions until they are read again, so its address leads to its course for now. */
-export function lostWeek(requested: unknown) {
+export function lostWeek(requested: unknown, maxWeek = 16) {
   const week = weekNumber(requested);
-  return week !== undefined && week <= 16;
+  return week !== undefined && week <= Math.max(16, maxWeek);
 }
 
 // "as in Q. 12", "for the case described in Question-5", "answer from Q2 to Q4".

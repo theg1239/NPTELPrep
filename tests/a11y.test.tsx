@@ -89,6 +89,18 @@ it('gives flashcards an h1 heading and pressed state on the card button', () => 
     />
   );
   expect(html).toContain(`<h1><span class="sr">${course.name} </span>Flashcards</h1>`);
+
+  const oneWeek = renderToStaticMarkup(
+    <Reader
+      code={course.code}
+      name={course.name}
+      weeks={[4]}
+      week={4}
+      speech={week.questions.map(spoken)}
+      cards={week.questions.map(q => presentQuestion(q))}
+    />
+  );
+  expect(oneWeek).toContain('<span class="count">Week 4</span>');
 });
 
 it('gives answers pages a quiz link in the top toolbar and avoids repeated controls on short weeks', () => {

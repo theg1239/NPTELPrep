@@ -146,12 +146,14 @@ export function Reader({
         )}
       </header>
       <div className="tools">
-        {weeks.length > 1 && (
+        {weeks.length > 1 ? (
           <PageMenu
             label="Week"
             value={path(week)}
             options={weeks.map(w => [path(w), 'Week ' + w] as const)}
           />
+        ) : (
+          cards && <span className="count">Week {week}</span>
         )}
         <button
           className={speaking ? 'btn talk' : 'btn quiet talk'}

@@ -51,11 +51,17 @@ function write(node: Node, html: boolean): string {
   return gap + inside.replace(/\t+$/, '') + gap;
 }
 
+type CopyEvent = {
+  target: EventTarget | null;
+  clipboardData: Pick<DataTransfer, 'setData'> | null;
+  preventDefault(): void;
+};
+
 /**
  * Browsers copy a formula with every symbol on a line of its own, and 1/4 or 10³ as "1 4" and "103".
  * This copies what the page shows in a form that keeps its meaning.
  */
-export function copySelection(event: ClipboardEvent) {
+export function copySelection(event: CopyEvent) {
   const selection = getSelection();
   if (!selection || selection.isCollapsed || !event.clipboardData) return;
   if (event.target instanceof Element && event.target.matches('input,textarea')) return;
@@ -67,7 +73,7 @@ export function copySelection(event: ClipboardEvent) {
   if (first) range.setStartBefore(first);
   if (last) range.setEndAfter(last);
   const part = range.cloneContents();
-  if (!part.querySelector('math,sub,sup,.ro')) return;
+  if (!part.querySelector('math,sub,sup,.ro,[data-label],.sr')) return;
   const text = write(part, false)
     .replace(/\s*[\ue010\ue011][\ue010\ue011\n]*/g, gap => (gap.includes(between) ? '\n\n' : '\n'))
     .replace(/[ \t]+\n/g, '\n');
