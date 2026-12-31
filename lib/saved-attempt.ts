@@ -159,13 +159,24 @@ export function withDrafts<Q extends QuizQuestion>(code: string, week: Attempt<Q
 
 export function restoreAttempt<Q extends QuizQuestion>(
   key: string | undefined,
-  initial: Attempt<Q>
+  initial: Attempt<Q>,
+  sharedKey?: string
 ): Attempt<Q> | undefined {
   const current: unknown = globalThis.history?.state?.quizAttempt;
   const page =
     typeof current === 'string' ? readStorage('quiz_' + current, 'sessionStorage') : current;
-  const saved =
+  let saved =
     record(page) && page['key'] === key ? page : key && snapshots().find(s => s['key'] === key);
+  if (saved && !key && sharedKey && saved['mode'] === 'mistakes') {
+    const shared = snapshots().find(s => s['key'] === sharedKey);
+    if (
+      shared &&
+      shared['mode'] === 'mistakes' &&
+      count(shared['saved']) &&
+      (!count(saved['saved']) || shared['saved'] >= saved['saved'])
+    )
+      saved = shared;
+  }
   if (!saved) return;
   const { ids, versions, phase, at, answers, mode } = saved;
   if (!missedIds(ids) || !count(at) || at >= ids.length || !record(phase) || !record(answers))

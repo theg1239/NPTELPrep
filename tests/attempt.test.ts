@@ -453,6 +453,31 @@ it('leads back to mistakes that were being retried', () => {
   expect(restoreAttempt(left.key, start(again, mode, 2))?.answers).toEqual(state.answers);
 });
 
+it('uses the finished shared retry when going back to a week mistakes page', () => {
+  browserStorage();
+  const history = tabHistory();
+  const qs = questions.slice(0, 2);
+  const key = code + ':00000001';
+  const retry = start(qs, 'mistakes', 0);
+  const partial = advance(retry, { type: 'pick', index: 1 }, 1);
+  // Saved on the week page in history state and listed under the shared week retry key.
+  saveAttempt(undefined, partial, 'Course');
+  listAttempt(key, partial, 'Course');
+  const weekEntry = history.state;
+  // Finished later on another history entry via Continue quiz under the shared key.
+  history.state = { existing: true };
+  let done = advance(partial, { type: 'go', at: 1 }, 2);
+  done = advance(advance(done, { type: 'pick', index: 0 }, 3), { type: 'pick', index: 2 }, 4);
+  done = advance(advance(done, { type: 'check' }, 5), { type: 'finish' }, 6);
+  saveAttempt(key, done, 'Course');
+  // Returning via Back restores the week history entry.
+  history.state = weekEntry;
+  const restored = restoreAttempt(undefined, start(qs, 'week', 7), key);
+  expect(restored?.phase).toEqual({ kind: 'result', expired: false });
+  expect(restored?.answers['1-1']?.correct).toBe(true);
+  expect(restored?.answers['1-2']?.correct).toBe(true);
+});
+
 it('keeps an unfinished quiz however many others are finished after it', () => {
   browserStorage();
   const state = advance(start(questions, 'practice', 0), { type: 'pick', index: 0 }, 1);
