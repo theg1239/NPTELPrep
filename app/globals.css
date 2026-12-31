@@ -2247,6 +2247,11 @@ math .under {
   padding-bottom: 1px;
   border-bottom: 1px solid;
 }
+/* Chrome draws the bar of a root right on the letters under it. */
+msqrt > *,
+mroot > :first-child {
+  padding-top: 0.1em;
+}
 /* Only Firefox reads the columnalign of a list of cases or of equations lined up at their signs. */
 mtable[columnalign='left left'] mtd {
   text-align: left;
