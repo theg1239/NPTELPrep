@@ -395,7 +395,11 @@ export function Quiz({
         main.current?.querySelector('h1')?.focus({ preventScroll: true });
         window.scrollTo(0, 0);
       });
-    } else if (grading) requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
+    } else if (grading) {
+      // After typing, a browser rings what gets the focus next, also when a phone's Done key sent it.
+      const ring = window.matchMedia('(pointer: coarse)').matches ? { focusVisible: false } : {};
+      requestAnimationFrame(() => button.current?.focus({ preventScroll: true, ...ring }));
+    }
   }
   function open(next: 'list' | 'end') {
     // The sheet gets a history entry of its own, copied from this one. Both must lead to this attempt.

@@ -29,7 +29,8 @@ export function Sheet({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const opener = document.activeElement;
+    const opener = document.activeElement,
+      ringed = !!opener?.matches(':focus-visible');
     el.showModal();
     shownAt.current = performance.now();
     // Safari would draw a focus ring around the Close button after a tap.
@@ -59,7 +60,7 @@ export function Sheet({
       viewport?.removeEventListener('resize', keepVisible);
       el.close();
       if (opener instanceof HTMLElement && opener.isConnected)
-        opener.focus({ preventScroll: true });
+        opener.focus({ preventScroll: true, focusVisible: ringed });
       if (history.state?.sheet === marker) history.back();
     };
   }, []);
