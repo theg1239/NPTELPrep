@@ -12,7 +12,13 @@ import {
   type PackedWeek,
 } from '@/lib/progress';
 import { questionId } from '@/lib/quiz';
-import { reviewIds, quizProgress, courseProgress, watchStorage } from '@/lib/storage';
+import {
+  reviewIds,
+  quizProgress,
+  courseProgress,
+  flashcardWeek,
+  watchStorage,
+} from '@/lib/storage';
 import { unfinished } from '@/lib/saved-attempt';
 import { reviewIndex } from '@/lib/actions/review';
 import { many } from '@/lib/catalog';
@@ -156,6 +162,7 @@ export function Practice({
     [attempt, renew] = useState('');
   const [week, select] = useState<number>(),
     [studyWeek, setStudyWeek] = useState<number>(),
+    [cardWeek, setCardWeek] = useState<number>(),
     [making, make] = useState(false);
   const path = '/courses/' + code;
   // Saved progress must be in place before the first frame the browser paints here.
@@ -169,6 +176,8 @@ export function Practice({
         startWeek === undefined ? undefined : continuation(weeks, startWeek, current)?.week;
       select(next);
       setStudyWeek(next ?? startWeek);
+      const cards = flashcardWeek(code);
+      setCardWeek(weeks.find(w => w.week === cards)?.week);
       const best = courseProgress()[code],
         previous = quizProgress()[code];
       old(
@@ -183,6 +192,7 @@ export function Practice({
       key =>
         key === 'answers_' + code ||
         key === 'recentWeek' ||
+        key === 'flashcards_' + code ||
         key === 'quizProgress' ||
         key === 'courseProgress',
       refresh
@@ -295,7 +305,7 @@ export function Practice({
           color="h5"
           title="Flashcards"
           detail="Flip to check"
-          href={path + '/flashcards?week=' + (studyWeek ?? weeks[0]?.week)}
+          href={path + '/flashcards?week=' + (cardWeek ?? studyWeek ?? weeks[0]?.week)}
         />
         <Way
           icon="read"

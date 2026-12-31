@@ -268,10 +268,17 @@ export function flashcardAt(course: string, week: number) {
   return count(value) ? value : undefined;
 }
 
+/** The week whose flashcards were opened last. */
+export function flashcardWeek(course: string) {
+  const saved = readStorage('flashcards_' + course);
+  const week = record(saved) ? saved['last'] : undefined;
+  return count(week) ? week : undefined;
+}
+
 export function saveFlashcard(course: string, week: number, card: number) {
   const key = 'flashcards_' + course;
   const saved = readStorage(key);
-  return saveStorage(key, { ...(record(saved) ? saved : {}), [String(week)]: card });
+  return saveStorage(key, { ...(record(saved) ? saved : {}), [String(week)]: card, last: week });
 }
 
 export type RecentLecture = {

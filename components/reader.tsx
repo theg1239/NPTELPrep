@@ -82,10 +82,11 @@ export function Reader({
   const reopen = useEffectEvent(() => {
     if (!cards?.length) return;
     const card: unknown = history.state?.card;
-    const saved = count(card) ? card : flashcardAt(code, week);
-    if (saved === undefined || saved >= cards.length) return;
+    const saved = count(card) ? card : (flashcardAt(code, week) ?? 0);
     // A new visit after the last card starts over.
-    if (count(card) || saved < cards.length - 1) set(saved);
+    const open = saved < cards.length - (count(card) ? 0 : 1) ? saved : 0;
+    set(open);
+    saveFlashcard(code, week, open);
   });
   useLayoutEffect(() => reopen(), []);
   function show(card: number) {

@@ -11,6 +11,7 @@ import {
   saveStorage,
   watchStorage,
   flashcardAt,
+  flashcardWeek,
   recentLecture,
   rememberLecture,
   saveFlashcard,
@@ -163,8 +164,10 @@ it('remembers the last flashcard per course and week and ignores corrupt entries
   const saved = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
   expect(flashcardAt('106106126', 1)).toBeUndefined();
+  expect(flashcardWeek('106106126')).toBeUndefined();
   expect(saveFlashcard('106106126', 1, 4)).toBe(true);
   expect(saveFlashcard('106106126', 2, 7)).toBe(true);
+  expect(flashcardWeek('106106126')).toBe(2);
   expect(flashcardAt('106106126', 1)).toBe(4);
   expect(flashcardAt('106106126', 2)).toBe(7);
   expect(saveFlashcard('106106126', 1, 0)).toBe(true);
@@ -173,6 +176,7 @@ it('remembers the last flashcard per course and week and ignores corrupt entries
   expect(flashcardAt('106106126', 1)).toBeUndefined();
   expect(flashcardAt('106106126', 2)).toBeUndefined();
   expect(flashcardAt('106106126', 3)).toBe(2);
+  expect(flashcardWeek('106106126')).toBeUndefined();
 });
 
 it('computes local calendar dates, year labels and next midnight across December to January', () => {
