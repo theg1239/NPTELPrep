@@ -244,7 +244,19 @@ export function parseSemester(value: unknown): Semester | null {
   if (!nonempty(name) || !isDay(checked) || !validUrl(source) || !courses.length) return null;
   const dropped = value['courses'].length - courses.length;
   if (dropped) console.warn('Dropped semester rows', { dropped });
-  return { name, checked, source, courses };
+  const note = value['note'];
+  const known =
+    record(note) &&
+    nonempty(note['text']) &&
+    nonempty(note['path']) &&
+    note['path'].startsWith('/');
+  return {
+    name,
+    checked,
+    source,
+    ...(known && { note: { text: String(note['text']), path: String(note['path']) } }),
+    courses,
+  };
 }
 
 export function parseUpdated(value: unknown): Updated | null {

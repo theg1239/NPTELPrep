@@ -136,6 +136,8 @@ export interface Semester {
   /** The day the list was read from `source`. */
   checked: string;
   source: string;
+  /** Something to know about the dates, with the page on this site that says more. */
+  note?: { text: string; path: string };
   courses: Run[];
 }
 

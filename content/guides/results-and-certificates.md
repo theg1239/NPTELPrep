@@ -15,7 +15,7 @@ sources:
     url: https://docs.google.com/document/d/e/2PACX-1vTtsEKVs2VU0dFbQMVE9AYxz-7ZZyUhMz66YvTJwE8vt6En92GMceCJidbjGzOmoT9QsyRkrHQKS6Rj/pub
 ---
 
-Objective NPTEL results and e-certificates come out 2 to 3 weeks after the exam. Pen-and-paper subjective papers take 5 to 6 weeks. When yours is ready, NPTEL sends an email or SMS, and you sign in to Candidate Login with your exam email ID to see your marks and download the PDF.
+Objective NPTEL results and e-certificates come out 2 to 3 weeks after the exam. Pen-and-paper subjective papers take 5 to 6 weeks. When yours is ready, NPTEL sends an email or SMS, and you sign in to Candidate Login with your exam email ID to see your marks and download the PDF. For this term's exam dates, see [NPTEL January 2027 dates](/guides/january-2027-dates).
 
 ## Why your friend's result came out first
 

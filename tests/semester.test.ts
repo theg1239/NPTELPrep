@@ -72,6 +72,9 @@ it('drops broken rows of the list, and a list that is broken as a whole', () => 
   expect(parseSemester({ ...semester, courses: broken })).toBeNull();
   expect(parseSemester({ ...semester, checked: 'today' })).toBeNull();
   expect(parseSemester([])).toBeNull();
+  const note = { text: 'Register early.', path: '/guides/dates' };
+  expect(parseSemester({ ...semester, note })?.note).toEqual(note);
+  expect(parseSemester({ ...semester, note: { text: 'Register early.' } })?.note).toBeUndefined();
   warn.mockRestore();
 });
 

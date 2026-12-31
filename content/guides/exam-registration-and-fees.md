@@ -43,7 +43,7 @@ Watch out for these before you pay:
 
 ## Exam slots, changes and refunds
 
-You can write up to 2 exams in one day, one in the morning from 9:00 AM to 12:00 PM and one in the afternoon from 2:00 PM to 5:00 PM. Registering with one email ID lets NPTEL schedule them in non-clashing slots. Recent semesters run across 8 exam days, though the exact count varies by term. The day for each course is in [this semester's list](/semester).
+You can write up to 2 exams in one day, one in the morning from 9:00 AM to 12:00 PM and one in the afternoon from 2:00 PM to 5:00 PM. Registering with one email ID lets NPTEL schedule them in non-clashing slots. Recent semesters run across 8 exam days, though the exact count varies by term. The day for each course is in [this semester's list](/semester). For the exam form's deadlines, see [NPTEL January 2027 dates](/guides/january-2027-dates).
 
 Once the registration form closes, you can't change your exam date, slot, or allotted centre.
 

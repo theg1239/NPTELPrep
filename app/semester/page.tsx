@@ -25,7 +25,7 @@ export async function generateMetadata() {
 
 export default async function SemesterCourses() {
   const { semester, sections, past } = await read();
-  const { name, checked, source, courses } = semester,
+  const { name, checked, source, note, courses } = semester,
     usual = usualDays(semester),
     day = today();
   const odd = new Set(
@@ -63,6 +63,12 @@ export default async function SemesterCourses() {
         {many(courses.length, 'course')}, {past.length.toLocaleString('en-IN')} with past questions
         here. {odd.size > 0 && odd.size + ' have other dates, shown with the course. '}
         From <a href={source}>NPTEL’s tentative list</a>, checked on {fullDay(checked)}.
+        {note && (
+          <>
+            {' ' + note.text + ' '}
+            <a href={note.path}>All dates</a>
+          </>
+        )}
       </p>
       <nav className="byweek" aria-label="Subjects">
         {sections.map(({ id, name }) => (
