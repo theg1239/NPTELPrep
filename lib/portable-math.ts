@@ -65,6 +65,29 @@ function bars(math: string, side: 'over' | 'under') {
   return parts.join('');
 }
 
+// The prime of a font for formulas is high and small already. Raised once more, as in A', it is a
+// speck above the letter that comes next. After a fraction or another tall term it stays raised.
+const tall = /<m(?:frac|table|sqrt|root|under|underover)\b/;
+function primes(math: string) {
+  const parts = math.split(
+    /(<msup>|<msubsup>|(?:<mo[^>]*>′<\/mo>|<mrow>(?:<mo[^>]*>′<\/mo>)+<\/mrow>)?<\/(?:msup|msubsup)>)/
+  );
+  const open: number[] = [];
+  parts.forEach((part, index) => {
+    if (part === '<msup>' || part === '<msubsup>') open.push(index);
+    else if (/<\/(?:msup|msubsup)>$/.test(part)) {
+      const start = open.pop();
+      if (start === undefined || !part.includes('′')) return;
+      if (tall.test(parts.slice(start, index).join(''))) return;
+      const below = parts[start] === '<msubsup>';
+      const mark = part.replace(/<\/(?:msup|msubsup)>$/, '');
+      parts[start] = below ? '<mrow><msub>' : '<mrow>';
+      parts[index] = (below ? '</msub>' : '') + mark + '</mrow>';
+    }
+  });
+  return parts.join('');
+}
+
 const functionName =
   /^(?:<m(?:sub|sup|subsup|under|underover)><mrow>)?<mi[^>]*>[^<]+<\/mi><mo>\u2061<\/mo>/;
 const setsOwnSpace = /^(?:<mrow>)*<m(?:o|space)\b|^<mtext>\s/;
@@ -100,7 +123,7 @@ function spaceNames(math: string) {
 
 export function portable(math: string) {
   return (
-    bars(bars(spaceNames(math), 'over'), 'under')
+    primes(bars(bars(spaceNames(math), 'over'), 'under'))
       .replace(
         /<(m[ion]|mtext) mathvariant="([\w-]+)">([^<]+)</g,
         (whole, tag: string, style: string, text: string) => {
