@@ -3341,6 +3341,20 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   dialog textarea {
     height: 48px;
   }
+  /* Shade the page here, as an iPhone cuts the backdrop off above the keyboard's own buttons. */
+  dialog::backdrop {
+    background: none;
+  }
+  body:has(dialog[open]) {
+    position: relative;
+  }
+  body:has(dialog[open])::after {
+    content: '';
+    position: absolute;
+    z-index: 7;
+    inset: 0;
+    background: #0009;
+  }
   /* The keyboard leaves room for one line, which must be the answer and not the buttons. */
   html:has(.typed:focus) {
     scroll-padding-bottom: 0;
