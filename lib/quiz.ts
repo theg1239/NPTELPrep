@@ -1,5 +1,6 @@
 import type { Assignment, CourseDocument, Question, TypedAnswer } from './course-data';
 
+import { inOrder } from './tidy-question';
 import { gradable, playableWeeks } from './validate';
 export { gradable };
 
@@ -336,7 +337,9 @@ export function questionVersion(question: Question) {
 }
 
 /** What it takes to mark an answer. Only a typed number needs the wording, for the unit it asks for. */
-export function markable(question: Question, week: number): QuizQuestion {
+export function markable(input: Question, week: number): QuizQuestion {
+  // Saved answers are positions in the order shown.
+  const question = inOrder(input);
   const version = questionVersion(question);
   if (question.kind === 'text') {
     const numeric = question.answers.some(a => a.type !== 'text' || readNumber(a.value) !== null);

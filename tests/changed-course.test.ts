@@ -8,6 +8,7 @@ import {
 } from '@/lib/saved-attempt';
 import { advance, start, type Attempt } from '@/lib/attempt';
 import { markable, questionId, questionVersion, selectQuiz, type QuizQuestion } from '@/lib/quiz';
+import { presentQuestion } from '@/lib/question-view';
 import {
   currentMarks,
   currentMissed,
@@ -224,6 +225,16 @@ it('goes back to a finished week when one of its questions has changed', () => {
   const changed = week(ask('a, reworded'), b, c, d);
   expect(restoreAttempt(undefined, resumeWeek(code, old))?.phase.kind).toBe('result');
   expect(restoreAttempt(undefined, resumeWeek(code, changed))).toBeUndefined();
+});
+
+it('counts the answers to a question whose options are stored in another order', () => {
+  const mixed = week({
+    ...a,
+    options: ['C', 'A', 'B'].map(label => ({ label, text: label + ' of a' })),
+  });
+  const shown = mixed.map(q => ({ ...presentQuestion(q), week: 1 }));
+  play(resumeWeek(code, shown), [0], true);
+  expect(right(currentMarks(code, index(mixed)))).toEqual(['1-1 right']);
 });
 
 it('restores a quiz with the same question twice', () => {
