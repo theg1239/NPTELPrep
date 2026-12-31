@@ -1,9 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { env } from 'cloudflare:workers';
 import worker from '@/worker';
-import { catalog, courses } from './fixtures';
+import { catalog, courses, semester } from './fixtures';
 
-const storage = vi.hoisted(() => ({ down: false }));
+const storage = vi.hoisted(() => ({ down: false, semester: true }));
 vi.mock('cloudflare:workers', () => ({
   env: {
     COURSE_DATA: {
@@ -15,7 +15,9 @@ vi.mock('cloudflare:workers', () => ({
             ? { json: async () => courses[1] }
             : key === 'catalog.json'
               ? { json: async () => catalog }
-              : null;
+              : key === 'semester.json' && storage.semester
+                ? { json: async () => semester }
+                : null;
       },
     },
   },
@@ -34,6 +36,7 @@ vi.mock('vinext/server/app-router-entry', () => ({
 }));
 afterEach(() => {
   storage.down = false;
+  storage.semester = true;
   vi.unstubAllGlobals();
 });
 
@@ -114,6 +117,13 @@ it('redirects legacy subject slugs, leading-zero weekly links and timed week fil
   expect((await go('/courses/106106126/flashcards?week=40'))[0]).toBe(404);
 });
 
+it('leads the semester address to all courses while there is no list', async () => {
+  expect(await go('/semester')).toEqual([200, null]);
+  expect(await go('/Semester')).toEqual([308, '/semester']);
+  storage.semester = false;
+  expect(await go('/semester')).toEqual([307, '/courses']);
+});
+
 it('drops a trailing slash even when the page is missing', async () => {
   expect(await go('/courses/999999999/')).toEqual([308, '/courses/999999999']);
   expect(await go('/courses/999999999')).toEqual([404, null]);
@@ -154,7 +164,14 @@ it('sends capital letters and shortened addresses to a real page', async () => {
 it('says that courses are not loading on every page that lists them', async () => {
   storage.down = true;
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  for (const path of ['/', '/courses', '/subjects/physics', '/institutes', '/courses/106106126'])
+  for (const path of [
+    '/',
+    '/courses',
+    '/semester',
+    '/subjects/physics',
+    '/institutes',
+    '/courses/106106126',
+  ])
     expect((await go(path))[0], path).toBe(503);
 });
 

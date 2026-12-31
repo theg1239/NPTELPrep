@@ -2,7 +2,7 @@ import type { Guide } from './guides';
 import { instructors, type Institute, type Professor } from './directory';
 import type { Metadata } from 'next';
 import { clean, coursePath, many, people, type Listing } from './catalog';
-import type { CourseDocument, Question } from './course-data';
+import type { CourseDocument, Question, Semester } from './course-data';
 import { answerText, untagged } from './quiz';
 import { subjectOf, subjects, subjectPath, type Subject } from './subjects';
 import { textBlocks } from './text-blocks';
@@ -352,6 +352,25 @@ export function subjectPage(id: Subject, courses: Listing[]) {
           (kinds ? ' with lecture ' + kinds : '') +
           '. Choose a course to open its study materials.'
       : 'Browse NPTEL ' + title + ' courses and study materials.'
+  );
+}
+
+export const semesterPath = '/semester';
+
+export function semesterPage({ name, courses }: Semester, past: number) {
+  return page(
+    semesterPath,
+    'NPTEL ' + name + ' course list with exam dates',
+    many(courses.length, 'NPTEL course') +
+      ' for ' +
+      name +
+      ' by subject, with teachers, exam dates and links to enrol.' +
+      (past
+        ? ' ' +
+          past.toLocaleString('en-IN') +
+          (past === 1 ? ' has' : ' have') +
+          ' past assignment answers here.'
+        : '')
   );
 }
 

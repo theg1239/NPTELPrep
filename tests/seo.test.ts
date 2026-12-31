@@ -11,12 +11,14 @@ import {
   instituteIndex,
   institutePage,
   lecturesPage,
+  semesterPage,
   subjectPage,
   toolPage,
   weekQuizPage,
   answersNode,
 } from '@/lib/seo';
 import { subjectCounts, subjectFrom, subjectPath, subjects } from '@/lib/subjects';
+import { semester } from './fixtures';
 
 const course: CourseDocument = {
   code: '106106126',
@@ -327,4 +329,13 @@ it('strips <br> tags from answer snippets and matches planner descriptions to co
   expect(toolPage({ ...course, materials: video }, 'study-planner').description).toBe(
     'Plan your weeks and lectures for Data Structures (106106126).'
   );
+});
+
+it('names the semester of the course list and counts what is in it', () => {
+  const about = semesterPage(semester, 1);
+  expect(about.alternates?.canonical).toBe('/semester');
+  expect(about.title).toEqual({ absolute: 'NPTEL January 2027 course list with exam dates' });
+  expect(about.description).toContain('3 NPTEL courses for January 2027');
+  expect(about.description).toContain('1 has past assignment answers here.');
+  expect(semesterPage(semester, 0).description).not.toContain('answers');
 });

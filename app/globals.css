@@ -2730,6 +2730,51 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   color: var(--hi);
   font-weight: 600;
 }
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+}
+.dates dt {
+  color: var(--dim);
+  font-size: 0.8824rem;
+}
+.dates dd {
+  margin: 0;
+  font-weight: 600;
+}
+.source {
+  max-width: 620px;
+  margin-top: 16px;
+  color: var(--dim);
+}
+.source a {
+  color: var(--hi);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.runs li {
+  display: flex;
+  align-items: flex-start;
+}
+.runs li > :first-child {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+.runs li > :last-child {
+  flex: none;
+  min-height: 44px;
+  color: var(--hi);
+  font-size: 0.8824rem;
+  font-weight: 600;
+}
+.runs mark {
+  background: none;
+  color: var(--ok);
+}
 .title > a {
   flex: none;
   display: flex;
