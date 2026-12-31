@@ -362,6 +362,26 @@ it('lists every question of a long exam by number, and only the blank ones befor
   expect(names('list')[0]).toBe('Question 1, answered');
 });
 
+it('keeps the week apart from the link beside it when the page is translated', () => {
+  const [course] = courses;
+  const [question] = course.assignments.flatMap(({ week, questions }) =>
+    questions.map(q => ({ ...presentQuestion(q), week }))
+  );
+  if (!question) throw Error('Missing question fixture');
+  const html = renderToStaticMarkup(
+    <Quiz
+      code={course.code}
+      name={course.name}
+      weeks={course.weeks}
+      mode="week"
+      questions={[question]}
+    />
+  );
+  expect(html).toMatch(
+    /<b>(Week \d+)<\/b> <a [^>]*class="also"[^>]*><span class="sr">\1<\/span> Answers/
+  );
+});
+
 it('treats data saver and slow connections as saving data', () => {
   const check = (connection: Record<string, unknown> | undefined) => {
     vi.stubGlobal('navigator', connection ? { connection } : {});

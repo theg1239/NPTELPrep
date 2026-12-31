@@ -579,11 +579,11 @@ export function Quiz({
     >
       <header className="qhead">
         <Back code={code} name={name} />
-        <b>{title}</b>
+        {/* Without a space a translated title runs into the link after it. */}
+        <b>{title}</b>{' '}
         {!ended && state.mode === 'week' && (
           <Go className="also" href={answersPage}>
-            <span className="sr">{title} </span>
-            Answers
+            <span className="sr">{title}</span> Answers
           </Go>
         )}
         {!ended && (
