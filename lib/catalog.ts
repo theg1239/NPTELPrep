@@ -417,6 +417,7 @@ type SearchText = {
   core: string;
   key?: string;
   joined: string;
+  pairs: string;
   initials: string;
   teacher: string;
   institute: string;
@@ -449,6 +450,11 @@ function searchText(c: Listing): SearchText {
       .filter(([native, latin]) => named.includes(native) && !named.includes(latin))
       .map(([, latin]) => latin),
     name = [named, ...digits, ...languages].filter(Boolean).join(' '),
+    nameWords = name.split(' '),
+    pairs = nameWords
+      .slice(1)
+      .map((word, i) => (nameWords[i] ?? '') + word)
+      .join(' '),
     core =
       (title.includes('(') ? stemText(words(title.replace(/\([^)]*\)/g, ' '))) : named)
         .replace(opening, '')
@@ -462,6 +468,7 @@ function searchText(c: Listing): SearchText {
       name: ' ' + name + ' ',
       core: ' ' + core + ' ',
       joined: name.replaceAll(' ', ''),
+      pairs: pairs ? ' ' + pairs + ' ' : '',
       initials: core
         .split(' ')
         .filter(x => !smallWords.test(x))
@@ -508,6 +515,13 @@ function scorer(terms: string[], initials = 3.1): Score {
     digits = /^\d{3,}$/.test(code),
     long = phrase.length > 2,
     hasAll = (text: string, needles: string[]) => needles.every(n => text.includes(n)),
+    inPairs = (text: SearchText, i: number, prefix = false) => {
+      const p = stemmed[i] ?? '';
+      return (
+        (p.length >= 4 && text.pairs.includes(whole[i] ?? '')) ||
+        (prefix && p.length >= 5 && text.pairs.includes(starts[i] ?? ''))
+      );
+    },
     // "hci hindi" is a short form and a word.
     initialsAndRest = (text: SearchText) =>
       terms.length > 1 &&
@@ -523,7 +537,7 @@ function scorer(terms: string[], initials = 3.1): Score {
   return (c, text) => {
     if (digits && c.code.includes(code)) return c.code.startsWith(code) ? 5 : 4;
     // Most courses hold none of the words, so rule them out before the finer checks.
-    if (!hasAll(text.every, stemmed)) {
+    if (!stemmed.every((p, i) => text.every.includes(p) || inPairs(text, i, true))) {
       if (letters.length > 1 && text.initials.startsWith(letters))
         return text.initials === letters ? initials : 2.2;
       const held = holdsJoined(text, joined);
@@ -535,25 +549,38 @@ function scorer(terms: string[], initials = 3.1): Score {
     if (text.core.startsWith(' ' + phrase + ' ') || text.name.startsWith(' ' + phrase + ' '))
       return 3.1;
     if (letters.length > 1 && text.initials === letters) return initials;
-    if (hasAll(text.name, whole)) return 2.85;
     const held = holdsJoined(text, joined);
+    if (held >= 3.1) return held;
+    if (whole.every((w, i) => text.name.includes(w) || inPairs(text, i))) return 2.85;
     if (held) return held;
     if (text.core.startsWith(' ' + phrase) || text.name.startsWith(' ' + phrase)) return 2.6;
     if (hasAll(text.institute, whole)) return 2.3;
     if (long && hasAll(text.teacher, teacherWhole)) return 2.3;
     if (letters.length > 1 && text.initials.startsWith(letters)) return 2.2;
-    if (hasAll(text.name, starts)) return 2.1;
+    if (starts.every((s, i) => text.name.includes(s) || inPairs(text, i, true))) return 2.1;
     if (!long) return 0;
     if (hasAll(text.teacher, teacherStarts)) return 1.9;
     if (hasAll(text.institute, starts)) return 1.8;
-    if (hasAll(text.every, starts)) {
+    if (starts.every((s, i) => text.every.includes(s) || inPairs(text, i, true))) {
       // "deep learning iit ropar" is a name and an institute, so the name still counts.
       const rest = stemmed.filter((_, i) => {
         const start = starts[i] ?? '';
         return !text.institute.includes(start) && !text.teacher.includes(start);
       });
+      // A whole-word institute or teacher match (iitk) beats a prefix collision (iitkgp).
+      const prefixOnly = stemmed.some((_, i) => {
+        const start = starts[i] ?? '',
+          w = whole[i] ?? '';
+        return (
+          (text.institute.includes(start) || text.teacher.includes(start)) &&
+          !text.institute.includes(w) &&
+          !text.teacher.includes(w) &&
+          !text.name.includes(start) &&
+          !inPairs(text, i, true)
+        );
+      });
       const fit = rest.length && rest.length < terms.length ? scorer(rest)(c, text) : 0;
-      return Math.max(1.7, fit - 1.2);
+      return Math.max(1.1, Math.max(1.7, fit - 1.2) - (prefixOnly ? 0.8 : 0));
     }
     if (initialsAndRest(text)) return 1.7;
     // A piece from the middle of a word.

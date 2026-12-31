@@ -125,6 +125,52 @@ it('folds Latin diacritics and indexes Devanagari "हिंदी" for Latin se
   expect(searchCatalog(sample, 'hindi')[0]?.code).toBe('109104197');
 });
 
+it('matches joined compound words in multi-term queries and ranks whole institute codes ahead of prefixes', () => {
+  const sample = [
+    {
+      ...courses[0],
+      code: '106105175',
+      name: 'Data Base Management System',
+      professor: 'Prof. Partha Pratim Das',
+      institute: 'IIT Kharagpur',
+      popularity: 47404,
+      questionCount: 74,
+    },
+    {
+      ...courses[0],
+      code: '106106248',
+      name: 'Cyber Security and Privacy',
+      professor: 'Prof. Saji K Mathew',
+      institute: 'IIT Madras',
+      popularity: 52863,
+      questionCount: 59,
+    },
+    {
+      ...courses[0],
+      code: '106105152',
+      name: 'Introduction to Machine Learning - IITKGP',
+      professor: 'Prof. Sudeshna Sarkar',
+      institute: 'IIT Kharagpur',
+      popularity: 31457,
+      questionCount: 72,
+    },
+    {
+      ...courses[0],
+      code: '113104517',
+      name: 'Artificial Intelligence and Machine Learning in Materials Engineering',
+      professor: 'Prof. A. Rao',
+      institute: 'IIT Kanpur',
+      popularity: 7365,
+      questionCount: 130,
+    },
+  ];
+  expect(searchCatalog(sample, 'management database')[0]?.code).toBe('106105175');
+  expect(searchCatalog(sample, 'database iitkgp')[0]?.code).toBe('106105175');
+  expect(searchCatalog(sample, 'cybersecurity privacy')[0]?.code).toBe('106106248');
+  expect(searchCatalog(sample, 'cybersecurity iit madras')[0]?.code).toBe('106106248');
+  expect(searchCatalog(sample, 'iitk machine learning')[0]?.code).toBe('113104517');
+});
+
 const files = indexQuestions(courses, () => 'v1');
 const store = {
   read: async (key: string): Promise<unknown> => {
