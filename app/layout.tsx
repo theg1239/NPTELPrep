@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { site } from '@/lib/seo';
 import { early } from '@/lib/early';
 import { retry, stay } from '@/lib/stay';
+import { textSize } from '@/lib/text-size';
 import { Ready } from '@/components/ready';
 import './globals.css';
 // What the layout imports comes with the first page. A page's own code would only be asked for once
@@ -52,7 +53,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: [saved, retry, stay, early].join('\n') }} />
+        <script
+          dangerouslySetInnerHTML={{ __html: [textSize, saved, retry, stay, early].join('\n') }}
+        />
         <link
           rel="preload"
           href="/source.woff2"
