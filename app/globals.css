@@ -937,6 +937,9 @@ sub {
 .note.later {
   visibility: hidden;
 }
+.typed-room {
+  display: none;
+}
 /* everything else the site does */
 .ic {
   width: 24px;
@@ -2625,8 +2628,15 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     background: var(--soft);
   }
   /* Room for "Wrong, it's 42", so the box does not move when that line arrives. */
-  .play:not(:has(.typed-feedback)) .pair:has(.typed) {
-    padding-bottom: 50px;
+  .typed-room {
+    display: block;
+    max-height: 25dvh;
+    margin-top: 10px;
+    overflow: hidden;
+    font-size: 1.1176rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    visibility: hidden;
   }
   .pair .ask {
     margin: 0;
@@ -3072,11 +3082,13 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     max-height: 42svh;
     width: auto;
   }
-  .play .pair,
-  .play:not(:has(.typed-feedback)) .pair:has(.typed) {
+  .play .pair {
     display: block;
     margin: 0;
     padding-bottom: 8px;
+  }
+  .typed-room {
+    display: none;
   }
   .play .pair > .t {
     display: block;
