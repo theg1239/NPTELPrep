@@ -447,11 +447,27 @@ function meant(question: Question) {
   return others.size ? ': ' + [...others].join(', ') : '';
 }
 
+/** Tables without their bars and rules, and a line to fill in as one word. */
+function aloud(text: string) {
+  return textBlocks(text)
+    .map(block =>
+      block.type === 'table'
+        ? [block.header ?? [], ...block.rows]
+            .map(row => row.filter(Boolean).join(', '))
+            .filter(Boolean)
+            .join('; ')
+            .concat('.')
+        : block.text
+    )
+    .join('\n')
+    .replace(/_{3,}/g, ' blank ');
+}
+
 /** A question and its answer as one line to read aloud. */
 export function spoken(question: Question) {
   return {
     number: question.number,
     lang: language(question),
-    text: words(question.text + '. Answer: ' + answerText(question) + meant(question)),
+    text: words(aloud(question.text) + '. Answer: ' + answerText(question) + meant(question)),
   };
 }
