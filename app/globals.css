@@ -2477,9 +2477,6 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 }
 
 /* Lectures open under their own row. */
-.media {
-  overflow-anchor: none;
-}
 .media > li {
   contain-intrinsic-size: auto 68px;
 }
@@ -2682,7 +2679,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     display: none;
   }
   .subjects ul {
-    grid-template-columns: repeat(auto-fill, minmax(max(50% - 8px, 7.4rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(50% - 8px, 8.6rem), 1fr));
     gap: 2px 0;
     margin-top: 20px;
   }
@@ -2973,7 +2970,9 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .math:is(.wide, .long) {
+  .math:is(.wide, .long),
+  .overflow-x-auto,
+  pre {
     animation: none;
     mask-image: none;
   }

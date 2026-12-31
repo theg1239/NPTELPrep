@@ -65,6 +65,7 @@ function Video({ code, url, title }: { code: string; url: string; title: string 
       <video
         aria-label={title}
         controls
+        playsInline
         preload="metadata"
         src={url}
         onError={() => fail(navigator.onLine ? 'error' : 'offline')}
@@ -273,6 +274,19 @@ export function Lectures({
     const { top, bottom } = item.getBoundingClientRect();
     const delta = revealOffset(top, bottom, visibleBottom());
     if (delta) window.scrollBy(0, delta);
+    if (document.fonts.status === 'loaded') return;
+    // Safari has no CSS scroll anchoring, so a late web font shifts rows below it.
+    const landedTop = item.getBoundingClientRect().top;
+    const landedY = window.scrollY;
+    let live = true;
+    void document.fonts.ready.then(() => {
+      if (!live || Math.abs(window.scrollY - landedY) > 1) return;
+      const drift = item.getBoundingClientRect().top - landedTop;
+      if (Math.abs(drift) > 0.5) window.scrollBy(0, drift);
+    });
+    return () => {
+      live = false;
+    };
   }, [target]);
   // The address opens the same lecture for whoever it is sent to.
   useEffect(() => {
