@@ -73,9 +73,19 @@ export async function Courses({
         />
       )}
       {!id && (
-        <nav className="byweek" aria-label="Browse more">
-          <Go href="/institutes">Courses by institute</Go>
-          <Go href="/guides">Student guides</Go>
+        <nav aria-label="Browse more">
+          <h2>Courses by subject</h2>
+          <p className="byweek">
+            {options.map(key => (
+              <Go key={key} href={subjectPath(key)}>
+                {subjects[key].name}
+              </Go>
+            ))}
+          </p>
+          <p className="byweek">
+            <Go href="/institutes">Courses by institute</Go>
+            <Go href="/guides">Student guides</Go>
+          </p>
         </nav>
       )}
     </Page>
