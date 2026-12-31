@@ -2205,6 +2205,11 @@ main {
     max-width: 100%;
     padding-block: 0.2em;
     overflow: auto hidden;
+    scrollbar-width: thin;
+  }
+}
+@media (max-width: 599px) and (pointer: coarse) {
+  .math.long {
     scrollbar-width: none;
   }
 }
