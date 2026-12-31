@@ -26,7 +26,7 @@ it.each(['/quiz/quick', '/quiz/timed', '/discussions', '/practice?week=1'])(
   }
 );
 it('bypasses tracked URLs for prefetch, HEAD and server component requests', () => {
-  const tracked = page + '?utm_source=email&gclid=123';
+  const tracked = page + '?utm_source=email&gclid=123&igsh=MzRl&mibextid=a&srsltid=b';
   expect(publicRequest(new Request(tracked))?.url).toBe(page);
   expect(publicRequest(new Request(tracked, { method: 'HEAD' }))).toBeNull();
   for (const name of [

@@ -2301,7 +2301,6 @@ select {
   -webkit-user-select: text;
   user-select: text;
 }
-:is(.opt:not(:disabled), .strip button:not(:disabled), .wks button, .card, .weeks a):active,
 /* A question is copied with its options. On a touch screen a slow tap would select, not choose. */
 @media (hover: hover) and (pointer: fine) {
   .opt {
@@ -2309,6 +2308,7 @@ select {
     user-select: text;
   }
 }
+:is(.opt:not(:disabled), .strip button:not(:disabled), .wks button, .card, .weeks a):active,
 :is(.subs, .rows, .tabs, .seg) :is(a, button):active,
 :is(.find, .ib, .pb, .endq, .jump, .btn.quiet):active,
 :is(button, select)[data-held],
@@ -3563,11 +3563,16 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     color: #000;
     font-size: 100%;
   }
+  body {
+    display: block;
+    min-height: 0;
+  }
   .bar,
   .site,
   .tabs,
-  .qhead .back,
-  .qhead .ib,
+  .qhead :is(.back, .also, .ib),
+  .endq,
+  .jump svg,
   .talk,
   .pick > :not(h1),
   .lead > .btn,
@@ -3650,9 +3655,23 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   .read .ro {
     margin-top: 8px;
   }
+  .ro > li,
+  .rows > li,
+  .opt,
+  tr {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
   .wrongs .ro li.good,
   .ro .good {
     border: 1.5px solid #0b5d33;
+  }
+  .ro .good,
+  .opt .l,
+  .weeks .now {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -3670,8 +3689,26 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     mask-image: none;
     animation: none;
   }
+  .math.wide {
+    font-size: calc(1em * var(--fit, 1));
+  }
+  /* In a line of text they would not go on to the next page, and leave most of this one empty. */
+  .overflow-x-auto,
+  pre {
+    display: block;
+  }
   pre {
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* Phones do not print the address of the page. */
+  body::after {
+    content: attr(data-address);
+    display: block;
+    break-before: avoid;
+    margin-top: 16px;
+    color: #444;
+    font-size: 0.8rem;
     overflow-wrap: anywhere;
   }
 }

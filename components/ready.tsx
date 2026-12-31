@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { preparePrint } from '@/lib/print';
 import { copySelection } from '@/lib/copy';
 import { watchFigures } from '@/lib/figures';
-
 import { followTranslator } from '@/lib/translated';
+
 let hydrated = false;
 let arriving = false;
 let restoringUntil = 0;
@@ -40,8 +41,8 @@ export function Ready() {
     if (place !== undefined) window.scrollTo(window.scrollX, place);
   }, [path]);
   useLayoutEffect(() => {
-    window.dispatchEvent(new Event('hydrated'));
     followTranslator(Node.prototype);
+    window.dispatchEvent(new Event('hydrated'));
     // The router mounts after everything inside it.
     const timer = setTimeout(() => window.dispatchEvent(new Event('ready')));
     return () => clearTimeout(timer);
@@ -53,10 +54,12 @@ export function Ready() {
       restoringUntil = performance.now() + 1000;
     };
     window.addEventListener('popstate', onPop);
+    window.addEventListener('beforeprint', preparePrint);
     document.addEventListener('copy', copySelection);
     const stopFigures = watchFigures();
     return () => {
       window.removeEventListener('popstate', onPop);
+      window.removeEventListener('beforeprint', preparePrint);
       document.removeEventListener('copy', copySelection);
       stopFigures();
     };

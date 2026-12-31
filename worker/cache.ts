@@ -1,3 +1,5 @@
+import { tracking } from '@/lib/print';
+
 const publicPage =
   /^\/(?:about|semester|(?:institutes|guides)(?:\/[a-z0-9-]+)?|professors\/[a-z0-9-]+|subjects\/[a-z-]+|courses(?:\/\d{9}(?:\/(?:flashcards|lectures|study-planner|week\/\d{1,9}(?:\/answers)?))?)?|sitemap\.xml|robots\.txt)?$/;
 
@@ -37,9 +39,6 @@ export function publicLoad(request: Request) {
   for (const name of varying) key.searchParams.set(name, given.get(name) ?? '');
   return { key: key.href, request: new Request(url, { headers, signal: request.signal }) };
 }
-
-const tracking =
-  /^(?:utm_.+|gclid|dclid|fbclid|msclkid|twclid|ttclid|gbraid|wbraid|mc_cid|mc_eid)$/i;
 
 export function hasSessionCookie(headers: Headers) {
   return /(?:^|;\s*)(?:__Secure-)?next-auth\.session-token/i.test(headers.get('cookie') ?? '');
