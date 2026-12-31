@@ -10,11 +10,11 @@ import {
   needsContext,
   practiceWeek,
   questionId,
-  questionVersion,
   selectQuiz,
   toggleOption,
 } from '@/lib/quiz';
 import { packWeeks, unpackWeeks } from '@/lib/progress';
+import { versioned } from '@/lib/question-version';
 
 const assignments = courses[0].assignments;
 const [single, multiple] = assignments[0]?.questions ?? [];
@@ -104,7 +104,9 @@ it('keeps dependent questions in their week and in mistakes but skips them in mi
       .sort()
   ).toEqual([4, 5, 6]);
   expect(selectQuiz(group, { review: '1-1,1-2,1-3' }).questions).toHaveLength(3);
-  expect(practiceWeek({ ...courses[0], assignments: group }, '1')?.questions).toEqual(questions);
+  expect(practiceWeek({ ...courses[0], assignments: group }, '1')?.questions).toMatchObject(
+    questions
+  );
 });
 
 it('gives the whole week in order when each of its questions needs another', () => {
@@ -448,7 +450,13 @@ it('writes a very small or large answer as a power of ten, which can also be typ
   );
   expect(shown({ type: 'number', value: 0.0001 })).toBe('0.0001');
   const small = markable(
-    { kind: 'text', number: 1, text: 'Find it.', answers: [{ type: 'number', value: 1e-8 }] },
+    {
+      kind: 'text',
+      number: 1,
+      text: 'Find it.',
+      answers: [{ type: 'number', value: 1e-8 }],
+      version: '',
+    },
     1
   );
   const right = (text: string) => grade(small, { selectedOptions: [], text });
@@ -482,30 +490,6 @@ it('knows a question that leans on another one from a question that quotes itsel
   expect(needsContext({ text: 'Find the gain of the above circuit.', figures })).toBe(false);
 });
 
-it('gives a question a new version only when its words, options or their order change', () => {
-  const question = {
-    kind: 'choice' as const,
-    number: 1,
-    text: 'Find $x^2$',
-    multiple: false,
-    options: [
-      { label: 'A', text: '+1' },
-      { label: 'B', text: '-1' },
-    ],
-    answers: ['A'],
-  };
-  const version = questionVersion(question);
-  expect(questionVersion({ ...question, text: 'Find  $x^{2}$\n', answers: ['B'] })).toBe(version);
-  expect(questionVersion({ ...question, text: 'Find $x^3$' })).not.toBe(version);
-  expect(questionVersion({ ...question, options: question.options.toReversed() })).not.toBe(
-    version
-  );
-  const figure = { key: 'figures/a.webp', width: 1, height: 1, alt: 'Graph' };
-  const pictures = { ...question, options: [{ label: 'A', text: '', figure }] };
-  const other = { label: 'A', text: '', figure: { ...figure, key: 'figures/b.webp' } };
-  expect(questionVersion({ ...pictures, options: [other] })).not.toBe(questionVersion(pictures));
-});
-
 it('keeps the address of a week whose questions are being read again', () => {
   expect(['0', '7', '16'].every(w => lostWeek(w))).toBe(true);
   expect(['17', '-1', 'x', undefined].some(w => lostWeek(w))).toBe(false);
@@ -529,7 +513,7 @@ it('packs and unpacks markable weeks without changing grading or versions', () =
     text: 'A long conceptual question with prose that is never read when grading a word.',
     answers: [{ type: 'text' as const, value: 'Queue' }],
   };
-  const questions = [single, multiple, numeric, wordOnly].map(q => markable(q, 1));
+  const questions = versioned([single, multiple, numeric, wordOnly]).map(q => markable(q, 1));
   expect(questions[2]?.figures).toBeUndefined();
   expect(questions[3]?.text).toBe('?');
   const indexed = [{ week: 1, ids: questions.map(questionId), questions }];

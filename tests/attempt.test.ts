@@ -10,7 +10,8 @@ import {
   withDrafts,
 } from '@/lib/saved-attempt';
 import { advance, start, stray, timeNotice, type Event } from '@/lib/attempt';
-import { gradable, markable, questionId, questionVersion, selectQuiz } from '@/lib/quiz';
+import { versioned } from '@/lib/question-version';
+import { gradable, markable, questionId, selectQuiz } from '@/lib/quiz';
 import {
   continuation,
   currentMarks,
@@ -26,7 +27,7 @@ import {
 } from '@/lib/progress';
 import { courseProgress, readStorage, reviewIds, saveStorage } from '@/lib/storage';
 const questions = courses[0].assignments.flatMap(a =>
-  a.questions.map(q => ({ ...q, week: a.week }))
+  versioned(a.questions).map(q => ({ ...q, week: a.week }))
 );
 const code = courses[0].code;
 afterEach(() => vi.unstubAllGlobals());
@@ -284,7 +285,9 @@ it('reopens a damaged week answer without losing other checked answers', () => {
   const week = resumeWeek(code, questions.slice(0, 3));
   expect(week.phase.kind).toBe('practice');
   expect(week.at).toBe(0);
-  expect(week.answers).toEqual({ '1-2': { ...marks['1-2'], correct: true } });
+  expect(week.answers).toEqual({
+    '1-2': { ...marks['1-2'], correct: true, version: questions[1]?.version },
+  });
   expect(loadMarks(code)).toEqual(week.answers);
 });
 
@@ -371,7 +374,7 @@ it('keeps the last edit when WebKit limits repeated history writes', () => {
   expect(restoreAttempt(undefined, week)).toEqual(latest);
 });
 
-function versioned(options: string[], answers: string[]) {
+function planet(options: string[], answers: string[]) {
   const question = {
     kind: 'choice' as const,
     number: 1,
@@ -380,14 +383,16 @@ function versioned(options: string[], answers: string[]) {
     options: options.map((text, i) => ({ label: 'AB'.charAt(i), text })),
     answers,
   };
-  return { ...question, week: 1, version: questionVersion(question) };
+  const [q] = versioned([{ ...question, week: 1 }]);
+  if (!q) throw Error('Missing question');
+  return q;
 }
-function index(questions: ReturnType<typeof versioned>[]) {
+function index(questions: ReturnType<typeof planet>[]) {
   const marked = questions.map(q => markable(q, 1));
   return [{ week: 1, ids: marked.map(questionId), questions: marked }];
 }
-const before = versioned(['Jupiter', 'Mars'], ['A']);
-const reordered = versioned(['Mars', 'Jupiter'], ['B']);
+const before = planet(['Jupiter', 'Mars'], ['A']);
+const reordered = planet(['Mars', 'Jupiter'], ['B']);
 
 it('asks again when a corrected question replaces one that was answered', () => {
   const saved = new Map<string, string>();
@@ -412,7 +417,7 @@ it('marks a saved answer again when only the answer key was corrected', () => {
   vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
   const week = start([before], 'week', 0);
   persist(code, 1, advance(week, { type: 'pick', index: 0 }, 1), week);
-  const corrected = versioned(['Jupiter', 'Mars'], ['B']);
+  const corrected = planet(['Jupiter', 'Mars'], ['B']);
   expect(resumeWeek(code, [corrected]).answers['1-1']?.correct).toBe(false);
   expect(loadMarks(code)['1-1']?.correct).toBe(false);
 });

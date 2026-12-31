@@ -1,3 +1,4 @@
+import { sameVersion } from './question-version';
 import { grade, questionId, toggleOption, type QuizQuestion } from './quiz';
 
 export type ResponseValue = { selectedOptions: number[]; text: string };
@@ -68,24 +69,38 @@ export function filled(answer?: ResponseValue) {
   return Boolean(answer?.text.trim() || answer?.selectedOptions.length);
 }
 export function changed(q: QuizQuestion, saved: { version?: string }) {
-  return saved.version !== undefined && saved.version !== q.version;
+  return saved.version !== undefined && !sameVersion(saved.version, q.version);
 }
 export function answered<E extends Entry>(q: QuizQuestion, entry: E): E {
   return q.version === undefined ? entry : { ...entry, version: q.version };
 }
+type Saved = Record<string, { version?: string }>;
 /**
  * The number an answer is saved under. A corrected set can number its questions again, so that may
  * be another number of the same week.
  */
-export function slot(marks: Marks, q: { week: number; number: number; version?: string }) {
+export function slot(saved: Saved, q: { week: number; number: number; version?: string }) {
   const id = q.week + '-' + q.number,
-    own = marks[id],
+    own = saved[id],
     { version } = q;
-  if (own && (own.version === undefined || own.version === version)) return id;
   if (version === undefined) return own && id;
-  return Object.keys(marks).find(
-    key => key.startsWith(q.week + '-') && marks[key]?.version === version
+  if (own && (own.version === undefined || sameVersion(own.version, version))) return id;
+  return Object.keys(saved).find(
+    key => key.startsWith(q.week + '-') && sameVersion(saved[key]?.version, version)
   );
+}
+/** The number itself, or one no question has when another question's entry is there. */
+export function free(id: string, taken: object) {
+  let next = id;
+  for (let n = 1000; next in taken; n++) next = id.replace(/\d+$/, String(n));
+  return next;
+}
+/** Saves an answer under its question, and keeps that of another one that had this number. */
+export function keep<E extends Entry>(saved: Record<string, E>, q: QuizQuestion, entry: E) {
+  const id = slot(saved, q) ?? questionId(q),
+    other = saved[id];
+  if (other && changed(q, other)) saved[free(id, saved)] = other;
+  saved[id] = entry;
 }
 /** Marks a saved answer again, or gives nothing when it no longer fits the question. */
 export function remark(q: QuizQuestion, saved: Entry): Mark | undefined {

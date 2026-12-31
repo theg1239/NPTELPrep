@@ -8,16 +8,18 @@ import {
   missedVersions,
 } from './storage';
 import {
-  changed,
+  answered,
   filled,
+  free,
+  keep,
   marked,
   savedMark,
   slot,
   start,
   type Attempt,
-  type Mark,
   type Marks,
 } from './attempt';
+import { sameVersion, whole } from './question-version';
 import type { TypedAnswer } from './course-data';
 import { questionId, type QuizQuestion } from './quiz';
 import { closeResolvedMistakes, recordRestart, weekKey } from './saved-attempt';
@@ -121,6 +123,19 @@ export function loadMarks(code: string) {
     }
   return marks;
 }
+/** Gives answers saved before 2027 the whole version while the wording is still the one they know. */
+export function renewMarks(code: string, weeks: IndexedWeek[]) {
+  const marks = loadMarks(code);
+  let edited = false;
+  for (const q of weeks.flatMap(w => w.questions)) {
+    const id = slot(marks, q),
+      mark = id === undefined ? undefined : marks[id];
+    if (!id || !mark?.version || whole(mark.version)) continue;
+    marks[id] = answered(q, mark);
+    edited = true;
+  }
+  if (edited) saveStorage('answers_' + code, marks);
+}
 /** The saved answers by the numbers and answer keys the questions have now. */
 export function currentMarks(code: string, weeks: IndexedWeek[]) {
   const saved = loadMarks(code),
@@ -142,24 +157,11 @@ export function currentMissed(code: string, weeks: IndexedWeek[], missed: string
     const q = questions.find(q =>
       version === undefined
         ? questionId(q) === id
-        : q.version === version && id.startsWith(q.week + '-')
+        : sameVersion(version, q.version) && id.startsWith(q.week + '-')
     );
     if (!q || (version === undefined && saved[id] && !savedMark(q, saved))) return [];
     return [questionId(q)];
   });
-}
-/** The number itself, or one no question has when another question's entry is there. */
-function free(id: string, taken: object) {
-  let next = id;
-  for (let n = 1000; next in taken; n++) next = id.replace(/\d+$/, String(n));
-  return next;
-}
-function keep(marks: Marks, q: QuizQuestion, mark: Mark) {
-  const id = slot(marks, q) ?? questionId(q),
-    other = marks[id];
-  // The question that had this number may have another one now.
-  if (other && changed(q, other)) marks[free(id, marks)] = other;
-  marks[id] = mark;
 }
 export function resumeWeek<Q extends QuizQuestion>(code: string, questions: Q[]) {
   const marks = loadMarks(code);
@@ -303,7 +305,7 @@ function missedNow(code: string, marks: Marks) {
       if (
         old === undefined || version === undefined
           ? other === id
-          : old === version && other.startsWith(week + '-')
+          : sameVersion(old, version) && other.startsWith(week + '-')
       )
         left.delete(other);
     if (!correct) left.set(free(id, Object.fromEntries(left)), version);

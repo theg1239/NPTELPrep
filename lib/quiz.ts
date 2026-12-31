@@ -1,5 +1,6 @@
 import type { Assignment, CourseDocument, Question, TypedAnswer } from './course-data';
 
+import { plain, sameVersion, versioned } from './question-version';
 import { inOrder } from './tidy-question';
 import { gradable, playableWeeks } from './validate';
 export { gradable };
@@ -319,28 +320,11 @@ export function questionId(question: QuizQuestion) {
   return question.week + '-' + question.number;
 }
 
-/**
- * Tells two questions with the same number apart. A corrected set can put another question, or the
- * same options in another order, under a number a student has already answered.
- */
-export function questionVersion(question: Question) {
-  const parts = [question.kind, question.text || question.figures?.[0]?.key];
-  if (question.kind === 'choice')
-    parts.push(...question.options.map(option => option.text || option.figure?.key));
-  let hash = 0;
-  for (const letter of parts
-    .join('\n')
-    .replace(/[\s$\\{}]+/g, '')
-    .toLowerCase())
-    hash = Math.imul(hash ^ (letter.codePointAt(0) ?? 0), 0x01000193) + 1;
-  return (hash >>> 0).toString(36);
-}
-
 /** What it takes to mark an answer. Only a typed number needs the wording, for the unit it asks for. */
-export function markable(input: Question, week: number): QuizQuestion {
+export function markable(input: Question & { version: string }, week: number): QuizQuestion {
   // Saved answers are positions in the order shown.
   const question = inOrder(input);
-  const version = questionVersion(question);
+  const { version } = input;
   if (question.kind === 'text') {
     const numeric = question.answers.some(a => a.type !== 'text' || readNumber(a.value) !== null);
     const { kind, number, answers } = question;
@@ -362,12 +346,17 @@ export function weekNumber(value: unknown) {
   return typeof value === 'string' && /^(0|[1-9]\d{0,8})$/.test(value) ? Number(value) : undefined;
 }
 
+/** The questions of a week that can be marked. */
+export function weekQuestions(assignments: Assignment[], week: number) {
+  return versioned(
+    assignments.filter(a => a.week === week).flatMap(a => a.questions.filter(gradable))
+  );
+}
+
 export function practiceWeek(course: CourseDocument, requested: unknown) {
   const week = requested === undefined ? playableWeeks(course)[0] : weekNumber(requested);
   if (week === undefined || !course.weeks.includes(week)) return null;
-  const questions = course.assignments
-    .filter(a => a.week === week)
-    .flatMap(a => a.questions.filter(gradable));
+  const questions = weekQuestions(course.assignments, week);
   return questions.length ? { week, questions } : null;
 }
 
@@ -402,21 +391,21 @@ export function attemptSeed(value: unknown) {
 }
 
 /** Reads "1-4,1-7". With a version, as in "1-4.8ko2ab", a question is found under its new number. */
-function listed(value: string | string[], questions: QuizQuestion[]) {
+function listed<Q extends QuizQuestion & { version: string }>(
+  value: string | string[],
+  questions: Q[]
+) {
   const id = '\\d{1,9}-\\d{1,9}(?:\\.[a-z0-9]{1,9})?';
   if (typeof value !== 'string' || value.length > 16000) return [];
   if (!new RegExp(`^${id}(?:,${id})*$`).test(value)) return [];
   const byId = new Map(questions.map(q => [questionId(q), q]));
-  const byVersion = value.includes('.')
-    ? new Map(questions.map(q => [q.week + '.' + questionVersion(q), q]))
-    : byId;
   const items = value.split(',').map(item => {
     const [number = '', version] = item.split('.');
     const own = byId.get(number);
+    if (version === undefined) return { own, exact: own };
+    const same = (q: Q) => sameVersion(version, q.version);
     const exact =
-      own && (version === undefined || questionVersion(own) === version)
-        ? own
-        : byVersion.get(number.split('-')[0] + '.' + version);
+      own && same(own) ? own : questions.find(q => number.startsWith(q.week + '-') && same(q));
     return { own, exact };
   });
   const claimed = new Set(items.flatMap(({ exact }) => exact ?? []));
@@ -426,7 +415,6 @@ function listed(value: string | string[], questions: QuizQuestion[]) {
 
 /** The same for two copies of a question, which some courses set again in a later week. */
 function copyKey(question: Question) {
-  const plain = (text: string) => text.replace(/[\s$\\{}]+|[.:;,?]+\s*$/g, '').toLowerCase();
   const parts = [plain(question.text), ...(question.figures ?? []).map(figure => figure.key)];
   // Two questions can look alike when a scan lost what sets them apart. Their answers still differ.
   if (question.kind === 'text') parts.push(plain(answerText(question)));
@@ -451,9 +439,9 @@ export function selectQuiz(
     resumed = params['ids'],
     count = params['count'] ?? '10';
   const weeks = typeof raw === 'string' && raw.length <= 500 ? raw.split(',').map(weekNumber) : [];
-  const questions = assignments
-    .filter(a => raw === undefined || (!weeks.includes(undefined) && weeks.includes(a.week)))
-    .flatMap(a => a.questions.filter(gradable).map(q => ({ ...q, week: a.week })));
+  const questions = [...new Set(assignments.map(a => a.week))]
+    .filter(week => raw === undefined || (!weeks.includes(undefined) && weeks.includes(week)))
+    .flatMap(week => weekQuestions(assignments, week).map(q => ({ ...q, week })));
   if (review !== undefined)
     return { mode: 'mistakes' as const, questions: listed(review, questions) };
   const mode = params['style'] === 'exam' ? ('exam' as const) : ('practice' as const);
@@ -464,7 +452,7 @@ export function selectQuiz(
   const limit = count === 'all' ? questions.length : Number(count);
   // In a few weeks every question builds on the one before, so they only work together and in order.
   if (!pool.length) return { mode, questions: questions.slice(0, limit) };
-  const selected: QuizQuestion[] = [],
+  const selected: typeof pool = [],
     copies = new Set<string>();
   let seed = attemptSeed(params['attempt']) ?? Math.floor(Math.random() * 2 ** 32);
   while (pool.length && selected.length < limit) {

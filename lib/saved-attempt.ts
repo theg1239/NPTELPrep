@@ -11,6 +11,7 @@ import {
   type Attempt,
   type Marks,
 } from './attempt';
+import { sameVersion } from './question-version';
 import { count, isCourseCode, record } from './validate';
 import { missedIds, readStorage, saveStorage } from './storage';
 
@@ -34,6 +35,12 @@ export function recordRestart(key: string) {
 function snapshots(): Record<string, unknown>[] {
   const raw = readStorage(storageKey);
   return Array.isArray(raw) ? raw.filter(record) : [];
+}
+
+/** The version each question of a saved attempt had. */
+function versionsOf({ versions }: Record<string, unknown>) {
+  const known: unknown[] = Array.isArray(versions) ? versions : [];
+  return known.map(version => (typeof version === 'string' ? version : undefined));
 }
 
 function snapshotOf(key: string | undefined, state: Attempt<QuizQuestion>, name: string) {
@@ -73,10 +80,7 @@ export function closeResolvedMistakes(
   const prefix = code + ':';
   const restartedKey =
     options.restartedWeek !== undefined ? weekKey(code, options.restartedWeek) : undefined;
-  const finishedIds = new Set(options.finished?.map(questionId));
-  const finishedVersions = new Set(
-    options.finished?.flatMap(q => (q.version ? [q.week + '.' + q.version] : []))
-  );
+  const { finished = [] } = options;
   let edited = false;
   const next = current.map(s => {
     const key = s['key'];
@@ -92,15 +96,20 @@ export function closeResolvedMistakes(
       edited = true;
       return { ...s, open: false };
     }
-    const { ids, versions, answers } = s;
+    const { ids, answers } = s;
     if (!missedIds(ids) || !record(answers)) return s;
-    const known: unknown[] = Array.isArray(versions) ? versions : [];
+    const known = versionsOf(s);
     const resolved = ids.every((id, i) => {
       const entry = answers[id];
       if (record(entry) && typeof entry['correct'] === 'boolean') return true;
       const [w = '0', n = '0'] = id.split('-');
-      const version = typeof known[i] === 'string' ? known[i] : undefined;
-      if (finishedIds.has(id) || (version && finishedVersions.has(w + '.' + version))) return true;
+      const version = known[i];
+      if (
+        finished.some(
+          q => questionId(q) === id || (q.week === Number(w) && sameVersion(version, q.version))
+        )
+      )
+        return true;
       const at = slot(marks, {
         week: Number(w),
         number: Number(n),
@@ -136,16 +145,16 @@ export function listAttempt(key: string, state: Attempt<QuizQuestion>, name = ''
 
 /** Reads a saved quiz or exam, with the address that brings its own questions up again. */
 function listing(snapshot: Record<string, unknown>) {
-  const { key, name, open, saved, phase, mode, at, ids, versions } = snapshot;
+  const { key, name, open, saved, phase, mode, at, ids } = snapshot;
   if (typeof key !== 'string' || typeof name !== 'string') return [];
   const [course, attempt] = key.split(':');
   if (!isCourseCode(course) || attemptSeed(attempt) === undefined) return [];
   if (!count(saved) || !count(at) || !missedIds(ids) || at >= ids.length || !record(phase))
     return [];
   const exam = mode === 'exam';
-  const known: unknown[] = Array.isArray(versions) ? versions : [];
+  const versions = versionsOf(snapshot);
   // The version finds a question again after the course has been given other numbers.
-  const list = ids.map((id, i) => (typeof known[i] === 'string' ? id + '.' + known[i] : id));
+  const list = ids.map((id, i) => (versions[i] === undefined ? id : id + '.' + versions[i]));
   const picked =
     mode === 'mistakes' ? 'review=' : (exam ? 'style=exam' : 'style=practice') + '&ids=';
   return [
@@ -158,7 +167,7 @@ function listing(snapshot: Record<string, unknown>) {
       title: exam ? 'Exam' : mode === 'mistakes' ? 'Mistakes' : 'Quiz',
       at,
       total: ids.length,
-      versions: known.filter(version => typeof version === 'string'),
+      versions: versions.filter(version => version !== undefined),
       expired: exam && count(phase['ends']) && Date.now() >= phase['ends'],
       href: '/courses/' + course + '/quiz?' + picked + list.join() + '&attempt=' + attempt,
     },
@@ -293,15 +302,17 @@ export function restoreAttempt<Q extends QuizQuestion>(
       saved = shared;
   }
   if (!saved) return;
-  const { ids, versions, phase, at, answers, mode } = saved;
+  const { ids, phase, at, answers, mode } = saved;
   if (!missedIds(ids) || !count(at) || at >= ids.length || !record(phase) || !record(answers))
     return;
   if (mode !== initial.mode && mode !== 'mistakes') return;
-  const known: unknown[] = Array.isArray(versions) ? versions : [];
+  const known = versionsOf(saved);
   const placeOf = (q: Q) => {
     const own = ids.indexOf(questionId(q));
-    if (q.version === undefined || (own >= 0 && known[own] === q.version)) return own;
-    const moved = ids.findIndex((id, i) => known[i] === q.version && id.startsWith(q.week + '-'));
+    if (q.version === undefined || (own >= 0 && sameVersion(known[own], q.version))) return own;
+    const moved = ids.findIndex(
+      (id, i) => sameVersion(known[i], q.version) && id.startsWith(q.week + '-')
+    );
     return moved < 0 ? own : moved;
   };
   let questions =

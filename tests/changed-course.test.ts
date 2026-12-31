@@ -7,7 +7,8 @@ import {
   unfinished,
 } from '@/lib/saved-attempt';
 import { advance, start, type Attempt } from '@/lib/attempt';
-import { markable, questionId, questionVersion, selectQuiz, type QuizQuestion } from '@/lib/quiz';
+import { markable, questionId, selectQuiz, type QuizQuestion } from '@/lib/quiz';
+import { versioned, wording } from '@/lib/question-version';
 import { presentQuestion } from '@/lib/question-view';
 import {
   currentMarks,
@@ -18,6 +19,7 @@ import {
   persist,
   recent,
   rememberWeek,
+  renewMarks,
   resumeAt,
   resumeWeek,
 } from '@/lib/progress';
@@ -38,9 +40,9 @@ function ask(text: string, answers = ['A'], multiple = answers.length > 1) {
 }
 /** A week as the file has it, numbered from 1. */
 function week(...questions: ReturnType<typeof ask>[]) {
-  return questions.map((q, i) => ({ ...q, number: i + 1, week: 1, version: questionVersion(q) }));
+  return versioned(questions.map((q, i) => ({ ...q, number: i + 1, week: 1 })));
 }
-const index = (questions: QuizQuestion[]) => [
+const index = (questions: ReturnType<typeof week>) => [
   { week: 1, ids: questions.map(questionId), questions: questions.map(q => markable(q, 1)) },
 ];
 /** Picks an option for each question in turn, saving as the quiz page does. */
@@ -57,7 +59,7 @@ function play<Q extends QuizQuestion>(state: Attempt<Q>, picks: number[], end = 
 }
 const right = (marks: Record<string, { correct?: boolean }>) =>
   Object.entries(marks).map(([id, m]) => id + (m.correct ? ' right' : ' wrong'));
-const retry = (now: QuizQuestion[]) =>
+const retry = (now: ReturnType<typeof week>) =>
   misses(
     currentMarks(code, index(now)),
     currentMissed(code, index(now), quizProgress()[code]?.missed ?? [])
@@ -127,6 +129,27 @@ it('marks answers by the corrected key before the week is opened', () => {
   expect(retry(corrected)).toEqual(['1-1']);
 });
 
+it('keeps a finished week when its questions are reworded, and marks it by the new key', () => {
+  play(resumeWeek(code, old), [0, 0, 1, 0], true);
+  const context = 'From question 1: a.\n\nThis question: ';
+  const reworded = week(
+    { ...a, text: 'a?' },
+    { ...b, text: context + 'b', answers: ['B'] },
+    { ...c, text: 'C.' },
+    d
+  );
+  expect(right(currentMarks(code, index(reworded)))).toEqual([
+    '1-1 right',
+    '1-2 wrong',
+    '1-3 wrong',
+    '1-4 right',
+  ]);
+  expect(retry(reworded).sort()).toEqual(['1-2', '1-3']);
+  expect(resumeWeek(code, reworded).phase.kind).toBe('result');
+  // From now on the answers are known by the corrected wording too.
+  expect(loadMarks(code)['1-1']?.version).toBe(reworded[0]?.version);
+});
+
 it('counts the answers of the last week by its questions', () => {
   play(resumeWeek(code, old), [0, 0, 0]);
   const fewer = week(a, c, d);
@@ -140,8 +163,7 @@ function follow(questions: QuizQuestion[], left = unfinished(code)[0]) {
   if (!left) throw Error('Missing quiz');
   const query = Object.fromEntries(new URL(left.href, 'https://x.test').searchParams);
   const picked = selectQuiz([{ week: 1, title: '', questions }], query);
-  const now = picked.questions.map(q => ({ ...q, version: questionVersion(q) }));
-  return { key: left.key, page: start(now, picked.mode, Date.now()) };
+  return { key: left.key, page: start(picked.questions, picked.mode, Date.now()) };
 }
 
 it('finds the questions of an unfinished quiz under their new numbers', () => {
@@ -258,6 +280,25 @@ it('never shows more time than an exam has after the clock is set back', () => {
   const phase = (now: number) => restoreAttempt('x', start(old, 'exam', now))?.phase;
   expect(phase(5000)).toEqual({ kind: 'exam', ends: 245_000 });
   expect(phase(86_460_000)).toEqual(exam.phase);
+});
+
+it('teaches answers saved before 2027 the whole version when the course page opens', () => {
+  play(resumeWeek(code, old), [0, 1]);
+  const early = Object.fromEntries(
+    Object.entries(loadMarks(code)).map(([id, mark], i) => [
+      id,
+      { ...mark, version: wording(old[i] ?? a) },
+    ])
+  );
+  localStorage.setItem('answers_' + code, JSON.stringify(early));
+  const reworded = week({ ...a, text: 'a?' }, { ...b, text: 'b?' }, c, d);
+  expect(currentMarks(code, index(reworded))).toEqual({});
+  renewMarks(code, index(old));
+  expect(right(currentMarks(code, index(reworded)))).toEqual(['1-1 right', '1-2 wrong']);
+  // One that fits no question stays as it is.
+  localStorage.setItem('answers_' + code, JSON.stringify(early));
+  renewMarks(code, index(reworded));
+  expect(loadMarks(code)).toEqual(early);
 });
 
 it('keeps answers saved before versions with their number', () => {

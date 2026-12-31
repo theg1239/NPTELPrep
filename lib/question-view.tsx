@@ -2,14 +2,14 @@ import { createElement, Fragment, type ReactNode } from 'react';
 import { renderToString } from 'katex';
 import type { Figure, Question } from './course-data';
 import { namedOptions } from './named-options';
-import { answerText, questionVersion, untagged } from './quiz';
+import { answerText, untagged } from './quiz';
 import { portable } from './portable-math';
 import { sayMath } from './say-math';
 import { formula, textBlocks } from './text-blocks';
 import { inOrder, tidy } from './tidy-question';
 
 export type QuestionView = Question & {
-  version: string;
+  version?: string;
   content: ReactNode;
   choices: ReactNode[];
   /** The typed answer. Choices show their own right options. */
@@ -377,9 +377,12 @@ function image(figure: Figure, eager = false, priority = false) {
   );
 }
 
-export function presentQuestion(input: Question, eager = false): QuestionView {
-  // Saved answers are positions, so the version must follow the order shown.
-  const question = { ...inOrder(tidy(input)), version: questionVersion(inOrder(input)) };
+export function presentQuestion(
+  input: Question & { version?: string },
+  eager = false
+): QuestionView {
+  const { version } = input;
+  const question = { ...inOrder(tidy(input)), ...(version !== undefined && { version }) };
   const prompt = courseText(question.text);
   const remark = question.note ? courseText(question.note) : null;
   const noteWords = question.note ? words(question.note) : '';

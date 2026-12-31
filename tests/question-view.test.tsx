@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { courseText, presentQuestion, spoken } from '@/lib/question-view';
-import { questionVersion } from '@/lib/quiz';
 
 it('escapes course HTML, preserves literal dollars, line breaks and bad formulas', () => {
   const html = renderToStaticMarkup(
@@ -356,7 +355,7 @@ it('drops labels and choices that the scan printed twice', () => {
   ]);
 });
 
-it('lists the choices by letter and gives saved answers a new version', () => {
+it('lists the choices by letter', () => {
   const view = (labels: string) =>
     presentQuestion({
       kind: 'choice',
@@ -370,17 +369,6 @@ it('lists the choices by letter and gives saved answers a new version', () => {
   const mixed = view('CABD');
   expect(labels(mixed)).toEqual(['A', 'B', 'C', 'D']);
   expect(mixed.choices).toEqual(['choice A', 'choice B', 'choice C', 'choice D']);
-  expect(mixed.version).toBe(view('ABCD').version);
-  expect(mixed.version).not.toBe(
-    questionVersion({
-      kind: 'choice',
-      number: 1,
-      text: 'P(A)?',
-      multiple: false,
-      answers: ['B'],
-      options: Array.from('CABD', label => ({ label, text: 'choice ' + label })),
-    })
-  );
   expect(labels(view('201'))).toEqual(['2', '0', '1']);
 });
 

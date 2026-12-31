@@ -7,6 +7,7 @@ import {
   misses,
   currentMarks,
   currentMissed,
+  renewMarks,
   unpackWeeks,
   type IndexedWeek,
   type PackedWeek,
@@ -167,6 +168,7 @@ export function Practice({
   const path = '/courses/' + code;
   // Saved progress must be in place before the first frame the browser paints here.
   useLayoutEffect(() => {
+    renewMarks(code, weeks);
     function refresh() {
       const current = currentMarks(code, weeks);
       set(current);
