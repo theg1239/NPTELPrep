@@ -902,6 +902,12 @@ sub {
 .was svg {
   margin-top: 3px;
 }
+/* What "Both a and b" stands for, below it. */
+.named {
+  margin-top: 4px;
+  color: var(--fg);
+  font-weight: 400;
+}
 .note {
   margin-top: 12px;
   color: var(--dim);
