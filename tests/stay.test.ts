@@ -21,8 +21,9 @@ function page(onLine: boolean, connected = onLine, modern = true) {
   };
   const back = vi.fn();
   const window: { fetch: typeof fetch; navigation?: EventTarget } = {
-    fetch: (_, init) =>
-      new Promise((_, reject) => {
+    fetch: (to, init) =>
+      new Promise((resolve, reject) => {
+        if (String(to).startsWith('/slow')) resolve(new Response());
         init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
       }),
     ...(modern && { navigation }),
@@ -133,6 +134,19 @@ it('gives up on a page request that gets no answer, and leaves other requests al
     expect(ended).toHaveBeenCalledOnce();
     expect(other).not.toHaveBeenCalled();
   } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('lets a page that has started to arrive take its time', async () => {
+  vi.useFakeTimers();
+  try {
+    const abort = vi.spyOn(AbortController.prototype, 'abort');
+    await page(true).fetch('/slow?_rsc=abc');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(abort).not.toHaveBeenCalled();
+  } finally {
+    vi.restoreAllMocks();
     vi.useRealTimers();
   }
 });

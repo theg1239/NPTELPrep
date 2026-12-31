@@ -12,8 +12,9 @@ export const stay = `{
     const stop=new AbortController(),quit=()=>stop.abort(),given=init?.signal;
     if(given?.aborted)quit();
     given?.addEventListener('abort',quit);
-    setTimeout(quit,10000);
-    return get(to,{...init,signal:stop.signal})
+    // Only until the answer starts, as a slow connection can need longer for the whole page.
+    const late=setTimeout(quit,10000);
+    return get(to,{...init,signal:stop.signal}).finally(()=>clearTimeout(late))
   };
   const hide=()=>document.getElementById('offline')?.classList.remove('up');
   const say=()=>{
