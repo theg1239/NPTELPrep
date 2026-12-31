@@ -171,6 +171,41 @@ it('matches joined compound words in multi-term queries and ranks whole institut
   expect(searchCatalog(sample, 'iitk machine learning')[0]?.code).toBe('113104517');
 });
 
+it('matches institute aliases and short institute codes in both directions', () => {
+  const sample = [
+    {
+      ...courses[0],
+      code: '105105731',
+      name: 'Environmental Nanotechnology and Applications',
+      institute: 'IIT Bhubaneshwar',
+    },
+    {
+      ...courses[0],
+      code: '129106003',
+      name: 'Constitutional Studies',
+      institute: 'National Law School of India University',
+    },
+    {
+      ...courses[0],
+      code: '129106006',
+      name: 'Advanced Contracts, Tendering and Public Procurement',
+      institute: 'NLSIU',
+    },
+    {
+      ...courses[0],
+      code: '106106232',
+      name: 'Introduction to Quantum Computing: Quantum Algorithms and Qiskit',
+      institute: 'IBM and IITM',
+    },
+  ];
+  expect(searchCatalog(sample, 'IIT Bhubaneswar')[0]?.code).toBe('105105731');
+  expect(searchCatalog(sample, 'NLSIU').map(c => c.code)).toEqual(['129106003', '129106006']);
+  expect(searchCatalog(sample, 'National Law School of India University').map(c => c.code)).toEqual(
+    ['129106003', '129106006']
+  );
+  expect(searchCatalog(sample, 'quantum computing iit madras')[0]?.code).toBe('106106232');
+});
+
 const files = indexQuestions(courses, () => 'v1');
 const store = {
   read: async (key: string): Promise<unknown> => {

@@ -349,13 +349,42 @@ const otherNames = [
   ['kolkata', 'calcutta'],
   ['guwahati', 'gauhati'],
   ['varanasi', 'banaras benares'],
+  ['bhubaneswar', 'bhubaneshwar'],
+  ['bhubaneshwar', 'bhubaneswar'],
 ] as const;
+const shortInstitutes = new Map([
+  ['iitm', 'iit madras'],
+  ['iitb', 'iit bombay'],
+  ['iitd', 'iit delhi'],
+  ['iitk', 'iit kanpur'],
+  ['iitkgp', 'iit kharagpur'],
+  ['iitr', 'iit roorkee'],
+  ['iitg', 'iit guwahati'],
+  ['iith', 'iit hyderabad'],
+  ['iiith', 'iiit hyderabad'],
+  ['iiitb', 'iiit bangalore'],
+  ['iiitd', 'iiit delhi'],
+  ['hbni', 'homi bhabha national institute'],
+  ['nlsiu', 'national law school of india university'],
+]);
+const reverseAliases = new Map<string, string[]>();
+for (const [alias, canonical] of instituteAliases) {
+  const list = reverseAliases.get(canonical);
+  if (list) list.push(alias);
+  else reverseAliases.set(canonical, [alias]);
+}
 const instituteTexts = new Map<string, string>();
 /** Thousands of courses come from about a hundred institutes. */
 function instituteText(credit: string) {
   let known = instituteTexts.get(credit);
   if (known === undefined) {
-    known = instituteNames(words(credit));
+    const raw = credit.trim(),
+      canonical = instituteName(raw),
+      aliases = reverseAliases.get(canonical) ?? [];
+    const forms = [raw, ...(canonical !== raw ? [canonical] : []), ...aliases];
+    known = [
+      ...new Set(forms.flatMap(form => instituteNames(words(form)).split(' ')).filter(Boolean)),
+    ].join(' ');
     instituteTexts.set(credit, known);
   }
   return known;
@@ -370,8 +399,13 @@ function instituteNames(text: string) {
     else tags.push(kind + place[0]);
   }
   const parts = text.split(' ');
+  for (const part of parts) {
+    const expanded = shortInstitutes.get(part);
+    if (expanded) tags.push(expanded);
+  }
   if (!tags.length && parts.length > 2) tags.push(parts.map(w => w[0]).join(''));
-  for (const [place, others] of otherNames) if (parts.includes(place)) tags.push(others);
+  const all = new Set([...parts, ...tags.flatMap(tag => tag.split(' '))]);
+  for (const [place, others] of otherNames) if (all.has(place)) tags.push(others);
   return tags.length ? text + ' ' + tags.join(' ') : text;
 }
 function teacherText(credit: string) {
