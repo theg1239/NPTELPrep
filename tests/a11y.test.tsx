@@ -72,7 +72,7 @@ import { Forum } from '@/app/courses/[course_code]/discussions/forum';
 import { Practice } from '@/app/courses/[course_code]/practice-grid';
 import { CoursePage } from '@/components/site';
 import { homeHashQuery, isHomeResetLink, isSwayamRunCode } from '@/components/home';
-import { TaskSheet } from '@/components/tasks';
+import { taskHref, TaskSheet } from '@/components/tasks';
 
 it('gives flashcards an h1 heading and pressed state on the card button', () => {
   const [course] = courses;
@@ -398,10 +398,24 @@ it('offers a retry button and offline message when a lecture video fails to load
   expect(offline).toContain('href="https://nptel.ac.in/courses/106106126"');
 
   const broken = renderToStaticMarkup(
-    <Unplayable code="106106126" offline={false} onRetry={() => {}} />
+    <Unplayable
+      code="106106126"
+      offline={false}
+      watchUrl="https://www.youtube.com/watch?v=8mAITcNt710"
+      onRetry={() => {}}
+    />
   );
   expect(broken).toContain('This video didn’t load.');
   expect(broken).toContain('>Try again<');
+  expect(broken).toContain('href="https://www.youtube.com/watch?v=8mAITcNt710"');
+  expect(broken).toContain('>Open on YouTube<');
+
+  const ytEmbed = renderToStaticMarkup(
+    <Lectures code="106106126" weeks={[1]} materials={courses[0].materials} target="lecture-1" />
+  );
+  expect(ytEmbed).toContain('src="https://www.youtube.com/embed/8mAITcNt710"');
+  expect(ytEmbed).toContain('referrerPolicy="strict-origin-when-cross-origin"');
+  expect(ytEmbed).toContain('allowFullScreen=""');
 });
 
 it('lets Enter submit after a mouse click on an option without breaking Tab + Enter', () => {
@@ -522,6 +536,19 @@ it('opens the task sheet with the chosen lecture before the rest of a long menu'
   );
   expect(html).toContain('<option value="l300" selected="">Lecture 300</option>');
   expect(html.match(/<option/g)).toHaveLength(2);
+});
+
+it('links planner tasks to their lecture or week when that item exists in the course', () => {
+  const valid = new Set(['week-2', 'lecture-12', 'course-book']);
+  expect(taskHref('106105191', 'week-2', valid)).toBe('/courses/106105191/week/2');
+  expect(taskHref('106105191', 'lecture-12', valid)).toBe(
+    '/courses/106105191/lectures?material=lecture-12'
+  );
+  expect(taskHref('106105191', 'course-book', valid)).toBe(
+    '/courses/106105191/lectures?material=course-book'
+  );
+  expect(taskHref('106105191', '', valid)).toBeUndefined();
+  expect(taskHref('106105191', 'lecture-99', valid)).toBeUndefined();
 });
 
 it('renders every lecture on the server so search engines and deep links see the whole list', () => {

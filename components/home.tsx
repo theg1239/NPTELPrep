@@ -20,22 +20,32 @@ import {
 } from '@/lib/catalog';
 import { useQuestions } from './use-questions';
 import { weekIndex } from '@/lib/actions/review';
-import { watchStorage } from '@/lib/storage';
+import { recentLecture, watchStorage } from '@/lib/storage';
 import { recent, resumeAt, currentMarks, continuation, opened, rememberWeek } from '@/lib/progress';
 import { unfinished } from '@/lib/saved-attempt';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
 import { Listings } from './listings';
 const resumeKey = (key: string) =>
-  key === 'recentWeek' || key === 'quizAttempts' || key.startsWith('answers_');
+  key === 'recentWeek' ||
+  key === 'recentLecture' ||
+  key === 'quizAttempts' ||
+  key.startsWith('answers_');
 /** The course studied last, or the quiz or exam left unfinished since. */
 function latest() {
   const week = recent(),
     [quiz] = unfinished(),
+    lecture = recentLecture(),
     now = Date.now();
   // A time still to come was saved before the clock was put right.
   const past = (time: number) => (time > now ? 0 : time);
-  return quiz && (!week || past(quiz.saved) > past(week.opened)) ? { quiz } : { week };
+  const weekTime = week ? past(week.opened) : -1;
+  const quizTime = quiz ? past(quiz.saved) : -1;
+  const lectureTime = lecture ? past(lecture.opened) : -1;
+  if (quiz && (!week || quizTime > weekTime) && (!lecture || quizTime >= lectureTime))
+    return { quiz };
+  if (lecture && (!week || lectureTime > weekTime)) return { lecture };
+  return { week };
 }
 /** The search an address holds. It follows the #, so the page itself is the same for everyone. */
 function sharedSearch(hash = location.hash) {
@@ -88,6 +98,15 @@ function quizCard({
     action: expired ? 'Open' : 'Continue',
   };
 }
+function lectureCard(item: NonNullable<ReturnType<typeof recentLecture>>) {
+  return {
+    course: item.course,
+    name: item.name,
+    href: '/courses/' + item.course + '/lectures?material=' + encodeURIComponent(item.id),
+    detail: item.number ? `Lecture ${item.number}: ${item.title}` : item.title,
+    action: 'Continue',
+  };
+}
 export function Search({ side, children }: { side: ReactNode; children: ReactNode }) {
   const input = useRef<HTMLInputElement>(null),
     results = useRef<HTMLDivElement>(null),
@@ -117,12 +136,16 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
           void load();
         }
       }
-      const { quiz, week: item } = latest();
+      const { quiz, lecture, week: item } = latest();
       // Holds the card's place, as the script in the document head does on a full load.
-      if (quiz || item) document.documentElement.dataset['resume'] = '';
+      if (quiz || lecture || item) document.documentElement.dataset['resume'] = '';
       else delete document.documentElement.dataset['resume'];
       if (quiz) {
         update(quizCard(quiz));
+        return;
+      }
+      if (lecture) {
+        update(lectureCard(lecture));
         return;
       }
       const next = item && resumeAt(item);

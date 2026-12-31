@@ -395,6 +395,8 @@ it('strips redundant lecture prefixes without mangling bare or range titles', ()
     video('lecture-4', 'Lecture-04-05'),
     video('lecture-5', 'Lecture 5 | Origin of the Earth'),
     video('lecture-6', 'Lecture-06.Instability of Flows'),
+    video('lecture-7', 'Lecture 41: - Failure modes of composite materials'),
+    video('lecture-8', 'Lecture 21: : Beams on Elastic Foundation'),
   ]);
   expect(rows.map(r => r.title)).toEqual([
     'Introduction',
@@ -403,6 +405,8 @@ it('strips redundant lecture prefixes without mangling bare or range titles', ()
     'Lecture-04-05',
     'Origin of the Earth',
     'Instability of Flows',
+    'Failure modes of composite materials',
+    'Beams on Elastic Foundation',
   ]);
 });
 

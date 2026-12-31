@@ -1572,6 +1572,15 @@ dialog .none {
   flex: 1;
   min-width: 0;
 }
+.tasks a.t {
+  display: block;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 10px;
+}
+.tasks a.t b {
+  color: var(--hi);
+}
 .tasks .due {
   display: block;
   margin: 2px 0 0;
@@ -1972,14 +1981,24 @@ textarea {
   aspect-ratio: 16/9;
   border: 0;
   border-radius: 16px;
+  background: #000;
+}
+.player iframe:not(:last-child) {
+  margin-bottom: 10px;
 }
 .player .unplayable {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding: 12px;
   text-align: center;
   color: #fff;
+}
+.unplayable > span:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 .unplayable :is(a, button) {
   display: inline-flex;
@@ -2155,7 +2174,8 @@ textarea {
   .byweek a:hover,
   .languages a:hover,
   .prog a:hover,
-  .ph a:hover {
+  .ph a:hover,
+  .tasks a.t:hover b {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -2287,7 +2307,8 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 }
 
 /* Room for what this browser has saved, held before the first paint. */
-.held {
+.held,
+.held-lecture {
   display: none;
 }
 [data-resume] .held {
@@ -2295,12 +2316,26 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   min-height: 96px;
   margin-top: 16px;
 }
+[data-resume-lecture] .held-lecture {
+  display: block;
+  min-height: 90px;
+  margin-bottom: 14px;
+}
 .held .resume {
   height: 100%;
   min-height: 96px;
   margin: 0;
 }
-.held .t b {
+.held-lecture .resume {
+  height: 100%;
+  min-height: 90px;
+  margin: 0;
+  padding: 16px 20px;
+}
+.held .t b,
+.held .t > span,
+.held-lecture .t b,
+.held-lecture .t > span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -2528,6 +2563,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     content-visibility: auto;
   }
 }
+.media > li,
 .media li > .row {
   scroll-margin-top: 16px;
 }
