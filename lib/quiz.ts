@@ -349,12 +349,17 @@ function listed(value: string | string[], questions: QuizQuestion[]) {
   const byVersion = value.includes('.')
     ? new Map(questions.map(q => [q.week + '.' + questionVersion(q), q]))
     : byId;
-  const found = value.split(',').flatMap(item => {
+  const items = value.split(',').map(item => {
     const [number = '', version] = item.split('.');
     const own = byId.get(number);
-    if (own && (version === undefined || questionVersion(own) === version)) return own;
-    return byVersion.get(number.split('-')[0] + '.' + version) ?? own ?? [];
+    const exact =
+      own && (version === undefined || questionVersion(own) === version)
+        ? own
+        : byVersion.get(number.split('-')[0] + '.' + version);
+    return { own, exact };
   });
+  const claimed = new Set(items.flatMap(({ exact }) => exact ?? []));
+  const found = items.flatMap(({ own, exact }) => exact ?? (own && !claimed.has(own) ? own : []));
   return [...new Set(found)];
 }
 

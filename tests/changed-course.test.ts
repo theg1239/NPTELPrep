@@ -154,6 +154,23 @@ it('finds the questions of an unfinished quiz under their new numbers', () => {
   expect(right(restored?.answers ?? {})).toEqual(['1-3 right', '1-1 wrong']);
 });
 
+it('keeps an unfinished shuffled quiz when a removed question shifts a later one into its number', () => {
+  const quiz = start(
+    [old[1], old[0], old[2]].flatMap(q => q ?? []),
+    'practice',
+    0
+  );
+  const state = advance(advance(quiz, { type: 'pick', index: 0 }, 1), { type: 'go', at: 1 }, 1);
+  const answered = advance(state, { type: 'pick', index: 1 }, 1);
+  saveAttempt(code + ':0000abcd', answered, 'Course');
+  // Removing b shifts c from 1-3 into 1-2, which was b's old number earlier in the shuffled quiz.
+  const { key, page } = follow(week(a, c, d));
+  expect(page.questions.map(q => q.text)).toEqual(['a', 'c']);
+  const restored = restoreAttempt(key, page);
+  expect(restored?.at).toBe(0);
+  expect(right(restored?.answers ?? {})).toEqual(['1-1 wrong']);
+});
+
 it('resumes an unfinished mistakes retry after its questions are reordered', () => {
   const retry = start(old.slice(0, 2), 'mistakes', 0);
   const answered = advance(advance(retry, { type: 'pick', index: 0 }, 1), { type: 'go', at: 1 }, 2);
