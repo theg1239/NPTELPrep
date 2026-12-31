@@ -157,7 +157,7 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
   const done = tasks.filter(t => t.completed).length,
     show = tasks
       .filter(t => t.completed === (filter === 'done'))
-      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+      .sort((a, b) => (filter === 'done' ? -1 : 1) * a.dueDate.localeCompare(b.dueDate));
   return (
     <>
       <div className="tools tasks-filter">
