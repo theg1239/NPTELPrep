@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 import type { QuestionView, spoken } from '@/lib/question-view';
 import { flashcardAt, recordStudy, saveFlashcard } from '@/lib/storage';
 import { count } from '@/lib/validate';
@@ -15,6 +16,23 @@ import { Go, savingData } from './go';
 import { PageMenu, scrolls } from './controls';
 import { Icon, Mark } from './icon';
 import { Back, Solution } from './question';
+function Asked({ q }: { q: QuestionView }) {
+  return (
+    <>
+      <span className="t">{q.content}</span>
+      {q.kind === 'choice' && (
+        <span className="co">
+          {q.options.map((o, i) => (
+            <span key={o.label}>
+              <i>{o.label}</i>
+              <span className="t">{q.choices[i]}</span>
+            </span>
+          ))}
+        </span>
+      )}
+    </>
+  );
+}
 export function Reader({
   code,
   name,
@@ -39,6 +57,7 @@ export function Reader({
     [flipped, flip] = useState(false),
     [speaking, talk] = useState(false),
     [listened, listen] = useState(false),
+    [printing, print] = useState(false),
     [message, say] = useState('');
   const touch = useRef<{ x: number; y: number } | null>(null),
     utterance = useRef<SpeechSynthesisUtterance | null>(null),
@@ -75,23 +94,34 @@ export function Reader({
     };
   }, []);
   // Printing or saving the page does not wait for pictures further down that were never loaded.
-  const reading = !cards;
   useEffect(() => {
-    if (!reading) return;
     function loadPictures() {
+      for (const { figures = [], ...card } of cards ?? [])
+        for (const figure of [
+          ...figures,
+          ...(card.kind === 'choice' ? card.options : []).map(o => o.figure),
+        ])
+          if (figure) new Image().src = '/' + figure.key;
       for (const img of document.querySelectorAll<HTMLImageElement>('.wrongs img[loading=lazy]'))
         img.loading = 'eager';
     }
-    window.addEventListener('beforeprint', loadPictures);
+    function printAll() {
+      if (cards) flushSync(() => print(true));
+      loadPictures();
+    }
+    const printed = () => print(false);
+    window.addEventListener('beforeprint', printAll);
+    window.addEventListener('afterprint', printed);
     if (!savingData()) {
       if (document.readyState === 'complete') loadPictures();
       else window.addEventListener('load', loadPictures, { once: true });
     }
     return () => {
-      window.removeEventListener('beforeprint', loadPictures);
+      window.removeEventListener('beforeprint', printAll);
+      window.removeEventListener('afterprint', printed);
       window.removeEventListener('load', loadPictures);
     };
-  }, [reading]);
+  }, [cards]);
   // Reopen on the card that was left, across tabs and after closing the browser.
   const reopen = useEffectEvent(() => {
     if (!cards?.length) return;
@@ -270,28 +300,22 @@ export function Reader({
           >
             <span className="side">{flipped ? 'Answer' : 'Question'}</span>
             <span className="ct" lang={q.lang}>
-              {flipped ? (
-                <Solution q={q} />
-              ) : (
-                <>
-                  <span className="t">{q.content}</span>
-                  {q.kind === 'choice' && (
-                    <span className="co">
-                      {q.options.map((o, i) => (
-                        <span key={o.label}>
-                          <i>{o.label}</i>
-                          <span className="t">{q.choices[i]}</span>
-                        </span>
-                      ))}
-                    </span>
-                  )}
-                </>
-              )}
+              {flipped ? <Solution q={q} /> : <Asked q={q} />}
             </span>
             <span className="hintc">
               {flipped ? 'Flip for the question' : 'Flip for the answer'}
             </span>
           </button>
+          {printing && (
+            <ol className="wrongs">
+              {cards.map(card => (
+                <li key={card.number} lang={card.lang}>
+                  <Asked q={card} />
+                  <Solution q={card} />
+                </li>
+              ))}
+            </ol>
+          )}
           <footer className="foot">
             <p aria-live="polite">
               {at + 1} of {speech.length}

@@ -1525,6 +1525,9 @@ dialog .none {
 .card .was {
   margin: 0;
 }
+.cards > .wrongs {
+  display: none;
+}
 @media (max-width: 599px) {
   .tabs {
     width: 100%;
@@ -3471,6 +3474,14 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     flex-direction: row;
     margin: 0 0 16px;
   }
+  /* The whole set, where the screen shows one card. */
+  .cards:has(> .wrongs) > .card {
+    display: none;
+  }
+  .cards > .wrongs {
+    display: block;
+    border: 0;
+  }
   .quiz {
     max-width: none;
     min-height: 0;
@@ -3503,15 +3514,14 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     clip-path: none;
     white-space: normal;
   }
-  .read .wrongs > li,
-  .end .wrongs > li {
+  :is(.read, .end, .cards) .wrongs > li {
     display: block;
     break-inside: avoid;
     padding: 14px 0;
     border-bottom: 1px solid #ccc;
   }
   /* A long first question would otherwise leave the title alone on its page. */
-  .read .wrongs > li:first-child {
+  :is(.read, .cards) .wrongs > li:first-child {
     break-inside: auto;
   }
   .read .ro {
@@ -3522,6 +3532,13 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     border: 1.5px solid #0b5d33;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+  /* Paper cannot be scrolled, so a table wider than it wraps its short cells too. */
+  :is(td, th),
+  :is(td, th).wraps {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
   }
   .math:is(.wide, .long),
   .overflow-x-auto,
