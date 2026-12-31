@@ -193,25 +193,45 @@ export function lectures(materials: Material[]) {
     videos.length > 0 &&
     videoTitleNumbers.every(n => n !== undefined) &&
     new Set(videoTitleNumbers).size === videos.length;
+  // Intros and tutorials without a number leave the others the number NPTEL gave them.
+  const told = videoTitleNumbers.flatMap(n => n ?? []);
+  const someNumbered =
+    told.length * 2 > videos.length && told.every((n, i) => !i || Number(n) > Number(told[i - 1]));
+  function shownNumber(m: Material, title: string, place: string | undefined) {
+    if (m.type === 'book' || useTitleNumbers) return place;
+    if (someNumbered) return titleNumber(m);
+    const own = title.match(
+      /^(?:(?:lecture|lec)[\s._:-]*|l(?=\d+[a-c.:(-]))0*(\d+[a-z]?)(?!\w)/i
+    )?.[1];
+    return own && own !== place ? undefined : place;
+  }
   return materials
     .filter(m => !usedTranscripts.has(m.id))
-    .map(m => ({
-      item: m,
-      title: materialTitle(m),
-      number:
+    .map(m => {
+      const title = materialTitle(m);
+      const place =
         m.type === 'book'
           ? undefined
           : useTitleNumbers
             ? (titleNumber(m) ?? idNumber(m))
-            : (idNumber(m) ?? titleNumber(m)),
-      transcript: m.type === 'video' ? paired.get(m.id) : undefined,
-    }))
+            : (idNumber(m) ?? titleNumber(m));
+      return {
+        place,
+        row: {
+          item: m,
+          title,
+          number: shownNumber(m, title, place),
+          transcript: m.type === 'video' ? paired.get(m.id) : undefined,
+        },
+      };
+    })
     .sort(
       (a, b) =>
-        Number(b.item.type === 'book') - Number(a.item.type === 'book') ||
-        Number(a.number ?? Infinity) - Number(b.number ?? Infinity) ||
-        Number(a.item.type === 'audio') - Number(b.item.type === 'audio')
-    );
+        Number(b.row.item.type === 'book') - Number(a.row.item.type === 'book') ||
+        Number(a.place ?? Infinity) - Number(b.place ?? Infinity) ||
+        Number(a.row.item.type === 'audio') - Number(b.row.item.type === 'audio')
+    )
+    .map(({ row }) => row);
 }
 type LectureRow = ReturnType<typeof lectures>[number];
 

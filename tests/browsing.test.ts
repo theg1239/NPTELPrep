@@ -382,6 +382,37 @@ it('keeps weekly lecture order and pairs matching transcripts when titles restar
   ]);
 });
 
+it('never numbers a lecture differently from its own title', () => {
+  const numbers = (titles: string[]) =>
+    lectures(
+      titles.map((title, i) => ({
+        id: 'lecture-' + (i + 1),
+        title,
+        type: 'video' as const,
+        url: 'https://example.org/' + i + '.mp4',
+      }))
+    ).map(r => [r.title, r.number]);
+  expect(
+    numbers([
+      'Lecture 1 : Genes',
+      'Supplementary Lecture 1 : Cancer',
+      'Lecture 2 : Cells',
+      'Lecture 4',
+    ])
+  ).toEqual([
+    ['Genes', '1'],
+    ['Supplementary Lecture 1: Cancer', undefined],
+    ['Cells', '2'],
+    ['Lecture 4', '4'],
+  ]);
+  expect(numbers(['Lecture 1A: Yoga', 'Lecture 2A: Dharma', 'Lecture 1B: Work', 'Rest'])).toEqual([
+    ['Lecture 1A: Yoga', undefined],
+    ['Lecture 2A: Dharma', undefined],
+    ['Lecture 1B: Work', undefined],
+    ['Rest', '4'],
+  ]);
+});
+
 it('pairs transcripts whose titles are written a little differently, and no others', () => {
   const pairs = (videos: string[], transcripts: string[]) =>
     lectures([

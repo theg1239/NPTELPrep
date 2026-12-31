@@ -221,7 +221,9 @@ const LectureRow = memo(function LectureRow({
       />
       <span className="t">
         <b>{title}</b>
-        <small>{extraLanguage ? subtitle + ' · ' + extraLanguage : subtitle}</small>
+        {(subtitle || extraLanguage) && (
+          <small>{[subtitle, extraLanguage].filter(Boolean).join(' · ')}</small>
+        )}
       </span>
     </>
   );
