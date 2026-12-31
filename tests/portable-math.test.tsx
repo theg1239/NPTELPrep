@@ -29,6 +29,19 @@ it('uses accents that Safari keeps close to the letter', () => {
   expect(draw('\\ddot{x}')).toContain('>..</mo><mspace depth="0.08em">');
   expect(draw('\\vec{F}')).toContain('>→</mo></mover>');
 });
+it('sets a prime beside its letter, where the font has raised it already', () => {
+  expect(draw("A'B")).toMatch(/<mrow><mi>A<\/mi><mo[^>]*>′<\/mo><\/mrow><mi>B<\/mi>/);
+  expect(draw("f''(x)")).not.toContain('<msup>');
+  expect(draw("x_1'")).toMatch(
+    /<mrow><msub><mi>x<\/mi><mn>1<\/mn><\/msub><mo[^>]*>′<\/mo><\/mrow>/
+  );
+  expect(draw("(A'B)'")).not.toContain('<msup>');
+  expect(draw("x^{a'}")).toMatch(
+    /<msup><mi>x<\/mi><mrow><mi>a<\/mi><mo[^>]*>′<\/mo><\/mrow><\/msup>/
+  );
+  expect(draw("\\left(\\frac{a}{b}\\right)'")).toContain('<msup>');
+  expect(draw('x^2')).toContain('<msup>');
+});
 it('hangs the numbers of an isotope on the element, not on the sign before it', () => {
   expect(draw('_{0}^{1}n + _{1}^{2}H \\to _{1}^{3}H')).not.toMatch(/<msubsup><mo/);
   expect(draw('T^+_1')).toContain('<msubsup><mi>T</mi>');

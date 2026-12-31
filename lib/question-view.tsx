@@ -266,7 +266,9 @@ export function presentQuestion(input: Question, eager = false): QuestionView {
   const content = question.figures?.length ? (
     <>
       {prompt}
-      {question.figures.map((figure, i) => image(figure, eager, eager && i === 0))}
+      {question.figures
+        .filter((figure, i, all) => all.findIndex(({ key }) => key === figure.key) === i)
+        .map((figure, i) => image(figure, eager, eager && i === 0))}
     </>
   ) : (
     prompt
@@ -300,10 +302,13 @@ export function presentQuestion(input: Question, eager = false): QuestionView {
 
 function words(text: string) {
   return raisedText(
-    text.replace(formula, (whole: string, source?: string) => {
+    text.replace(formula, (whole: string, source: string | undefined, at: number) => {
       if (!source) return '$';
       try {
-        return sayMath(mathml(source));
+        // Without a space the m$^{-3}$ of a density is read as msuperscript.
+        const before = /[\p{L}\p{N}]$/u.test(text.slice(0, at)) ? ' ' : '';
+        const after = /^[\p{L}\p{N}]/u.test(text.slice(at + whole.length)) ? ' ' : '';
+        return before + sayMath(mathml(source)) + after;
       } catch {
         return whole.replace(/[$\\]/g, '');
       }

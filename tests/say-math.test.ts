@@ -38,4 +38,13 @@ it('reads a question with its formulas and powers aloud', () => {
     ],
   });
   expect(line.text).toBe('Find 1 over x for $5. Answer: 2 x 10 superscript 3');
+  const joined = spoken({
+    kind: 'text',
+    number: 1,
+    text: 'Mass of K$_2$O ($\\rho$) in g m$^{-3}$',
+    answers: [{ type: 'number', value: 5 }],
+  });
+  expect(joined.text).toBe(
+    'Mass of K sub 2 O (ρ) in g m superscript minus 3 end superscript. Answer: 5'
+  );
 });
