@@ -427,6 +427,11 @@ it('draws no heading row for a table whose headings are blank', () => {
   expect(html).not.toContain('<thead>');
   expect(html).toContain('<tbody><tr><td>a) Diode</td><td>i) Voltage</td></tr></tbody>');
 });
+it('keeps the words before a quoted question out of its table', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  const table = '| Doc | Actual |\n| --- | --- |\n| 1 | Yes |';
+  expect(html('From question 5: ' + table)).toBe('From question 5:<br/>' + html(table));
+});
 it('draws the first row of a matrix like the rest', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('| 1 | -5 |\n| --- | --- |\n| 6 | 2.5 |')).not.toContain('<th');

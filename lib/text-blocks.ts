@@ -202,8 +202,10 @@ function rowsFrom(lines: string[], from: number, columns: number, cells: typeof 
 
 /** Splits text into lines, tables and programs. The code and tables of old scans are not marked. */
 export function textBlocks(text: string): Block[] {
+  // A question that quotes one which opens with a table has "From question 5:" on its first row.
+  const apart = text.replace(/^(From question \d+:) (?=\|)/, '$1\n');
   // A database prints its tables between lines such as +----+------+.
-  const lines = splitOutsideMath(text, /\r?\n/g).filter(line => !/^\+(?:-+\+)+$/.test(line.trim()));
+  const lines = splitOutsideMath(apart, /\r?\n/g).filter(line => !/^\+(?:-+\+)+$/.test(line.trim()));
   const blocks: Block[] = [];
   for (let i = 0; i < lines.length;) {
     const line = lines[i] ?? '';
