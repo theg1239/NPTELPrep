@@ -117,6 +117,13 @@ it('redirects legacy subject slugs, leading-zero weekly links and timed week fil
   expect((await go('/courses/106106126/flashcards?week=40'))[0]).toBe(404);
 });
 
+it('opens the search for a search address of the old site', async () => {
+  expect(await go('/courses?q=deep%20learning')).toEqual([308, '/#q=deep+learning']);
+  expect(await go('/?q=P%3DNP')).toEqual([308, '/#q=P%3DNP']);
+  expect(await go('/?q=')).toEqual([200, null]);
+  expect(await go('/courses/106106126?q=x')).toEqual([200, null]);
+});
+
 it('leads the semester address to all courses while there is no list', async () => {
   expect(await go('/semester')).toEqual([200, null]);
   expect(await go('/Semester')).toEqual([308, '/semester']);

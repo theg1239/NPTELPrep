@@ -242,6 +242,10 @@ export default worker;
 function legacyRoute(url: URL) {
   const lower = url.pathname.toLowerCase();
   const trimmed = lower.length > 1 ? lower.replace(/\/+$/, '') : lower;
+  // The old site gave search engines /courses?q= as the address of its search.
+  const query = url.searchParams.get('q')?.trim();
+  if (query && (trimmed === '/' || trimmed === '/courses'))
+    return '/#' + new URLSearchParams({ q: query });
   if (trimmed === '/subjects') return '/courses';
   if (/^\/course(?:\/|$)/.test(trimmed)) return '/courses' + trimmed.slice(7) + url.search;
   if (trimmed === '/professors') return '/institutes';
