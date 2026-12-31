@@ -1,3 +1,4 @@
+import { globSync, readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { inlineStyle, withoutStyles } from '@/worker/styles';
 
@@ -42,4 +43,36 @@ it('does not ask for the styles ahead as well', () => {
   const style = '</_next/static/css/a.css>; rel=preload; as="style"';
   expect(withoutStyles(font + ', ' + style)).toBe(font);
   expect(withoutStyles(style)).toBe('');
+});
+
+// A page's own stylesheet stays in the tab after a link to another page.
+it('gives page stylesheets names that no other page uses', () => {
+  const shared = globSync('{app,components,lib}/**/*.{tsx,css}');
+  const sheets = globSync('app/**/*.css').filter(file => file !== 'app/globals.css');
+  expect(sheets).not.toHaveLength(0);
+  for (const sheet of sheets) {
+    const folder = sheet.slice(0, sheet.lastIndexOf('/') + 1);
+    const others = shared
+      .filter(file => !file.startsWith(folder))
+      .map(file => readFileSync(file, 'utf8'))
+      .join('\n');
+    const parents: string[] = [];
+    for (const [part] of readFileSync(sheet, 'utf8')
+      .replace(/\/\*[^]*?\*\//g, '')
+      .matchAll(/[^{};]*[{};]/g)) {
+      if (part.endsWith('}')) parents.pop();
+      if (!part.endsWith('{')) continue;
+      const rule = part.slice(0, -1).trim();
+      if (!rule.startsWith('@') && parents.every(parent => parent.startsWith('@')))
+        for (const selector of rule.split(/,(?![^(]*\))/)) {
+          const first = /^\s*\.([\w-]+)/.exec(selector)?.[1];
+          expect(first, sheet + ': ' + selector).toBeDefined();
+          expect(
+            new RegExp(`(?:\\.|className="(?:[^"]* )?)${first}(?![\\w-])`).test(others),
+            `${sheet}: .${first} is used elsewhere`
+          ).toBe(false);
+        }
+      parents.push(rule);
+    }
+  }
 });

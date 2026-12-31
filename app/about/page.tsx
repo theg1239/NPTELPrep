@@ -14,7 +14,7 @@ export const metadata = page(
 );
 
 export default async function About() {
-  const { courses, totals } = await getCatalog(),
+  const { courses } = await getCatalog(),
     { places, columns, rows } = layOut(courses.length),
     lines = new Map<string, { d: string; column: number; row: number }>();
   inOrder(courses).forEach((course, i) => {
@@ -29,14 +29,8 @@ export default async function About() {
   });
   return (
     <Page>
-      <div className="about">
-        <div>
-          <h1 className="solo">About NPTELPrep</h1>
-          <p>
-            Every dot is an NPTEL course. The bright ones have past assignments to practise,{' '}
-            {totals.questions.toLocaleString('en-IN')} questions in all.
-          </p>
-        </div>
+      <div className="made">
+        <h1 className="solo">About NPTELPrep</h1>
         <Dots count={courses.length} columns={columns} rows={rows}>
           <g transform="translate(.5 .5)">
             {[...lines].map(([look, { d }]) => (
@@ -59,7 +53,7 @@ export default async function About() {
               It’s free, with no account. Your progress is saved in this browser.
             </li>
           </ul>
-          <p className="credit">
+          <p className="made-credit">
             The code is on{' '}
             <a href={github} target="_blank" rel="noopener">
               GitHub

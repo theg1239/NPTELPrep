@@ -44,7 +44,7 @@ export function Dots({
   }
 
   return (
-    <div className="dots">
+    <div className="made-dots">
       <svg
         viewBox={`0 0 ${columns} ${rows}`}
         aria-hidden="true"
@@ -60,7 +60,7 @@ export function Dots({
         {children}
         {place && <circle cx={place.column + 0.5} cy={place.row + 0.5} r="1.1" />}
       </svg>
-      <p className="named">
+      <p className="made-name">
         {course ? (
           <>
             <Go href={coursePath(course)}>{course.name}</Go>
@@ -70,9 +70,7 @@ export function Dots({
             </span>
           </>
         ) : (
-          <span>
-            {failed ? 'The course names didn’t load. Try again.' : 'Pick a dot to see its course.'}
-          </span>
+          failed && <span>The course names didn’t load. Try again.</span>
         )}
       </p>
     </div>
