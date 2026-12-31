@@ -2679,7 +2679,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     display: none;
   }
   .subjects ul {
-    grid-template-columns: repeat(auto-fill, minmax(max(50% - 8px, 7.4rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(50% - 8px, 8.6rem), 1fr));
     gap: 2px 0;
     margin-top: 20px;
   }
