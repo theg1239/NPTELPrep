@@ -255,6 +255,8 @@ it('keeps a Python program whole from its first line to its last', () => {
 it('keeps a minus on the same line as what it belongs to', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('{P(a), -Q(a)}')).toBe('{P(a), <span class="m">-Q</span>(a)}');
+  expect(html('S -> NP')).toBe('S <span class="m">-&gt;</span> NP');
+  expect(html('p->next')).toBe('p<span class="m">-&gt;</span>next');
   // A copied command has to run.
   expect(html('tar -xzf a.tar').replace(/<[^>]+>/g, '')).toBe('tar -xzf a.tar');
   expect(html('A-1, k-means, a - b, -5')).toBe('A-1, k-means, a - b, -5');
