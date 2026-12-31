@@ -1,9 +1,11 @@
 'use client';
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { copySelection } from '@/lib/copy';
 import { watchFigures } from '@/lib/figures';
 
 let hydrated = false;
+let arriving = false;
 let restoringUntil = 0;
 
 /** True after initial hydration, so later client navigations can render long lists in chunks. */
@@ -11,13 +13,31 @@ export function isHydrated() {
   return hydrated;
 }
 
-/** True just after Back/Forward, when the full list is needed to restore scroll position. */
+/** True from Back/Forward until its page has arrived, when the full list is needed to restore scroll position. */
 export function isRestoring() {
-  return typeof performance !== 'undefined' && performance.now() < restoringUntil;
+  return arriving || (typeof performance !== 'undefined' && performance.now() < restoringUntil);
+}
+
+/** How far down the router says this page was when it was left. */
+export function savedPlace(state: unknown) {
+  if (typeof state !== 'object' || !state || !('__vinext_scrollY' in state)) return undefined;
+  const y = Number(state.__vinext_scrollY);
+  return Number.isFinite(y) ? y : undefined;
 }
 
 /** Tells the script in `lib/early.ts` that the page works, copies questions cleanly and retries broken figures. */
 export function Ready() {
+  const path = usePathname();
+  const shown = useRef(path);
+  // The router stops looking for the old place after about a second, before a slow page is there.
+  useLayoutEffect(() => {
+    shown.current = path;
+    if (!arriving) return;
+    arriving = false;
+    restoringUntil = performance.now() + 1000;
+    const place = savedPlace(history.state);
+    if (place !== undefined) window.scrollTo(window.scrollX, place);
+  }, [path]);
   useLayoutEffect(() => {
     window.dispatchEvent(new Event('hydrated'));
     // The router mounts after everything inside it.
@@ -27,6 +47,7 @@ export function Ready() {
   useEffect(() => {
     hydrated = true;
     const onPop = () => {
+      arriving = location.pathname !== shown.current;
       restoringUntil = performance.now() + 1000;
     };
     window.addEventListener('popstate', onPop);

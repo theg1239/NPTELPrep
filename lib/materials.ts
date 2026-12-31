@@ -51,6 +51,49 @@ function normalizedTitle(title: string) {
     .trim()
     .toLowerCase();
 }
+/** The number a title gives its lecture, also after a week and with the letter of a part. */
+function statedNumber(m: Material) {
+  return m.title
+    .match(
+      /^(?:(?:week|module|mod)\W*\d+\W*)?(?:lecture|lec)[\W_]*0*(\d+\s?(?:[a-z](?![a-z]))?)/i
+    )?.[1]
+    ?.replace(/\s/, '')
+    .toLowerCase();
+}
+const roman = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
+/** What a lecture is about, without the numbering, spacing and punctuation that lists write differently. */
+function subject(m: Material) {
+  const named = normalizedTitle(m.title).replace(
+    /^(?:(?:week|module|mod|unit|lecture|lec|l|transcript)[\s.:_-]*\d+\s?(?:[a-z](?![a-z]))?[\s.:|,_–—-]*)+/,
+    ''
+  );
+  const key = words(named.replace(/\s+transcript$/, ''))
+    .split(' ')
+    .filter(word => word !== 'part')
+    .map(word => (roman.includes(word) ? roman.indexOf(word) + 1 : word.replace(/^0+(?=\d)/, '')))
+    .join('');
+  return /^\d*$/.test(key) ? '' : key;
+}
+/** Whether two titles share half of their longer words, allowing for misspellings. */
+function alike(a: Material, b: Material) {
+  const [few = [], many = []] = [a, b]
+    .map(m => words(m.title).match(/[^\s\d]{4,}/g) ?? [])
+    .map(list => list.filter(word => !/^(?:lecture|transcript|part|contd|with|from)$/.test(word)))
+    .sort((x, y) => x.length - y.length);
+  const shared = few.filter(w => many.some(o => (slips(w, o) ?? slips(o, w)) !== undefined));
+  return shared.length > 0 && shared.length * 2 >= few.length;
+}
+function grouped<T>(items: T[], name: (item: T) => string | undefined) {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = name(item);
+    if (!key) continue;
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return groups;
+}
 export function lectureNumber(m: Material) {
   return titleNumber(m) ?? idNumber(m);
 }
@@ -109,30 +152,40 @@ export function lectures(materials: Material[]) {
   const restVideos = videos.filter(v => !usedVideos.has(v.id));
   const restTranscripts = transcripts.filter(t => !usedTranscripts.has(t.id));
   if (restVideos.length && restTranscripts.length) {
-    const vCounts = new Map<string, number>();
-    const tCounts = new Map<string, number>();
-    for (const v of restVideos) {
-      const n = lectureNumber(v);
-      if (n) vCounts.set(n, (vCounts.get(n) ?? 0) + 1);
-    }
-    for (const t of restTranscripts) {
-      const n = lectureNumber(t);
-      if (n) tCounts.set(n, (tCounts.get(n) ?? 0) + 1);
-    }
-    for (const transcript of restTranscripts) {
-      const n = lectureNumber(transcript);
-      if (!n || vCounts.get(n) !== 1 || tCounts.get(n) !== 1) continue;
-      const match = restVideos.find(v => !usedVideos.has(v.id) && lectureNumber(v) === n);
-      if (!match) continue;
-      const rest = normalizedTitle(transcript.title)
-        .replace(/^(?:lecture|lec\.?|transcript)\s*[-:]?\s*\d+\s*[:\-–—.]?\s*/i, '')
-        .replace(/\s+transcript$/i, '')
-        .trim();
-      if (!rest || normalizedTitle(match.title).includes(rest)) {
-        paired.set(match.id, transcript);
-        usedVideos.add(match.id);
-        usedTranscripts.add(transcript.id);
+    const pair = (video: VideoMaterial, transcript: LinkMaterial) => {
+      paired.set(video.id, transcript);
+      usedVideos.add(video.id);
+      usedTranscripts.add(transcript.id);
+    };
+    const videosBySubject = grouped(restVideos, subject);
+    for (const [key, group] of grouped(restTranscripts, subject)) {
+      const pool = videosBySubject.get(key) ?? [];
+      const [video, otherVideo] = pool,
+        [transcript, otherTranscript] = group;
+      if (video && transcript && !otherVideo && !otherTranscript) {
+        pair(video, transcript);
+        continue;
       }
+      const byNumber = grouped(pool, statedNumber);
+      for (const [n, [match, another]] of grouped(group, statedNumber)) {
+        const [named, other] = byNumber.get(n) ?? [];
+        if (match && named && !another && !other) pair(named, match);
+      }
+    }
+    const number = (m: Material) => statedNumber(m) ?? idNumber(m);
+    const videosByNumber = grouped(videos, number);
+    for (const [n, [transcript, another]] of grouped(transcripts, number)) {
+      const [video, other] = videosByNumber.get(n) ?? [];
+      if (!transcript || another || !video || other) continue;
+      if (usedVideos.has(video.id) || usedTranscripts.has(transcript.id)) continue;
+      const about = subject(transcript),
+        shown = subject(video);
+      if (
+        shown.includes(about) ||
+        (shown && about.includes(shown)) ||
+        (statedNumber(video) && statedNumber(transcript) && alike(video, transcript))
+      )
+        pair(video, transcript);
     }
   }
   const videoTitleNumbers = videos.map(titleNumber);
@@ -140,25 +193,45 @@ export function lectures(materials: Material[]) {
     videos.length > 0 &&
     videoTitleNumbers.every(n => n !== undefined) &&
     new Set(videoTitleNumbers).size === videos.length;
+  // Intros and tutorials without a number leave the others the number NPTEL gave them.
+  const told = videoTitleNumbers.flatMap(n => n ?? []);
+  const someNumbered =
+    told.length * 2 > videos.length && told.every((n, i) => !i || Number(n) > Number(told[i - 1]));
+  function shownNumber(m: Material, title: string, place: string | undefined) {
+    if (m.type === 'book' || useTitleNumbers) return place;
+    if (someNumbered) return titleNumber(m);
+    const own = title.match(
+      /^(?:(?:lecture|lec)[\s._:-]*|l(?=\d+[a-c.:(-]))0*(\d+[a-z]?)(?!\w)/i
+    )?.[1];
+    return own && own !== place ? undefined : place;
+  }
   return materials
     .filter(m => !usedTranscripts.has(m.id))
-    .map(m => ({
-      item: m,
-      title: materialTitle(m),
-      number:
+    .map(m => {
+      const title = materialTitle(m);
+      const place =
         m.type === 'book'
           ? undefined
           : useTitleNumbers
             ? (titleNumber(m) ?? idNumber(m))
-            : (idNumber(m) ?? titleNumber(m)),
-      transcript: m.type === 'video' ? paired.get(m.id) : undefined,
-    }))
+            : (idNumber(m) ?? titleNumber(m));
+      return {
+        place,
+        row: {
+          item: m,
+          title,
+          number: shownNumber(m, title, place),
+          transcript: m.type === 'video' ? paired.get(m.id) : undefined,
+        },
+      };
+    })
     .sort(
       (a, b) =>
-        Number(b.item.type === 'book') - Number(a.item.type === 'book') ||
-        Number(a.number ?? Infinity) - Number(b.number ?? Infinity) ||
-        Number(a.item.type === 'audio') - Number(b.item.type === 'audio')
-    );
+        Number(b.row.item.type === 'book') - Number(a.row.item.type === 'book') ||
+        Number(a.place ?? Infinity) - Number(b.place ?? Infinity) ||
+        Number(a.row.item.type === 'audio') - Number(b.row.item.type === 'audio')
+    )
+    .map(({ row }) => row);
 }
 type LectureRow = ReturnType<typeof lectures>[number];
 

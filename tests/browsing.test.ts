@@ -1,3 +1,4 @@
+import { savedPlace } from '@/components/ready';
 import { worthFetching } from '@/components/go';
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
@@ -382,6 +383,84 @@ it('keeps weekly lecture order and pairs matching transcripts when titles restar
   ]);
 });
 
+it('never numbers a lecture differently from its own title', () => {
+  const numbers = (titles: string[]) =>
+    lectures(
+      titles.map((title, i) => ({
+        id: 'lecture-' + (i + 1),
+        title,
+        type: 'video' as const,
+        url: 'https://example.org/' + i + '.mp4',
+      }))
+    ).map(r => [r.title, r.number]);
+  expect(
+    numbers([
+      'Lecture 1 : Genes',
+      'Supplementary Lecture 1 : Cancer',
+      'Lecture 2 : Cells',
+      'Lecture 4',
+    ])
+  ).toEqual([
+    ['Genes', '1'],
+    ['Supplementary Lecture 1: Cancer', undefined],
+    ['Cells', '2'],
+    ['Lecture 4', '4'],
+  ]);
+  expect(numbers(['Lecture 1A: Yoga', 'Lecture 2A: Dharma', 'Lecture 1B: Work', 'Rest'])).toEqual([
+    ['Lecture 1A: Yoga', undefined],
+    ['Lecture 2A: Dharma', undefined],
+    ['Lecture 1B: Work', undefined],
+    ['Rest', '4'],
+  ]);
+});
+
+it('pairs transcripts whose titles are written a little differently, and no others', () => {
+  const pairs = (videos: string[], transcripts: string[]) =>
+    lectures([
+      ...videos.map((title, i) => ({
+        id: 'lecture-' + (i + 1),
+        title,
+        type: 'video' as const,
+        url: 'https://example.org/' + i + '.mp4',
+      })),
+      ...transcripts.map((title, i) => ({
+        id: 'transcript-' + (i + 1),
+        title: title + ' - Transcript',
+        type: 'transcript' as const,
+        links: [{ language: 'English', url: 'https://example.org/' + i + '.pdf' }],
+      })),
+    ])
+      .filter(r => r.item.type === 'video')
+      .map(r => r.transcript?.id);
+  expect(
+    pairs(
+      ['Lecture 1A: Why Yoga?', 'Lecture 2A: Dharma', 'Introduction - Part 2', 'Solids - 1'],
+      [
+        'Week 1: Lecture 1A: Why Yoga',
+        'Introduction -  Part 02',
+        'Week 1: Lecture 02 A: Dharma',
+        'Solids - Part I',
+      ]
+    )
+  ).toEqual(['transcript-1', 'transcript-3', 'transcript-2', 'transcript-4']);
+  expect(
+    pairs(
+      ['Lecture 01 : PMMC Instrument (M)', 'Lecture 02 : Image Transforms', 'Lecture 3: Beams'],
+      ['Lecture 01: PMMC Instruments (Main)', 'Lecture 02: Imagr Transforms', 'Week 1 : Lecture 3']
+    )
+  ).toEqual(['transcript-1', 'transcript-2', 'transcript-3']);
+  expect(
+    pairs(
+      ['Fermi level in intrinsic semiconductors', 'Lecture 2: Protein', 'Lecture 3: Torsion'],
+      [
+        'Fermi level in extrinsic semiconductors',
+        'Week 2: Lecture 12: Protein diets',
+        'Lecture 3: Flexure',
+      ]
+    )
+  ).toEqual([undefined, undefined, undefined]);
+});
+
 it('strips redundant lecture prefixes without mangling bare or range titles', () => {
   const video = (id: string, title: string) => ({
     id,
@@ -679,4 +758,10 @@ it('a page that differs only in its query is not fetched ahead', () => {
   expect(worthFetching('/courses/106106126', here)).toBe(true);
   const cards = 'https://nptelprep.in/courses/106106126/flashcards?week=1';
   expect(worthFetching('/courses/106106126/flashcards?week=2', cards)).toBe(false);
+});
+it('reads where a page was left from the history entry, for a Back that arrives late', () => {
+  expect(savedPlace({ __vinext_scrollX: 0, __vinext_scrollY: 2728 })).toBe(2728);
+  expect(savedPlace({ __vinext_scrollY: 'x' })).toBeUndefined();
+  expect(savedPlace({})).toBeUndefined();
+  expect(savedPlace(null)).toBeUndefined();
 });
