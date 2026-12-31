@@ -60,6 +60,7 @@ vi.mock('next/link', () => ({
   useLinkStatus: () => ({ pending: false }),
 }));
 
+import { closeKeyboard } from '@/components/controls';
 import { Courses } from '@/components/courses';
 import { Listings } from '@/components/listings';
 import { savingData } from '@/components/go';
@@ -565,6 +566,19 @@ it('offers a retry button and offline message when a lecture video fails to load
   expect(ytEmbed).toContain('src="https://www.youtube.com/embed/8mAITcNt710"');
   expect(ytEmbed).toContain('referrerPolicy="strict-origin-when-cross-origin"');
   expect(ytEmbed).toContain('allowFullScreen=""');
+});
+
+it('closes the keyboard of a phone when Enter is pressed in a search box', () => {
+  const press = (key: string, touch: boolean, isComposing = false) => {
+    const blur = vi.fn();
+    closeKeyboard({ key, nativeEvent: { isComposing }, currentTarget: { blur } }, touch);
+    return blur.mock.calls.length;
+  };
+  expect(press('Enter', true)).toBe(1);
+  expect(press('a', true)).toBe(0);
+  // Enter also picks a word while Hindi or Tamil is typed in Latin letters.
+  expect(press('Enter', true, true)).toBe(0);
+  expect(press('Enter', false)).toBe(0);
 });
 
 it('lets Enter submit after a mouse click on an option without breaking Tab + Enter', () => {

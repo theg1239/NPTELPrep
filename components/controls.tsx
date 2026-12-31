@@ -26,6 +26,17 @@ export function Segments<T extends string>({
     </div>
   );
 }
+/** The keyboard of a phone stays over what a search found until the box is left. */
+export function closeKeyboard(
+  event: {
+    key: string;
+    nativeEvent: { isComposing: boolean };
+    currentTarget: { blur: () => void };
+  },
+  touch = window.matchMedia('(pointer: coarse)').matches
+) {
+  if (touch && event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
+}
 export function Search({
   label,
   value,
@@ -42,8 +53,10 @@ export function Search({
         type="search"
         aria-label={label}
         placeholder={label}
+        enterKeyHint="search"
         value={value}
         onChange={e => change(e.target.value)}
+        onKeyDown={e => closeKeyboard(e)}
       />
     </label>
   );
