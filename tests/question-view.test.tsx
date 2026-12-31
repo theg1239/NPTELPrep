@@ -145,6 +145,21 @@ it('keeps the punctuation beside a formula in its box, so that it cannot wrap al
   expect(html('($\\bad{$, \\$5.')).toBe('($\\bad{$, $5.');
 });
 
+it('keeps a formula on the line of the letters that touch it', () => {
+  const html = (text: string) =>
+    renderToStaticMarkup(<>{courseText(text)}</>).replace(
+      /<math[^>]*>[\s\S]*?<\/math>/g,
+      math => '{' + math.replace(/<[^>]*>/g, '') + '}'
+    );
+  const box = (inside: string) => `<span class="math">${inside}</span>`;
+  expect(html('The $^1$H NMR')).toBe(`The ${box('{1}H')} NMR`);
+  expect(html('of K$_2$CO$_3$ in')).toBe(`of ${box('K{2}CO{3}')} in`);
+  expect(html('Ca(OH)$_2$')).toBe(box('Ca(OH){2}'));
+  expect(html('at -j$\\omega$')).toBe(`at ${box('-j{ω}')}`);
+  // Words that only lack a space may still end a line.
+  expect(html('$x$and$y$')).toBe(box('{x}and') + box('{y}'));
+  expect(html('$x$,$y$')).toBe(box('{x},') + box('{y}'));
+});
 it('keeps the indentation and line breaks of a program', () => {
   const html = renderToStaticMarkup(
     <>
