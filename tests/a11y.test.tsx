@@ -71,7 +71,7 @@ import {
 import { Forum } from '@/app/courses/[course_code]/discussions/forum';
 import { Practice } from '@/app/courses/[course_code]/practice-grid';
 import { CoursePage } from '@/components/site';
-import { homeHashQuery, isHomeResetLink } from '@/components/home';
+import { homeHashQuery, isHomeResetLink, isSwayamRunCode } from '@/components/home';
 import { TaskSheet } from '@/components/tasks';
 
 it('gives flashcards an h1 heading and pressed state on the card button', () => {
@@ -524,4 +524,7 @@ it('clears home search on bare home links and empty hashes while keeping #search
     isHomeResetLink('http://127.0.0.1:4183/courses', 'http://127.0.0.1:4183/#q=aircraft')
   ).toBe(false);
   expect(isHomeResetLink('https://example.org/', 'http://127.0.0.1:4183/#q=aircraft')).toBe(false);
+  expect(isSwayamRunCode('noc24-cs43')).toBe(true);
+  expect(isSwayamRunCode('https://onlinecourses.nptel.ac.in/noc24_cs43/preview')).toBe(true);
+  expect(isSwayamRunCode('machine learning')).toBe(false);
 });

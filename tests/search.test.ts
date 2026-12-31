@@ -320,6 +320,11 @@ it('finds a question from a line of it, with its options or with a slip', async 
     1,
     1,
   ]);
+  expect(await at('Which da-\nta struc-\nture uses first in, first out order?')).toEqual([
+    '106106126',
+    1,
+    1,
+  ]);
 });
 
 it('finds no questions before the index is there', async () => {
