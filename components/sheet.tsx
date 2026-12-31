@@ -17,7 +17,8 @@ export function Sheet({
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
-    heading = useRef<HTMLHeadingElement>(null);
+    heading = useRef<HTMLHeadingElement>(null),
+    shownAt = useRef(0);
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   const dismiss = useRef(close);
@@ -29,6 +30,7 @@ export function Sheet({
     if (!el) return;
     const opener = document.activeElement;
     el.showModal();
+    shownAt.current = performance.now();
     // Safari would draw a focus ring around the Close button after a tap.
     heading.current?.focus();
     const marker = crypto.randomUUID();
@@ -67,6 +69,12 @@ export function Sheet({
       onCancel={e => {
         e.preventDefault();
         close();
+      }}
+      onClickCapture={e => {
+        // The second half of a double tap on what opened the sheet.
+        if (performance.now() - shownAt.current > 400) return;
+        e.preventDefault();
+        e.stopPropagation();
       }}
       onClick={e => {
         if (e.target === e.currentTarget) close();
