@@ -14,7 +14,22 @@ import {
 import { count, isCourseCode, record } from './validate';
 import { missedIds, readStorage, saveStorage } from './storage';
 
-const storageKey = 'quizAttempts';
+const storageKey = 'quizAttempts',
+  restartsKey = 'quizRestarts';
+
+export function weekKey(code: string, week: number) {
+  return code + ':' + String(week).padStart(8, '0');
+}
+
+function restarts() {
+  const raw = readStorage(restartsKey);
+  return record(raw) ? raw : {};
+}
+
+/** Pages left before a week was started over still hold its old answers. */
+export function recordRestart(key: string) {
+  return saveStorage(restartsKey, { ...restarts(), [key]: Date.now() });
+}
 
 function snapshots(): Record<string, unknown>[] {
   const raw = readStorage(storageKey);
@@ -57,9 +72,7 @@ export function closeResolvedMistakes(
   if (!current.length) return;
   const prefix = code + ':';
   const restartedKey =
-    options.restartedWeek !== undefined
-      ? prefix + String(options.restartedWeek).padStart(8, '0')
-      : undefined;
+    options.restartedWeek !== undefined ? weekKey(code, options.restartedWeek) : undefined;
   const finishedIds = new Set(options.finished?.map(questionId));
   const finishedVersions = new Set(
     options.finished?.flatMap(q => (q.version ? [q.week + '.' + q.version] : []))
@@ -243,7 +256,9 @@ export function restoreAttempt<Q extends QuizQuestion>(
   const current: unknown = globalThis.history?.state?.quizAttempt;
   const page =
     typeof current === 'string' ? readStorage('quiz_' + current, 'sessionStorage') : current;
-  const local = record(page) && page['key'] === key ? page : undefined;
+  const restarted = !key && sharedKey ? restarts()[sharedKey] : undefined;
+  const outdated = (saved: unknown) => count(restarted) && count(saved) && saved < restarted;
+  const local = record(page) && page['key'] === key && !outdated(page['saved']) ? page : undefined;
   const shared = key ? snapshots().find(s => s['key'] === key) : undefined;
   let saved =
     local &&

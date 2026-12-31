@@ -582,6 +582,24 @@ it('closes stale unfinished mistake retries once resolved or superseded', () => 
   expect(unfinished(code)).toEqual([]);
 });
 
+it('does not bring back the old answers when going back after a week is started over', () => {
+  browserStorage();
+  const history = tabHistory();
+  vi.useFakeTimers({ now: 100 });
+  const week = start(questions.slice(0, 2), 'week', 0);
+  const half = advance(week, { type: 'pick', index: 1 }, 1);
+  saveAttempt(undefined, half, 'Course');
+  const left = history.state;
+  const fresh = start(questions.slice(0, 2), 'week', 9);
+  expect(restoreAttempt(undefined, fresh, code + ':00000001')?.answers).toEqual(half.answers);
+  const result = advance(half, { type: 'finish' }, 2);
+  vi.setSystemTime(200);
+  persist(code, 2, advance(result, { type: 'restart' }, 3), result);
+  vi.useRealTimers();
+  history.state = left;
+  expect(restoreAttempt(undefined, fresh, code + ':00000001')).toBeUndefined();
+});
+
 it('keeps an unfinished quiz however many others are finished after it', () => {
   browserStorage();
   const state = advance(start(questions, 'practice', 0), { type: 'pick', index: 0 }, 1);

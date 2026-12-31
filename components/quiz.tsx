@@ -21,6 +21,7 @@ import {
   saveDrafts,
   unfinished,
   watchAttempt,
+  weekKey,
   withDrafts,
 } from '@/lib/saved-attempt';
 import { many } from '@/lib/catalog';
@@ -308,14 +309,13 @@ export function Quiz({
     const now = Date.now();
     const initial =
       mode === 'week' ? withDrafts(code, resumeWeek(code, questions)) : start(questions, mode, now);
-    const weekRetryKey =
-      !attemptKey && mode === 'week' ? code + ':' + String(week.week).padStart(8, '0') : undefined;
+    const weekRetryKey = !attemptKey && mode === 'week' ? weekKey(code, week.week) : undefined;
     const restored = restoreAttempt(attemptKey, initial, weekRetryKey);
     // After a change to the course, this address picks other questions than the ones being answered.
     if (!restored && elsewhere) return router.replace(elsewhere);
     const saved = restored ?? initial;
     const resumed = advance(saved, { type: 'tick' }, now);
-    // Going back can bring up answers that Start over has since cleared.
+    // The page's own copy can hold answers that did not fit in storage.
     const stored = mode === 'week' ? initial : saved;
     if (resumed !== stored)
       savedStorage =
@@ -351,8 +351,7 @@ export function Quiz({
     if (next.mode === 'week') saved = saveDrafts(code, next, state) && saved;
     // Mistakes retried on a week's page have no address, so each week's are listed under one.
     const activeKey =
-      attemptKey ??
-      (next.mode === 'mistakes' && q ? code + ':' + String(q.week).padStart(8, '0') : undefined);
+      attemptKey ?? (next.mode === 'mistakes' && q ? weekKey(code, q.week) : undefined);
     if (!attemptKey && activeKey) saved = listAttempt(activeKey, next, name) && saved;
     update(next);
     act(false);

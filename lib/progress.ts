@@ -20,7 +20,7 @@ import {
 } from './attempt';
 import type { TypedAnswer } from './course-data';
 import { questionId, type QuizQuestion } from './quiz';
-import { closeResolvedMistakes } from './saved-attempt';
+import { closeResolvedMistakes, recordRestart, weekKey } from './saved-attempt';
 
 export type Week = { week: number; ids: string[] };
 type Opened = Week & { versions?: (string | undefined)[] };
@@ -324,7 +324,11 @@ export function persist(
   // Starting a week over clears its answers, but not what is still to retry.
   const over = previous.phase.kind === 'result' && state.mode === 'week';
   let saved = true;
-  if (over) saved = recordMissed(code, missedNow(code, marks)) && saved;
+  if (over) {
+    saved = recordMissed(code, missedNow(code, marks)) && saved;
+    const week = state.questions[0]?.week;
+    if (week !== undefined) saved = recordRestart(weekKey(code, week)) && saved;
+  }
   let score = 0;
   for (const q of state.questions) {
     const id = questionId(q),
