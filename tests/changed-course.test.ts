@@ -321,6 +321,32 @@ it('teaches answers saved before 2027 the whole version when the course page ope
   expect(loadMarks(code)).toEqual(early);
 });
 
+it('takes answers along when a week gets another number', () => {
+  const at = (number: number, questions: ReturnType<typeof week>) =>
+    index(questions).map(({ questions }) => {
+      const moved = questions.map(q => ({ ...q, week: number }));
+      return { week: number, ids: moved.map(questionId), questions: moved };
+    });
+  const first = week(a, b),
+    second = week(c, d);
+  play(start(first, 'week', 0), [0, 1]);
+  const saved = loadMarks(code);
+  // Week 1 is week 2 now, and other questions were found for week 1.
+  const course = [...at(1, second), ...at(2, first)];
+  expect(currentMarks(code, course)).toEqual({});
+  renewMarks(code, course);
+  expect(right(currentMarks(code, course))).toEqual(['2-1 right', '2-2 wrong']);
+  // A week that repeats a question does not take the answer from the week it was given in.
+  localStorage.setItem('answers_' + code, JSON.stringify(saved));
+  renewMarks(code, [...at(1, first), ...at(2, first)]);
+  expect(loadMarks(code)).toEqual(saved);
+  // An answer that is already in the new week stays.
+  const own = { selectedOptions: [2], text: '', correct: false, version: first[0]?.version };
+  localStorage.setItem('answers_' + code, JSON.stringify({ ...saved, '2-1': own }));
+  renewMarks(code, course);
+  expect(loadMarks(code)['2-1']).toEqual(own);
+});
+
 it('keeps answers saved before versions with their number', () => {
   const answer = { selectedOptions: [0], text: '', correct: true };
   localStorage.setItem('answers_' + code, JSON.stringify({ '1-1': answer }));

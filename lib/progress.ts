@@ -13,6 +13,7 @@ import {
   free,
   keep,
   marked,
+  remark,
   savedMark,
   slot,
   start,
@@ -123,11 +124,25 @@ export function loadMarks(code: string) {
     }
   return marks;
 }
-/** Gives answers saved before 2027 the whole version while the wording is still the one they know. */
+/**
+ * Brings saved answers up to the course as it is now. Those to questions that were moved to another
+ * week go with them, and those saved before 2027 get the whole version.
+ */
 export function renewMarks(code: string, weeks: IndexedWeek[]) {
-  const marks = loadMarks(code);
+  const marks = loadMarks(code),
+    questions = weeks.flatMap(w => w.questions);
   let edited = false;
-  for (const q of weeks.flatMap(w => w.questions)) {
+  for (const [id, mark] of Object.entries(marks)) {
+    const matches = questions.filter(q => sameVersion(mark.version, q.version));
+    if (matches.some(q => id.startsWith(q.week + '-'))) continue;
+    const q = matches.find(q => !slot(marks, q)),
+      moved = q && remark(q, mark);
+    if (!moved) continue;
+    delete marks[id];
+    keep(marks, q, moved);
+    edited = true;
+  }
+  for (const q of questions) {
     const id = slot(marks, q),
       mark = id === undefined ? undefined : marks[id];
     if (!id || !mark?.version || whole(mark.version)) continue;
