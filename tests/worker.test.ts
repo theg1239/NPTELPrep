@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { env } from 'cloudflare:workers';
 import worker from '@/worker';
 import { catalog, courses, semester } from './fixtures';
@@ -34,6 +34,20 @@ vi.mock('vinext/server/app-router-entry', () => ({
     },
   },
 }));
+beforeEach(() => {
+  // Only Workers have it.
+  vi.stubGlobal(
+    'HTMLRewriter',
+    class {
+      on() {
+        return this;
+      }
+      transform(page: Response) {
+        return page;
+      }
+    }
+  );
+});
 afterEach(() => {
   storage.down = false;
   storage.semester = true;

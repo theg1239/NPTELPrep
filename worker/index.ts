@@ -5,6 +5,7 @@ import { answersPath } from '@/lib/seo';
 import { subjectFrom, subjectOf, subjectPath } from '@/lib/subjects';
 import { serveFile } from './files';
 import { serveQuestions } from './questions';
+import { inlineStyles } from './styles';
 import { getCatalog, getSemester, readCourse } from '@/lib/course-store';
 import handler from 'vinext/server/app-router-entry';
 import { lifetime, RequestLifetime } from './lifetime';
@@ -196,10 +197,11 @@ const worker = {
             return unavailable();
           }
         }
-        const response = await handler.fetch(anonymous ?? request, bindings, {
+        const rendered = await handler.fetch(anonymous ?? request, bindings, {
           waitUntil: scope.waitUntil,
           passThroughOnException: () => ctx.passThroughOnException(),
         });
+        const response = inlineStyles(rendered, bindings.ASSETS);
         const headers = new Headers(response.headers);
         const shared = anonymous && !missing && canStore(response);
         // A phone that dropped the tab, or Back without a connection, can still show a quiz it has.
