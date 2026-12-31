@@ -3337,6 +3337,10 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     flex-basis: auto;
     max-height: none;
   }
+  /* The keyboard leaves room for one line. Safari centres the box, so a taller one loses its first. */
+  dialog textarea {
+    height: 48px;
+  }
   /* The keyboard leaves room for one line, which must be the answer and not the buttons. */
   html:has(.typed:focus) {
     scroll-padding-bottom: 0;
