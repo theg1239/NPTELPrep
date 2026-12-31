@@ -657,7 +657,8 @@ export function Quiz({
                 <span className="sr">
                   Question {at + 1} of {state.questions.length}.{' '}
                 </span>
-                {q.content}
+                {/* On its own, as a translator skips changed text that has other text beside it. */}
+                <span>{q.content}</span>
               </h1>
               {state.mode === 'mistakes' && needsContext(q) && (
                 <a

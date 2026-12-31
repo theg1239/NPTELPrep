@@ -308,6 +308,24 @@ it('shows question progress and End exam during timed exams', () => {
   expect(html).toContain('End exam');
 });
 
+it('keeps the question apart from its number, so a translator follows it to the next one', () => {
+  const [course] = courses;
+  const [question] = course.assignments.flatMap(a =>
+    a.questions.map(q => ({ ...presentQuestion(q), week: a.week }))
+  );
+  if (!question) throw Error('Missing question fixture');
+  const html = renderToStaticMarkup(
+    <Quiz
+      code={course.code}
+      name={course.name}
+      weeks={course.weeks}
+      mode="practice"
+      questions={[{ ...question, content: 'Which one is FIFO?' }]}
+    />
+  );
+  expect(html).toContain('</span><span>Which one is FIFO?</span></h1>');
+});
+
 it('lists every question of a long exam by number, and only the blank ones before it ends', () => {
   const [course] = courses;
   const [question] = course.assignments.flatMap(a =>
