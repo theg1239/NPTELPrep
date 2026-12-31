@@ -2721,9 +2721,20 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     display: none;
   }
 }
+@media (max-width: 374px) {
+  .cards .lead .btn {
+    padding-inline: 12px;
+  }
+}
 @media (max-width: 349px) {
+  .pick h1 {
+    font-size: 1.1765rem;
+  }
   .lead .btn {
     padding-inline: 14px;
+  }
+  .cards .lead .btn {
+    padding-inline: 10px;
   }
 }
 @media (min-width: 600px) {
