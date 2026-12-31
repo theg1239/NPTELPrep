@@ -627,6 +627,8 @@ img {
   max-width: 100%;
   height: auto;
   background: #fff;
+  /* The words for a picture that is missing sit on the same white in dark mode. */
+  color: #14171c;
   border-radius: 8px;
 }
 .hint {
