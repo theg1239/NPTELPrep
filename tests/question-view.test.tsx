@@ -159,6 +159,12 @@ it('lets a line end before a sign of a formula too long for a phone', () => {
   expect(
     pieces('$|1 - a + \\sqrt{b + c}|, \\frac{1}{2}(p, q), 100,000, \\frac{1}{2}(r, s) = xxxxxxxx$')
   ).toEqual(['∣1', '−a', '+b+c∣,', '12(p,q),', '100,000,', '12(r,s)', '=xxxxxxxx']);
+  expect(pieces('$V(x_1, x_2, x_3) := x_1^2 + x_2^2 + x_3^2$')).toEqual([
+    'V(x1,x2,x3)',
+    ':=x12',
+    '+x22',
+    '+x32',
+  ]);
   for (const whole of [
     '$a + b = c - d$',
     '$\\left[ aaaa + bbbb + cccc + dddd + eeee + ffff \\right]$',

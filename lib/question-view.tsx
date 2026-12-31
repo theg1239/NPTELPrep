@@ -182,7 +182,7 @@ const relation =
 const reaching =
   /\\(?:over|atop|choose|color|rm|bf|it|sf|tt|cal|(?:display|text|script)style)(?![A-Za-z])/;
 const token =
-  /\\(left|right)(?![A-Za-z])\s*(?:\\[A-Za-z]+|\\?.)|\\(begin|end)(?![A-Za-z])|\\([{}])|\\(?:[A-Za-z]+|.)|[{}()[\],;=<>+-]/g;
+  /\\(left|right)(?![A-Za-z])\s*(?:\\[A-Za-z]+|\\?.)|\\(begin|end)(?![A-Za-z])|\\([{}])|\\(?:[A-Za-z]+|.)|[{}()[\],;<>+-]|:?=/g;
 
 /** The equations of a list such as a = 1, b = 2. In 1,000 or x = 1, 2 or f(a = 1, b) no comma ends one. */
 function equations(source: string) {
@@ -214,7 +214,7 @@ function equations(source: string) {
   return depth || reaching.test(source) ? [] : [...list, source.slice(start)];
 }
 
-const joint = /^(?:[+-]|\\(?:pm|mp|rightleftharpoons|x?(?:long)?(?:left|right|leftright)arrow))$/i;
+const joint = /^(?:[+-]|:=|\\(?:pm|mp|rightleftharpoons|x?(?:long)?(?:left|right|leftright)arrow))$/i;
 // After one of these a + or a - is a sign, and a second = or > is part of the first.
 const signNext =
   /(?:^|[=<>+\-*/,;:^_&|]|\\(?:not|pm|mp|times|cdot|div|[lg]eq?|[lg]eqslant|[lg]t|neq?|approx|equiv|sim(?:eq)?|cong|propto|in|to|[rR]ightarrow))\s*$/;

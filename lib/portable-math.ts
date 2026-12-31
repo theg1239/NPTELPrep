@@ -142,6 +142,10 @@ export function portable(math: string) {
         /<mo>(&[lg]t;)<\/mo><mo>\1<\/mo>/g,
         '<mo lspace="0.2778em" rspace="0.2778em">$1$1</mo>'
       )
+      .replace(
+        /<mo[^>]*>:<\/mo>(?:<mspace[^>]*><\/mspace>)?<mo>=<\/mo>/g,
+        '<mo lspace="0.2778em" rspace="0.2778em">:=</mo>'
+      )
       // Letters and operators hold text only. Anything stacked inside one is drawn flat.
       .replace(/<m[io](?: [^>]*)?>(?=<m)/g, '<mrow>')
       .replace(/(?<=<\/\w+>)<\/m[io]>/g, '</mrow>')
