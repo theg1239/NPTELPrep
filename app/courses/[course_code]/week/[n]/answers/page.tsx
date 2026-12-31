@@ -53,17 +53,12 @@ export default async function Answers(props: Props) {
                     const good = item.answers.includes(o.label);
                     return (
                       <li key={o.label} data-label={o.label} className={good ? 'good' : ''}>
-                        <span>
-                          {good ? (
-                            <>
-                              <Mark name="yes" />
-                              <span className="sr">Right answer</span>
-                            </>
-                          ) : (
-                            o.label
-                          )}
+                        <span className="l">
+                          {o.label}
+                          {good && <span className="sr"> Right answer</span>}
                         </span>
                         <span className="t">{item.choices[j]}</span>
+                        {good && <Mark name="yes" />}
                       </li>
                     );
                   })}

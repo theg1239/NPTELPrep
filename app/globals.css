@@ -653,7 +653,7 @@ img {
   cursor: default;
   color: var(--fg);
 }
-.l {
+.opt .l {
   flex: none;
   display: grid;
   place-items: center;
@@ -1430,7 +1430,7 @@ dialog .none {
   padding: 9px 12px;
   border-radius: 12px;
 }
-.ro li > span:first-child {
+.ro li > .l {
   flex: none;
   width: 20px;
   color: var(--dim);
@@ -1441,10 +1441,15 @@ dialog .none {
   background: var(--okbg);
   font-weight: 600;
 }
-.ro .good > span:first-child {
+.ro .good > .l,
+.ro .good > svg {
   color: var(--ok);
 }
+.ro .good > .t {
+  flex: 1;
+}
 .ro svg {
+  flex: none;
   margin-top: 2px;
 }
 .card {

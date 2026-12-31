@@ -133,8 +133,9 @@ afterEach(() => {
 
 it('strips screen-reader text when copying a single right answer from an answers page', () => {
   const fragment = frag(
-    el('span', {}, el('svg', {}), el('span', { classes: ['sr'] }, 'Right answer')),
-    el('span', { classes: ['t'] }, 'sqrt(g/L)')
+    el('span', { classes: ['l'] }, 'B', el('span', { classes: ['sr'] }, ' Right answer')),
+    el('span', { classes: ['t'] }, 'sqrt(g/L)'),
+    el('svg', {})
   );
   const copied = runCopy(fragment);
   expect(copied.prevented).toBe(true);
@@ -147,14 +148,15 @@ it('formats selected choice options even when the outer .ro list is not in the s
     el(
       'li',
       { dataset: { label: 'A' } },
-      el('span', {}, 'A'),
+      el('span', { classes: ['l'] }, 'A'),
       el('span', { classes: ['t'] }, 'g/L')
     ),
     el(
       'li',
       { classes: ['good'], dataset: { label: 'B' } },
-      el('span', {}, el('svg', {}), el('span', { classes: ['sr'] }, 'Right answer')),
-      el('span', { classes: ['t'] }, 'sqrt(g/L)')
+      el('span', { classes: ['l'] }, 'B', el('span', { classes: ['sr'] }, ' Right answer')),
+      el('span', { classes: ['t'] }, 'sqrt(g/L)'),
+      el('svg', {})
     )
   );
   const copied = runCopy(fragment);

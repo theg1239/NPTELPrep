@@ -19,7 +19,7 @@ function write(node: Node, html: boolean): string {
   if (node instanceof Element) {
     const name = node.localName;
     if (name === 'math') return html ? lineMathHtml(node.outerHTML) : lineMath(node.outerHTML);
-    if (node.matches('svg,button,select,.later,.sr:not(.was .sr):not(.note .sr)')) return '';
+    if (node.matches('svg,button,select,.l,.later,.sr:not(.was .sr):not(.note .sr)')) return '';
     if (name === 'br') return html ? '<br>' : '\n';
     if (node instanceof HTMLImageElement)
       return html
@@ -31,7 +31,6 @@ function write(node: Node, html: boolean): string {
   const name = node.localName,
     { label } = node.dataset,
     option = label && node.querySelector('.t');
-  // The page shows a tick in the place of the right option's letter.
   const inside = option
     ? label + '. ' + all(option).trim() + (node.matches('.good') ? ' (right answer)' : '')
     : all(node);
