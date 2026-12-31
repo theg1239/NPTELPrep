@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { prerender } from 'react-dom/static';
+import { start } from '@/lib/attempt';
 import { presentQuestion, spoken } from '@/lib/question-view';
 import { courses, semester } from './fixtures';
 
@@ -62,7 +63,7 @@ vi.mock('next/link', () => ({
 import { Courses } from '@/components/courses';
 import { Listings } from '@/components/listings';
 import { savingData } from '@/components/go';
-import { enterAdvances, Quiz } from '@/components/quiz';
+import { enterAdvances, Quiz, Strip } from '@/components/quiz';
 import { Reader } from '@/components/reader';
 import { Report } from '@/components/question';
 import {
@@ -297,6 +298,42 @@ it('shows question progress and End exam during timed exams', () => {
   expect(html).toContain('role="timer"');
   expect(html).toContain('Question 1 of 4');
   expect(html).toContain('End exam');
+});
+
+it('lists every question of a long exam by number, and only the blank ones before it ends', () => {
+  const [course] = courses;
+  const [question] = course.assignments.flatMap(a =>
+    a.questions
+      .filter(q => q.kind === 'choice' && !q.multiple)
+      .map(q => ({ ...presentQuestion(q), week: a.week }))
+  );
+  if (!question) throw Error('Missing question fixture');
+  const questions = Array.from({ length: 25 }, (_, i) => ({ ...question, number: i + 1 }));
+  const long = renderToStaticMarkup(
+    <Quiz
+      code={course.code}
+      name={course.name}
+      weeks={course.weeks}
+      mode="exam"
+      questions={questions}
+    />
+  );
+  expect(long).toMatch(/<button class="jump" aria-haspopup="dialog"[^>]*><span>Question 1 of 25</);
+  expect(long).not.toContain('class="strip');
+
+  const state = start(questions, 'exam', 0);
+  for (const { week, number } of questions)
+    if (number !== 5 && number !== 18)
+      state.answers[week + '-' + number] = { selectedOptions: [0], text: '' };
+  const names = (sheet: 'list' | 'end') =>
+    [
+      ...renderToStaticMarkup(<Strip sheet={sheet} state={state} send={() => {}} />).matchAll(
+        /<button type="button"[^>]*aria-label="([^"]+)"/g
+      ),
+    ].map(match => match[1]);
+  expect(names('end')).toEqual(['Question 5, not answered', 'Question 18, not answered']);
+  expect(names('list')).toHaveLength(25);
+  expect(names('list')[0]).toBe('Question 1, answered');
 });
 
 it('treats data saver and slow connections as saving data', () => {

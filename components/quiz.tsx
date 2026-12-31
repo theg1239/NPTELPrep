@@ -31,7 +31,7 @@ import { Go, savingData } from './go';
 import { Mark } from './icon';
 import { scrolls, Segments } from './controls';
 import { Back, eitherNote, Note, Report, Solution } from './question';
-import { Toast } from './sheet';
+import { Sheet, Toast } from './sheet';
 type Item = QuestionView & { week: number };
 type State = Attempt<Item>;
 type Props = {
@@ -46,37 +46,53 @@ type Props = {
   /** More questions were asked for than there are. */
   short?: boolean;
 };
-function Strip({
+/** More questions than this are listed in a sheet, as their numbers would push the question down. */
+const stripRoom = 12;
+export function Strip({
   state,
-  ready,
+  ready = true,
+  sheet,
   send,
 }: {
   state: State;
-  ready: boolean;
+  ready?: boolean;
+  /** The sheet it is in: the list of every question, or the blank ones before an exam ends. */
+  sheet?: 'list' | 'end';
   send: (event: Event) => void;
 }) {
-  if (state.questions.length > 12) return null;
+  const list = useRef<HTMLOListElement>(null);
   const finished = state.phase.kind === 'result';
+  useEffect(() => {
+    if (!sheet) return;
+    // The sheet around the list opens after this.
+    const frame = requestAnimationFrame(() =>
+      list.current?.querySelector('.blank')?.scrollIntoView({ block: 'center' })
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [sheet]);
   return (
-    <ol className="strip">
+    <ol className={sheet ? 'strip all' : 'strip'} ref={list}>
       {state.questions.map((q, i) => {
         const id = questionId(q),
           a = state.answers[id],
-          s = marked(a) ? (a.correct ? 'ok' : 'no') : filled(a) ? 'did' : '';
+          s = marked(a) ? (a.correct ? 'ok' : 'no') : filled(a) ? 'did' : 'blank';
+        if (sheet === 'end' && s !== 'blank') return null;
         return (
           <li key={id}>
             <button
+              type="button"
               disabled={!ready || finished}
               aria-current={i === state.at && !finished ? 'step' : undefined}
               className={s}
               aria-label={
                 'Question ' +
                 (i + 1) +
-                (marked(a) ? (a.correct ? ', right' : ', wrong') : filled(a) ? ', answered' : '')
+                { ok: ', right', no: ', wrong', did: ', answered', blank: ', not answered' }[s]
               }
               onClick={() => send({ type: 'go', at: i })}
             >
-              {marked(a) ? <Mark name={a.correct ? 'yes' : 'no'} /> : i + 1}
+              {(sheet || !marked(a)) && i + 1}
+              {marked(a) && <Mark name={a.correct ? 'yes' : 'no'} />}
             </button>
           </li>
         );
@@ -265,6 +281,7 @@ export function Quiz({
   const [state, update] = useState(() => start(questions, mode, Date.now())),
     [ready, settle] = useState(false),
     [restored, act] = useState(true),
+    [sheet, show] = useState<'list' | 'end'>(),
     [message, say] = useState('');
   const router = useRouter();
   const main = useRef<HTMLElement>(null),
@@ -282,7 +299,11 @@ export function Quiz({
     current = q ? answers[questionId(q)] : undefined;
   const ended = phase.kind === 'result',
     checked = marked(current),
-    last = at === state.questions.length - 1;
+    last = at === state.questions.length - 1,
+    long = state.questions.length > stripRoom,
+    blank = state.questions.filter(q => !filled(answers[questionId(q)])).length;
+  // Time ran out, or the exam was ended in another tab.
+  if (ended && sheet) show(undefined);
   const syncExternalWeek = useEffectEvent((marks: Parameters<typeof syncWeek>[1]) => {
     const synced = syncWeek(state, marks, Date.now());
     if (synced === state) return;
@@ -376,6 +397,23 @@ export function Quiz({
       });
     } else if (grading) requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
   }
+  function open(next: 'list' | 'end') {
+    // The sheet gets a history entry of its own, copied from this one. Both must lead to this attempt.
+    saveAttempt(attemptKey, state, name);
+    // Closing it goes back to this entry, where the browser would scroll the question that was
+    // picked to the place of the one before it.
+    history.scrollRestoration = 'manual';
+    window.addEventListener(
+      'popstate',
+      () => setTimeout(() => (history.scrollRestoration = 'auto')),
+      { once: true }
+    );
+    show(next);
+  }
+  function finish() {
+    if (phase.kind === 'exam' && blank) open('end');
+    else send({ type: 'finish' });
+  }
   const needCheck = phase.kind === 'practice' && !checked && filled(current);
   const action = needCheck ? 'Check' : last ? 'Finish' : filled(current) ? 'Next' : 'Skip';
   function next() {
@@ -384,7 +422,8 @@ export function Quiz({
     pressed.current = press;
     if (stray(before, press)) return;
     if (needCheck) send({ type: 'check' });
-    else send(last ? { type: 'finish' } : { type: 'go', at: at + 1 });
+    else if (last) finish();
+    else send({ type: 'go', at: at + 1 });
   }
   const keydown = useEffectEvent((e: KeyboardEvent) => {
     if (
@@ -556,7 +595,7 @@ export function Quiz({
           )}
         </p>
       </noscript>
-      <Strip ready={ready} state={state} send={send} />
+      {!long && <Strip ready={ready} state={state} send={send} />}
       {ended ? (
         <Result
           state={state}
@@ -568,7 +607,7 @@ export function Quiz({
         />
       ) : (
         <>
-          {(state.mode !== 'week' || state.questions.length > 12) && (
+          {(state.mode !== 'week' || long) && (
             <div className="status">
               {phase.kind === 'exam' && (
                 <Timer
@@ -577,11 +616,25 @@ export function Quiz({
                   tick={() => send({ type: 'tick' })}
                 />
               )}
-              <span>
-                Question {at + 1} of {state.questions.length}
-              </span>
-              <span className="gap" />
-              <button className="endq" disabled={!ready} onClick={() => send({ type: 'finish' })}>
+              {long ? (
+                <button
+                  className="jump"
+                  aria-haspopup="dialog"
+                  disabled={!ready}
+                  onClick={() => open('list')}
+                >
+                  <span>
+                    Question {at + 1} of {state.questions.length}
+                    <span className="sr">. See all questions</span>
+                  </span>
+                  <Mark name="down" />
+                </button>
+              ) : (
+                <span>
+                  Question {at + 1} of {state.questions.length}
+                </span>
+              )}
+              <button className="endq" disabled={!ready} onClick={finish}>
                 {phase.kind === 'exam' ? 'End exam' : 'End quiz'}
               </button>
             </div>
@@ -723,6 +776,23 @@ export function Quiz({
             </button>
           </footer>
         </>
+      )}
+      {sheet && !ended && (
+        <Sheet
+          title={blank ? many(blank, 'question') + ' not answered' : 'All questions answered'}
+          submit={sheet === 'end' ? 'End exam' : undefined}
+          onSubmit={() => send({ type: 'finish' })}
+          close={() => show(undefined)}
+        >
+          <Strip
+            sheet={sheet}
+            state={state}
+            send={event => {
+              show(undefined);
+              send(event);
+            }}
+          />
+        </Sheet>
       )}
       <Toast message={message} clear={() => say('')} />
     </main>

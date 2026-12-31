@@ -11,7 +11,8 @@ export function Sheet({
 }: {
   title: string;
   children: ReactNode;
-  submit: string;
+  /** Without it the sheet only has its Close button. */
+  submit: string | undefined;
   busyText?: string;
   onSubmit: (form: FormData) => Promise<string | void> | string | void;
   close: () => void;
@@ -111,11 +112,13 @@ export function Sheet({
             {error}
           </p>
         )}
-        <div className="df">
-          <button className="btn" aria-disabled={busy}>
-            {busy ? busyText : submit}
-          </button>
-        </div>
+        {submit && (
+          <div className="df">
+            <button className="btn" aria-disabled={busy}>
+              {busy ? busyText : submit}
+            </button>
+          </div>
+        )}
       </form>
     </dialog>
   );

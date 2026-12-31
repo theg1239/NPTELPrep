@@ -1842,6 +1842,61 @@ button {
 .strip li {
   min-width: 44px;
 }
+.jump {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.jump svg {
+  width: 14px;
+  height: 14px;
+}
+/* The numbers scroll between the sheet's title and its button. */
+dialog form:has(.all) {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+}
+.strip.all {
+  display: grid;
+  flex-shrink: 1;
+  grid-template-columns: repeat(auto-fill, minmax(max(44px, 2.6rem), 1fr));
+  gap: 8px;
+  min-height: 52px;
+  margin: -4px;
+  padding: 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.all li {
+  max-width: none;
+}
+.all button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.all svg {
+  width: 13px;
+  height: 13px;
+}
+.all .blank,
+.all .blank[aria-current] {
+  border: 2px solid var(--line);
+  background: none;
+  color: var(--fg);
+}
+.all .blank[aria-current] {
+  border-color: var(--hi);
+  box-shadow: none;
+  color: var(--hi);
+}
 
 .sel,
 .title > div,
@@ -1998,6 +2053,13 @@ textarea {
   .search {
     padding-inline: 10px;
     gap: 7px;
+  }
+}
+/* End exam stays on the clock's line, also at question 100 of 120. */
+@media (max-width: 374px) {
+  .status {
+    column-gap: 8px;
+    font-size: 0.9412rem;
   }
 }
 @media (max-width: 349px) {
@@ -2192,7 +2254,7 @@ textarea {
   .card:hover {
     border-color: var(--hi);
   }
-  .endq:hover {
+  :is(.endq, .jump):hover {
     background: var(--soft);
     color: var(--fg);
   }
@@ -2240,7 +2302,7 @@ select {
 }
 :is(.opt:not(:disabled), .strip button:not(:disabled), .wks button, .card, .weeks a):active,
 :is(.subs, .rows, .tabs, .seg) :is(a, button):active,
-:is(.find, .ib, .pb, .endq, .btn.quiet):active,
+:is(.find, .ib, .pb, .endq, .jump, .btn.quiet):active,
 :is(button, select)[data-held],
 .btn.quiet:has(.going),
 .sel:has(.going) select,
@@ -3421,6 +3483,9 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     box-shadow: none;
     outline: 2px solid CanvasText;
     outline-offset: 2px;
+  }
+  .all .blank {
+    border-style: dashed;
   }
   .opt.ok,
   .opt.no,
