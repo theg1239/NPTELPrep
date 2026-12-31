@@ -382,6 +382,53 @@ it('keeps weekly lecture order and pairs matching transcripts when titles restar
   ]);
 });
 
+it('pairs transcripts whose titles are written a little differently, and no others', () => {
+  const pairs = (videos: string[], transcripts: string[]) =>
+    lectures([
+      ...videos.map((title, i) => ({
+        id: 'lecture-' + (i + 1),
+        title,
+        type: 'video' as const,
+        url: 'https://example.org/' + i + '.mp4',
+      })),
+      ...transcripts.map((title, i) => ({
+        id: 'transcript-' + (i + 1),
+        title: title + ' - Transcript',
+        type: 'transcript' as const,
+        links: [{ language: 'English', url: 'https://example.org/' + i + '.pdf' }],
+      })),
+    ])
+      .filter(r => r.item.type === 'video')
+      .map(r => r.transcript?.id);
+  expect(
+    pairs(
+      ['Lecture 1A: Why Yoga?', 'Lecture 2A: Dharma', 'Introduction - Part 2', 'Solids - 1'],
+      [
+        'Week 1: Lecture 1A: Why Yoga',
+        'Introduction -  Part 02',
+        'Week 1: Lecture 02 A: Dharma',
+        'Solids - Part I',
+      ]
+    )
+  ).toEqual(['transcript-1', 'transcript-3', 'transcript-2', 'transcript-4']);
+  expect(
+    pairs(
+      ['Lecture 01 : PMMC Instrument (M)', 'Lecture 02 : Image Transforms', 'Lecture 3: Beams'],
+      ['Lecture 01: PMMC Instruments (Main)', 'Lecture 02: Imagr Transforms', 'Week 1 : Lecture 3']
+    )
+  ).toEqual(['transcript-1', 'transcript-2', 'transcript-3']);
+  expect(
+    pairs(
+      ['Fermi level in intrinsic semiconductors', 'Lecture 2: Protein', 'Lecture 3: Torsion'],
+      [
+        'Fermi level in extrinsic semiconductors',
+        'Week 2: Lecture 12: Protein diets',
+        'Lecture 3: Flexure',
+      ]
+    )
+  ).toEqual([undefined, undefined, undefined]);
+});
+
 it('strips redundant lecture prefixes without mangling bare or range titles', () => {
   const video = (id: string, title: string) => ({
     id,
