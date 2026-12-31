@@ -24,11 +24,12 @@ export function Back({
     </Go>
   );
 }
+type Reported = { code: string; week: number; number: number; version?: string | undefined };
 /**
  * A plain request, not a server action. After a new version is out, an action called from a tab
  * that was already open reloads the page before it can say that the report was sent.
  */
-async function send(report: { code: string; week: number; number: number; reason: string }) {
+async function send(report: Reported & { reason: string }) {
   const response = await fetch('/api/report', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -38,7 +39,7 @@ async function send(report: { code: string; week: number; number: number; reason
   if (!response.ok || !record(result)) throw new Error('Report not sent');
   if (result['success'] !== true) return String(result['message']);
 }
-export function Report({ code, week, number }: { code: string; week: number; number: number }) {
+export function Report(question: Reported) {
   const [open, show] = useState(false),
     [other, ask] = useState(false),
     [message, say] = useState('');
@@ -46,7 +47,7 @@ export function Report({ code, week, number }: { code: string; week: number; num
     <>
       <Action
         name="flag"
-        label={'Report question ' + number}
+        label={'Report question ' + question.number}
         click={() => {
           ask(false);
           show(true);
@@ -61,7 +62,7 @@ export function Report({ code, week, number }: { code: string; week: number; num
           onSubmit={async data => {
             const reason = value(data, other ? 'more' : 'why');
             if (!reason) return other ? 'Tell us more.' : 'Choose a reason first.';
-            const problem = await send({ code, week, number, reason });
+            const problem = await send({ ...question, reason });
             if (problem) return problem;
             say('Thanks. We will check this question.');
           }}

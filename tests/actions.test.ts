@@ -9,6 +9,7 @@ import { POST } from '@/app/api/report/route';
 import * as mutations from '@/lib/actions/discussions';
 import { isAdmin } from '@/lib/auth';
 
+import { weekQuestions } from '@/lib/quiz';
 import { courses } from './fixtures';
 type User = { id: string; email: string; isAdmin: boolean };
 const state = vi.hoisted((): { user: User | null } => ({ user: null }));
@@ -159,6 +160,27 @@ it('rejects unknown questions, invalid inputs and throttled reports without writ
     expect((await reportQuestion(courseCode, 1, 2, 'test')).message).toContain('Too many');
     expect(limit).toHaveBeenLastCalledWith({ key: '192.0.2.1' });
     expect(await database().questionReport.count()).toBe(before);
+  }));
+it('reports the question a student saw, not the one that has its number now', () =>
+  lifetime.run(request, async () => {
+    state.user = null;
+    const [first, second] = weekQuestions(courses[0].assignments, 1);
+    const report = (number: number, version?: string) =>
+      reportQuestion(courseCode, 1, number, 'seen in an old tab', version);
+    const latest = () =>
+      database().questionReport.findMany({ where: { reason: 'seen in an old tab' } });
+    expect((await report(2, first?.version)).success).toBe(true);
+    expect((await latest()).map(row => row.questionText)).toEqual([first?.text]);
+    // Pages opened before versions were sent only name the number.
+    expect((await report(2)).success).toBe(true);
+    expect((await latest()).map(row => row.questionText).sort()).toEqual(
+      [first?.text, second?.text].sort()
+    );
+    expect(await report(1, 'zzzzzzzz')).toMatchObject({
+      success: false,
+      message: expect.stringContaining('Reload the page'),
+    });
+    expect(await latest()).toHaveLength(2);
   }));
 it('takes reports as JSON only, so another site cannot send one', () =>
   lifetime.run(request, async () => {

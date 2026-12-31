@@ -582,7 +582,15 @@ export function Quiz({
             Answers
           </Go>
         )}
-        {!ended && <Report key={questionId(q)} code={code} week={q.week} number={q.number} />}
+        {!ended && (
+          <Report
+            key={questionId(q)}
+            code={code}
+            week={q.week}
+            number={q.number}
+            version={q.version}
+          />
+        )}
       </header>
       <noscript>
         <p className="none">

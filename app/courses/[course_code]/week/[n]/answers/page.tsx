@@ -45,7 +45,12 @@ export default async function Answers(props: Props) {
           {views.map(item => (
             <li key={item.number} id={'q' + item.number} lang={item.lang}>
               <div className="rq">
-                <Report code={course.code} week={week} number={item.number} />
+                <Report
+                  code={course.code}
+                  week={week}
+                  number={item.number}
+                  version={item.version}
+                />
                 <div className="t">{item.content}</div>
               </div>
               {item.kind === 'choice' ? (
