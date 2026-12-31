@@ -427,6 +427,14 @@ it('draws no heading row for a table whose headings are blank', () => {
   expect(html).not.toContain('<thead>');
   expect(html).toContain('<tbody><tr><td>a) Diode</td><td>i) Voltage</td></tr></tbody>');
 });
+it('draws the first row of a matrix like the rest', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  expect(html('| 1 | -5 |\n| --- | --- |\n| 6 | 2.5 |')).not.toContain('<th');
+  expect(html('Data\n| 1 | 2 |\n|---|---|\n| 2 | 4 |')).not.toContain('<th');
+  expect(html('41 | 32 | 24\n29 | 36 | 49')).not.toContain('<th');
+  expect(html('| | 1 | 2 |\n| --- | --- | --- |\n| Ben | 40 | 70 |')).toContain('<th>1</th>');
+  expect(html('| Year | 2019 |\n| --- | --- |\n| Sales | 40 |')).toContain('<th>2019</th>');
+});
 it('draws the first row of two lists to match like the rest', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   const lists = html('Match\n| 1. go | a. walk |\n|---|---|\n| 2. see | b. look |');
@@ -436,7 +444,6 @@ it('draws the first row of two lists to match like the rest', () => {
     html('Data\n| Climb | 0.985 |\n|---|---|\n| Cruise | 0.9 |\n| Landing | 0.995 |')
   ).not.toContain('<th');
   expect(html('Data\n| X | 1 |\n|---|---|\n| P | 0.5 |')).toContain('<th>X</th>');
-  expect(html('Data\n| 1 | 2 |\n|---|---|\n| 2 | 4 |')).toContain('<th>1</th>');
   expect(html('Data\n| a. Name | b. Age |\n|---|---|\n| Ravi | 20 |')).toContain(
     '<th>a. Name</th>'
   );

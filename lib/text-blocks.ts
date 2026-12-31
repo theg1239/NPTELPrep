@@ -159,6 +159,12 @@ function startsQuantities(header: string[], rows: string[][]) {
   );
 }
 
+/** A matrix has no header either. Numbers after an empty first cell do head their columns. */
+function isData([first = '', ...rest]: string[]) {
+  const number = /^\$?[-−+]?[\d.,]+%?\$?$/;
+  return number.test(first) && rest.every(cell => !cell || number.test(cell));
+}
+
 /** A table without the rule under its header, whose first cell may be missing or doubled. */
 function plainTable(lines: string[], from: number) {
   const header = spacedCells(lines[from] ?? '');
@@ -214,7 +220,8 @@ export function textBlocks(text: string): Block[] {
       const header = pipeCells(line);
       const rows = rowsFrom(lines, i + 2, header.length, pipeCells);
       i += 2 + rows.length;
-      const listed = startsList(header[0], rows[0]?.[0]) || startsQuantities(header, rows);
+      const listed =
+        startsList(header[0], rows[0]?.[0]) || startsQuantities(header, rows) || isData(header);
       if (listed) rows.unshift(header);
       blocks.push({
         type: 'table',
@@ -225,7 +232,11 @@ export function textBlocks(text: string): Block[] {
     }
     const plain = plainTable(lines, i);
     if (plain) {
-      blocks.push({ type: 'table', ...plain });
+      const { header, rows } = plain;
+      blocks.push({
+        type: 'table',
+        ...(isData(header) ? { header: null, rows: [header, ...rows] } : plain),
+      });
       i += 1 + plain.rows.length;
       continue;
     }
