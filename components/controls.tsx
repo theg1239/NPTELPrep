@@ -53,6 +53,9 @@ export function Search({
         type="search"
         aria-label={label}
         placeholder={label}
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
         enterKeyHint="search"
         value={value}
         onChange={e => change(e.target.value)}
