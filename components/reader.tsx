@@ -11,7 +11,7 @@ import type { QuestionView, spoken } from '@/lib/question-view';
 import { flashcardAt, recordStudy, saveFlashcard } from '@/lib/storage';
 import { count } from '@/lib/validate';
 import { Toast } from './sheet';
-import { Go } from './go';
+import { Go, savingData } from './go';
 import { PageMenu, scrolls } from './controls';
 import { Icon, Mark } from './icon';
 import { Back, Solution } from './question';
@@ -60,6 +60,24 @@ export function Reader({
       window.speechSynthesis?.cancel();
     };
   }, [code, weeks.length, week]);
+  // Printing or saving the page does not wait for pictures further down that were never loaded.
+  const reading = !cards;
+  useEffect(() => {
+    if (!reading) return;
+    function loadPictures() {
+      for (const img of document.querySelectorAll<HTMLImageElement>('.wrongs img[loading=lazy]'))
+        img.loading = 'eager';
+    }
+    window.addEventListener('beforeprint', loadPictures);
+    if (!savingData()) {
+      if (document.readyState === 'complete') loadPictures();
+      else window.addEventListener('load', loadPictures, { once: true });
+    }
+    return () => {
+      window.removeEventListener('beforeprint', loadPictures);
+      window.removeEventListener('load', loadPictures);
+    };
+  }, [reading]);
   // Reopen on the card that was left, across tabs and after closing the browser.
   const reopen = useEffectEvent(() => {
     if (!cards?.length) return;
