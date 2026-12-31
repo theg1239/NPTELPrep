@@ -3306,6 +3306,13 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
       hyphens: auto;
       hyphenate-limit-chars: 13 4 4;
     }
+    .ro {
+      hyphens: auto;
+      hyphenate-limit-chars: 12 4 4;
+    }
+    .ro :is(pre, code) {
+      hyphens: none;
+    }
   }
 }
 /* A phone zoomed to 200%: the icon goes above the title, which needs the whole line. */
@@ -3317,6 +3324,11 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
   .qhead {
     column-gap: 4px;
+  }
+  .ro li,
+  .wrongs .ro li {
+    gap: 6px;
+    padding-inline: 6px;
   }
   .foot p:not(:empty) {
     flex-basis: 100%;
