@@ -29,7 +29,7 @@ export function parseGuide(slug: string, markdown: string): Guide {
   )
     throw new Error('Invalid guide metadata: ' + slug);
 
-  const html = marked.parse(parts[2], {
+  const page = marked.parse(parts[2], {
     async: false,
     walkTokens(token) {
       if (
@@ -46,7 +46,10 @@ export function parseGuide(slug: string, markdown: string): Guide {
     title,
     description,
     updated,
-    html,
+    // With large text a table can need more room than a phone has.
+    html: page
+      .replaceAll('<table>', '<div class="overflow-x-auto"><table>')
+      .replaceAll('</table>', '</table></div>'),
     sources: sources.map((source: unknown) => {
       if (!record(source) || !text(source['title']) || !webUrl(source['url']))
         throw new Error('Invalid guide source: ' + slug);

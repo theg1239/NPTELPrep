@@ -43,6 +43,11 @@ it('builds a guide with its sources, canonical address and article data', () => 
   ]);
 });
 
+it('lets a table scroll by itself when large text makes it wider than a phone', () => {
+  const { html } = parseGuide('study', markdown + '\n\n| a | b |\n| - | - |\n| 1 | 2 |');
+  expect(html).toMatch(/<div class="overflow-x-auto"><table>[\s\S]*<\/table><\/div>/);
+});
+
 it('rejects malformed sources, impossible dates, raw HTML and unsafe links at build time', () => {
   for (const bad of [
     markdown.replace('2026-12-30', '2026-02-30'),

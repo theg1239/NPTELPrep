@@ -24,6 +24,9 @@
   background: var(--soft);
   white-space: pre-wrap;
 }
+.guide .overflow-x-auto {
+  display: block;
+}
 .guide table {
   width: 100%;
   border-collapse: collapse;
