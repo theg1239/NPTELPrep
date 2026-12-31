@@ -620,8 +620,8 @@ export function Quiz({
                       <span className="l">
                         {s === 'ok' || s === 'no' ? (
                           <>
+                            {o.label}
                             <Mark name={s === 'ok' ? 'yes' : 'no'} />
-                            <span className="sr">{o.label}</span>
                           </>
                         ) : (
                           o.label

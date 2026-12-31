@@ -38,10 +38,10 @@ it('shows each right, missed and wrong choice once when reviewing a partial answ
     <Solution q={q} mistake={{ selectedOptions: [0, 1], text: '' }} />
   );
   const words = Array.from(markup.matchAll(/>([^<]+)/g), match => match[1]).join('');
-  expect(words).toContain('Right answer: Two');
+  expect(words).toContain('Right answer: A. Two');
   expect(words.match(/Two/g)).toHaveLength(1);
-  expect(words).toContain('Your answer, wrong: Four');
-  expect(words).toContain('Right answer: Five (missed)');
+  expect(words).toContain('Your answer, wrong: B. Four');
+  expect(words).toContain('Right answer: C. Five (missed)');
   expect(words).not.toContain('Six');
 });
 

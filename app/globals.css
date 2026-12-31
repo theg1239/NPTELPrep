@@ -665,6 +665,16 @@ img {
   font-size: 0.9412rem;
   font-weight: 600;
 }
+/* The letter stays beside the mark, as notes and options such as “Both a and b” refer to it. */
+.opt:is(.ok, .no) .l {
+  grid-auto-flow: column;
+  place-content: center;
+  gap: 1px;
+}
+.opt:is(.ok, .no) .l svg {
+  width: 14px;
+  height: 14px;
+}
 .opt .t {
   flex: 1;
 }
