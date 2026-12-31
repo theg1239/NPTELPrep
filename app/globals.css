@@ -3392,6 +3392,14 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     display: none;
   }
 }
+/* An iPhone lays its keyboard over the page, which stays as tall as it was. */
+@supports (-webkit-touch-callout: none) {
+  @media (min-width: 14.81em) and (max-width: 539px) {
+    .hasnav:has([type='search']:focus) .tabs {
+      display: none;
+    }
+  }
+}
 
 /* Only words too long for the line get a hyphen. */
 @supports (hyphenate-limit-chars: 13) {
