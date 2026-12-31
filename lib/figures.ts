@@ -23,7 +23,8 @@ export function reloadFigure(
 
 /**
  * Browsers do not retry an `<img>` that failed while offline once the connection returns.
- * This reloads broken question figures on reconnect, on tab wake, and after brief blips.
+ * This reloads broken question figures on reconnect, on tab wake, and a few times by itself, each
+ * after twice the wait, as a weak signal can last a minute without the phone calling it offline.
  */
 export function watchFigures() {
   const tries = new WeakMap<Element, number>();
@@ -44,13 +45,16 @@ export function watchFigures() {
       return;
     if (!navigator.onLine) return;
     const count = (tries.get(img) ?? 0) + 1;
-    if (count > 2) return;
+    if (count > 6) return;
     tries.set(img, count);
-    const timer = setTimeout(() => {
-      timers.delete(timer);
-      if (img.isConnected && img.complete && img.naturalWidth === 0 && navigator.onLine)
-        reloadFigure(img);
-    }, count * 1500);
+    const timer = setTimeout(
+      () => {
+        timers.delete(timer);
+        if (img.isConnected && img.complete && img.naturalWidth === 0 && navigator.onLine)
+          reloadFigure(img);
+      },
+      750 * 2 ** count
+    );
     timers.add(timer);
   }
 

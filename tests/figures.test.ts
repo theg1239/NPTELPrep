@@ -74,21 +74,22 @@ it('retries broken figures when the browser comes back online and bounds online 
   expect(broken.reloads).toBe(1);
   expect(loaded.reloads).toBe(0);
 
-  // Transient error while online retries at most twice.
+  // While online it is asked for again six times, each after twice the wait.
   const fail = () => {
     const e = new Event('error');
     Object.defineProperty(e, 'target', { value: broken });
     doc.dispatchEvent(e);
   };
+  for (const [i, wait] of [1500, 3000, 6000, 12_000, 24_000, 48_000].entries()) {
+    fail();
+    vi.advanceTimersByTime(wait - 100);
+    expect(broken.reloads).toBe(1 + i);
+    vi.advanceTimersByTime(200);
+    expect(broken.reloads).toBe(2 + i);
+  }
   fail();
-  vi.advanceTimersByTime(1600);
-  expect(broken.reloads).toBe(2);
-  fail();
-  vi.advanceTimersByTime(3100);
-  expect(broken.reloads).toBe(3);
-  fail();
-  vi.advanceTimersByTime(10000);
-  expect(broken.reloads).toBe(3);
+  vi.advanceTimersByTime(600_000);
+  expect(broken.reloads).toBe(7);
 
   stop();
 });
