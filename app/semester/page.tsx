@@ -44,7 +44,7 @@ export default async function SemesterCourses() {
           ...courseList(past)
         )}
       />
-      <h1 className="solo">NPTEL courses in {name}</h1>
+      <h1 className="solo">{`NPTEL courses in ${name}`}</h1>
       <dl className="dates">
         <div>
           <dt>Courses start</dt>
