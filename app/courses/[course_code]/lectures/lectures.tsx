@@ -36,10 +36,12 @@ const kinds = { transcript: 'Transcript', book: 'Book', audio: 'Audio' };
 export function Unplayable({
   code,
   offline,
+  watchUrl,
   onRetry,
 }: {
   code: string;
   offline: boolean;
+  watchUrl?: string;
   onRetry: () => void;
 }) {
   return (
@@ -49,11 +51,66 @@ export function Unplayable({
         <button type="button" onClick={onRetry}>
           Try again
         </button>
+        {watchUrl && (
+          <a href={watchUrl} target="_blank" rel="noopener">
+            Open on YouTube
+          </a>
+        )}
         <a href={'https://nptel.ac.in/courses/' + code} target="_blank" rel="noopener">
           Find it on NPTEL
         </a>
       </span>
     </div>
+  );
+}
+function YouTube({ code, url, title }: { code: string; url: string; title: string }) {
+  const [failed, fail] = useState<'offline' | 'error' | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const embed = videoEmbed(url);
+  useEffect(() => {
+    if (failed) {
+      const retry = () => {
+        fail(null);
+        setAttempt(n => n + 1);
+      };
+      window.addEventListener('online', retry);
+      return () => window.removeEventListener('online', retry);
+    }
+    const probe = new AbortController();
+    // Cross-origin iframes do not fire onError when blocked; a no-cors probe detects it.
+    const check = navigator.onLine
+      ? fetch(new URL('/generate_204', embed).href, {
+          mode: 'no-cors',
+          cache: 'no-store',
+          signal: probe.signal,
+        })
+      : Promise.reject();
+    void check.catch(() => {
+      if (!probe.signal.aborted) fail(navigator.onLine ? 'error' : 'offline');
+    });
+    return () => probe.abort();
+  }, [embed, failed, attempt]);
+  if (!failed)
+    return (
+      <iframe
+        key={attempt}
+        src={embed}
+        title={title}
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
+    );
+  return (
+    <Unplayable
+      code={code}
+      offline={failed === 'offline'}
+      watchUrl={url}
+      onRetry={() => {
+        fail(null);
+        setAttempt(n => n + 1);
+      }}
+    />
   );
 }
 function Video({ code, url, title }: { code: string; url: string; title: string }) {
@@ -85,7 +142,7 @@ function Player({ code, row, item }: { code: string; row: Row; item: Material })
     <div className="player">
       {item.type === 'video' &&
         (videoId(item.url) ? (
-          <iframe src={videoEmbed(item.url)} title={title} allowFullScreen />
+          <YouTube code={code} url={item.url} title={title} />
         ) : (
           <Video code={code} url={item.url} title={title} />
         ))}

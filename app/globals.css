@@ -1972,14 +1972,24 @@ textarea {
   aspect-ratio: 16/9;
   border: 0;
   border-radius: 16px;
+  background: #000;
+}
+.player iframe:not(:last-child) {
+  margin-bottom: 10px;
 }
 .player .unplayable {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding: 12px;
   text-align: center;
   color: #fff;
+}
+.unplayable > span:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 .unplayable :is(a, button) {
   display: inline-flex;
