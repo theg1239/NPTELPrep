@@ -552,6 +552,35 @@ it('keeps an unfinished quiz however many others are finished after it', () => {
   expect(restoreAttempt(code + ':00000039', state)).toEqual(done);
 });
 
+it('drops finished snapshots when storage is nearly full and closes ended exams at zero free bytes', () => {
+  const saved = new Map<string, string>();
+  let limit = Infinity;
+  vi.stubGlobal('localStorage', {
+    getItem: saved.get.bind(saved),
+    setItem(key: string, value: string) {
+      let size = value.length;
+      for (const [k, v] of saved) if (k !== key) size += v.length;
+      if (size > limit) throw new DOMException('Full', 'QuotaExceededError');
+      saved.set(key, value);
+    },
+  });
+  const exam = start(questions, 'exam', 100);
+  const answered = advance(exam, { type: 'pick', index: 0 }, 101);
+  const done = advance(answered, { type: 'finish' }, 102);
+  // Fill with 4 finished snapshots and 1 open exam.
+  for (let i = 0; i < 4; i++) listAttempt(code + ':0000000' + i, done, 'Course');
+  listAttempt(code + ':11111111', answered, 'Course');
+  const currentBytes = saved.get('quizAttempts')?.length ?? 0;
+  // Cap storage just above the current size so adding another exam only fits after evicting finished ones.
+  limit = currentBytes;
+  expect(listAttempt(code + ':22222222', answered, 'Course')).toBe(true);
+  expect(unfinished(code).map(u => u.key)).toEqual([code + ':22222222', code + ':11111111']);
+  // Now cap at exact current size (0 free bytes) and end the active exam: it must not stay stuck open.
+  limit = saved.get('quizAttempts')?.length ?? 0;
+  expect(listAttempt(code + ':22222222', done, 'Course')).toBe(false);
+  expect(unfinished(code).map(u => u.key)).toEqual([code + ':11111111']);
+});
+
 it('keeps the other answers when a question is taken out of an unfinished quiz', () => {
   browserStorage();
   const quiz = start(questions, 'practice', 0);
