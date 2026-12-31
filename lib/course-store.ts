@@ -49,6 +49,6 @@ export async function getWeek(code: string, requested: unknown) {
   const course = await getCourse(code),
     part = practiceWeek(course, requested);
   if (part) return { course, ...part };
-  if (lostWeek(requested)) redirect(coursePath(course));
+  if (lostWeek(requested, course.weeks.at(-1))) redirect(coursePath(course));
   notFound();
 }
