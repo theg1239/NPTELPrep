@@ -137,6 +137,41 @@ it('gives up on a page request that gets no answer, and leaves other requests al
   }
 });
 
+it('loads the page again, once, when the router puts its own error page there', () => {
+  const root = { dataset: {}, id: '' };
+  const reload = vi.fn();
+  const kept = new Map<string, string>();
+  let changed = () => {};
+  runInNewContext(retry, {
+    self: {},
+    document: Object.assign(new EventTarget(), {
+      documentElement: root,
+      getElementsByTagName: () => [],
+      getElementById: () => null,
+    }),
+    addEventListener: () => {},
+    location: { origin: 'https://nptelprep.in', reload },
+    sessionStorage: {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: unknown) => kept.set(key, String(value)),
+    },
+    MutationObserver: class {
+      constructor(callback: () => void) {
+        changed = callback;
+      }
+      observe() {}
+    },
+    setInterval: () => 0,
+    clearInterval,
+  });
+  changed();
+  expect(reload).not.toHaveBeenCalled();
+  root.id = '__next_error__';
+  changed();
+  changed();
+  expect(reload).toHaveBeenCalledOnce();
+});
+
 it('does not show a stalled-page error once the HTML has arrived while scripts are still loading', () => {
   vi.useFakeTimers();
   try {
@@ -155,6 +190,9 @@ it('does not show a stalled-page error once the HTML has arrived while scripts a
       }),
       addEventListener: win.addEventListener.bind(win),
       HTMLScriptElement: class {},
+      MutationObserver: class {
+        observe() {}
+      },
       location: { origin: 'https://nptelprep.in', reload: vi.fn() },
       setInterval,
       clearInterval,
@@ -185,6 +223,9 @@ it('still shows a stalled-page error when the HTML stops growing before finishin
       }),
       addEventListener: win.addEventListener.bind(win),
       HTMLScriptElement: class {},
+      MutationObserver: class {
+        observe() {}
+      },
       location: { origin: 'https://nptelprep.in', reload: vi.fn() },
       setInterval,
       clearInterval,

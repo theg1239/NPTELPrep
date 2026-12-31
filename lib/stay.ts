@@ -88,13 +88,14 @@ export const retry = `{
   });
   // On the window, as React holds back clicks on a page it is still waiting for.
   addEventListener('click',e=>{if(e.target.id==='retry-script')location.reload()},true);
-  // The next page can be cut off too. The router then shows an error page of its own.
-  addEventListener('error',()=>setTimeout(()=>{
+  // A script the page asks for later can fail, or the next page can be cut off. The router then puts
+  // an error page of its own in place of this one, and does not always raise an error.
+  new MutationObserver(()=>{
     if(document.documentElement.id!=='__next_error__')return;
     try{
       if(Date.now()-sessionStorage.getItem('reloaded')<30000)return;
       sessionStorage.setItem('reloaded',Date.now())
     }catch{return}
     location.reload()
-  }))
+  }).observe(document.documentElement,{attributeFilter:['id']})
 }`;
