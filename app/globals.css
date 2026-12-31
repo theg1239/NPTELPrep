@@ -2196,6 +2196,10 @@ a:has(.going):not(.now, .btn, .resume, .back, .logo, .mini) {
   background: var(--hover);
   color: var(--fg);
 }
+/* Show more sends the links below it away at once, not later when a finger may be on one. */
+.list + .btn:has(.going) {
+  margin-bottom: 100vh;
+}
 .opt:not(:disabled):active,
 .weeks a:active {
   border-color: var(--hi);
