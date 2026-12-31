@@ -243,6 +243,22 @@ input::placeholder {
 input::-webkit-search-cancel-button {
   display: none;
 }
+.search .clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -6px -8px -6px 0;
+  border-radius: 10px;
+  color: var(--dim);
+}
+@media (hover: hover) and (pointer: fine) {
+  .search .clear:hover {
+    background: var(--soft);
+    color: var(--fg);
+  }
+}
 .resume {
   display: flex;
   flex-wrap: wrap;

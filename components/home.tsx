@@ -41,6 +41,9 @@ function latest() {
 function sharedSearch(hash = location.hash) {
   return new URLSearchParams(hash.slice(1)).get('q') ?? '';
 }
+export function isSwayamRunCode(query: string) {
+  return /(?:^|[\s/])noc\d/i.test(query);
+}
 export function homeHashQuery(hash: string) {
   if (hash === '#search') return { focus: true as const };
   return { query: sharedSearch(hash) };
@@ -220,7 +223,8 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
   );
   const typed = query.trim(),
     asked = deferredQuery.trim();
-  const code = /^(?:noc\d|[\d\s]*$)/i.test(asked);
+  const swayam = isSwayamRunCode(asked);
+  const code = swayam || /^[\d\s-]*$/.test(asked);
   const wanted =
     courses && !hits.length && !code && asked.length > 2 && !namesNoCourse(asked) ? asked : '';
   const {
@@ -262,9 +266,16 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
                   ? 'No courses or questions match ' + quoted
                   : 'No courses match ' +
                     quoted +
-                    (/^noc\d/i.test(asked)
-                      ? ' Try the course name instead of the SWAYAM code.'
-                      : '');
+                    (swayam ? ' Try the course name instead of the SWAYAM code.' : '');
+  function clear() {
+    submitted.current = false;
+    if (history.state?.courseSearch)
+      history.replaceState({ ...history.state, courseSearch: '' }, '');
+    shareSearch('');
+    set('');
+    restore('');
+    input.current?.focus();
+  }
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
     if (!first || !viewport) return;
@@ -272,7 +283,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       if (document.activeElement !== input.current) return;
       const link = results.current?.querySelector('a');
       if (link && link.getBoundingClientRect().bottom > viewport.offsetTop + viewport.height)
-        input.current?.closest('label')?.scrollIntoView({ block: 'start' });
+        input.current?.closest('.search')?.scrollIntoView({ block: 'start' });
     };
     keepVisible();
     viewport.addEventListener('resize', keepVisible);
@@ -282,7 +293,13 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     <>
       <div className="top">
         <h1>Practise past NPTEL assignments</h1>
-        <label className="search">
+        <div
+          className="search"
+          onClick={e => {
+            if (!(e.target instanceof Element) || !e.target.closest('button'))
+              input.current?.focus();
+          }}
+        >
           <Mark name="find" />
           <input
             ref={input}
@@ -311,9 +328,23 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
               const text = e.clipboardData.getData('text');
               if (!/[\r\n]/.test(text)) return;
               e.preventDefault();
-              document.execCommand('insertText', false, text.trim().replace(/\s+/g, ' '));
+              const single = text
+                .replace(/([a-z])-\r?\n\s*([a-z])/g, '$1$2')
+                .trim()
+                .replace(/\s+/g, ' ');
+              if (!document.execCommand('insertText', false, single)) {
+                const el = e.currentTarget;
+                const start = el.selectionStart ?? el.value.length;
+                const end = el.selectionEnd ?? el.value.length;
+                set(el.value.slice(0, start) + single + el.value.slice(end));
+              }
             }}
             onKeyDown={e => {
+              if (e.key === 'Escape' && query) {
+                e.preventDefault();
+                clear();
+                return;
+              }
               if (e.key !== 'Enter' || e.nativeEvent.isComposing || !query.trim()) return;
               if (ready) results.current?.querySelector('a')?.click();
               else {
@@ -323,7 +354,12 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
               }
             }}
           />
-        </label>
+          {query && (
+            <button type="button" className="clear" aria-label="Clear search" onClick={clear}>
+              <Mark name="no" />
+            </button>
+          )}
+        </div>
         <span role="status" className="sr">
           {typed && note}
         </span>

@@ -125,6 +125,166 @@ it('folds Latin diacritics and indexes Devanagari "हिंदी" for Latin se
   expect(searchCatalog(sample, 'hindi')[0]?.code).toBe('109104197');
 });
 
+it('matches joined compound words in multi-term queries and ranks whole institute codes ahead of prefixes', () => {
+  const sample = [
+    {
+      ...courses[0],
+      code: '106105175',
+      name: 'Data Base Management System',
+      professor: 'Prof. Partha Pratim Das',
+      institute: 'IIT Kharagpur',
+      popularity: 47404,
+      questionCount: 74,
+    },
+    {
+      ...courses[0],
+      code: '106106248',
+      name: 'Cyber Security and Privacy',
+      professor: 'Prof. Saji K Mathew',
+      institute: 'IIT Madras',
+      popularity: 52863,
+      questionCount: 59,
+    },
+    {
+      ...courses[0],
+      code: '106105152',
+      name: 'Introduction to Machine Learning - IITKGP',
+      professor: 'Prof. Sudeshna Sarkar',
+      institute: 'IIT Kharagpur',
+      popularity: 31457,
+      questionCount: 72,
+    },
+    {
+      ...courses[0],
+      code: '113104517',
+      name: 'Artificial Intelligence and Machine Learning in Materials Engineering',
+      professor: 'Prof. A. Rao',
+      institute: 'IIT Kanpur',
+      popularity: 7365,
+      questionCount: 130,
+    },
+  ];
+  expect(searchCatalog(sample, 'management database')[0]?.code).toBe('106105175');
+  expect(searchCatalog(sample, 'database iitkgp')[0]?.code).toBe('106105175');
+  expect(searchCatalog(sample, 'cybersecurity privacy')[0]?.code).toBe('106106248');
+  expect(searchCatalog(sample, 'cybersecurity iit madras')[0]?.code).toBe('106106248');
+  expect(searchCatalog(sample, 'iitk machine learning')[0]?.code).toBe('113104517');
+});
+
+it('matches institute aliases and short institute codes in both directions', () => {
+  const sample = [
+    {
+      ...courses[0],
+      code: '105105731',
+      name: 'Environmental Nanotechnology and Applications',
+      institute: 'IIT Bhubaneshwar',
+    },
+    {
+      ...courses[0],
+      code: '129106003',
+      name: 'Constitutional Studies',
+      institute: 'National Law School of India University',
+    },
+    {
+      ...courses[0],
+      code: '129106006',
+      name: 'Advanced Contracts, Tendering and Public Procurement',
+      institute: 'NLSIU',
+    },
+    {
+      ...courses[0],
+      code: '106106232',
+      name: 'Introduction to Quantum Computing: Quantum Algorithms and Qiskit',
+      institute: 'IBM and IITM',
+    },
+  ];
+  expect(searchCatalog(sample, 'IIT Bhubaneswar')[0]?.code).toBe('105105731');
+  expect(searchCatalog(sample, 'NLSIU').map(c => c.code)).toEqual(['129106003', '129106006']);
+  expect(searchCatalog(sample, 'National Law School of India University').map(c => c.code)).toEqual(
+    ['129106003', '129106006']
+  );
+  expect(searchCatalog(sample, 'quantum computing iit madras')[0]?.code).toBe('106106232');
+});
+
+it('handles short forms with typos, British/American spellings, honorifics and Devanagari subjects', () => {
+  const sample = [
+    {
+      ...courses[0],
+      code: '106105195',
+      name: 'Introduction to Industry 4.0 and Industrial Internet of Things',
+      popularity: 50977,
+    },
+    {
+      ...courses[0],
+      code: '106106182',
+      name: 'The Joy of Computing using Python',
+      popularity: 63337,
+    },
+    {
+      ...courses[0],
+      code: '106105191',
+      name: 'Programming In Java',
+      popularity: 91992,
+    },
+    {
+      ...courses[0],
+      code: '106105152',
+      name: 'Introduction to Machine Learning - IITKGP',
+      popularity: 31457,
+    },
+    {
+      ...courses[0],
+      code: '106105175',
+      name: 'Data Base Management System',
+      popularity: 47404,
+    },
+    {
+      ...courses[0],
+      code: '108101094',
+      name: 'Analog Circuits',
+      popularity: 6016,
+    },
+    {
+      ...courses[0],
+      code: '106103187',
+      name: 'Randomized Algorithms',
+      popularity: 1200,
+    },
+    {
+      ...courses[0],
+      code: '112105220',
+      name: 'Laws Of Thermodynamics',
+      popularity: 2268,
+    },
+    {
+      ...courses[0],
+      code: '109105190',
+      name: 'Education for Sustainable Development',
+      professor: 'Prof. Atasi Mohanty',
+      popularity: 28929,
+    },
+    {
+      ...courses[0],
+      code: '111105489',
+      name: 'Mathematics for Machine Learning',
+      popularity: 1806,
+    },
+  ];
+  expect(searchCatalog(sample, 'iiot')[0]?.code).toBe('106105195');
+  expect(searchCatalog(sample, 'joc')[0]?.code).toBe('106106182');
+  expect(searchCatalog(sample, 'rdbms')[0]?.code).toBe('106105175');
+  expect(searchCatalog(sample, 'dbms mangement')[0]?.code).toBe('106105175');
+  expect(searchCatalog(sample, 'best course for machin lerning')[0]?.code).toBe('106105152');
+  expect(searchCatalog(sample, 'progrmming in jva')[0]?.code).toBe('106105191');
+  expect(searchCatalog(sample, 'thermodynmacs')[0]?.code).toBe('112105220');
+  expect(searchCatalog(sample, 'analogue circuits')[0]?.code).toBe('108101094');
+  expect(searchCatalog(sample, 'randomised algorithms')[0]?.code).toBe('106103187');
+  expect(searchCatalog(sample, 'Madam Atasi Mohanty')[0]?.code).toBe('109105190');
+  expect(searchCatalog(sample, 'गणित')[0]?.code).toBe('111105489');
+  expect(searchCatalog(sample, 'मशीन लर्निंग')[0]?.code).toBe('106105152');
+  expect(asksForAnswers('iot week 3 उत्तर')).toBe(true);
+});
+
 const files = indexQuestions(courses, () => 'v1');
 const store = {
   read: async (key: string): Promise<unknown> => {
@@ -156,6 +316,11 @@ it('finds a question from a line of it, with its options or with a slip', async 
   ]);
   expect(await at('photosynthesis in green plants')).toBeUndefined();
   expect(await at('Which da\u00adta struc\u00adture uses first in, first out order?')).toEqual([
+    '106106126',
+    1,
+    1,
+  ]);
+  expect(await at('Which da-\nta struc-\nture uses first in, first out order?')).toEqual([
     '106106126',
     1,
     1,

@@ -28,7 +28,9 @@ const lookups = 10,
 
 /** The words of a pasted line. A PDF marks where a word may break with characters nobody sees. */
 export function pastedWords(query: string) {
-  return questionWords(query.replace(/[\u00ad\u200b\u2060\ufeff]/g, '')).slice(0, 120);
+  return questionWords(
+    query.replace(/[\u00ad\u200b\u2060\ufeff]/g, '').replace(/([a-z])-\r?\n\s*([a-z])/g, '$1$2')
+  ).slice(0, 120);
 }
 
 function isIndex(value: unknown): value is QuestionIndex {
