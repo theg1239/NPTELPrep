@@ -2768,8 +2768,11 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 .media > li {
   contain-intrinsic-size: auto 68px;
 }
+.read .wrongs > li {
+  contain-intrinsic-size: auto 400px;
+}
 @media screen {
-  .media > .far {
+  .far {
     content-visibility: auto;
   }
 }

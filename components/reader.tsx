@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import type { QuestionView, spoken } from '@/lib/question-view';
+import { skipFarRows } from '@/lib/far-rows';
 import { cardPlace, flashcardAt, recordStudy, saveFlashcard } from '@/lib/storage';
 import { count } from '@/lib/validate';
 import { Toast } from './sheet';
@@ -93,6 +94,9 @@ export function Reader({
       silence();
     };
   }, []);
+  useEffect(() => {
+    if (!cards) return skipFarRows([...document.querySelectorAll('.read .wrongs > li')]);
+  }, [cards]);
   // Printing or saving the page does not wait for pictures further down that were never loaded.
   useEffect(() => {
     function loadPictures() {

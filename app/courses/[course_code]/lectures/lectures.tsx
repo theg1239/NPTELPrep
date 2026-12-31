@@ -27,6 +27,7 @@ import {
   videoId,
 } from '@/lib/materials';
 import { many } from '@/lib/catalog';
+import { skipFarRows } from '@/lib/far-rows';
 import type { Material } from '@/lib/course-data';
 import { Icon } from '@/components/icon';
 import { Go } from '@/components/go';
@@ -516,45 +517,9 @@ export function Lectures({
     () => (hasTask ? taskSources(weeks, materials) : []),
     [hasTask, weeks, materials]
   );
-  // The browser skips rows far from the screen, or every tap in a long list redraws them all. Each is
-  // laid out before that, so it keeps its height and nothing moves on the way back to it.
   useEffect(() => {
-    if (!complete || show.length <= initialStep) return;
-    const items = [...(list.current?.children ?? [])];
-    const watch = new IntersectionObserver(
-      seen => {
-        for (const { target, isIntersecting } of seen)
-          target.classList.toggle('far', !isIntersecting);
-      },
-      { rootMargin: '100% 0px' }
-    );
-    let width = 0,
-      live = true,
-      frame = 0;
-    function observe() {
-      frame = requestAnimationFrame(() => {
-        if (!live) return;
-        width = window.innerWidth;
-        void document.fonts.ready.then(() => {
-          if (live) for (const item of items) watch.observe(item);
-        });
-      });
-    }
-    function resize() {
-      // The address bar of a phone changes the height while scrolling.
-      if (window.innerWidth === width) return;
-      watch.disconnect();
-      for (const item of items) item.classList.remove('far');
-      observe();
-    }
-    observe();
-    window.addEventListener('resize', resize);
-    return () => {
-      live = false;
-      cancelAnimationFrame(frame);
-      watch.disconnect();
-      window.removeEventListener('resize', resize);
-    };
+    if (complete && show.length > initialStep)
+      return skipFarRows([...(list.current?.children ?? [])]);
   }, [complete, deferredQuery, deferredFilter, show.length]);
   const empty =
     !deferredQuery && deferredFilter === 'saved'
