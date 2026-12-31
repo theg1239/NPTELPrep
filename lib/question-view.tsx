@@ -39,10 +39,10 @@ function language(question: Question) {
 }
 
 // Browsers space a minus as subtraction unless it starts a row. After an opening bracket, a
-// comma or a relation it is a sign.
+// comma, a relation or the ∠ of a phase it is a sign.
 function signs(math: string) {
   return math.replace(
-    /(<mo[^>]*>(?:[[({=,|<>≤≥≠≈∈⊂⊆∪∩→⇒:]|&lt;|&gt;)<\/mo>(?:<mspace[^>]*>(?:<\/mspace>)?)?)<mo>([−+±])<\/mo>/g,
+    /(<m[io][^>]*>(?:[[({=,|<>≤≥≠≈∈⊂⊆∪∩→⇒:∠]|&lt;|&gt;)<\/m[io]>(?:<mspace[^>]*>(?:<\/mspace>)?)?)<mo>([−+±])<\/mo>/g,
     '$1<mo form="prefix">$2</mo>'
   );
 }

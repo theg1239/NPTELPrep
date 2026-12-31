@@ -133,6 +133,7 @@ it('spaces a leading minus as a sign and boxes only a formula that may not fit',
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('$[-b, a - b]$').match(/form="prefix"/g)).toHaveLength(1);
   expect(html('$x \\in -b$')).toContain('form="prefix"');
+  expect(html('$36 \\angle -78^\\circ$')).toContain('form="prefix"');
   expect(html('$a - b$')).not.toContain('form="prefix"');
   expect(html('$x_1 = 0$')).toContain('class="math"');
   expect(html('$x_1 + x_2 + x_3 \\le b_1 + b_2$')).toContain('math long');
