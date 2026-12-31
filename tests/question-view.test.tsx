@@ -88,6 +88,23 @@ it('renders tables with MathML, text and figure-only choices', () => {
   expect(eagerHtml).toContain('fetchPriority="high"');
 });
 
+it('draws a picture once when a question and the one it quotes both list it', () => {
+  const picture = (letter: string) => ({
+    key: 'figures/' + letter.repeat(64) + '.webp',
+    alt: 'Network',
+    width: 400,
+    height: 300,
+  });
+  const { content } = presentQuestion({
+    kind: 'text',
+    number: 2,
+    text: 'Find the flow.',
+    figures: [picture('a'), picture('a'), picture('b')],
+    answers: [{ type: 'number', value: 1 }],
+  });
+  expect(renderToStaticMarkup(<div>{content}</div>).match(/<img/g)).toHaveLength(2);
+});
+
 it('keeps multiline formulas and absolute values inside table cells', () => {
   const html = renderToStaticMarkup(
     <div>{courseText('Solve $a +\nb$ now\n| $|a|$ | y |\n|---|---|\n| $|x|$ | a\\|b |')}</div>

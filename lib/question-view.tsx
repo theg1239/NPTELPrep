@@ -266,7 +266,9 @@ export function presentQuestion(input: Question, eager = false): QuestionView {
   const content = question.figures?.length ? (
     <>
       {prompt}
-      {question.figures.map((figure, i) => image(figure, eager, eager && i === 0))}
+      {question.figures
+        .filter((figure, i, all) => all.findIndex(({ key }) => key === figure.key) === i)
+        .map((figure, i) => image(figure, eager, eager && i === 0))}
     </>
   ) : (
     prompt
