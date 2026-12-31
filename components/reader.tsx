@@ -63,13 +63,11 @@ export function Reader({
   // Reopen on the card that was left, across tabs and after closing the browser.
   const reopen = useEffectEvent(() => {
     if (!cards?.length) return;
-    const saved = flashcardAt(code, week);
-    if (saved !== undefined) {
-      set(Math.min(saved, cards.length - 1));
-      return;
-    }
     const card: unknown = history.state?.card;
-    if (count(card) && card < cards.length) set(card);
+    const saved = count(card) ? card : flashcardAt(code, week);
+    if (saved === undefined || saved >= cards.length) return;
+    // A new visit after the last card starts over.
+    if (count(card) || saved < cards.length - 1) set(saved);
   });
   useLayoutEffect(() => reopen(), []);
   function show(card: number) {
