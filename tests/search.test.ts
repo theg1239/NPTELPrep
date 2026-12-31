@@ -59,6 +59,8 @@ it('offers the closest courses when none holds every word', () => {
   expect(searchCatalog(listed, 'labor law')).toEqual([]);
   expect(closeCourses(listed, 'labor law')[0]?.name).toMatch(/labour/i);
   expect(closeCourses(listed, 'zzzzz')).toEqual([]);
+  // "database" is written as two words in its name.
+  expect(closeCourses(listed, 'dbms triggers cursors')[0]?.code).toBe('106105175');
 });
 
 it('finds courses whose title carries a different institute tag', () => {

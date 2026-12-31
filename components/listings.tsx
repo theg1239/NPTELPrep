@@ -29,9 +29,12 @@ export function Listings({
     <ul className="rows list">
       {rows.map(({ c, title, who, key }, i) => {
         const opens = week !== undefined && !!c.weeks?.includes(week);
-        const meta = [opens && 'Week ' + week, who, (counts.get(key) ?? 0) > 1 && c.code].filter(
-          Boolean
-        );
+        const lacks = week !== undefined && !opens && !!c.weeks?.length;
+        const meta = [
+          opens ? 'Week ' + week : lacks && 'No week ' + week,
+          who,
+          (counts.get(key) ?? 0) > 1 && c.code,
+        ].filter(Boolean);
         const href = opens
           ? '/courses/' + c.code + '/week/' + week + (answers ? '/answers' : '')
           : coursePath(c);

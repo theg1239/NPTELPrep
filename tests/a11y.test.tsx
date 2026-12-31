@@ -179,6 +179,13 @@ it('shows course codes when two listed courses share the same name and credit', 
   expect(html).not.toContain('108106083</small>');
 });
 
+it('says when a course that is found has no questions for the week asked for', () => {
+  const html = renderToStaticMarkup(<Listings courses={courses} week={7} />);
+  expect(html).toContain('No week 7');
+  expect(html).toContain('href="/courses/106106126"');
+  expect(renderToStaticMarkup(<Listings courses={courses} week={1} />)).not.toContain('No week');
+});
+
 it('waits for saved progress before the quiz moves on, while an option can be tapped early', () => {
   const [course] = courses;
   for (const { questions, week } of course.assignments) {
@@ -450,6 +457,7 @@ it('hides discussion search and filters when there are no posts or no weeks', ()
     <Forum code="106106126" weeks={[1, 2]} posts={[]} signed={false} enabled={false} />
   );
   expect(emptyReadOnly).toContain('No posts yet.');
+  expect(emptyReadOnly).toContain('New posts are off for now.');
   expect(emptyReadOnly).not.toContain('Search posts');
   expect(emptyReadOnly).not.toContain('<select');
 
@@ -457,6 +465,7 @@ it('hides discussion search and filters when there are no posts or no weeks', ()
     <Forum code="106106126" weeks={[1, 2]} posts={[]} signed enabled />
   );
   expect(emptySignedIn).toContain('New post');
+  expect(emptySignedIn).not.toContain('off for now');
   expect(emptySignedIn).not.toContain('Search posts');
   expect(emptySignedIn).not.toContain('<select');
 

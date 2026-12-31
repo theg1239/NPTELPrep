@@ -241,6 +241,7 @@ function legacyRoute(url: URL) {
   const lower = url.pathname.toLowerCase();
   const trimmed = lower.length > 1 ? lower.replace(/\/+$/, '') : lower;
   if (trimmed === '/subjects') return '/courses';
+  if (/^\/course(?:\/|$)/.test(trimmed)) return '/courses' + trimmed.slice(7) + url.search;
   if (trimmed === '/professors') return '/institutes';
   const rawSubject = url.searchParams.get('subject') ?? '';
   const subject = subjectOf(rawSubject) ?? subjectFrom(rawSubject.toLowerCase());

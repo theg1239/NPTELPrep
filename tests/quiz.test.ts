@@ -185,7 +185,7 @@ it('accepts decimal equivalents, closed ranges and case-insensitive words', () =
     expect(grade(q, { text, selectedOptions: [] })).toBe(true);
   for (const text of ['1', '0xfa', '', ' ', '250xyz', 'Infinity', '-1.01'])
     expect(grade(q, { text, selectedOptions: [] })).toBe(false);
-  expect(answerText(q)).toContain('-1 to 0 (inclusive)');
+  expect(answerText(q)).toContain('any number from -1 to 0');
 });
 it('rejects duplicate, partial and non-decimal query values', () => {
   expect(selectQuiz(assignments, { weeks: ['1', '2'] }).questions).toEqual([]);

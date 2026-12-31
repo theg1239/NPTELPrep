@@ -303,6 +303,7 @@ const smallWords = /^(?:and|of|to|the|in|for|a|an|on|with|its|their|using|throug
 const studyWords = (
   'nptel swayam noc courses answers solutions solved keys assignments assessments quiz quizzes ' +
   'best beginners mcqs exams questions papers notes lectures videos weeks pdf download free jan january july ' +
+  'github telegram previous year years final latest all certificate certification ' +
   'https http www ac in onlinecourses nptelprep mein me ka ki ke ko kya hai kaise sikhe jawab uttar ' +
   'असाइनमेंट सप्ताह उत्तर जवाब प्रश्न हल का की के में'
 ).split(' ');
@@ -310,7 +311,7 @@ function isStudyWord(term: string) {
   return (
     studyWords.includes(term) ||
     studyWords.includes(term + 's') ||
-    /^(?:(?:week|wk|w|assignment)\d{1,2}|wk|\d{1,2}(?:st|nd|rd|th)|20[12]\d)$/.test(term)
+    /^(?:(?:week|wk|w|assignment)\d{1,2}|wk|\d{1,2}(?:st|nd|rd|th)|20[12]\d|noc\d\d)$/.test(term)
   );
 }
 /** The week in "iot week 3", "assignment 3 iot", "3rd week" or a pasted address. */
@@ -451,7 +452,11 @@ function teacherText(credit: string) {
 }
 function withoutStudyWords(terms: string[]) {
   return terms.filter(
-    (term, i) => !isStudyWord(term) && !(/^\d{1,2}$/.test(term) && isStudyWord(terms[i - 1] ?? ''))
+    (term, i) =>
+      !isStudyWord(term) &&
+      !(/^\d{1,2}$/.test(term) && isStudyWord(terms[i - 1] ?? '')) &&
+      // The rest of a SWAYAM code, such as noc25-cs66.
+      !(/^[a-z]{2}\d{1,3}$/.test(term) && /^noc\d\d$/.test(terms[i - 1] ?? ''))
   );
 }
 /** The words that carry meaning, in one order, so "programming in C" equals "c programming". */
@@ -658,7 +663,9 @@ export function prepareSearch(courses: Listing[], from = 0) {
   }
   if (next < courses.length) setTimeout(() => prepareSearch(courses, next));
 }
-function ranker(courses: Listing[]) {
+function ranker(courses: Listing[], query: string) {
+  // A handful of questions is no more use than none, least of all to someone who asks for a week.
+  const questions = askedWeek(query) === undefined ? 0.1 : 0.5;
   let most = 1;
   for (const c of courses) most = Math.max(most, searchText(c).views);
   return function rank(score: Score) {
@@ -666,11 +673,10 @@ function ranker(courses: Listing[]) {
     for (const c of courses) {
       const text = searchText(c),
         found = score(c, text);
-      // A handful of questions is no more use than none.
       if (found)
         hits.push({
           c,
-          rank: found + (c.questionCount >= 10 ? 0.1 : 0) + (0.9 * text.views) / most,
+          rank: found + (c.questionCount >= 10 ? questions : 0) + (0.9 * text.views) / most,
         });
     }
     return hits.sort((a, b) => b.rank - a.rank).map(hit => hit.c);
@@ -686,7 +692,7 @@ export function searchCatalog(courses: Listing[], query: string) {
   const terms = words(query).split(' ').filter(Boolean);
   // No course name is this long, so it is a pasted question.
   if (!terms.length || terms.length > 30) return [];
-  const rank = ranker(courses);
+  const rank = ranker(courses, query);
   function exact(terms: string[]) {
     const spelledOut = spellOut(terms);
     if (spelledOut.join() === terms.join()) return rank(scorer(terms));
@@ -794,8 +800,10 @@ export function closeCourses(courses: Listing[], query: string) {
         .map(stem)
     ),
   ].slice(0, 12);
-  const holding = (needle: string) =>
-    courses.filter(c => searchText(c).every.includes(needle)).length;
+  // "database" is two words in some names.
+  const holds = ({ every, pairs }: SearchText, needle: string) =>
+    every.includes(needle) || pairs.includes(needle);
+  const holding = (needle: string) => courses.filter(c => holds(searchText(c), needle)).length;
   const needles = terms.map(p => {
     const whole = ' ' + p + ' ';
     return p.length < 4 || holding(whole) ? whole : ' ' + p;
@@ -806,9 +814,11 @@ export function closeCourses(courses: Listing[], query: string) {
   });
   const total = weights.reduce((sum, weight) => sum + weight, 0);
   if (!total) return [];
-  return ranker(courses)(
-    (_, { every }) =>
-      (6 * weights.reduce((sum, w, i) => sum + (every.includes(needles[i] ?? '') ? w : 0), 0)) /
-      total
+  return ranker(
+    courses,
+    query
+  )(
+    (_, text) =>
+      (6 * weights.reduce((sum, w, i) => sum + (holds(text, needles[i] ?? '') ? w : 0), 0)) / total
   );
 }

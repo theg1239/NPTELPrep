@@ -145,7 +145,7 @@ export function Solution({
     if (!right && !selected) return null;
     return (
       <AnswerLine key={o.label} bad={!right}>
-        {q.choices[i]}
+        {o.label}. {q.choices[i]}
         {mistake && q.multiple && !selected && ' (missed)'}
       </AnswerLine>
     );
