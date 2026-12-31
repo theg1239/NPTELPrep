@@ -255,7 +255,7 @@ export function Practice({
               done, {done.filter(id => marks[id]?.correct).length} right
             </>
           ) : (
-            summary || many(all.size, 'past question') + ' in ' + many(weeks.length, 'week')
+            summary || many(all.size, 'free past question') + ' in ' + many(weeks.length, 'week')
           )}
         </p>
         {left && (

@@ -152,6 +152,14 @@ it('gives answers pages a quiz link in the top toolbar and avoids repeated contr
   expect(longHtml).toContain('Take week 1 as a quiz');
 });
 
+it('says on answers pages, which have no logo, what the site is and where the other courses are', async () => {
+  const { Foot } = await import('@/components/shell');
+  const html = renderToStaticMarkup(<Foot answers />);
+  expect(html).toContain('<a href="/#search">Find a course</a>');
+  expect(html).toContain('Past NPTEL assignments, free on NPTELPrep. Not run by NPTEL.');
+  expect(renderToStaticMarkup(<Foot />)).not.toContain('Find a course');
+});
+
 it('gives repeated report and lecture action buttons distinct accessible names', () => {
   const reportHtml = renderToStaticMarkup(<Report code="106106126" week={1} number={3} />);
   expect(reportHtml).toContain('aria-label="Report question 3"');

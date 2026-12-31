@@ -28,14 +28,25 @@ export function Page({
         )}
       </header>
       <main className={'wrap ' + (home ? 'home' : course ? 'hasnav' : '')}>{children}</main>
-      <footer className="wrap site">
-        <Go href="/about">About</Go>
-        <a href={github} target="_blank" rel="noopener">
-          GitHub
-        </a>
-        <span>Free, and not run by NPTEL.</span>
-      </footer>
+      <Foot />
     </>
+  );
+}
+export function Foot({ answers = false }: { answers?: boolean }) {
+  return (
+    <footer className="wrap site">
+      {/* These pages have no logo or search at the top. */}
+      {answers && <Go href="/#search">Find a course</Go>}
+      <Go href="/about">About</Go>
+      <a href={github} target="_blank" rel="noopener">
+        GitHub
+      </a>
+      <span>
+        {answers
+          ? 'Past NPTEL assignments, free on NPTELPrep. Not run by NPTEL.'
+          : 'Free, and not run by NPTEL.'}
+      </span>
+    </footer>
   );
 }
 /** A page that says why there is nothing here and what to do next. */

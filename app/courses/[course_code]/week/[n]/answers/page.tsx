@@ -2,6 +2,7 @@ import { Data } from '@/components/data';
 import { Mark } from '@/components/icon';
 import { Note, Report, Solution } from '@/components/question';
 import { Reader } from '@/components/reader';
+import { Foot } from '@/components/shell';
 import { clean } from '@/lib/catalog';
 import { getWeek } from '@/lib/course-store';
 import { presentQuestion, spoken } from '@/lib/question-view';
@@ -73,6 +74,7 @@ export default async function Answers(props: Props) {
           ))}
         </ol>
       </Reader>
+      <Foot answers />
     </>
   );
 }
