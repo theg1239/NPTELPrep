@@ -399,6 +399,30 @@ it('tells a screen reader which question it is on and how many answers it takes'
   expect(html).toContain('id="hint">Pick every right answer.');
 });
 
+it('keeps room for the right answer before a typed answer is checked, but not in an exam', () => {
+  const [course] = courses;
+  const typed = presentQuestion({
+    kind: 'text',
+    number: 1,
+    text: 'Find the probability.',
+    answers: [{ type: 'range', min: 0.399, max: 0.401 }],
+  });
+  const page = (mode: 'practice' | 'exam') =>
+    renderToStaticMarkup(
+      <Quiz
+        code={course.code}
+        name={course.name}
+        weeks={course.weeks}
+        mode={mode}
+        questions={[{ ...typed, week: 1 }]}
+      />
+    );
+  expect(page('practice')).toContain(
+    '<p class="typed-room later" aria-hidden="true">Wrong, it’s any number from 0.399 to 0.401</p>'
+  );
+  expect(page('exam')).not.toContain('0.399');
+});
+
 it('offers a retry button and offline message when a lecture video fails to load', () => {
   const offline = renderToStaticMarkup(<Unplayable code="106106126" offline onRetry={() => {}} />);
   expect(offline).toContain('role="status"');

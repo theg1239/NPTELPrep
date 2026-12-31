@@ -86,10 +86,11 @@ function marked(text: string, plain: (text: string) => ReactNode = signed): Reac
 
 // A line can end after a hyphen, which would leave the minus of -x behind. A word joiner would keep
 // them together too, but it is copied along, and then tar -xf does not run.
+// The arrow of S -> NP would break in two the same way.
 function signed(text: string): ReactNode {
   const parts: ReactNode[] = [];
   let start = 0;
-  for (const match of text.matchAll(/(?<=[\s([{,=<≤≥])-(?:\p{L}+|[(√∞])/gu)) {
+  for (const match of text.matchAll(/(?<=[\s([{,=<≤≥])-(?:\p{L}+|[(√∞])|-+>/gu)) {
     parts.push(
       text.slice(start, match.index),
       <span key={match.index} className="m">

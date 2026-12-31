@@ -520,6 +520,7 @@ export function Quiz({
           : 'Quiz';
   const answersPage = '/courses/' + code + '/week/' + q.week + '/answers';
   const hint = q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text);
+  const correction = q.kind === 'text' ? 'Wrong, it’s ' + answerText(q) : '';
   const statusNote = [eitherNote(q), q.noteWords].filter(Boolean).join(' ');
   return (
     <main
@@ -669,6 +670,11 @@ export function Quiz({
               />
             )}
             <Note q={q} hidden={!checked} />
+            {correction && phase.kind === 'practice' && (!checked || current.correct) && (
+              <p className="typed-room later" aria-hidden="true">
+                {correction}
+              </p>
+            )}
           </div>
           <footer className="foot">
             <p
@@ -686,7 +692,7 @@ export function Quiz({
                   {current.correct ? (
                     'Right'
                   ) : q.kind === 'text' ? (
-                    'Wrong, it’s ' + answerText(q)
+                    correction
                   ) : (
                     <>
                       Wrong

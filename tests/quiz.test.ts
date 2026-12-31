@@ -276,11 +276,30 @@ it('takes letters, lists and words with other separators, and nothing in another
     ['x=2 ,y =1', 'x = 2, y = 1'],
     ['Risk assessment', 'risk-assessment'],
     ['Schrodinger', 'Schrödinger'],
+    ['vapor pressure', 'Vapour pressure'],
+    ['Digitization', 'digitisation'],
+    ['Auto-regressive', 'autoregressive'],
+    ['Miranda v. Arizona', 'Miranda v Arizona'],
+    ['0.1-10', '0.1 - 10'],
+    ['[2, 1, 0]', '[2, 1, 0].'],
+    ['B', 'b. 10 N'],
+    ['B', 'Option B'],
+    ['zero', '0'],
+    ['1', 'one'],
+    ['infinity', '∞'],
+    ['infinity', 'infinite'],
   ] as const)
     expect(check(value, typed)).toBe(true);
   for (const [value, typed] of [
     ['B', 'c)'],
     ['TFTFT', 'T, F, T, T, F'],
+    ['B', 'c. 10 N'],
+    ['B', 'b12'],
+    ['0.1-10', '0.110'],
+    ['20 7 5', '2075'],
+    ['zero', '1'],
+    ['1', 'two'],
+    ['infinity', '1000'],
     ['CD', 'D, C'],
     ['CD', 'C'],
     ['1,2,4,3', '1 2 3 4'],
@@ -383,6 +402,14 @@ it('takes an answer in any usual form of the unit or power of ten', () => {
   for (const typed of ['50 m^2', '50 m2', '50 m²'])
     expect(check('Find the area (in square meters).', 50, typed)).toBe(true);
   expect(check('Find cut-off frequency (in GHz).', 3.5, '3.5 gigahertz')).toBe(true);
+  for (const typed of ['60 km/h', '60 km per hour', '60 kilometres per hour', '60.'])
+    expect(check('Find the speed (in km/h).', 60, typed)).toBe(true);
+  expect(check('Find the speed (in km/h).', 60, '60 metres per second')).toBe(false);
+  expect(check('The slot angle is ______degree.', 10, '10 degrees')).toBe(true);
+  expect(check('The flow (in $\\frac{\\text{m}^{2}}{\\text{s}}$) is', 6, '6 m^2/s')).toBe(true);
+  expect(check('Find the pressure (in mm of Hg).', 630, '630 mm of Hg')).toBe(true);
+  expect(check('How many roots does it have?', 4, 'Four')).toBe(true);
+  expect(check('How many roots does it have?', 4, 'five')).toBe(false);
   const bField = 'Find the magnetic flux density. (Answer in the order of $10^{-7}$ Tesla).';
   for (const typed of ['2083', '2083 x 10^-7', '2083e-7', '2083e-7 T', '2083 T'])
     expect(check(bField, 2083, typed)).toBe(true);
