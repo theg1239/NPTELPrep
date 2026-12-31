@@ -1879,9 +1879,17 @@ th {
   white-space: nowrap;
   text-align: left;
 }
+/* A heading takes a second line before the last column is cut off. */
 th {
   font-weight: 600;
   vertical-align: bottom;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+@media (max-width: 599px) {
+  :is(td, th):not(:last-child) {
+    padding-right: 10px;
+  }
 }
 :is(td, th):last-child {
   padding-right: 0;
