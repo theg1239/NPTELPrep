@@ -3405,6 +3405,13 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
 }
 
+/* The keyboard is open. The tabs would sit on it and hide what the search found. */
+@media (min-width: 14.81em) and (max-width: 539px) and (max-height: 500px) {
+  .hasnav:has([type='search']:focus) .tabs {
+    display: none;
+  }
+}
+
 /* Only words too long for the line get a hyphen. */
 @supports (hyphenate-limit-chars: 13) {
   @media (max-width: 14.8em) {
