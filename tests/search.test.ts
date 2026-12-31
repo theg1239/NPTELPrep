@@ -95,6 +95,27 @@ it('matches courses with "&" when searched with "and"', () => {
   expect(searchCatalog(sample, 'Project Planning & Control')[0]?.code).toBe('105106149');
 });
 
+it('matches mid-title Roman numerals when searched with digits without rewriting leading "I"', () => {
+  const sample = [
+    {
+      ...courses[0],
+      code: '105105185',
+      name: 'Geotechnical Engineering II Foundation Engineering',
+    },
+    { ...courses[0], code: '111106163', name: 'Probability – II With Examples Using R' },
+    {
+      ...courses[0],
+      code: '124107159',
+      name: 'Engineering/Architectural Graphics - Part II - Isometric and Axonometric Drawings',
+    },
+    { ...courses[0], code: '202106343', name: 'I Think Biology' },
+  ];
+  expect(searchCatalog(sample, 'geotechnical engineering 2')[0]?.code).toBe('105105185');
+  expect(searchCatalog(sample, 'probability 2 with examples using r')[0]?.code).toBe('111106163');
+  expect(searchCatalog(sample, 'architectural graphics part 2')[0]?.code).toBe('124107159');
+  expect(searchCatalog(sample, '1 think biology')).toEqual([]);
+});
+
 const files = indexQuestions(courses, () => 'v1');
 const store = {
   read: async (key: string): Promise<unknown> => {

@@ -406,13 +406,19 @@ function searchText(c: Listing): SearchText {
     tagged = instituteTag.exec(full)?.[0] ?? '',
     title = tagged ? full.slice(0, full.length - tagged.length) : full,
     named = stemText(words(title)),
-    part = parts.get(/ (i{1,3}|iv)$/.exec(named)?.[1] ?? ''),
-    name = part ? named + ' ' + part : named,
+    digits = [
+      ...new Set(
+        [...named.matchAll(/ (i{1,3}|iv)(?= |$)/g)]
+          .map(match => parts.get(match[1] ?? '') ?? '')
+          .filter(Boolean)
+      ),
+    ],
+    name = digits.length ? named + ' ' + digits.join(' ') : named,
     core =
-      (title.includes('(') ? stemText(words(title.replace(/\([^)]*\)/g, ' '))) : name)
+      (title.includes('(') ? stemText(words(title.replace(/\([^)]*\)/g, ' '))) : named)
         .replace(opening, '')
         .replace(partNumber, '')
-        .replace(partNumber, '') || name,
+        .replace(partNumber, '') || named,
     teacher = teacherText(c.professor ?? ''),
     institute = [instituteText(c.institute ?? ''), tagged && instituteText(tagged)]
       .filter(Boolean)
