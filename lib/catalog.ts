@@ -124,11 +124,24 @@ export function teacherCredit(credit: string) {
       word => word.charAt(0).toUpperCase() + word.slice(1)
     );
 }
+const instituteAliases = new Map([
+  ['IIITB', 'IIIT Bangalore'],
+  ['NLSIU', 'National Law School of India University'],
+  ['IIT(BHU) Varanasi', 'IIT (BHU) Varanasi'],
+  ['IIT Bhubaneshwar', 'IIT Bhubaneswar'],
+  ['IIT-ISM', 'IIT-ISM Dhanbad'],
+  ['Homi Bhabha National Institute (HBNI)', 'Homi Bhabha National Institute'],
+  ['Visva Bharati University', 'Visva Bharati University, Santiniketan'],
+]);
+export function instituteName(credit: string | null | undefined) {
+  const trimmed = credit?.trim() ?? '';
+  return instituteAliases.get(trimmed) ?? trimmed;
+}
 export function people(c: Listing) {
   const professor = teacherCredit(c.professor ?? '');
   return [
     professor.split(',').length > 2 ? professor.split(',')[0] + ' and others' : professor,
-    c.institute,
+    instituteName(c.institute),
   ]
     .filter(Boolean)
     .join(', ');

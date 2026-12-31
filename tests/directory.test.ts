@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { people } from '@/lib/catalog';
 import { bySubject, institutes, professors, courseLinks, relatedCourses } from '@/lib/directory';
 import { courses } from './fixtures';
 
@@ -18,6 +19,12 @@ it('merges known institute spellings, counts by subject and skips short lists', 
     ['Computer Science', 2],
     ['Mathematics', 1],
   ]);
+  expect(people({ ...courses[0], professor: 'Prof. A Rao', institute: 'IIT Bhubaneshwar' })).toBe(
+    'Prof. A Rao, IIT Bhubaneswar'
+  );
+  expect(people({ ...courses[0], professor: 'Prof. A Rao', institute: 'IIITB' })).toBe(
+    'Prof. A Rao, IIIT Bangalore'
+  );
 });
 
 it('does not guess which institute owns a colliding address', () => {

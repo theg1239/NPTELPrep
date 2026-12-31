@@ -1,18 +1,8 @@
-import { clean, teacherCredit, type Listing } from './catalog';
+import { clean, instituteName, teacherCredit, type Listing } from './catalog';
 import { subjectOf, subjects } from './subjects';
 
 /** Fewer courses than this is too short a list for a page of its own. */
 const enough = 3;
-
-const aliases = new Map([
-  ['IIITB', 'IIIT Bangalore'],
-  ['NLSIU', 'National Law School of India University'],
-  ['IIT(BHU) Varanasi', 'IIT (BHU) Varanasi'],
-  ['IIT Bhubaneshwar', 'IIT Bhubaneswar'],
-  ['IIT-ISM', 'IIT-ISM Dhanbad'],
-  ['Homi Bhabha National Institute (HBNI)', 'Homi Bhabha National Institute'],
-  ['Visva Bharati University', 'Visva Bharati University, Santiniketan'],
-]);
 
 // These catalog credits combine institutions without a consistent separator.
 const shared = new Set([
@@ -68,7 +58,7 @@ export function institutes(courses: Listing[]) {
   for (const course of courses) {
     const credit = course.institute?.trim();
     if (!credit || shared.has(credit) || /[&·/]/.test(credit)) continue;
-    const name = aliases.get(credit) ?? credit;
+    const name = instituteName(credit);
     const slug = slugify(name);
     if (!slug) continue;
     const group = groups.get(slug);
