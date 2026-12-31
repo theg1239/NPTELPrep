@@ -243,8 +243,14 @@ export function restoreAttempt<Q extends QuizQuestion>(
   const current: unknown = globalThis.history?.state?.quizAttempt;
   const page =
     typeof current === 'string' ? readStorage('quiz_' + current, 'sessionStorage') : current;
+  const local = record(page) && page['key'] === key ? page : undefined;
+  const shared = key ? snapshots().find(s => s['key'] === key) : undefined;
   let saved =
-    record(page) && page['key'] === key ? page : key && snapshots().find(s => s['key'] === key);
+    local &&
+    (!shared ||
+      (count(local['saved']) && (!count(shared['saved']) || local['saved'] > shared['saved'])))
+      ? local
+      : shared;
   if (saved && !key && sharedKey && saved['mode'] === 'mistakes') {
     const shared = snapshots().find(s => s['key'] === sharedKey);
     if (
@@ -325,7 +331,13 @@ export function watchAttempt<Q extends QuizQuestion>(
   initial: Attempt<Q>,
   update: (state: Attempt<Q>) => void
 ) {
+  const entryOf = () => {
+    const entry = snapshots().find(s => s['key'] === key);
+    return entry ? JSON.stringify(entry) : undefined;
+  };
+  let last = entryOf();
   function refresh() {
+    last = entryOf();
     const fresh =
       initial.phase.kind === 'exam'
         ? {
@@ -337,7 +349,9 @@ export function watchAttempt<Q extends QuizQuestion>(
     if (saved) update(saved);
   }
   function changed(event: StorageEvent) {
-    if (event.key === storageKey && snapshots()[0]?.['key'] === key) refresh();
+    if (event.key !== storageKey) return;
+    const next = entryOf();
+    if (next !== undefined && next !== last) refresh();
   }
   function shown(event: PageTransitionEvent) {
     if (event.persisted) refresh();

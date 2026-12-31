@@ -214,6 +214,46 @@ it('updates an open exam when another tab answers or submits the same attempt', 
   expect(update).toHaveBeenCalledTimes(2);
 });
 
+it('catches cross-tab attempt updates even after another quiz is saved on top and prefers newer shared snapshots', () => {
+  const saved = new Map<string, string>();
+  const tabSaved = new Map<string, string>();
+  let full = true;
+  vi.stubGlobal('localStorage', {
+    getItem: saved.get.bind(saved),
+    setItem(k: string, v: string) {
+      if (full) throw new DOMException('Full', 'QuotaExceededError');
+      saved.set(k, v);
+    },
+  });
+  vi.stubGlobal('sessionStorage', {
+    getItem: tabSaved.get.bind(tabSaved),
+    setItem: tabSaved.set.bind(tabSaved),
+  });
+  tabHistory();
+  const tab = new EventTarget();
+  vi.stubGlobal('window', tab);
+
+  const exam = start(questions, 'exam', 100);
+  const first = advance(exam, { type: 'pick', index: 0 }, 101);
+  vi.spyOn(Date, 'now').mockReturnValue(1000);
+  // Storage is full: falls back to sessionStorage + history.state.
+  expect(saveAttempt('a', first)).toBe(false);
+  const update = vi.fn();
+  const stop = watchAttempt('a', exam, update);
+
+  // Storage frees up; another tab finishes attempt 'a' and then starts attempt 'b'.
+  full = false;
+  const finished = advance(first, { type: 'finish' }, 102);
+  vi.spyOn(Date, 'now').mockReturnValue(2000);
+  saveAttempt('a', finished);
+  saveAttempt('b', exam);
+  tab.dispatchEvent(Object.assign(new Event('storage'), { key: 'quizAttempts' }));
+  expect(update).toHaveBeenCalledWith(finished);
+  expect(restoreAttempt('a', exam)).toEqual(finished);
+  stop();
+  vi.restoreAllMocks();
+});
+
 it('keeps the fresh deadline when another tab restarts an exam later', () => {
   const saved = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
