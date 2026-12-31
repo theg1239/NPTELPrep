@@ -624,7 +624,7 @@ pre {
   padding: 10px 12px;
 }
 /* Choices often differ only at the end of a line of code, so it must all show. */
-:is(.opt, .co) pre {
+:is(.opt, .ro, .co, .was) pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
