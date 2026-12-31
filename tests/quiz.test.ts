@@ -363,6 +363,41 @@ it('takes an answer in any usual form of the unit or power of ten', () => {
   const split = 'With 90 % ortho-xylene in the bottom, find the split fraction (in a decimal).';
   expect(check(split, 0.47, '47%')).toBe(true);
   expect(check(split, 0.47, '0.47%')).toBe(false);
+  for (const typed of ['–320', '—320', '‒320', '‐320', '‑320', '−320'])
+    expect(check('Find moment (in kN m).', -320, typed)).toBe(true);
+  for (const typed of [
+    '3.6e-10',
+    '3.6e–10',
+    '3.6 e-10',
+    '3.6e -10',
+    '3.6 x 10^-10',
+    '3.6 × 10^–10',
+    '3.6×10⁻¹⁰',
+    '3.6 × 10^⁻¹⁰',
+  ])
+    expect(check('Find wavelength.', 3.6e-10, typed)).toBe(true);
+  for (const typed of ['High–Pass Filter', 'High—Pass Filter', 'high pass filter'])
+    expect(check('Name the filter.', 'High-Pass Filter', typed)).toBe(true);
+  for (const typed of ['1,239,362', '1,239,362 mm^3', '1,239,362 mm3', '1239362 mm³'])
+    expect(check('What is the rotor volume (in cubic mm)?', 1239362, typed)).toBe(true);
+  for (const typed of ['50 m^2', '50 m2', '50 m²'])
+    expect(check('Find the area (in square meters).', 50, typed)).toBe(true);
+  expect(check('Find cut-off frequency (in GHz).', 3.5, '3.5 gigahertz')).toBe(true);
+  const bField = 'Find the magnetic flux density. (Answer in the order of $10^{-7}$ Tesla).';
+  for (const typed of ['2083', '2083 x 10^-7', '2083e-7', '2083e-7 T', '2083 T'])
+    expect(check(bField, 2083, typed)).toBe(true);
+  expect(
+    answerText({
+      kind: 'text',
+      number: 1,
+      text: 'Find phase.',
+      answers: [
+        { type: 'text', value: 'mπ' },
+        { type: 'text', value: 'm*pi' },
+        { type: 'text', value: 'mπ' },
+      ],
+    })
+  ).toBe('mπ or m*pi');
 });
 
 it('knows a question that leans on another one from a question that quotes itself', () => {

@@ -29,7 +29,7 @@ import type { QuestionView } from '@/lib/question-view';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
 import { scrolls, Segments } from './controls';
-import { Back, Note, Report, Solution } from './question';
+import { Back, eitherNote, Note, Report, Solution } from './question';
 import { Toast } from './sheet';
 type Item = QuestionView & { week: number };
 type State = Attempt<Item>;
@@ -509,6 +509,7 @@ export function Quiz({
           : 'Quiz';
   const answersPage = '/courses/' + code + '/week/' + q.week + '/answers';
   const hint = q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text);
+  const statusNote = [eitherNote(q), q.noteWords].filter(Boolean).join(' ');
   return (
     <main
       className={ended ? 'quiz end' : 'quiz play'}
@@ -662,14 +663,19 @@ export function Quiz({
                 <span className="late">Loading…</span>
               ) : !checked ? (
                 ''
-              ) : current.correct ? (
-                'Right'
-              ) : q.kind === 'text' ? (
-                'Wrong, it’s ' + answerText(q)
               ) : (
                 <>
-                  Wrong
-                  <span className="sr">. Right answer: {q.right}</span>
+                  {current.correct ? (
+                    'Right'
+                  ) : q.kind === 'text' ? (
+                    'Wrong, it’s ' + answerText(q)
+                  ) : (
+                    <>
+                      Wrong
+                      <span className="sr">. Right answer: {q.right}</span>
+                    </>
+                  )}
+                  {statusNote && <span className="sr">. Note: {statusNote}</span>}
                 </>
               )}
             </p>

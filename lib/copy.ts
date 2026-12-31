@@ -19,7 +19,7 @@ function write(node: Node, html: boolean): string {
   if (node instanceof Element) {
     const name = node.localName;
     if (name === 'math') return html ? lineMathHtml(node.outerHTML) : lineMath(node.outerHTML);
-    if (node.matches('svg,button,select,.sr:not(.was .sr)')) return '';
+    if (node.matches('svg,button,select,.later,.sr:not(.was .sr):not(.note .sr)')) return '';
     if (name === 'br') return html ? '<br>' : '\n';
     if (node instanceof HTMLImageElement)
       return html
@@ -73,7 +73,7 @@ export function copySelection(event: CopyEvent) {
   if (first) range.setStartBefore(first);
   if (last) range.setEndAfter(last);
   const part = range.cloneContents();
-  if (!part.querySelector('math,sub,sup,.ro,[data-label],.sr')) return;
+  if (!part.querySelector('math,sub,sup,.ro,[data-label],.sr,.later')) return;
   const text = write(part, false)
     .replace(/\s*[\ue010\ue011][\ue010\ue011\n]*/g, gap => (gap.includes(between) ? '\n\n' : '\n'))
     .replace(/[ \t]+\n/g, '\n');

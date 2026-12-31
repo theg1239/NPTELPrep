@@ -72,8 +72,11 @@ it('says why the answer differs from the official key, after the answer', () => 
     note: 'NPTEL’s key says B, but MongoDB stores documents, not tables.',
   });
   const markup = renderToStaticMarkup(<Solution q={q} />);
+  expect(markup).toContain('<span class="sr">Note: </span>');
   expect(markup.indexOf('stores documents')).toBeGreaterThan(markup.indexOf('NoSQL'));
-  expect(renderToStaticMarkup(<Note q={q} hidden />)).toContain('note later');
+  const hidden = renderToStaticMarkup(<Note q={q} hidden />);
+  expect(hidden).toContain('note later');
+  expect(hidden).toContain('aria-hidden="true"');
   expect(
     renderToStaticMarkup(
       <Solution
@@ -86,4 +89,34 @@ it('says why the answer differs from the official key, after the answer', () => 
       />
     )
   ).not.toContain('class="note"');
+});
+
+it('tells the student when a single-choice question accepts more than one option', () => {
+  const base = {
+    kind: 'choice' as const,
+    multiple: false,
+    number: 1,
+    text: 'Which equals 1/3?',
+    options: [
+      { label: 'A', text: '1/3' },
+      { label: 'B', text: '2/6' },
+      { label: 'C', text: '1/2' },
+    ],
+    answers: ['A', 'B'],
+  };
+  const either = presentQuestion(base);
+  const markup = renderToStaticMarkup(<Solution q={either} />);
+  expect(markup).toContain('More than one option is right; any one counts.');
+  expect(renderToStaticMarkup(<Note q={either} hidden />)).toContain('note later');
+
+  const withNote = presentQuestion({
+    ...base,
+    note: '2/6 and 1/3 are the same.',
+  });
+  expect(renderToStaticMarkup(<Solution q={withNote} />)).toContain(
+    'More than one option is right; any one counts. 2/6 and 1/3 are the same.'
+  );
+
+  const multi = presentQuestion({ ...base, multiple: true });
+  expect(renderToStaticMarkup(<Solution q={multi} />)).not.toContain('any one counts');
 });

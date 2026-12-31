@@ -30,7 +30,8 @@ class FakeElement extends FakeNode {
   matches(selector: string): boolean {
     return selector.split(',').some(part => {
       const s = part.trim();
-      if (s === '.sr:not(.was .sr)') return this.classes.includes('sr') && !this.closest('.was');
+      if (s === '.sr:not(.was .sr):not(.note .sr)')
+        return this.classes.includes('sr') && !this.closest('.was') && !this.closest('.note');
       if (s.startsWith('.')) return this.classes.includes(s.slice(1));
       if (s === '[data-label]') return 'label' in this.dataset;
       return this.localName === s;
@@ -189,6 +190,36 @@ it('keeps the space after Right answer when copying a quiz result item, and stri
     el('span', {}, el('span', { classes: ['sr'] }, 'Right answer: '), '85')
   );
   expect(runCopy(answerOnly).plain).toBe('85');
+});
+
+it('omits hidden quiz notes and labels visible notes when copying a question', () => {
+  const unanswered = frag(
+    el('div', { classes: ['t'] }, 'What is 2 + 2?'),
+    el(
+      'div',
+      { classes: ['note', 'later'] },
+      el('span', { classes: ['sr'] }, 'Note: '),
+      'The answer is 4.'
+    )
+  );
+  const copiedUnanswered = runCopy(unanswered);
+  expect(copiedUnanswered.prevented).toBe(true);
+  expect(copiedUnanswered.plain).toBe('What is 2 + 2?');
+  expect(copiedUnanswered.html).not.toContain('answer is 4');
+
+  const answered = frag(
+    el('div', { classes: ['t'] }, 'What is 2 + 2?'),
+    el(
+      'div',
+      { classes: ['note'] },
+      el('span', { classes: ['sr'] }, 'Note: '),
+      'NPTEL’s key says 5.'
+    )
+  );
+  expect(runCopy(answered).plain).toBe('What is 2 + 2?\nNote: NPTEL’s key says 5.');
+
+  const noteOnly = frag(el('span', { classes: ['sr'] }, 'Note: '), 'NPTEL’s key says 5.');
+  expect(runCopy(noteOnly).plain).toBe('NPTEL’s key says 5.');
 });
 
 it('leaves plain selections to the browser', () => {
