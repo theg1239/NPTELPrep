@@ -2444,7 +2444,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     visibility: visible;
   }
 }
-[data-script-error] .script-error {
+:is([data-script-error], [data-late]) .script-error {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2454,6 +2454,19 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 }
 .script-error .btn {
   flex: none;
+}
+/* By now the page is being read, so nothing in it may move. */
+[data-late]:not([data-script-error]) .script-error {
+  position: fixed;
+  z-index: 6;
+  inset: auto 0 0;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+@media (max-width: 599px) {
+  [data-late]:not([data-script-error]) :has(> .hasnav) > .script-error {
+    bottom: calc(65px + env(safe-area-inset-bottom));
+    padding-bottom: 16px;
+  }
 }
 .play[aria-busy='true'] button {
   cursor: wait;

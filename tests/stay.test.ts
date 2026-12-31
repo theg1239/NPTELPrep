@@ -175,6 +175,11 @@ it('loads the page again, once, when the router puts its own error page there', 
       }
       observe() {}
     },
+    PerformanceObserver: class {
+      observe() {}
+    },
+    setTimeout: () => 0,
+    clearTimeout,
     setInterval: () => 0,
     clearInterval,
   });
@@ -207,10 +212,14 @@ it('does not show a stalled-page error once the HTML has arrived while scripts a
       MutationObserver: class {
         observe() {}
       },
+      PerformanceObserver: class {
+        observe() {}
+      },
       location: { origin: 'https://nptelprep.in', reload: vi.fn() },
       setInterval,
       clearInterval,
       setTimeout,
+      clearTimeout,
     });
     // Document finishes streaming (offline toast + RSC done) before slow module scripts finish.
     offline = true;
@@ -240,13 +249,64 @@ it('still shows a stalled-page error when the HTML stops growing before finishin
       MutationObserver: class {
         observe() {}
       },
+      PerformanceObserver: class {
+        observe() {}
+      },
       location: { origin: 'https://nptelprep.in', reload: vi.fn() },
       setInterval,
       clearInterval,
       setTimeout,
+      clearTimeout,
     });
     vi.advanceTimersByTime(12_000);
     expect('scriptError' in dataset).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('offers to load the page again when a script gets no answer, until it comes after all', () => {
+  vi.useFakeTimers();
+  try {
+    const dataset: Record<string, string> = {};
+    const win = new EventTarget();
+    let arrive = () => {};
+    runInNewContext(retry, {
+      self: {},
+      document: Object.assign(new EventTarget(), {
+        documentElement: { dataset, id: '' },
+        getElementsByTagName: () => ({ length: 50 }),
+        getElementById: () => ({}),
+      }),
+      addEventListener: win.addEventListener.bind(win),
+      MutationObserver: class {
+        observe() {}
+      },
+      PerformanceObserver: class {
+        constructor(callback: () => void) {
+          arrive = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+      location: { origin: 'https://nptelprep.in', reload: vi.fn() },
+      setInterval,
+      clearInterval,
+      setTimeout,
+      clearTimeout,
+    });
+    // A slow connection that still brings something is left alone.
+    for (let i = 0; i < 5; i++) {
+      vi.advanceTimersByTime(15_000);
+      arrive();
+    }
+    expect('late' in dataset).toBe(false);
+    vi.advanceTimersByTime(21_000);
+    expect('late' in dataset).toBe(true);
+    win.dispatchEvent(new Event('hydrated'));
+    expect('late' in dataset).toBe(false);
+    vi.advanceTimersByTime(60_000);
+    expect('late' in dataset).toBe(false);
   } finally {
     vi.useRealTimers();
   }

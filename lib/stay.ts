@@ -60,7 +60,9 @@ export const stay = `{
 /**
  * A failed entry script, or a page cut off half way, cannot reach the React error boundary. Chrome
  * leaves a cut off page loading for good, so one that stops growing before the body ends counts as
- * well — but once the document has arrived, slow module scripts must not show a false error.
+ * well — but once the document has arrived, slow module scripts must not show a false error. A script
+ * can also get no answer and no error. When nothing at all has arrived for a while, the page offers
+ * to load again, and stops offering it if the script comes after all.
  */
 export const retry = `{
   const data=document.documentElement.dataset;
@@ -87,6 +89,19 @@ export const retry = `{
     if(!arrived())broken();
     else if(stalled)delete data.scriptError
   });
+  let late;
+  const wait=()=>{
+    clearTimeout(late);
+    late=setTimeout(()=>{if(!('scriptError' in data))data.late=''},20000)
+  };
+  const arrivals=new PerformanceObserver(wait);
+  arrivals.observe({type:'resource'});
+  wait();
+  addEventListener('hydrated',()=>{
+    arrivals.disconnect();
+    clearTimeout(late);
+    delete data.late
+  },{once:true});
   // On the window, as React holds back clicks on a page it is still waiting for.
   addEventListener('click',e=>{if(e.target.id==='retry-script')location.reload()},true);
   // A script the page asks for later can fail, or the next page can be cut off. The router then puts
