@@ -790,7 +790,7 @@ sub {
   }
   .subs {
     gap: 2px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(50% - 2px, 8.6rem), 1fr));
   }
   .subs :is(button, a) {
     gap: 10px;
@@ -2231,6 +2231,11 @@ main {
     max-width: 100%;
     padding-block: 0.2em;
     overflow: auto hidden;
+    scrollbar-width: thin;
+  }
+}
+@media (max-width: 599px) and (pointer: coarse) {
+  .math.long {
     scrollbar-width: none;
   }
 }
@@ -2860,6 +2865,19 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
 }
 @media (min-width: 540px) and (max-width: 999px) and (max-height: 360px) {
+  .home h1 {
+    margin-bottom: 6px;
+  }
+  .home .subjects ul,
+  .home .shelves + .btn {
+    margin-top: 6px;
+  }
+  .home .shelves + .btn {
+    min-height: 44px;
+  }
+  .home ~ .site {
+    padding-bottom: 2px;
+  }
   .home .subjects li:nth-child(n + 5) {
     display: none;
   }
@@ -2963,7 +2981,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 24px;
-    align-items: center;
+    align-items: start;
   }
   .cards .co {
     margin-top: 0;
@@ -2974,13 +2992,15 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     flex-basis: auto;
     max-height: none;
   }
-  .player :is(video, iframe) {
-    width: min(100%, calc((100dvh - 64px) * 16 / 9));
+  .player :is(video, iframe, .unplayable) {
+    width: min(100%, calc((100dvh - 104px) * 16 / 9));
   }
 }
 
-/* A desktop zoomed to 400%. Phones stay taller than this, even with the keyboard open. */
-@media (max-width: 539px) and (max-height: 300px) {
+/* A desktop zoomed to 400%, a sideways phone, or large text where four fixed tabs would wrap onto two rows. */
+@media (max-width: 599px) and (max-height: 300px),
+  (min-width: 540px) and (max-width: 599px) and (max-height: 500px),
+  (max-width: 599px) and (max-width: 14.8em) {
   .hasnav {
     padding-bottom: 24px;
   }
@@ -2994,6 +3014,8 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     padding: 4px 0 8px;
     margin: 0 0 16px;
   }
+}
+@media (max-width: 599px) and (max-height: 300px) {
   .foot {
     position: static;
   }
@@ -3207,5 +3229,14 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   .pics.stack,
   .play .opts.pics.stack {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 1280px) {
+  .pair:has(.pics.stack) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px 0;
+  }
+  .pair:has(.pics.stack) > .t {
+    max-width: 720px;
   }
 }
