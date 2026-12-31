@@ -11,6 +11,7 @@ import handler from 'vinext/server/app-router-entry';
 import { lifetime, RequestLifetime } from './lifetime';
 
 declare const __WORKER_BUILD_ID__: string;
+const sharedPage = 'public, max-age=0, s-maxage=3600';
 const quizPage = /^\/courses\/\d{9}\/quiz\/?$/;
 
 // Resolve R2 before vinext flushes its loading boundary and commits the HTTP status.
@@ -150,7 +151,13 @@ const worker = {
     const edge = key ? await caches.open('pages-' + __WORKER_BUILD_ID__) : null;
     if (edge && key) {
       const hit = await edge.match(key);
-      if (hit) return hit;
+      if (hit) {
+        // Cloudflare writes the zone's four hours into what it kept, and a browser would then show
+        // an old page for that long.
+        const page = new Response(hit.body, hit);
+        page.headers.set('Cache-Control', sharedPage);
+        return page;
+      }
     }
     const scope = new RequestLifetime(
       request.headers.get('cf-connecting-ip') ?? 'unknown',
@@ -212,11 +219,7 @@ const worker = {
           quizPage.test(url.pathname);
         headers.set(
           'Cache-Control',
-          shared
-            ? 'public, max-age=0, s-maxage=3600'
-            : quiz
-              ? 'private, max-age=0'
-              : 'private, no-store'
+          shared ? sharedPage : quiz ? 'private, max-age=0' : 'private, no-store'
         );
         // The test address must not compete with nptelprep.in in search results.
         if (url.hostname.endsWith('.workers.dev')) headers.set('X-Robots-Tag', 'noindex');

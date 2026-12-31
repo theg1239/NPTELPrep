@@ -84,7 +84,12 @@ it('never writes or replays a signed-in render through the Worker cache', async 
   expect((await visit('_ga=one', '?utm_source=abc&gclid=xyz')).text).toBe('anonymous');
   expect(put).toHaveBeenCalledTimes(1);
   expect((await visit(signed)).text).toBe(signed);
-  expect((await visit('_ga=two', '?fbclid=test')).text).toBe('anonymous');
+  // What Cloudflare makes of the header in a page it kept.
+  cached.get('https://example.test/')?.headers.set('cache-control', 'public, max-age=14400');
+  expect(await visit('_ga=two', '?fbclid=test')).toEqual({
+    text: 'anonymous',
+    policy: 'public, max-age=0, s-maxage=3600',
+  });
   expect((await visit('', '?utm_medium=x&week=2')).policy).toBe('private, no-store');
   expect((await visit(signed, '?fbclid=abc')).text).toBe(signed);
   expect(match.mock.calls).toEqual([['https://example.test/'], ['https://example.test/']]);
