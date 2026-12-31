@@ -148,6 +148,27 @@ it('spaces a leading minus as a sign and boxes only a formula that may not fit',
   expect(html('$' + 'a + '.repeat(40) + 'b$')).toContain('math wide');
 });
 
+it('lets a line end between the equations of a long list, and nowhere else', () => {
+  const formulas = (text: string) =>
+    renderToStaticMarkup(<>{courseText(text)}</>)
+      .split('</span> <span')
+      .map(part => part.replace(/<[^>]*>/g, '').replace(/^ class="[^"]*">/, ''));
+  expect(
+    formulas('$V_1 = 2137.579\\text{ m/s}, \\quad V_2 = 2350.87\\text{ m/s}; V_3 = -1$')
+  ).toEqual(['V1=2137.579\u00a0m/s,', 'V2=2350.87\u00a0m/s;', 'V3=−1']);
+  for (const whole of [
+    '$x = 1, y = 2$',
+    '$x_1 + x_2 + x_3 + x_4 = 10,000,000$',
+    '$x_n = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12$',
+    '$\\{ (x, y) : x + y = 100000, x - y = 200000 \\}$',
+    '$f(x) = \\begin{cases} 100000, & x = 0 \\\\ 200000, & x = 1 \\end{cases}$',
+    '$\\left. P(x = 100000, y = 200000) \\right|_{a = 1, b = 2}$',
+    '$\\forall x \\ y \\ z \\ w, x + y + z + w = 100000$',
+    '$\\rm x = 10000000, y = 20000000$',
+  ])
+    expect(formulas(whole)).toHaveLength(1);
+});
+
 it('keeps the punctuation beside a formula in its box, so that it cannot wrap alone', () => {
   const html = (text: string) =>
     renderToStaticMarkup(<>{courseText(text)}</>)

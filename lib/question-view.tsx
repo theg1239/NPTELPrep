@@ -153,12 +153,67 @@ function named(math: string) {
     .replace('<math', () => '<math aria-label="' + label + '"');
 }
 
+const relation =
+  /[=<>]|\\(?:[lg]eq?|[lg]eqslant|[lg]t|neq?|approx|equiv|sim(?:eq)?|cong|propto|in|to|[rR]ightarrow)(?![A-Za-z])/;
+// These act on everything that follows them or on both sides of them.
+const reaching =
+  /\\(?:over|atop|choose|color|rm|bf|it|sf|tt|cal|(?:display|text|script)style)(?![A-Za-z])/;
+const token =
+  /\\(left|right)(?![A-Za-z])\s*(?:\\[A-Za-z]+|\\?.)|\\(begin|end)(?![A-Za-z])|\\([{}])|\\(?:[A-Za-z]+|.)|[{}()[\],;]/g;
+
+/** The equations of a list such as a = 1, b = 2. In 1,000 or x = 1, 2 or f(a = 1, b) no comma ends one. */
+function equations(source: string) {
+  const list: string[] = [];
+  let depth = 0;
+  let start = 0;
+  let last: number | undefined;
+  const cut = (end: number) => {
+    if (
+      last === undefined ||
+      !relation.test(source.slice(start, last)) ||
+      !relation.test(source.slice(last, end))
+    )
+      return;
+    list.push(source.slice(start, last));
+    start = last;
+  };
+  for (const match of source.matchAll(token)) {
+    const sign = match[1] ?? match[2] ?? match[3] ?? match[0];
+    if (/^(?:left|begin|[{([])$/.test(sign)) depth++;
+    else if (/^(?:right|end|[})\]])$/.test(sign)) depth--;
+    else if (depth === 0 && /^[,;]$/.test(match[0])) {
+      cut(match.index);
+      last = match.index + 1;
+    }
+    if (depth < 0) return [];
+  }
+  cut(source.length);
+  return depth || reaching.test(source) ? [] : [...list, source.slice(start)];
+}
+
+// A formula never wraps, so a long list of equations is drawn as one formula for each.
+function separated(text: string) {
+  return text.replace(formula, (whole: string, source: string | undefined) => {
+    const list = source ? equations(source) : [];
+    if (!source || list.length < 2) return whole;
+    try {
+      if (width(mathml(source)) === 'math') return whole;
+      const parts = list.map(part => part.replace(/^(?:\s|\\[,;: ]|\\q?quad(?![A-Za-z]))+/, ''));
+      parts.forEach(mathml);
+      return '$' + parts.join('$ $') + '$';
+    } catch {
+      return whole;
+    }
+  });
+}
+
 // Browsers break a line on either side of a formula, even before a full stop or between the K, the 2
 // and the O of K$_2$O. What touches a formula goes in its box, with the minus of -j$\omega$.
 const joinedBefore = /(?:(?<![^\s([{,=<≤≥])-)?[\p{L}\p{M}\p{N}()[\]“‘]*$/u;
 const joinedAfter = /^[\p{L}\p{M}\p{N}.,;:?!)\]’”%]*/u;
 
-function inline(text: string, plain = styled) {
+function inline(written: string, plain = styled) {
+  const text = separated(written);
   const parts: ReactNode[] = [];
   let start = 0;
   let box: { key: number; html: string; drawn: string } | undefined;
