@@ -276,13 +276,28 @@ export function untagged(text: string) {
   return text.replace(/<br\s*\/?>/gi, ' ').replace(/<\/?(?:sub|sup|i|u)>/g, '');
 }
 
+/** 1e-8 as 1 × 10⁻⁸. Numbers that are not too small or too large to write out stay as they are. */
+function written(value: number) {
+  const [mantissa, exponent] = String(value).split('e');
+  if (!exponent) return String(value);
+  const raised = exponent
+    .replace('+', '')
+    .replace('-', '⁻')
+    .replace(/\d/g, digit => '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt(Number(digit)));
+  return mantissa + '\u00a0×\u00a010' + raised;
+}
+
 export function answerText(question: Question) {
   if (question.kind === 'text') {
     // 0,4,5 and 0, 4, 5 are marked alike, so one of them is enough.
     const forms = new Map<string, string>();
     for (const a of question.answers) {
       const shown =
-        a.type === 'range' ? 'any number from ' + a.min + ' to ' + a.max : String(a.value);
+        a.type === 'range'
+          ? 'any number from ' + written(a.min) + ' to ' + written(a.max)
+          : a.type === 'number'
+            ? written(a.value)
+            : a.value;
       const form = a.type === 'text' ? word(shown) : shown;
       if (!forms.has(form)) forms.set(form, shown);
     }

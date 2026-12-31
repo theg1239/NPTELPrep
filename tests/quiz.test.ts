@@ -438,6 +438,25 @@ it('takes an answer in any usual form of the unit or power of ten', () => {
   ).toBe('0,4,5,3,6');
 });
 
+it('writes a very small or large answer as a power of ten, which can also be typed', () => {
+  const shown = (...answers: TypedAnswer[]) =>
+    answerText({ kind: 'text', number: 1, text: 'Find it.', answers });
+  expect(shown({ type: 'number', value: 1e-8 })).toBe('1\u00a0×\u00a010⁻⁸');
+  expect(shown({ type: 'number', value: -2.5e21 })).toBe('-2.5\u00a0×\u00a010²¹');
+  expect(shown({ type: 'range', min: 3.6e-10, max: 3.7e-10 })).toBe(
+    'any number from 3.6\u00a0×\u00a010⁻¹⁰ to 3.7\u00a0×\u00a010⁻¹⁰'
+  );
+  expect(shown({ type: 'number', value: 0.0001 })).toBe('0.0001');
+  const small = markable(
+    { kind: 'text', number: 1, text: 'Find it.', answers: [{ type: 'number', value: 1e-8 }] },
+    1
+  );
+  const right = (text: string) => grade(small, { selectedOptions: [], text });
+  for (const typed of ['1e-8', '1 × 10⁻⁸', '1 x 10^-8', '0.00000001'])
+    expect(right(typed)).toBe(true);
+  expect(right('1e-7')).toBe(false);
+});
+
 it('knows a question that leans on another one from a question that quotes itself', () => {
   const figures = [
     { key: 'figures/' + 'a'.repeat(64) + '.webp', width: 10, height: 10, alt: 'Circuit' },
