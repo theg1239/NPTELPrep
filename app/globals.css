@@ -2306,6 +2306,17 @@ math:has(mfrac) {
     scrollbar-width: none;
   }
 }
+/* With the text at 200% even a short formula can be wider than an option. */
+@media (max-width: 14.8em) {
+  .math {
+    display: inline-flex;
+    align-items: baseline;
+    max-width: 100%;
+    padding-block: 0.2em;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+}
 math .over {
   padding-top: 1px;
   border-top: 1px solid;
@@ -2340,8 +2351,15 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     animation: more linear both;
     animation-timeline: scroll(self inline);
   }
+  @media (max-width: 14.8em) {
+    .math {
+      animation: more linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
   /* Firefox measures some formulas a few pixels short, which is not worth a fade. */
   @supports (-moz-appearance: none) {
+    .math,
     .math:is(.wide, .long) {
       animation-timing-function: step-end;
       animation-range: -14px calc(100% - 14px);
@@ -3290,6 +3308,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .math,
   .math:is(.wide, .long),
   .overflow-x-auto,
   pre {
