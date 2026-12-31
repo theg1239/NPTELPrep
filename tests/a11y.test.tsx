@@ -71,6 +71,7 @@ import {
 import { Forum } from '@/app/courses/[course_code]/discussions/forum';
 import { Practice } from '@/app/courses/[course_code]/practice-grid';
 import { CoursePage } from '@/components/site';
+import { homeHashQuery, isHomeResetLink } from '@/components/home';
 import { TaskSheet } from '@/components/tasks';
 
 it('gives flashcards an h1 heading and pressed state on the card button', () => {
@@ -508,4 +509,18 @@ it('opens the task sheet with the chosen lecture before the rest of a long menu'
   );
   expect(html).toContain('<option value="l300" selected="">Lecture 300</option>');
   expect(html.match(/<option/g)).toHaveLength(2);
+});
+
+it('clears home search on bare home links and empty hashes while keeping #search focus', () => {
+  expect(homeHashQuery('#q=aircraft+design')).toEqual({ query: 'aircraft design' });
+  expect(homeHashQuery('')).toEqual({ query: '' });
+  expect(homeHashQuery('#search')).toEqual({ focus: true });
+  expect(isHomeResetLink('http://127.0.0.1:4183/', 'http://127.0.0.1:4183/#q=aircraft')).toBe(true);
+  expect(
+    isHomeResetLink('http://127.0.0.1:4183/#search', 'http://127.0.0.1:4183/#q=aircraft')
+  ).toBe(false);
+  expect(
+    isHomeResetLink('http://127.0.0.1:4183/courses', 'http://127.0.0.1:4183/#q=aircraft')
+  ).toBe(false);
+  expect(isHomeResetLink('https://example.org/', 'http://127.0.0.1:4183/#q=aircraft')).toBe(false);
 });
