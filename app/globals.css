@@ -810,7 +810,8 @@ sub {
   }
   .subs {
     gap: 2px;
-    grid-template-columns: repeat(auto-fill, minmax(max(50% - 2px, 8.6rem), 1fr));
+    /* Android apps can enlarge the text alone. Of all units only ch follows it. */
+    grid-template-columns: repeat(auto-fill, minmax(max(50% - 2px, 17ch), 1fr));
   }
   .subs :is(button, a) {
     gap: 10px;
@@ -2798,7 +2799,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     display: none;
   }
   .subjects ul {
-    grid-template-columns: repeat(auto-fill, minmax(max(50% - 8px, 8.6rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(50% - 8px, 17ch), 1fr));
     gap: 2px 0;
     margin-top: 20px;
   }
@@ -2874,7 +2875,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 }
 @media (min-width: 600px) and (max-width: 999px) {
   .subjects ul {
-    grid-template-columns: repeat(auto-fill, minmax(11.6rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(23ch, 1fr));
   }
 }
 @media (min-width: 1000px) {
