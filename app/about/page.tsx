@@ -9,7 +9,7 @@ import './about.css';
 export const metadata = page(
   '/about',
   'About NPTELPrep: free practice for NPTEL courses',
-  'Free practice with past NPTEL assignment questions. How wrong answers are corrected and how to report a mistake. Open source, and not run by NPTEL.'
+  'Free practice for NPTEL courses, with past assignment questions, answers, lecture videos and transcripts. No account needed. Open source, and not run by NPTEL.'
 );
 
 export default async function About() {
@@ -33,10 +33,6 @@ export default async function About() {
         />
         <div>
           <ul>
-            <li>
-              <Icon name="edit" color="h1" />
-              When NPTEL marks the wrong answer, we give the right one and tell you.
-            </li>
             <li>
               <Icon name="flag" color="h5" />
               Found a mistake? Press the flag next to the question.
