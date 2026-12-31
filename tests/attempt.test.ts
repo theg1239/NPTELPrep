@@ -214,6 +214,24 @@ it('updates an open exam when another tab answers or submits the same attempt', 
   expect(update).toHaveBeenCalledTimes(2);
 });
 
+it('keeps the fresh deadline when another tab restarts an exam later', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const tab = new EventTarget();
+  vi.stubGlobal('window', tab);
+  const startAt = Date.now() - 600_000;
+  const exam = start(questions.slice(0, 3), 'exam', startAt);
+  const update = vi.fn();
+  const stop = watchAttempt('a', exam, update);
+
+  const now = Date.now();
+  const restarted = start(questions.slice(0, 3), 'exam', now);
+  saveAttempt('a', restarted);
+  tab.dispatchEvent(Object.assign(new Event('storage'), { key: 'quizAttempts' }));
+  expect(update).toHaveBeenCalledWith(restarted);
+  stop();
+});
+
 it('reopens a damaged week answer without losing other checked answers', () => {
   const saved = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });

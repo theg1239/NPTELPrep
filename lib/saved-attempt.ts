@@ -1,5 +1,14 @@
 import { attemptSeed, questionId, type QuizQuestion } from './quiz';
-import { answered, changed, filled, marked, remark, validResponse, type Attempt } from './attempt';
+import {
+  answered,
+  changed,
+  examTime,
+  filled,
+  marked,
+  remark,
+  validResponse,
+  type Attempt,
+} from './attempt';
 import { count, isCourseCode, record } from './validate';
 import { missedIds, readStorage, saveStorage } from './storage';
 
@@ -228,7 +237,14 @@ export function watchAttempt<Q extends QuizQuestion>(
   update: (state: Attempt<Q>) => void
 ) {
   function refresh() {
-    const saved = restoreAttempt(key, initial);
+    const fresh =
+      initial.phase.kind === 'exam'
+        ? {
+            ...initial,
+            phase: { kind: 'exam' as const, ends: Date.now() + examTime(initial.questions) },
+          }
+        : initial;
+    const saved = restoreAttempt(key, fresh);
     if (saved) update(saved);
   }
   function changed(event: StorageEvent) {
