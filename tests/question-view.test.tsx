@@ -463,3 +463,9 @@ it('draws a table that has bars but no rule, and leaves grammars and |x| alone',
   ])
     expect(html(text)).not.toContain('<table>');
 });
+it('keeps a hyphen and a danda on the line of the formula before them', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  expect(html('an $S$-box')).toContain('</math>-</span>box');
+  expect(html('अतः $x$।')).toContain('</math>।</span>');
+  expect(html('$x$ - y')).toContain('</math></span> - y');
+});

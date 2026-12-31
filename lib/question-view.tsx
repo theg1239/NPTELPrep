@@ -257,7 +257,7 @@ function separated(text: string) {
 // Browsers break a line on either side of a formula, even before a full stop or between the K, the 2
 // and the O of K$_2$O. What touches a formula goes in its box, with the minus of -j$\omega$.
 const joinedBefore = /(?:(?<![^\s([{,=<≤≥])-)?[\p{L}\p{M}\p{N}()[\]“‘]*$/u;
-const joinedAfter = /^[\p{L}\p{M}\p{N}.,;:?!)\]’”%]*/u;
+const joinedAfter = /^[\p{L}\p{M}\p{N}.,;:?!)\]’”%।॥]*(?:[-–](?=\p{L}))?/u;
 
 function inline(written: string, plain = styled) {
   const text = separated(written);
