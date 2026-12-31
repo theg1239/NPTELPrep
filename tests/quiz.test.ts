@@ -398,6 +398,17 @@ it('takes an answer in any usual form of the unit or power of ten', () => {
       ],
     })
   ).toBe('mπ or m*pi');
+  expect(
+    answerText({
+      kind: 'text',
+      number: 1,
+      text: 'Submit the row.',
+      answers: [
+        { type: 'text', value: '0,4,5,3,6' },
+        { type: 'text', value: '0, 4, 5, 3, 6' },
+      ],
+    })
+  ).toBe('0,4,5,3,6');
 });
 
 it('knows a question that leans on another one from a question that quotes itself', () => {
