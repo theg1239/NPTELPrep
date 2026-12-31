@@ -279,6 +279,10 @@ export function revealOffset(top: number, bottom: number, viewportHeight: number
 export function keepOffset(top: number, bottom: number, viewportHeight: number, margin = 16) {
   return top < margin ? top - margin : revealOffset(top, bottom, viewportHeight, margin);
 }
+/** The lecture that the address names. */
+function addressed() {
+  return new URLSearchParams(location.search).get('material') ?? '';
+}
 function visibleBottom() {
   const nav = document.querySelector('.hasnav .tabs');
   return nav && getComputedStyle(nav).position === 'fixed'
@@ -395,9 +399,17 @@ export function Lectures({
   useLayoutEffect(() => {
     opened.current = current;
   }, [current]);
+  // Back and Forward between two addresses of this list do not always bring a new target.
+  useEffect(() => {
+    function follow() {
+      if (location.pathname === '/courses/' + code + '/lectures') play(addressed());
+    }
+    window.addEventListener('popstate', follow);
+    return () => window.removeEventListener('popstate', follow);
+  }, [code]);
   // The address opens the same lecture for whoever it is sent to.
   useEffect(() => {
-    if (current === (new URLSearchParams(location.search).get('material') ?? '')) return;
+    if (current === addressed()) return;
     const query = current && '?' + new URLSearchParams({ material: current });
     history.replaceState(history.state, '', location.pathname + query);
   }, [current]);
