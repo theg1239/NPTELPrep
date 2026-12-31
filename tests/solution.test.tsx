@@ -15,6 +15,9 @@ it('stacks wide picture options so diagrams stay readable', () => {
   expect(optionGrid([{ figure: { width: 120 } }, { figure: { width: 280 } }])).toBe(
     'opts pics stack'
   );
+  expect(optionGrid([{ figure: { width: 120 } }, { figure: { width: 350 } }])).toBe(
+    'opts pics full'
+  );
 });
 
 it('shows each right, missed and wrong choice once when reviewing a partial answer', () => {

@@ -3167,6 +3167,12 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
 }
 
+/* Wide diagrams cannot sit two across in the options column without shrinking past legibility. */
+.pics.full,
+.play .opts.pics.full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* Four wide pictures above each other are taller than a large screen, which has room for two. */
 @media (max-width: 1279px) {
   .pics.stack,

@@ -242,6 +242,7 @@ const warmedFigures = new Set<string>();
 export function optionGrid(options: { figure?: { width: number } }[]) {
   const widest = Math.max(0, ...options.map(o => o.figure?.width ?? 0));
   if (!widest) return 'opts';
+  if (widest > 320) return 'opts pics full';
   if (widest > 240) return 'opts pics stack';
   if (widest > 160) return 'opts pics mid';
   return 'opts pics';
