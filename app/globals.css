@@ -496,9 +496,10 @@ input::-webkit-search-cancel-button {
 }
 .qhead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 0 16px;
   min-height: 72px;
   padding-block: 8px;
 }
@@ -1349,8 +1350,9 @@ dialog .none {
 .toast.up {
   opacity: 1;
 }
+/* Beside the rest, or on a line of its own when large text leaves it no room there. */
 .qhead .back {
-  flex: 1;
+  flex: 1 1 max(4rem, (15ch + 141px - 100%) * 99);
 }
 .qhead .ib {
   margin: 0 -11px 0 -8px;
@@ -1707,7 +1709,7 @@ dialog .none {
 .endq {
   min-height: 44px;
   padding: 0 14px;
-  margin-right: -14px;
+  margin: 0 -14px 0 auto;
   border-radius: 12px;
   color: var(--dim);
   font-weight: 600;
@@ -1940,7 +1942,12 @@ textarea {
 }
 @media (max-width: 349px) {
   .bar,
-  .wrap {
+  .wrap,
+  .quiz {
+    padding-inline: 14px;
+  }
+  .foot {
+    margin-inline: -14px;
     padding-inline: 14px;
   }
   .find {
