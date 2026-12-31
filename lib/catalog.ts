@@ -698,6 +698,13 @@ function ranker(courses: Listing[], query: string) {
 function spellOut(terms: string[]) {
   return terms.flatMap(p => shortForms.get(p)?.split(' ') ?? [p]);
 }
+/** True for a line with a formula, such as P=NP or O(n), whose letters are not words of a name. */
+export function hasFormula(query: string) {
+  return /[=≠≈≤≥^∈∩∪∑∫√→]|(?:^|[^\p{L}\p{N}])\p{L}\(/u.test(query);
+}
+function isLetters(term: string) {
+  return term.length < 3 && /\p{L}/u.test(term) && !smallWords.test(term);
+}
 export function searchCatalog(courses: Listing[], query: string) {
   const code = /(?:^|\D)(\d{9})(?!\d)/.exec(query)?.[1],
     coded = code && courses.find(c => c.code === code);
@@ -705,6 +712,7 @@ export function searchCatalog(courses: Listing[], query: string) {
   const terms = searchWords(query).split(' ').filter(Boolean);
   // No course name is this long, so it is a pasted question.
   if (!terms.length || terms.length > 30) return [];
+  if (hasFormula(query) && terms.some(isLetters)) return [];
   const rank = ranker(courses, query);
   function exact(terms: string[]) {
     const spelledOut = spellOut(terms);
@@ -809,10 +817,11 @@ function guess(terms: string[], rank: (score: Score) => Listing[]) {
 }
 /** Courses that hold some of the words, the rarest counting most. For when none holds them all. */
 export function closeCourses(courses: Listing[], query: string) {
+  const formula = hasFormula(query);
   const terms = [
     ...new Set(
       spellOut(withoutStudyWords(searchWords(query).split(' ')))
-        .filter(p => p && !smallWords.test(p) && !honorifics.test(p))
+        .filter(p => p && !smallWords.test(p) && !honorifics.test(p) && !(formula && p.length < 3))
         .map(stem)
     ),
   ].slice(0, 12);

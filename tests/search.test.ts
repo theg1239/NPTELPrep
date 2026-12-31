@@ -10,7 +10,7 @@ import {
   searchCatalog,
   weekRow,
 } from '@/lib/catalog';
-import { findQuestions } from '@/lib/find-question';
+import { askedFormula, findQuestions } from '@/lib/find-question';
 import { INDEX_KEY, indexQuestions } from '@/lib/question-index';
 import { parseFound } from '@/components/use-questions';
 import { courses } from './fixtures';
@@ -388,4 +388,61 @@ it('finds a question inside a forwarded message or a copied results page', async
 please somebody tell the answer quickly before midnight, thanks friends`;
   expect(await at(forwarded)).toMatchObject([{ week: 1, number: 1 }]);
   expect(await at('Which optimizer imposed a penalty before midnight, friends?')).toEqual([]);
+});
+
+it('looks for the question and not for courses when a formula is typed', async () => {
+  for (const query of ['P=NP', 'P ≠ NP', 'is P=NP', 'V=IR', 'a=b', 'x+y=2', 'O(n)', 'f(x)=x^2'])
+    expect(searchCatalog(listed, query)).toEqual([]);
+  expect(closeCourses(listed, 'x+y=2')).toEqual([]);
+  expect(searchCatalog(listed, 'iot week=3')).toEqual(searchCatalog(listed, 'iot week 3'));
+  expect(searchCatalog(listed, 'java (programming)')[0]?.code).toBe('106105191');
+
+  const [course] = courses;
+  const texts = [
+    'Which language class is closed under complement if BPP = NP holds?',
+    'Assume that $P = \\text{NP}$. What follows?',
+    'The class NP holds which problems?',
+    'For the following regression equation, $y_1 = \\beta_0 + \\beta_1 y_2 + u_1$, name $u_1$.',
+    'Plot y1 and β0 on paper.',
+    'The regression equation has which slope?',
+    ...Array.from({ length: 200 }, (_, i) => 'Filler' + i + ' about topic' + i),
+  ];
+  const document = {
+    ...course,
+    weeks: [1],
+    assignments: [
+      {
+        week: 1,
+        title: '',
+        questions: texts.map((text, i) => ({
+          kind: 'choice' as const,
+          multiple: false,
+          number: i + 1,
+          text,
+          options: [
+            { label: 'A', text: 'Yes' },
+            { label: 'B', text: 'No' },
+          ],
+          answers: ['A'],
+        })),
+      },
+    ],
+  };
+  const index = indexQuestions([document], () => 'v1');
+  const found = async (query: string) =>
+    (
+      await findQuestions(query, {
+        read: async key => JSON.parse(index.get(key) ?? 'null'),
+        course: async () => document,
+      })
+    ).map(({ number }) => number);
+  expect(await found('P=NP')).toEqual([2]);
+  expect(await found('is P = NP?')).toEqual([2]);
+  expect(await found('For the following regression equation, y1 = β0 + β1y2')).toEqual([4]);
+});
+
+it('keeps the answers to a formula and to its letters apart', () => {
+  expect(askedFormula('P = NP?')).toBe('p=np');
+  expect(askedFormula('np')).toBe('');
+  expect(askedFormula('Assume that P = NP and name the class')).toBe('');
 });

@@ -1,4 +1,4 @@
-import { findQuestions, pastedWords } from '@/lib/find-question';
+import { askedFormula, findQuestions, pastedWords } from '@/lib/find-question';
 import { INDEX_KEY } from '@/lib/question-index';
 import { courseKey } from '@/lib/course-data';
 import { isCourseCode, parseCourse } from '@/lib/validate';
@@ -14,6 +14,9 @@ export async function serveQuestions(
   const cache = await caches.open('questions');
   const key = new URL('/questions.json', url);
   key.searchParams.set('q', pastedWords(query).join(' '));
+  // P=NP has no more words than "np", and finds other questions.
+  const formula = askedFormula(query);
+  if (formula) key.searchParams.set('formula', formula);
   const hit = await cache.match(key.href);
   if (hit) return hit;
 
