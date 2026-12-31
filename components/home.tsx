@@ -259,7 +259,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
   const close = useMemo(
     () =>
       courses && wanted && settled && (!questions.length || wanted.split(/\s+/).length <= 3)
-        ? closeCourses(courses, wanted).slice(0, 5)
+        ? closeCourses(courses, wanted, questions.length > 0).slice(0, 5)
         : [],
     [courses, wanted, settled, questions.length]
   );

@@ -452,6 +452,11 @@ it('corrects the spelling of a word when it offers the closest courses', () => {
   expect(closeCourses(listed, 'databse triggers')[0]?.name).toMatch(/data ?base/i);
 });
 
+it('offers no hardware courses below the questions about NP-hard problems', () => {
+  expect(closeCourses(listed, 'np hard', true)).toEqual([]);
+  expect(closeCourses(listed, 'databse triggers', true)).not.toEqual([]);
+});
+
 it('ignores the months in the title of an answers page', () => {
   const [first] = searchCatalog(
     listed,

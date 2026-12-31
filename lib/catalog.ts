@@ -830,7 +830,7 @@ function nearest(p: string) {
   return word;
 }
 /** Courses that hold some of the words, the rarest counting most. For when none holds them all. */
-export function closeCourses(courses: Listing[], query: string) {
+export function closeCourses(courses: Listing[], query: string, answered = false) {
   const formula = hasFormula(query);
   const terms = [
     ...new Set(
@@ -840,18 +840,19 @@ export function closeCourses(courses: Listing[], query: string) {
     ),
   ].slice(0, 12);
   // "database" is two words in some names.
-  const holds = ({ every, pairs }: SearchText, needle: string) =>
-    every.includes(needle) || pairs.includes(needle);
+  // The N. P. of a teacher is not the NP of a question.
+  const holds = ({ name, every, pairs }: SearchText, needle: string) =>
+    (needle.length > 4 ? every : name).includes(needle) || pairs.includes(needle);
   const holding = (needle: string) => courses.filter(c => holds(searchText(c), needle)).length;
   const needles = terms.map(p => {
     const whole = ' ' + p + ' ';
     if (p.length < 4 || holding(whole)) return whole;
     return ' ' + (holding(' ' + p) ? p : nearest(p));
   });
-  const weights = needles.map(needle => {
-    const n = holding(needle);
-    return n && Math.log(1 + courses.length / n);
-  });
+  const held = needles.map(holding);
+  // NP hard is about its questions, and not about hardware.
+  if (answered && held.some((n, i) => !n && (terms[i] ?? '').length < 3)) return [];
+  const weights = held.map(n => n && Math.log(1 + courses.length / n));
   const total = weights.reduce((sum, weight) => sum + weight, 0);
   if (!total) return [];
   return ranker(
