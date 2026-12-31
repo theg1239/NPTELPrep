@@ -1703,9 +1703,6 @@ dialog .none {
   .tools.tasks-filter .seg {
     flex: 1 1 0;
   }
-  .qhead + .tools .btn {
-    padding: 0 14px;
-  }
   .co {
     font-size: 1rem;
   }
@@ -1969,12 +1966,6 @@ textarea {
   .strip:has(li:nth-child(11)) li {
     flex-basis: calc(16.66% - 5px);
   }
-  .qhead + .tools .sel {
-    flex: 0 1 auto;
-  }
-  .qhead + .tools .btn {
-    padding-inline: 12px;
-  }
 }
 @media (max-width: 349px) {
   .bar,
@@ -1999,13 +1990,6 @@ textarea {
   .subs :is(button, a) {
     padding-inline: 10px;
     gap: 7px;
-  }
-  .qhead + .tools {
-    gap: 6px;
-  }
-  .qhead + .tools .btn {
-    padding-inline: 8px;
-    gap: 4px;
   }
   .search {
     padding-inline: 10px;
@@ -2039,25 +2023,6 @@ textarea {
   .foot .btn {
     padding-inline: 8px;
     min-width: 70px;
-  }
-  .qhead + .tools {
-    flex-wrap: wrap;
-  }
-  .qhead + .tools .talk {
-    min-width: 44px;
-  }
-  .qhead + .tools .talk span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-/* The week menu does the same on a phone. */
-@media (max-width: 599px) {
-  .qhead + .tools .following {
-    display: none;
   }
 }
 .player iframe {
@@ -2123,21 +2088,6 @@ textarea {
   .wks {
     gap: 6px;
   }
-  .qhead + .tools {
-    gap: 6px;
-  }
-  .qhead + .tools .sel select {
-    padding-left: 12px;
-    padding-right: 32px;
-    background-position: right 10px center;
-  }
-  .qhead + .tools .btn {
-    padding-inline: 10px;
-    gap: 6px;
-  }
-  .qhead + .tools .talk {
-    min-width: 90px;
-  }
 }
 @media (max-width: 599px) {
   .card,
@@ -2196,6 +2146,9 @@ textarea {
   }
   .weeks .now:hover {
     background: var(--hi2);
+  }
+  .talk:hover {
+    background: var(--hover);
   }
   .btn:hover {
     background: var(--hi2);
@@ -2490,7 +2443,22 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   min-height: 1.45em;
 }
 .talk {
-  min-width: 100px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-right: -10px;
+  padding: 0 10px;
+  border-radius: 12px;
+  color: var(--dim);
+}
+.talk .ic {
+  width: 22px;
+  height: 22px;
+}
+.talk.on {
+  color: var(--hi);
 }
 
 @media (min-width: 600px) {
@@ -2702,22 +2670,61 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   font-size: inherit;
   font-weight: 700;
 }
-/* Two short lines on a phone, which leave the course name its room. */
+/* The course and one quiet button, then the week and what to do with it. */
+.lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 14px;
+}
+.pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-right: auto;
+  border-radius: 12px;
+}
+.pick h1 {
+  margin: 0;
+  font-size: 1.2941rem;
+  font-weight: 700;
+}
+.pick > svg {
+  flex: none;
+  width: 14px;
+  color: var(--dim);
+}
+.pick .sel,
+.pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.pick select {
+  opacity: 0;
+  font-size: 1rem;
+}
+.pick:has(select:focus-visible) {
+  outline: 2px solid var(--hi);
+  outline-offset: 4px;
+}
+.pick:has(.going, [data-held]) h1 {
+  color: var(--dim);
+}
 @media (max-width: 599px) {
-  .read .qhead h1 {
-    width: min-content;
-    text-align: right;
-    line-height: 1.35;
+  .lead .following {
+    display: none;
   }
 }
-.read .qhead .back span {
-  white-space: normal;
-  line-height: 1.35;
-  padding-bottom: 0;
-  margin-bottom: 0;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+@media (max-width: 349px) {
+  .lead .btn {
+    padding-inline: 14px;
+  }
 }
 @media (min-width: 600px) {
   .acts .following-mobile,
@@ -3171,7 +3178,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   :is(.play, .cards) > .foot {
     padding-block: 6px max(6px, env(safe-area-inset-bottom));
   }
-  .cards .tools {
+  .cards .lead {
     margin-bottom: 6px;
   }
   .cards .card {
@@ -3379,6 +3386,9 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   .tabs,
   .qhead .back,
   .qhead .ib,
+  .talk,
+  .pick > :not(h1),
+  .lead > .btn,
   .strip,
   .tools,
   .acts,
@@ -3419,10 +3429,17 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   .end h1 {
     margin-top: 16px;
   }
-  .read .qhead h1 {
+  .quiz:has(> .lead) > .qhead {
+    display: none;
+  }
+  .lead {
+    padding-bottom: 12px;
+    border-bottom: 2px solid #ccc;
+  }
+  .pick h1 {
     font-size: 1.4rem;
   }
-  .read .qhead h1 .sr {
+  .pick h1 .sr {
     position: static;
     width: auto;
     height: auto;

@@ -34,6 +34,7 @@ const paths = {
   yes: 'M8 26l11 11L40 13',
   no: 'M12 12l24 24M36 12 12 36',
   back: 'M30 9 15 24l15 15',
+  down: 'm10 18 14 14 14-14',
   find: 'M21 35a14 14 0 1 0 0-28 14 14 0 0 0 0 28ZM31 31l11 11',
 };
 export function Mark({ name }: { name: keyof typeof paths }) {

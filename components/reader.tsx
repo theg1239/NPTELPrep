@@ -13,7 +13,7 @@ import { count } from '@/lib/validate';
 import { Toast } from './sheet';
 import { Go } from './go';
 import { PageMenu, scrolls } from './controls';
-import { Icon } from './icon';
+import { Icon, Mark } from './icon';
 import { Back, Solution } from './question';
 export function Reader({
   code,
@@ -135,43 +135,47 @@ export function Reader({
     <main className={cards ? 'quiz cards' : 'quiz read'}>
       <header className="qhead">
         <Back code={code} name={name} />
-        {cards ? (
-          <h1>
-            <span className="sr">{name} </span>Flashcards
-          </h1>
-        ) : (
-          <h1>
-            <span className="sr">{name} </span>
-            {`Week\u00a0${week} assignment\u00a0answers`}
-          </h1>
-        )}
-      </header>
-      <div className="tools">
-        {weeks.length > 1 ? (
-          <PageMenu
-            label="Week"
-            value={path(week)}
-            options={weeks.map(w => [path(w), 'Week ' + w] as const)}
-          />
-        ) : (
-          cards && <span className="count">Week {week}</span>
-        )}
         <button
-          className={speaking ? 'btn talk' : 'btn quiet talk'}
+          className={speaking ? 'talk on' : 'talk'}
           onClick={() => (speaking ? stop() : speak(cards ? at : 0))}
         >
           <Icon name="speak" />
           <span>{speaking ? 'Stop' : 'Listen'}</span>
         </button>
-        <span className="gap" />
-        {!cards && (
-          <Go soon className="btn" href={base + '/week/' + week}>
-            Take quiz
-          </Go>
-        )}
+      </header>
+      <div className="lead">
+        {/* The title is the week menu: the menu lies over it, unseen. */}
+        <div className="pick">
+          <h1>
+            <span className="sr">{name} </span>
+            Week&nbsp;{week}{' '}
+            {cards ? (
+              'flashcards'
+            ) : (
+              <>
+                <span className="sr">assignment </span>answers
+              </>
+            )}
+          </h1>
+          {weeks.length > 1 && (
+            <>
+              <Mark name="down" />
+              <PageMenu
+                label="Week"
+                value={path(week)}
+                options={weeks.map(w => [path(w), 'Week ' + w] as const)}
+              />
+            </>
+          )}
+        </div>
         {next !== undefined && (
           <Go soon className={cards ? 'btn quiet' : 'btn quiet following'} href={path(next)}>
             Next week
+          </Go>
+        )}
+        {!cards && (
+          <Go soon className="btn" href={base + '/week/' + week}>
+            Take quiz
           </Go>
         )}
       </div>
