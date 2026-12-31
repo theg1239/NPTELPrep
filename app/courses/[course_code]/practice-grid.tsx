@@ -11,6 +11,7 @@ import {
   type IndexedWeek,
   type PackedWeek,
 } from '@/lib/progress';
+import { questionId } from '@/lib/quiz';
 import { reviewIds, quizProgress, courseProgress, watchStorage } from '@/lib/storage';
 import { unfinished } from '@/lib/saved-attempt';
 import { reviewIndex } from '@/lib/actions/review';
@@ -229,6 +230,9 @@ export function Practice({
   const all = new Set(weeks.flatMap(w => w.ids)),
     missed = misses(marks, legacy);
   const done = [...all].filter(id => marks[id]);
+  // This page can be older than the course. The version finds each question under its new number.
+  const versions = new Map(weeks.flatMap(w => w.questions.map(q => [questionId(q), q.version])));
+  const review = missed.map(id => [id, versions.get(id)].filter(Boolean).join('.')).join(',');
   return (
     <>
       <div className="prog">
@@ -310,7 +314,7 @@ export function Practice({
             color="h1"
             title="Your mistakes"
             detail={missed.length + ' to retry'}
-            href={path + '/quiz?review=' + missed.join(',') + '&attempt=' + attempt}
+            href={path + '/quiz?review=' + review + '&attempt=' + attempt}
           />
         )}
       </ul>
