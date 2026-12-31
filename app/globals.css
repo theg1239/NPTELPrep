@@ -665,12 +665,14 @@ img {
   cursor: default;
   color: var(--fg);
 }
+/* With larger text the box grows too, up to where a letter and its mark just fit. */
 .opt .l {
   flex: none;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  place-content: center;
+  width: clamp(34px, 2rem, 46px);
+  height: clamp(34px, 2rem, 46px);
   border-radius: 10px;
   background: var(--soft);
   color: var(--dim);
@@ -680,7 +682,6 @@ img {
 /* The letter stays beside the mark, as notes and options such as “Both a and b” refer to it. */
 .opt:is(.ok, .no) .l {
   grid-auto-flow: column;
-  place-content: center;
   gap: 1px;
 }
 .opt:is(.ok, .no) .l svg {
