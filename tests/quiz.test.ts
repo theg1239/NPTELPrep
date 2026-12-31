@@ -1,4 +1,4 @@
-import { it, expect } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import type { TypedAnswer } from '@/lib/course-data';
 import { courses } from './fixtures';
 import {
@@ -438,6 +438,108 @@ it('takes an answer in any usual form of the unit or power of ten', () => {
       ],
     })
   ).toBe('0,4,5,3,6');
+});
+
+describe('typed answers a teacher would take', () => {
+  const N = (value: number): TypedAnswer => ({ type: 'number', value });
+  const R = (min: number, max: number): TypedAnswer => ({ type: 'range', min, max });
+  const X = (value: string): TypedAnswer => ({ type: 'text', value });
+  const each = (text: string, answer: TypedAnswer, right: string[], wrong: string[]) => {
+    const check = (typed: string) =>
+      grade(
+        { kind: 'text', number: 1, text, answers: [answer] },
+        { text: typed, selectedOptions: [] }
+      );
+    expect(right.filter(typed => !check(typed))).toEqual([]);
+    expect(wrong.filter(check)).toEqual([]);
+  };
+  it('reads a number with what people put around it', () => {
+    each(
+      'Find x.',
+      N(1234),
+      ['१२३४', '௧௨௩௪', 'Ans: 1234', 'answer = 1234', 'x: 1234', '1234 only', '1.234 × 10**3'],
+      ['1234x', '1234 5678', '1,23,4', '-', '.', 'abc']
+    );
+    each('Find x.', N(-5), ['(-5)', 'minus 5', 'negative 5', '−5'], ['5', '(5)', 'plus 5']);
+    each('Find x.', N(0.5), ['½', '0,5', '.5'], ['5', '0,6', '05']);
+    each('Find x.', N(1.5), ['1½', '1 1/2', '3/2', '1,5'], ['1/2', '11/2', '15']);
+    each('Find x.', N(5.5), ['5½', '11/2'], ['1 1/2', '1½']);
+    each('Find x.', N(0.001), ['10**-3', '10⁻³', '1e-3'], ['10^3', '0.01']);
+  });
+  it('reads money, and lakhs and crores', () => {
+    each(
+      'Find the cost in rupees.',
+      N(500),
+      ['Rs 500', '₹500', 'Rs. 500', '500 Rs', 'INR 500', '500/-', 'Rs. 500/-', '500 rupees'],
+      ['$500', 'Rs 5', '500 crore']
+    );
+    each(
+      'Find the profit in crores of rupees.',
+      N(4),
+      ['4', '4 crore', 'Rs 4 crores', '₹4 cr'],
+      ['4 lakh', '400 crore']
+    );
+    each(
+      'A plant costs Rs 10,00,000. Find its value after a year.',
+      N(900000),
+      ['9 lakh', 'Rs 9 lakhs', '₹9,00,000/-'],
+      ['9', '9 crore', 'Rs 90,000']
+    );
+    each('The price in dollars is', N(500), ['$500', '500 USD'], ['Rs 500']);
+    each('Take Rs = 5 Ω. Find the gain.', N(4), ['4'], ['Rs 4']);
+  });
+  it('knows more names of a unit, and no other unit', () => {
+    each(
+      'Find the speed (in m/s).',
+      N(8),
+      ['8 m/s', '8 ms^-1', '8 m s-1', '8 mps'],
+      ['8 m', '8 s', '8 km/h']
+    );
+    each('Find the speed in km/h.', N(8), ['8 kmph', '8 kph', '8 km/hr'], ['8 km', '8 m/s']);
+    each('Find the stress in N/mm².', N(8), ['8 MPa', '8 N/sq.mm'], ['8 N', '8 kPa']);
+    each('The volume (in litres) is', N(8), ['8 L', '8 ltr', '8 ltrs'], ['8 mL']);
+    each('The mass in grams is', N(8), ['8 g', '8 gm', '8 gms'], ['8 kg']);
+    each('Find the life in years.', N(8), ['8 yrs', '8 year'], ['8 days']);
+    each('The temperature is $60^oC$. Find the other in $^oC$.', N(8), ['8 ºC', '8 oC'], ['8 K']);
+    each('The spacing in Å is', N(8), ['8 Å', '8 angstroms'], ['8 nm']);
+  });
+  it('takes the usual unit when the question names none', () => {
+    each('What is the Brewster angle?', R(56.3, 56.4), ['56.3°', '56.3 deg'], ['56.3 rad']);
+    each('Find the voltage across the resistor.', N(12), ['12 V', '12 volts'], ['12 kV', '12 A']);
+    each('Loads of 20 kN act on it. Find the force.', N(30), ['30 kN'], ['30 N']);
+    each('What is the current asset price?', N(30), ['30'], ['30 A']);
+    each('Find the voltage gain.', N(30), ['30'], ['30 V']);
+    each('Find the efficiency.', R(86, 87), ['86.5%'], ['0.865%']);
+    each('Find the efficiency.', R(0.86, 0.87), ['86.5%'], ['0.865%']);
+  });
+  it('takes words, symbols and code as another keyboard writes them', () => {
+    each('Name it', X('Quick sort'), ['“Quick sort”', "'quick sort'", 'quick_sort;'], ['quick']);
+    each('Name it', X('battery'), ['Batteries'], ['batter']);
+    each('Name it', X('class'), ['classes'], ['cla']);
+    each('Symbol', X('α'), ['alpha', 'Α'], ['beta']);
+    each('Bound', X('x ≤ 5'), ['x<=5', 'x =< 5'], ['x<5', 'x >= 5']);
+    each('Gas', X('CO2'), ['CO₂', 'CO_2'], ['CO']);
+    each('Code', X('F["Amit"].count("D")'), ['F[“Amit”].count(“D”);'], ['F["Amit"].size()']);
+    each('Character', X("'*'"), ['‘*’'], ["'#'"]);
+    each('Axis', X('001'), ['001', '[001]'], ['1', '010']);
+    each('Empty list', X('[]'), ['[]', '[ ]'], ['[3]']);
+    each('True or false?', X('TFT'), ['True, False, True'], ['True, True, False']);
+  });
+  it('takes several values however they are set apart, in their order', () => {
+    each(
+      'List',
+      X('a,b,c'),
+      ['a b c', 'a; b; c', 'a, b and c', '(a,b,c)', '{a, b, c}', 'abc', 'a-b-c', 'a → b → c'],
+      ['a,c,b', 'a,b', 'ab', 'a,b,c,d']
+    );
+    each(
+      'Eigenvalues',
+      X('-0.1, 0.65'),
+      ['[-0.10, 0.650]', '−0.1; .65', '-0.1 and 0.65'],
+      ['0.65, -0.1', '-0.1', '-0.1, 0.6']
+    );
+    each('Name both', X('emojis and emoticons'), ['Emoticons & emojis'], ['emojis']);
+  });
 });
 
 it('writes a very small or large answer as a power of ten, which can also be typed', () => {

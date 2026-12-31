@@ -7,19 +7,48 @@ export { gradable };
 
 export type QuizQuestion = Question & { week: number; version?: string };
 function normalize(text: string) {
-  return text
-    .trim()
-    .replace(/[‐‑‒–—−﹣－]/g, '-')
-    .replace(/\s+/g, ' ')
-    .toLowerCase();
+  return (
+    text
+      .trim()
+      // The digits of nine Indian scripts sit at the same places, 128 apart.
+      .replace(/[०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯]/g, d => String((d.charCodeAt(0) & 127) - 102))
+      .replace(/[‐‑‒–—−﹣－]/g, '-')
+      // An iPhone types these in place of the straight ones, also in a line of code.
+      .replace(/[‘’‛′]/g, "'")
+      .replace(/[“”„″]/g, '"')
+      .replace(/\s+/g, ' ')
+      .toLowerCase()
+  );
 }
 
 /** Lists such as [2, 1, 0] and formulas such as (Q + R)' mean the same without the spaces, and a list without its outer brackets. */
 function unspaced(text: string) {
   return normalize(text)
     .replace(/([\p{L}\p{N})\]}])\.(?= |$)/gu, '$1')
-    .replace(/ ?([,=+*/'()[\]-]) ?/g, '$1')
+    .replace(/ ?([,;=+*/'()[\]<>-]) ?/g, '$1')
     .replace(/^\[([^[\]]*)\]$/, '$1');
+}
+
+const greek = Object.fromEntries(
+  'α alpha β beta γ gamma δ delta ε epsilon η eta θ theta λ lambda μ mu ν nu π pi ρ rho σ sigma τ tau φ phi χ chi ψ psi ω omega'
+    .split(' ')
+    .map((letter, i, all) => [letter, all[i + 1] ?? ''])
+);
+
+/** Writes α, ≤, x² and H₂ with the keys every keyboard has. */
+function keyed(text: string) {
+  return text
+    .replace(/\^?([⁺⁻]?[⁰¹²³⁴-⁹]+)/g, '^$1')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[α-ω]/g, letter => greek[letter] ?? letter)
+    .replace(/≤|=</g, '<=')
+    .replace(/≥/g, '>=')
+    .replace(/≠/g, '!=')
+    .replace(/→/g, '->')
+    .replace(/[×·⋅∙]/g, '*')
+    .replace(/_(?=\d)/g, '')
+    .replace(/_/g, ' ');
 }
 
 /**
@@ -27,7 +56,7 @@ function unspaced(text: string) {
  * digitisation are spelled the American way, as in vapor and digitization.
  */
 function word(text: string) {
-  return unspaced(text)
+  return unspaced(keyed(text))
     .normalize('NFD')
     .replace(/([a-z])\p{M}+/gu, '$1')
     .replace(/^(?:an?|the) (?=.)/, '')
@@ -35,18 +64,60 @@ function word(text: string) {
     .replace(/([iy])s(?=e|ing|ation)/g, '$1z')
     .replace(/([bt])re\b/g, '$1er')
     .replace(/([a-z])[ -](?=[a-z])/g, '$1')
-    .replace(/([a-z]{3})s$/, '$1');
+    .replace(/(ss|x|sh|[nrt]ch)es$/, '$1')
+    .replace(/([a-z]{3})s$/, '$1')
+    .replace(/([a-z]{2})ie$/, '$1y');
 }
 
 /** Writes b), "option B", "B. 10 N" and T, F, T or 1 2 3 the way the answer does: B, TFT and 1,2,3. */
-function likeAnswer(input: string, answer: string) {
+function likeAnswer(typed: string, answer: string) {
+  let input = typed;
+  if (!/^(["']).*\1$/.test(normalize(answer))) input = input.replace(/^(["'])(.+)\1[.,;]?$/, '$2');
+  if (!/;\s*$/.test(answer)) input = input.replace(/\s*;+$/, '');
+  if (/^[TF]{2,}$/.test(answer))
+    input = input.replace(/\btrue\b/gi, 't').replace(/\bfalse\b/gi, 'f');
   if (/^[A-L]$/i.test(answer.trim()))
     return input.trim().replace(/^(?:option )?\(?([a-l])(?:\)|[).:] .*)?$/i, '$1');
   if (/^(?:[A-L]{2,}|[TF]{2,})$/.test(answer) && /^[a-z](?:[\s,;]+[a-z])+$/i.test(input.trim()))
     return input.replace(/[\s,;]+/g, '');
-  if (/^[^\s,]+(?:, ?[^\s,]+)+$/.test(answer) && !input.includes(','))
+  if (/^[^\s,]+(?:, ?[^\s,]+)+$/.test(answer) && !/[,;&→]|->| and /.test(input))
     return input.trim().replace(/\s+/g, ',');
   return input;
+}
+
+/** The values of a, b and c, or of (a; b; c) and a -> b -> c. One value alone is no list. */
+function listItems(text: string) {
+  const items = normalize(keyed(text))
+    .replace(/\.$/, '')
+    .replace(/^(?:\(([^()]*)\)|\[([^[\]]*)\]|\{([^{}]*)\})$/, '$1$2$3')
+    .split(/ ?(?:->|[,;&]) ?(?:and )?| and /);
+  return items.length > 1 && items.every(Boolean) ? items : [];
+}
+
+/** True when both are the same values in the same order, however the values are set apart. */
+function sameList(input: string, answer: string) {
+  const right = listItems(answer);
+  if (!right.length) return false;
+  let given = listItems(input);
+  // S,A,C is also written SAC and S-A-C. In digits, 123 may be a number.
+  if (
+    !given.length &&
+    right.every(item => /^[a-z]$/.test(item)) &&
+    /^[a-z](?:-?[a-z])+$/.test(input)
+  )
+    given = Array.from(input.replaceAll('-', ''));
+  if (given.length !== right.length) return false;
+  const same = (order: string[]) =>
+    order.every((item, i) => {
+      const other = given[i] ?? '';
+      if (word(item) === word(other)) return true;
+      const key = readNumber(item),
+        typed = readNumber(other);
+      return !!key && !!typed && key.unit === typed.unit && matchesNumber(key.value, typed);
+    });
+  // "Emojis and emoticons" has no order.
+  const pair = right.length === 2 && / and /i.test(answer) && !/[\d,;]/.test(answer);
+  return same(right) || (pair && same(right.toReversed()));
 }
 
 function decimals(value: string) {
@@ -58,26 +129,58 @@ const digits =
   '(?:\\d+|\\d{1,3}(?:[, ]\\d{3})+|\\d{1,2}(?:[, ]\\d{2})+[, ]\\d{3})(?:\\.\\d*)?|\\.\\d+';
 const quantity = new RegExp(
   `^([+-]?) ?(${digits})(?: ?e([+-]?\\d+)| ?[x*·] ?10 ?\\^? ?([+-]?\\d+)| ?\\^ ?([+-]?\\d+)| ?/ ?(${digits}))?` +
-    `(?: ?([a-zμωε°%][^ ]*(?: [a-zμωε°][^ ]*){0,3}))?$`
+    `(?: ?([a-zåμωε°%₹$][^ ]*(?: [a-zμωε°₹$][^ ]*){0,3}))?$`
 );
 const counted =
   'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(
     ' '
   );
 
-/** Reads 1,200 N, 3/4, 2.5 x 10^-3, 10³, 72° and four as numbers. 3/4 and 10³ have no last decimal place. */
-function readNumber(text: string) {
+/** Leaves the number of "Ans: 5", "(-5)", "minus 5" and "5 only". */
+function bare(text: string) {
+  return normalize(text)
+    .replace(/^(?:the )?(?:ans(?:wer)?|approx(?:imately)?|about)\b[ .]*(?:is )?/, '')
+    .replace(/ (?:only|approx(?:imately)?)\.?$/, '')
+    .replace(/^\(([^()]*)\)$/, '$1')
+    .replace(/^(?:minus|negative) ?(?=[\d.])/, '-')
+    .replace(/^plus ?(?=[\d.])/, '');
+}
+
+/** Writes 0,5 as 0.5. In 1,234 the comma sets thousands apart, but no number starts with 0,. */
+function pointed(text: string) {
+  return text.replace(
+    /^([+-]?(?:0(?=,\d)|\d+(?=,(?:\d{1,2}|\d{4,})(?![\d,])))),(\d+)(?![\d,])/,
+    '$1.$2'
+  );
+}
+
+/**
+ * Reads 1,200 N, 3/4, 1½, 2.5 x 10^-3, 10³, 72°, Rs 500 and four as numbers. 3/4 and 10³ have no
+ * last decimal place.
+ */
+function readNumber(entry: string) {
+  const [, currency = '', text = ''] =
+    /^(₹|(?:rs\b\.?|inr\b|\$|usd\b)(?= ?[-\d.]))? ?(.*?)(?: ?\/-)?$/.exec(bare(entry)) ?? [];
   const spelled = unspaced(text);
   if (/^(?:∞|inf|infinity|infinite)$/.test(spelled))
     return { value: Infinity, places: 0, unit: '' };
   if (counted.includes(spelled)) return { value: counted.indexOf(spelled), places: 0, unit: '' };
   const input = normalize(
     text
+      .replace(/(\d) ?(?=[¼-¾⅐-⅞])/g, '$1 ')
       .replace(/\^?\s*([⁺⁻]?[⁰¹²³⁴-⁹]+)/g, '^$1')
+      .replace(/[º˚]/g, '°')
       .normalize('NFKC')
       .replaceAll('×', 'x')
+      .replaceAll('⁄', '/')
+      .replaceAll('**', '^')
   )
-    .replace(/^(?:[a-zμω]\w{0,3} ?)?[=≈~] ?/, '')
+    .replace(/^(?:[a-zμω]\w{0,3} ?)?[=≈~:] ?/, '')
+    .replace(
+      /^([+-]?)(\d+) (\d{1,2}) ?\/ ?(\d+)$/,
+      (_, sign: string, whole: string, above: string, below: string) =>
+        sign + (Number(whole) * Number(below) + Number(above)) + '/' + below
+    )
     .replace(/(\d)\.$/, '$1')
     .replace(/(\^ ?)\(([+-]? ?\d+)\)/g, '$1$2')
     .replace(/([e^]) ?([+-]) ?(?=\d)/g, '$1$2');
@@ -91,9 +194,9 @@ function readNumber(text: string) {
   return {
     value: ((sign === '-' ? -1 : 1) * size) / divisor,
     places: below === undefined && power === undefined ? decimals(raw) : Infinity,
-    unit: units(unit)
+    unit: units([currency, unit].filter(Boolean).join(' '))
       .replace(/\.$/, '')
-      .replace(/[ ^{}]|[-.·*](?=[a-zμωε])/g, ''),
+      .replace(/[ ^{}()]|[-.·*](?=[a-zμωε])/g, ''),
   };
 }
 
@@ -131,35 +234,83 @@ const symbols: Record<string, string> = {
   tesla: 't',
 };
 
+const otherNames: Record<string, string> = {
+  gm: 'g',
+  gms: 'g',
+  kgs: 'kg',
+  cms: 'cm',
+  kms: 'km',
+  mtr: 'm',
+  mtrs: 'm',
+  lit: 'l',
+  ltr: 'l',
+  ltrs: 'l',
+  lts: 'l',
+  cc: 'cm3',
+  cumec: 'm3/s',
+  cumecs: 'm3/s',
+  mps: 'm/s',
+  kmph: 'km/h',
+  kmh: 'km/h',
+  kph: 'km/h',
+  mph: 'mi/h',
+  mile: 'mi',
+  miles: 'mi',
+  mole: 'mol',
+  moles: 'mol',
+  yr: 'year',
+  yrs: 'year',
+  years: 'year',
+  lac: 'lakh',
+  lacs: 'lakh',
+  lakhs: 'lakh',
+  cr: 'crore',
+  crores: 'crore',
+};
+
 /** Writes the names of units as their symbols: kilo newton as kn, degrees as °. */
 function units(text: string) {
-  return text
-    .replace(/\b(?:deg(?:ree)?s? ?)?celsius\b/g, '°c')
-    .replace(/\bdeg(?:ree)?s?\b/g, '°')
-    .replace(/\bper ?cent(?:age)?\b/g, '%')
-    .replace(/ ?\bper\b(?! ?unit) ?/g, '/')
-    .replace(/\bmicrons?\b/g, 'μm')
-    .replace(/\bkelvins?\b/g, 'k')
-    .replace(/\b(?:hours?|hrs?)\b/g, 'h')
-    .replace(/\b(?:minutes?|mins?)\b/g, 'min')
-    .replace(/\brads?\b/g, 'rad')
-    .replace(/\bu(?=(?:[mhfasvwε]|sec)\b)/g, 'μ')
-    .replace(
-      /(^|[^a-z])(tera|giga|kilo|mega|deci|centi|milli|micro|nano|pico)?([kmnpμ]?)[ -]?(volt|ampere|amp|watt|ohm|newton|hertz|joule|pascal|gram|meter|metre|liter|litre|second|sec|radian|decibel|farad|henry|tesla)s?(?![a-z])/g,
-      (_, before: string, prefix: string | undefined, letter: string, name: string) =>
-        before + (prefix ? symbols[prefix] : letter) + (symbols[name] ?? name)
-    )
-    .replace(/\b(?:cubic|cu\.?) ([a-zμ]+)\b/g, '$13')
-    .replace(/\b(?:square|sq\.?) ([a-zμ]+)\b/g, '$12');
+  return (
+    text
+      .replace(/\b(?:deg(?:ree)?s? ?)?celsius\b/g, '°c')
+      .replace(/\bdeg(?:ree)?s?(?=c?\b)/g, '°')
+      // The ° of $60^oC$ is a letter.
+      .replace(/(^|[^a-z])o ?c(?![a-z])/g, '$1°c')
+      .replace(/\b(?:per ?cent(?:age)?|pct)\b/g, '%')
+      .replace(/ ?\bper\b(?! ?unit) ?/g, '/')
+      .replace(/\bmicrons?\b/g, 'μm')
+      .replace(/å(?:ngstr[oö]ms?)?|\bangstroms?\b|\baa\b|\ba°/g, 'å')
+      .replace(/\bkelvins?\b/g, 'k')
+      .replace(/\b(?:hours?|hrs?)\b/g, 'h')
+      .replace(/\b(?:minutes?|mins?)\b/g, 'min')
+      .replace(/\brads?\b/g, 'rad')
+      .replace(/\bu(?=(?:[mhfasvwε]|sec)\b)/g, 'μ')
+      .replace(
+        /(^|[^a-z])(tera|giga|kilo|mega|deci|centi|milli|micro|nano|pico)?([kmnpμ]?)[ -]?(volt|ampere|amp|watt|ohm|newton|hertz|joule|pascal|gram|meter|metre|liter|litre|second|sec|radian|decibel|farad|henry|tesla)s?(?![a-z])/g,
+        (_, before: string, prefix: string | undefined, letter: string, name: string) =>
+          before + (prefix ? symbols[prefix] : letter) + (symbols[name] ?? name)
+      )
+      .replace(/\b(?:cubic |cu\.? ?(?=[ckm]?m\b))([a-zμ]+)\b/g, '$13')
+      .replace(/\b(?:square |sq\.? ?(?=[ckm]?m\b))([a-zμ]+)\b/g, '$12')
+      .replace(/(^|[^a-z])([a-z]+)(?![a-z])/g, (whole, before: string, name: string) =>
+        Object.hasOwn(otherNames, name) ? before + otherNames[name] : whole
+      )
+      .replace(/\brev(?:olution)?s?\/min\b/g, 'rpm')
+      .replace(/(^|[^a-z])n\/mm\^?2(?!\w)/g, '$1mpa')
+      .replace(/(^|[^a-z])(k?)n\/m\^?2(?!\w)/g, '$1$2pa')
+      .replace(/₹|\b(?:rs|inr|rupees?)\b\.?/g, 'rs')
+      .replace(/\\?\$|\b(?:usd|dollars?)\b/g, '$$')
+  );
 }
 
 const blank = '_{2,}|\\.{3,}|-{3,}|…';
-const anyUnit = '(?:[kmgμnp]?(?:n[ .·*-]?m|pa|n|v|a|w|hz|m|s|g|j|f|h|ω|ev|var?)|rad|db[vwm]?|pu|°)';
+const anyUnit =
+  '(?:[kmgμnp]?(?:n[ .·*-]?m|pa|n|v|a|w|hz|m|s|g|j|f|h|ω|ev|var?)|rad|db[vwm]?|pu|°)(?:/[a-z]+)?';
 
 /** Finds what comes right after "in", after a blank or alone in brackets, as in "(in kN)", "R (Ω)" or "____ mm". */
 function asked(name: string) {
   return new RegExp(
-    `(?:(?:\\bin(?: the| terms of)?|${blank}) *\\(? *${name}|\\( *${name} *\\))(?![a-zμωε])`
+    `(?:(?:\\bin(?: the| terms of)?|${blank}) *\\(? *${name}|\\( *${name} *\\))(?![a-zμωε]| ?/ ?[a-z])`
   );
 }
 
@@ -172,15 +323,56 @@ function unitForms(unit: string) {
         (_, u: string, n: string) => '/' + u + (n === '1' ? '' : n)
       );
   if (reciprocal !== unit) forms.push(reciprocal);
+  // In ms^-1, typed for m/s, the power belongs to the s alone.
+  const power = /^([a-zμω]+)-([1-4])$/.exec(unit);
+  if (power?.[1] && power[2])
+    for (let at = 1; at < power[1].length; at++)
+      forms.push(power[1].slice(0, at) + '/' + power[1].slice(at) + power[2].replace('1', ''));
   if (unit === 'c') forms.push('°c');
+  if (/^[a-z]{4,}s$/.test(unit)) forms.push(unit.slice(0, -1));
+  else if (/^[a-z]{3,}$/.test(unit)) forms.push(unit + 's');
   return forms;
+}
+
+const natural: Record<string, string> = {
+  '°': 'angle',
+  v: 'voltage',
+  a: 'current',
+  ω: 'resistance',
+  w: 'power',
+  n: 'force',
+  hz: 'frequency',
+};
+
+/** True when the last sentence asks for this quantity and nothing names a unit for the answer. */
+function finds(quantity: string, question: string) {
+  const last = /[^.?]*[a-z][^.?]*[.?\s]*$/i.exec(question)?.[0] ?? '';
+  const next =
+    'in|of|on|at|to|for|by|as|if|when|with|across|through|between|that|which|drawn|acting';
+  return (
+    new RegExp(
+      `\\b(?:find|calculate|determine|compute|estimate|what (?:is|will be))\\b[ :]*(?:[\\w'’-]+ ){0,4}?` +
+        `${quantity}(?= (?:${next}|required)\\b|[ ]*(?:[^-\\w ]|$))`,
+      'i'
+    ).test(last) &&
+    !/\bhorse|\bin\s+\S+\s*\)/i.test(last) &&
+    !asked(anyUnit).test(question)
+  );
 }
 
 /** True when the answer may carry this unit: the question asks for it, or only gives quantities in it. */
 function allows(question: string, unit: string) {
+  // In Rs = 5 Ω the Rs is a resistance.
+  if (unit === 'rs')
+    return /₹|\b(?:inr|rupees?|lakhs?|crores?)\b|\bin rs\b|\brs\b\.? *(?:[\d_).]|$)/i.test(
+      question
+    );
+  if (unit === '$') return /\\\$|\b(?:usd|dollars?)\b/i.test(question);
   const text = units(
     question
       .replace(/\bin an? /g, ' ')
+      .replace(/\b(?:electrical|mechanical) (?=deg)/gi, '')
+      .replace(/[º˚]/g, '°')
       .replace(/__(?=[a-z])/gi, '__ ')
       .replace(/\\mu\b/g, 'μ')
       .replace(/\\Omega\b/g, 'ω')
@@ -200,11 +392,15 @@ function allows(question: string, unit: string) {
     '$1 '
   );
   if (unit === '%') return /(?:^|[^\d\s])\s*%/.test(text);
+  const quantity = natural[unit];
+  // Beside loads in kN, a force in N is a slip.
+  if (quantity && finds(quantity, text) && !new RegExp(`[kmgμnp]${unit}(?![a-zμω])`).test(text))
+    return true;
   return unitForms(unit).some(form => {
     const name = Array.from(form, c => c.replace(/[\\^$.*+?()[\]{}|/]/, '\\$&')).join('[ .·*-]?');
     return (
       asked(name).test(text) ||
-      (!asked(anyUnit).test(text) && new RegExp(`\\d *${name}(?![a-zμωε])`).test(text))
+      (!asked(anyUnit).test(text) && new RegExp(`\\d *${name}(?![a-zμωε]| ?/ ?[a-z])`).test(text))
     );
   });
 }
@@ -233,18 +429,43 @@ function printedPower(question: string) {
   return raw ? Number(raw.normalize('NFKC').replaceAll('−', '-')) : 0;
 }
 
+/** Compares an answer in words, letters or symbols, a list or a formula. */
+function sameWords(input: string, answer: string) {
+  const entry = likeAnswer(input, answer);
+  const right = word(answer);
+  const given = word(entry);
+  if (given === right) return true;
+  if (/^(?:true|false|yes|no)$/.test(right)) return given === right.slice(0, 1);
+  if (/[=^*/()]/.test(right) && given.replaceAll(' ', '') === right.replaceAll(' ', ''))
+    return true;
+  return sameList(entry, answer);
+}
+
+const amounts: Record<string, number> = {
+  thousand: 1e3,
+  lakh: 1e5,
+  million: 1e6,
+  crore: 1e7,
+  billion: 1e9,
+};
+
 function accepts(answer: TypedAnswer, input: string, question: string) {
-  const known = answer.type === 'text' ? readNumber(answer.value) : null;
-  if (answer.type === 'text' && !known) {
-    const right = word(answer.value);
-    const given = word(likeAnswer(input, answer.value));
-    return (
-      given === right || (/^(?:true|false|yes|no)$/.test(right) && given === right.slice(0, 1))
-    );
-  }
-  const typed = readNumber(input);
+  // 001 is a direction in a crystal or a row of bits, and 1 is neither.
+  const known =
+    answer.type === 'text' && !/^\W*0\d/.test(answer.value) ? readNumber(answer.value) : null;
+  // 201,202,203 can be three numbers or one.
+  if (answer.type === 'text' && (!known || answer.value.includes(',')))
+    if (sameWords(input, answer.value)) return true;
+  if (answer.type === 'text' && !known) return false;
+  const typed = readNumber(pointed(bare(input)));
   if (!typed) return false;
-  const { value, places, unit } = typed;
+  const { value, places } = typed;
+  const [, amount = '', unit = ''] =
+    /^(?:rs|\$)?(thousand|lakh|million|crore|billion)(?:rs|\$)?$/.exec(typed.unit) ?? [
+      '',
+      '',
+      typed.unit,
+    ];
   const matches = (value: number, places: number) =>
     answer.type === 'range'
       ? answer.min <= value && value <= answer.max
@@ -252,8 +473,15 @@ function accepts(answer: TypedAnswer, input: string, question: string) {
           value,
           places,
         });
+  const times = amounts[amount];
+  if (times && matches(Number((value * times).toPrecision(12)), Infinity)) return true;
+  if (amount && !allows(question, amount)) return false;
   if (unit && unit !== known?.unit && !allows(question, unit))
-    return unit === '%' && matches(value / 100, places + 2);
+    return (
+      unit === '%' &&
+      (matches(value / 100, places + 2) ||
+        (value > 1 && finds('efficiency', question) && matches(value, places)))
+    );
   const power = printedPower(question);
   return (
     matches(value, places) ||
