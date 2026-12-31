@@ -399,7 +399,9 @@ const searchTexts = new WeakMap<Listing, SearchText>();
 function searchText(c: Listing): SearchText {
   const known = searchTexts.get(c);
   if (known) return known;
-  const title = clean(c.name).replace(instituteTag, ''),
+  const full = clean(c.name),
+    tagged = instituteTag.exec(full)?.[0] ?? '',
+    title = tagged ? full.slice(0, full.length - tagged.length) : full,
     named = stemText(words(title)),
     part = parts.get(/ (i{1,3}|iv)$/.exec(named)?.[1] ?? ''),
     name = part ? named + ' ' + part : named,
@@ -409,7 +411,9 @@ function searchText(c: Listing): SearchText {
         .replace(partNumber, '')
         .replace(partNumber, '') || name,
     teacher = teacherText(c.professor ?? ''),
-    institute = instituteText(c.institute ?? ''),
+    institute = [instituteText(c.institute ?? ''), tagged && instituteText(tagged)]
+      .filter(Boolean)
+      .join(' '),
     text: SearchText = {
       name: ' ' + name + ' ',
       core: ' ' + core + ' ',

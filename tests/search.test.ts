@@ -61,6 +61,27 @@ it('offers the closest courses when none holds every word', () => {
   expect(closeCourses(listed, 'zzzzz')).toEqual([]);
 });
 
+it('finds courses whose title carries a different institute tag', () => {
+  const sample = [
+    {
+      ...courses[0],
+      code: '111106141',
+      name: 'Complex Analysis - IITM',
+      institute: 'Kerala School of Mathematics',
+    },
+    {
+      ...courses[0],
+      code: '128106007',
+      name: 'ACM Summer School on Algorithmic Game Theory,2019 - IIT Gandhinagar',
+      institute: 'IIT Madras',
+    },
+  ];
+  expect(searchCatalog(sample, 'Complex Analysis - IITM')[0]?.code).toBe('111106141');
+  expect(searchCatalog(sample, 'algorithmic game theory iit gandhinagar')[0]?.code).toBe(
+    '128106007'
+  );
+});
+
 const files = indexQuestions(courses, () => 'v1');
 const store = {
   read: async (key: string): Promise<unknown> => {
