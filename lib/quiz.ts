@@ -15,24 +15,31 @@ function normalize(text: string) {
 /** Lists such as [2, 1, 0] and formulas such as (Q + R)' mean the same without the spaces, and a list without its outer brackets. */
 function unspaced(text: string) {
   return normalize(text)
-    .replace(/ ?([,=+*/'()[\]]) ?/g, '$1')
-    .replace(/^\[([^[\]]*)\]$/, '$1')
-    .replace(/(\w)\.$/, '$1');
+    .replace(/([\p{L}\p{N})\]}])\.(?= |$)/gu, '$1')
+    .replace(/ ?([,=+*/'()[\]-]) ?/g, '$1')
+    .replace(/^\[([^[\]]*)\]$/, '$1');
 }
 
-/** An answer in words, without its article, plural ending, accents or hyphens. */
+/**
+ * An answer in words, without its article, plural ending, accents, spaces or hyphens. Vapour and
+ * digitisation are spelled the American way, as in vapor and digitization.
+ */
 function word(text: string) {
   return unspaced(text)
     .normalize('NFD')
     .replace(/([a-z])\p{M}+/gu, '$1')
-    .replace(/([a-z])-(?=[a-z])/g, '$1 ')
     .replace(/^(?:an?|the) (?=.)/, '')
+    .replace(/([a-z]{2})our/g, '$1or')
+    .replace(/([iy])s(?=e|ing|ation)/g, '$1z')
+    .replace(/([bt])re\b/g, '$1er')
+    .replace(/([a-z])[ -](?=[a-z])/g, '$1')
     .replace(/([a-z]{3})s$/, '$1');
 }
 
-/** Writes b), (B) and T, F, T or 1 2 3 the way the answer does: B, TFT and 1,2,3. */
+/** Writes b), "option B", "B. 10 N" and T, F, T or 1 2 3 the way the answer does: B, TFT and 1,2,3. */
 function likeAnswer(input: string, answer: string) {
-  if (/^[A-L]$/i.test(answer.trim())) return input.trim().replace(/^\(?([a-l])\)$/i, '$1');
+  if (/^[A-L]$/i.test(answer.trim()))
+    return input.trim().replace(/^(?:option )?\(?([a-l])(?:\)|[).:] .*)?$/i, '$1');
   if (/^(?:[A-L]{2,}|[TF]{2,})$/.test(answer) && /^[a-z](?:[\s,;]+[a-z])+$/i.test(input.trim()))
     return input.replace(/[\s,;]+/g, '');
   if (/^[^\s,]+(?:, ?[^\s,]+)+$/.test(answer) && !input.includes(','))
@@ -49,11 +56,19 @@ const digits =
   '(?:\\d+|\\d{1,3}(?:[, ]\\d{3})+|\\d{1,2}(?:[, ]\\d{2})+[, ]\\d{3})(?:\\.\\d*)?|\\.\\d+';
 const quantity = new RegExp(
   `^([+-]?) ?(${digits})(?: ?e([+-]?\\d+)| ?[x*·] ?10 ?\\^? ?([+-]?\\d+)| ?\\^ ?([+-]?\\d+)| ?/ ?(${digits}))?` +
-    `(?: ?([a-zμωε°%][^ ]*(?: [a-zμωε°][^ ]*)?))?$`
+    `(?: ?([a-zμωε°%][^ ]*(?: [a-zμωε°][^ ]*){0,3}))?$`
 );
+const counted =
+  'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(
+    ' '
+  );
 
-/** Reads 1,200 N, 3/4, 2.5 x 10^-3, 10³ and 72° as numbers. 3/4 and 10³ have no last decimal place. */
+/** Reads 1,200 N, 3/4, 2.5 x 10^-3, 10³, 72° and four as numbers. 3/4 and 10³ have no last decimal place. */
 function readNumber(text: string) {
+  const spelled = unspaced(text);
+  if (/^(?:∞|inf|infinity|infinite)$/.test(spelled))
+    return { value: Infinity, places: 0, unit: '' };
+  if (counted.includes(spelled)) return { value: counted.indexOf(spelled), places: 0, unit: '' };
   const input = normalize(
     text
       .replace(/\^?\s*([⁺⁻]?[⁰¹²³⁴-⁹]+)/g, '^$1')
@@ -61,6 +76,7 @@ function readNumber(text: string) {
       .replaceAll('×', 'x')
   )
     .replace(/^(?:[a-zμω]\w{0,3} ?)?[=≈~] ?/, '')
+    .replace(/(\d)\.$/, '$1')
     .replace(/(\^ ?)\(([+-]? ?\d+)\)/g, '$1$2')
     .replace(/([e^]) ?([+-]) ?(?=\d)/g, '$1$2');
   const match = quantity.exec(input);
@@ -119,6 +135,7 @@ function units(text: string) {
     .replace(/\b(?:deg(?:ree)?s? ?)?celsius\b/g, '°c')
     .replace(/\bdeg(?:ree)?s?\b/g, '°')
     .replace(/\bper ?cent(?:age)?\b/g, '%')
+    .replace(/ ?\bper\b(?! ?unit) ?/g, '/')
     .replace(/\bmicrons?\b/g, 'μm')
     .replace(/\bkelvins?\b/g, 'k')
     .replace(/\b(?:hours?|hrs?)\b/g, 'h')
@@ -162,6 +179,7 @@ function allows(question: string, unit: string) {
   const text = units(
     question
       .replace(/\bin an? /g, ' ')
+      .replace(/__(?=[a-z])/gi, '__ ')
       .replace(/\\mu\b/g, 'μ')
       .replace(/\\Omega\b/g, 'ω')
       .replace(/\\(?:var)?epsilon\b/g, 'ε')
@@ -169,7 +187,10 @@ function allows(question: string, unit: string) {
       .replace(/\\cdot\b/g, '·')
       .replace(/\\times\b/g, '×')
       .replace(/\\[,;! ]/g, ' ')
-      .replace(/\\(?:text|mathrm|mathbf)\b|[$\\{}^]/g, '')
+      .replace(/\\(?:text|mathrm|mathbf)\b *(?:\{([^{}]*)\})?/g, '$1')
+      .replace(/\^\{([^{}]*)\}/g, '^$1')
+      .replace(/\\[dt]?frac *\{([^{}]*)\} *\{([^{}]*)\}/g, '$1/$2')
+      .replace(/[$\\{}^]/g, '')
       .normalize('NFKC')
       .toLowerCase()
   ).replace(
