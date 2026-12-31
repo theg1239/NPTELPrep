@@ -5,7 +5,11 @@ export { gradable };
 
 export type QuizQuestion = Question & { week: number; version?: string };
 function normalize(text: string) {
-  return text.trim().replaceAll('−', '-').replace(/\s+/g, ' ').toLowerCase();
+  return text
+    .trim()
+    .replace(/[‐‑‒–—−﹣－]/g, '-')
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
 }
 
 /** Lists such as [2, 1, 0] and formulas such as (Q + R)' mean the same without the spaces, and a list without its outer brackets. */
@@ -44,7 +48,7 @@ function decimals(value: string) {
 const digits =
   '(?:\\d+|\\d{1,3}(?:[, ]\\d{3})+|\\d{1,2}(?:[, ]\\d{2})+[, ]\\d{3})(?:\\.\\d*)?|\\.\\d+';
 const quantity = new RegExp(
-  `^([+-]?) ?(${digits})(?:e([+-]?\\d+)| ?[x*·] ?10 ?\\^? ?([+-]?\\d+)| ?\\^ ?([+-]?\\d+)| ?/ ?(${digits}))?` +
+  `^([+-]?) ?(${digits})(?: ?e([+-]?\\d+)| ?[x*·] ?10 ?\\^? ?([+-]?\\d+)| ?\\^ ?([+-]?\\d+)| ?/ ?(${digits}))?` +
     `(?: ?([a-zμωε°%][^ ]*(?: [a-zμωε°][^ ]*)?))?$`
 );
 
@@ -52,12 +56,13 @@ const quantity = new RegExp(
 function readNumber(text: string) {
   const input = normalize(
     text
-      .replace(/[⁺⁻]?[⁰¹²³⁴-⁹]+/g, '^$&')
+      .replace(/\^?\s*([⁺⁻]?[⁰¹²³⁴-⁹]+)/g, '^$1')
       .normalize('NFKC')
       .replaceAll('×', 'x')
   )
     .replace(/^(?:[a-zμω]\w{0,3} ?)?[=≈~] ?/, '')
-    .replace(/(\^ ?)\(([+-]?\d+)\)/g, '$1$2');
+    .replace(/(\^ ?)\(([+-]? ?\d+)\)/g, '$1$2')
+    .replace(/([e^]) ?([+-]) ?(?=\d)/g, '$1$2');
   const match = quantity.exec(input);
   if (!match) return null;
   const [, sign = '', whole = '', e, scale, power, below, unit = ''] = match;
@@ -75,8 +80,12 @@ function readNumber(text: string) {
 }
 
 const symbols: Record<string, string> = {
+  tera: 't',
+  giga: 'g',
   kilo: 'k',
   mega: 'm',
+  deci: 'd',
+  centi: 'c',
   milli: 'm',
   micro: 'μ',
   nano: 'n',
@@ -117,10 +126,12 @@ function units(text: string) {
     .replace(/\brads?\b/g, 'rad')
     .replace(/\bu(?=(?:[mhfasvwε]|sec)\b)/g, 'μ')
     .replace(
-      /(^|[^a-z])(kilo|mega|milli|micro|nano|pico)?([kmnpμ]?)[ -]?(volt|ampere|amp|watt|ohm|newton|hertz|joule|pascal|gram|meter|metre|liter|litre|second|sec|radian|decibel|farad|henry|tesla)s?(?![a-z])/g,
+      /(^|[^a-z])(tera|giga|kilo|mega|deci|centi|milli|micro|nano|pico)?([kmnpμ]?)[ -]?(volt|ampere|amp|watt|ohm|newton|hertz|joule|pascal|gram|meter|metre|liter|litre|second|sec|radian|decibel|farad|henry|tesla)s?(?![a-z])/g,
       (_, before: string, prefix: string | undefined, letter: string, name: string) =>
         before + (prefix ? symbols[prefix] : letter) + (symbols[name] ?? name)
-    );
+    )
+    .replace(/\b(?:cubic|cu\.?) ([a-zμ]+)\b/g, '$13')
+    .replace(/\b(?:square|sq\.?) ([a-zμ]+)\b/g, '$12');
 }
 
 const blank = '_{2,}|\\.{3,}|-{3,}|…';
@@ -161,7 +172,10 @@ function allows(question: string, unit: string) {
       .replace(/\\(?:text|mathrm|mathbf)\b|[$\\{}^]/g, '')
       .normalize('NFKC')
       .toLowerCase()
-  ).replace(new RegExp(`(\\bin|${blank}) *\\(? *(?:[x×] *)?10[+-]?\\d+ *`, 'g'), '$1 ');
+  ).replace(
+    new RegExp(`(\\bin|${blank}) *\\(? *(?:(?:the )?order of )?(?:[x×] *)?10[+-]?\\d+ *`, 'g'),
+    '$1 '
+  );
   if (unit === '%') return /(?:^|[^\d\s])\s*%/.test(text);
   return unitForms(unit).some(form => {
     const name = Array.from(form, c => c.replace(/[\\^$.*+?()[\]{}|/]/, '\\$&')).join('[ .·*-]?');
@@ -187,9 +201,10 @@ function matchesNumber(answer: number, typed: { value: number; places: number })
 
 /** The power of ten the question prints after its blank or "in", as in "____ × 10^12" or "(in × 10^-3 mm)". */
 function printedPower(question: string) {
+  const scope = question.split(/\bThis question:/i).at(-1) ?? question;
   const match =
-    /(?:_{2,}[\s$]*(?:\\times|\\mathrm\{x\}|[x×])|\bin\s*\$?\s*(?:\\times|\\mathrm\{x\}|[x×])?)[\s$]*10\s*(?:\^\s*\{?([+-]?\d+)\}?|<sup>([+-]?\d+)<\/sup>|([⁻⁺]?[⁰¹²³⁴-⁹]+))/.exec(
-      question
+    /(?:_{2,}[\s$]*(?:\\times|\\mathrm\{x\}|[x×])|\bin\s*(?:(?:the\s+)?order\s+of\s*)?\$?\s*(?:\\times|\\mathrm\{x\}|[x×])?)[\s$]*10\s*(?:\^\s*\{?([+-]?\d+)\}?|<sup>([+-]?\d+)<\/sup>|([⁻⁺]?[⁰¹²³⁴-⁹]+))/i.exec(
+      scope
     );
   const raw = match?.[1] ?? match?.[2] ?? match?.[3];
   return raw ? Number(raw.normalize('NFKC').replaceAll('−', '-')) : 0;
@@ -242,9 +257,13 @@ export function untagged(text: string) {
 
 export function answerText(question: Question) {
   if (question.kind === 'text')
-    return question.answers
-      .map(a => (a.type === 'range' ? a.min + ' to ' + a.max + ' (inclusive)' : String(a.value)))
-      .join(' or ');
+    return [
+      ...new Set(
+        question.answers.map(a =>
+          a.type === 'range' ? a.min + ' to ' + a.max + ' (inclusive)' : String(a.value)
+        )
+      ),
+    ].join(' or ');
   return question.options
     .filter(option => question.answers.includes(option.label))
     .map(option => option.text || option.figure?.alt || option.label)
