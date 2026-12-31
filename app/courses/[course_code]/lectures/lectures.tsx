@@ -21,6 +21,7 @@ import {
   languageLabel,
   lectures,
   searchLectures,
+  taskMaterial,
   taskSources,
   videoEmbed,
   videoId,
@@ -38,6 +39,7 @@ const initialStep = 24;
 const growStep = 32;
 
 type Row = ReturnType<typeof lectures>[number];
+const titles = (rows: Row[]) => rows.map(({ item, title }) => ({ id: item.id, title }));
 const kinds = { transcript: 'Transcript', book: 'Book', audio: 'Audio' };
 /** NPTEL no longer has the file for some lectures, or the connection dropped. */
 export function Unplayable({
@@ -325,7 +327,24 @@ export function Lectures({
       }),
     [code, materials]
   );
-  useLayoutEffect(() => watchStorage('recentLecture', () => setLast(recentLecture(code))), [code]);
+  useLayoutEffect(
+    () =>
+      watchStorage('recentLecture', () => {
+        const item = recentLecture(code);
+        const id = item && taskMaterial({ ...item, materialId: item.id }, titles(rows));
+        setLast(item && id ? { ...item, id } : item);
+      }),
+    [code, rows]
+  );
+  // Home leads to the lecture watched last by its ID, which a new list can give to another one.
+  useLayoutEffect(() => {
+    const item = recentLecture(code);
+    if (!target || item?.id !== target) return;
+    const id = taskMaterial({ ...item, materialId: target }, titles(rows));
+    if (!id || id === target) return;
+    scrollTarget.current = id;
+    play(id);
+  }, [code, rows, target]);
   // Opening one row closes another. When that one was above, keep the clicked row still,
   // then scroll just enough so a newly opened player does not sit below the screen.
   useLayoutEffect(() => {

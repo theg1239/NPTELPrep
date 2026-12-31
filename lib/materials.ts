@@ -253,8 +253,8 @@ export function taskSources(weeks: number[], materials: Material[]) {
 }
 
 /**
- * The ID of what a task was made for. A new list of lectures can give the ID to another one, which
- * the title tells apart.
+ * The ID of what a task was made for, or of the lecture watched last. A new list of lectures can
+ * give the ID to another one, which the title tells apart.
  */
 export function taskMaterial(
   { materialId, title }: { materialId: string; title: string },
