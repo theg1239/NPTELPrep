@@ -1,6 +1,7 @@
 import { createElement, Fragment, type ReactNode } from 'react';
 import { renderToString } from 'katex';
 import type { Figure, Question } from './course-data';
+import { namedOptions } from './named-options';
 import { answerText, questionVersion, untagged } from './quiz';
 import { portable } from './portable-math';
 import { sayMath } from './say-math';
@@ -316,10 +317,19 @@ function words(text: string) {
   );
 }
 
+/** What "Both a and b" stands for. The other options are not read aloud. */
+function meant(question: Question) {
+  if (question.kind === 'text') return '';
+  const isRight = (o: { label: string }) => question.answers.includes(o.label);
+  const named = question.options.filter(isRight).flatMap(o => namedOptions(question, o));
+  const others = new Set(named.filter(o => !isRight(o)).map(o => o.text || o.figure?.alt));
+  return others.size ? ': ' + [...others].join(', ') : '';
+}
+
 /** A question and its answer as one line to read aloud. */
 export function spoken(question: Question) {
   return {
     number: question.number,
-    text: words(question.text + '. Answer: ' + answerText(question)),
+    text: words(question.text + '. Answer: ' + answerText(question) + meant(question)),
   };
 }
