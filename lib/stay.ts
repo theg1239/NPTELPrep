@@ -45,3 +45,46 @@ export const stay = `{
     say()
   },true)
 }`;
+
+/**
+ * A failed entry script, or a page cut off half way, cannot reach the React error boundary. Chrome
+ * leaves a cut off page loading for good, so one that stops growing before the body ends counts as
+ * well — but once the document has arrived, slow module scripts must not show a false error.
+ */
+export const retry = `{
+  const data=document.documentElement.dataset;
+  let size=0,stalled;
+  const broken=()=>data.scriptError='';
+  const arrived=()=>{
+    const page=self[Symbol.for('vinext.navigationRuntime')]?.bootstrap?.rsc;
+    return !!document.getElementById('offline')&&(!page||page.done)
+  };
+  addEventListener('error',e=>{
+    if(e.target instanceof HTMLScriptElement && e.target.src.startsWith(location.origin+'/_next/static/')){
+      stalled=false;
+      broken()
+    }
+  },true);
+  const watch=setInterval(()=>{
+    if(arrived()){clearInterval(watch);return}
+    const now=document.getElementsByTagName('*').length;
+    if(now===size&&!('scriptError' in data)){stalled=true;broken()}
+    size=now
+  },6000);
+  document.addEventListener('DOMContentLoaded',()=>{
+    clearInterval(watch);
+    if(!arrived())broken();
+    else if(stalled)delete data.scriptError
+  });
+  // On the window, as React holds back clicks on a page it is still waiting for.
+  addEventListener('click',e=>{if(e.target.id==='retry-script')location.reload()},true);
+  // The next page can be cut off too. The router then shows an error page of its own.
+  addEventListener('error',()=>setTimeout(()=>{
+    if(document.documentElement.id!=='__next_error__')return;
+    try{
+      if(Date.now()-sessionStorage.getItem('reloaded')<30000)return;
+      sessionStorage.setItem('reloaded',Date.now())
+    }catch{return}
+    location.reload()
+  }))
+}`;

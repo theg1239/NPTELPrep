@@ -8,14 +8,19 @@ function Pending() {
   return pending ? <span className="going" hidden /> : null;
 }
 
-/** Data saver or a 2G connection, which TypeScript's DOM types leave out. */
-export function savingData() {
+/** What the browser knows of the connection, which TypeScript's DOM types leave out. */
+function connection() {
   const link: unknown = 'connection' in navigator ? navigator.connection : null;
-  if (typeof link !== 'object' || link === null) return false;
-  return (
-    ('saveData' in link && link.saveData === true) ||
-    ('effectiveType' in link && String(link.effectiveType).endsWith('2g'))
-  );
+  if (typeof link !== 'object' || link === null) return { saver: false, type: '' };
+  return {
+    saver: 'saveData' in link && link.saveData === true,
+    type: 'effectiveType' in link ? String(link.effectiveType) : '',
+  };
+}
+/** Data saver or a 2G connection. */
+export function savingData() {
+  const { saver, type } = connection();
+  return saver || type.endsWith('2g');
 }
 
 /** A link that has its page ready before the click. */
@@ -28,15 +33,18 @@ export function Go({
   href: string;
   /**
    * Fetch once the link has been on screen for a moment, not only on hover or touch.
-   * `later` waits until the page's own downloads are done.
+   * `later` waits until the page's own downloads are done, and does nothing on a 3G connection.
    */
   soon?: boolean | 'later';
 }) {
   const router = useRouter(),
     link = useRef<HTMLAnchorElement>(null);
-  const warm = () => router.prefetch(href, { kind: 'full' });
+  const warm = () => {
+    if (navigator.onLine) router.prefetch(href, { kind: 'full' });
+  };
   useEffect(() => {
     if (!soon || !link.current || savingData()) return;
+    if (soon === 'later' && connection().type === '3g') return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const seen = new IntersectionObserver(([entry]) => {
       clearTimeout(timer);
@@ -44,7 +52,7 @@ export function Go({
       timer = setTimeout(
         () => {
           seen.disconnect();
-          if (document.querySelector('.going')) return;
+          if (document.querySelector('.going') || !navigator.onLine) return;
           router.prefetch(href, { kind: 'full' });
         },
         soon === 'later' ? 2000 : 100

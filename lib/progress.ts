@@ -18,11 +18,75 @@ import {
   type Mark,
   type Marks,
 } from './attempt';
+import type { TypedAnswer } from './course-data';
 import { questionId, type QuizQuestion } from './quiz';
 
 export type Week = { week: number; ids: string[] };
 type Opened = Week & { versions?: (string | undefined)[] };
 export type IndexedWeek = Week & { questions: QuizQuestion[] };
+type PackedChoice = readonly [
+  number: number,
+  version: string,
+  optionCount: number,
+  multiple: 0 | 1,
+  right: readonly number[],
+];
+type PackedText = readonly [
+  number: number,
+  version: string,
+  answers: readonly TypedAnswer[],
+  text?: string,
+];
+export type PackedWeek = readonly [week: number, questions: readonly (PackedChoice | PackedText)[]];
+
+/** Compact wire form of `IndexedWeek` for course pages, avoiding repeated keys and option shells. */
+export function packWeeks(weeks: readonly IndexedWeek[]): PackedWeek[] {
+  return weeks.map(({ week, questions }) => [
+    week,
+    questions.map((q): PackedChoice | PackedText => {
+      if (q.kind === 'text')
+        return q.text === '?'
+          ? ([q.number, q.version ?? '', q.answers] as const)
+          : ([q.number, q.version ?? '', q.answers, q.text] as const);
+      const right = q.options.flatMap((o, i) => (q.answers.includes(o.label) ? [i] : []));
+      return [q.number, q.version ?? '', q.options.length, q.multiple ? 1 : 0, right] as const;
+    }),
+  ]);
+}
+
+function isPackedChoice(item: PackedChoice | PackedText): item is PackedChoice {
+  return typeof item[2] === 'number';
+}
+
+export function unpackWeeks(weeks: readonly PackedWeek[]): IndexedWeek[] {
+  return weeks.map(([week, packed]) => {
+    const questions: QuizQuestion[] = packed.map(item => {
+      if (isPackedChoice(item)) {
+        const [number, version, optionCount, multiple, right] = item;
+        return {
+          kind: 'choice' as const,
+          number,
+          text: '?',
+          multiple: multiple === 1,
+          options: Array.from({ length: optionCount }, (_, i) => ({ label: String(i), text: '' })),
+          answers: right.map(String),
+          week,
+          ...(version && { version }),
+        };
+      }
+      const [number, version, answers, text] = item;
+      return {
+        kind: 'text' as const,
+        number,
+        text: text ?? '?',
+        answers: [...answers],
+        week,
+        ...(version && { version }),
+      };
+    });
+    return { week, ids: questions.map(questionId), questions };
+  });
+}
 export function continuation(weeks: Week[], current: number, marks: Marks) {
   const start = Math.max(
     0,

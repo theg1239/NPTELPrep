@@ -19,7 +19,7 @@ export default async function Week({ params }: Props) {
       code={course.code}
       weeks={course.weeks}
       mode="week"
-      questions={questions.map(q => ({ ...presentQuestion(q), week }))}
+      questions={questions.map((q, i) => ({ ...presentQuestion(q, i === 0), week }))}
     />
   );
 }

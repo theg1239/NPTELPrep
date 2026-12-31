@@ -272,10 +272,21 @@ export function questionVersion(question: Question) {
   return (hash >>> 0).toString(36);
 }
 
-/** What it takes to mark an answer. Only a typed one needs the wording of its question. */
+/** What it takes to mark an answer. Only a typed number needs the wording, for the unit it asks for. */
 export function markable(question: Question, week: number): QuizQuestion {
   const version = questionVersion(question);
-  if (question.kind === 'text') return { ...question, week, version };
+  if (question.kind === 'text') {
+    const numeric = question.answers.some(a => a.type !== 'text' || readNumber(a.value) !== null);
+    const { kind, number, answers } = question;
+    return {
+      kind,
+      number,
+      text: numeric ? question.text : '?',
+      answers,
+      week,
+      version,
+    };
+  }
   const { kind, number, multiple, options, answers } = question;
   const labels = options.map(({ label }) => ({ label, text: '' }));
   return { kind, number, text: '?', multiple, options: labels, answers, week, version };

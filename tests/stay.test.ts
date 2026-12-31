@@ -1,6 +1,6 @@
 import { runInNewContext } from 'node:vm';
 import { expect, it, vi } from 'vitest';
-import { stay } from '@/lib/stay';
+import { retry, stay } from '@/lib/stay';
 
 const here = 'https://nptelprep.in/courses/106106126';
 function page(onLine: boolean, connected = onLine, modern = true) {
@@ -104,4 +104,64 @@ it('stops links in older browsers, and links that open a new tab, only while off
   expect(page(false).click(link)).toBe(true);
   const below = { target: '', hash: '#q2', pathname: '/courses/106106126' };
   expect(page(false, false, false).click(below)).toBe(true);
+});
+
+it('does not show a stalled-page error once the HTML has arrived while scripts are still loading', () => {
+  vi.useFakeTimers();
+  try {
+    const dataset: Record<string, string> = {};
+    const doc = new EventTarget();
+    const rsc = { done: false };
+    let offline = false;
+    const win = new EventTarget();
+    const selfObj = { [Symbol.for('vinext.navigationRuntime')]: { bootstrap: { rsc } } };
+    runInNewContext(retry, {
+      self: selfObj,
+      document: Object.assign(doc, {
+        documentElement: { dataset, id: '' },
+        getElementsByTagName: () => ({ length: 50 }),
+        getElementById: (id: string) => (id === 'offline' && offline ? {} : null),
+      }),
+      addEventListener: win.addEventListener.bind(win),
+      HTMLScriptElement: class {},
+      location: { origin: 'https://nptelprep.in', reload: vi.fn() },
+      setInterval,
+      clearInterval,
+      setTimeout,
+    });
+    // Document finishes streaming (offline toast + RSC done) before slow module scripts finish.
+    offline = true;
+    rsc.done = true;
+    vi.advanceTimersByTime(18_000);
+    expect('scriptError' in dataset).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('still shows a stalled-page error when the HTML stops growing before finishing', () => {
+  vi.useFakeTimers();
+  try {
+    const dataset: Record<string, string> = {};
+    const doc = new EventTarget();
+    const win = new EventTarget();
+    runInNewContext(retry, {
+      self: {},
+      document: Object.assign(doc, {
+        documentElement: { dataset, id: '' },
+        getElementsByTagName: () => ({ length: 50 }),
+        getElementById: () => null,
+      }),
+      addEventListener: win.addEventListener.bind(win),
+      HTMLScriptElement: class {},
+      location: { origin: 'https://nptelprep.in', reload: vi.fn() },
+      setInterval,
+      clearInterval,
+      setTimeout,
+    });
+    vi.advanceTimersByTime(12_000);
+    expect('scriptError' in dataset).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
 });

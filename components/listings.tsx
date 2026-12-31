@@ -5,11 +5,14 @@ import { Tile } from './icon';
 export function Listings({
   courses,
   plain = false,
+  eager = 0,
   week,
   answers = false,
 }: {
   courses: Listing[];
   plain?: boolean;
+  /** Number of leading rows to prefetch once visible; the rest warm on touch or focus. */
+  eager?: number;
   /** Opens this week of the courses that have it, as its answers or as a quiz. */
   week?: number | undefined;
   answers?: boolean;
@@ -24,7 +27,7 @@ export function Listings({
   });
   return (
     <ul className="rows list">
-      {rows.map(({ c, title, who, key }) => {
+      {rows.map(({ c, title, who, key }, i) => {
         const opens = week !== undefined && !!c.weeks?.includes(week);
         const meta = [opens && 'Week ' + week, who, (counts.get(key) ?? 0) > 1 && c.code].filter(
           Boolean
@@ -39,7 +42,7 @@ export function Listings({
             : 'Course book';
         return (
           <li key={c.code}>
-            <Go soon href={href}>
+            <Go soon={i < eager} href={href}>
               {!plain && <Tile id={subjectOf(c.code)} />}
               <span className="t">
                 <b>{title}</b>

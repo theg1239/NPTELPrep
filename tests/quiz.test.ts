@@ -6,12 +6,15 @@ import {
   gradable,
   grade,
   lostWeek,
+  markable,
   needsContext,
   practiceWeek,
+  questionId,
   questionVersion,
   selectQuiz,
   toggleOption,
 } from '@/lib/quiz';
+import { packWeeks, unpackWeeks } from '@/lib/progress';
 
 const assignments = courses[0].assignments;
 const [single, multiple] = assignments[0]?.questions ?? [];
@@ -401,4 +404,39 @@ it('gives a question a new version only when its words, options or their order c
 it('keeps the address of a week whose questions are being read again', () => {
   expect(['0', '7', '16'].every(lostWeek)).toBe(true);
   expect(['17', '-1', 'x', undefined].some(lostWeek)).toBe(false);
+});
+
+it('packs and unpacks markable weeks without changing grading or versions', () => {
+  const numeric = {
+    kind: 'text' as const,
+    number: 3,
+    text: 'A long problem statement with a figure. Find the current (in mA) ____$\\times10^{3}$.',
+    figures: [
+      { key: 'figures/' + 'a'.repeat(64) + '.webp', width: 20, height: 10, alt: 'Circuit' },
+    ],
+    answers: [{ type: 'number' as const, value: 4.5 }],
+  };
+  const wordOnly = {
+    kind: 'text' as const,
+    number: 4,
+    text: 'A long conceptual question with prose that is never read when grading a word.',
+    answers: [{ type: 'text' as const, value: 'Queue' }],
+  };
+  const questions = [single, multiple, numeric, wordOnly].map(q => markable(q, 1));
+  expect(questions[2]?.figures).toBeUndefined();
+  expect(questions[3]?.text).toBe('?');
+  const indexed = [{ week: 1, ids: questions.map(questionId), questions }];
+  const [unpacked] = unpackWeeks(packWeeks(indexed));
+  expect(unpacked?.ids).toEqual(indexed[0]?.ids);
+  expect(unpacked?.questions.map(q => q.version)).toEqual(questions.map(q => q.version));
+  const [uSingle, uMultiple, uNumeric, uWord] = unpacked?.questions ?? [];
+  if (!uSingle || !uMultiple || !uNumeric || !uWord) throw new Error('Missing unpacked questions');
+  expect(grade(uSingle, { selectedOptions: [1], text: '' })).toBe(true);
+  expect(grade(uSingle, { selectedOptions: [0], text: '' })).toBe(false);
+  expect(grade(uMultiple, { selectedOptions: [0, 2], text: '' })).toBe(true);
+  expect(grade(uMultiple, { selectedOptions: [0], text: '' })).toBe(false);
+  expect(grade(uNumeric, { selectedOptions: [], text: '4.5 mA' })).toBe(true);
+  expect(grade(uNumeric, { selectedOptions: [], text: '4500' })).toBe(true);
+  expect(grade(uNumeric, { selectedOptions: [], text: '4.5 V' })).toBe(false);
+  expect(grade(uWord, { selectedOptions: [], text: 'queue' })).toBe(true);
 });

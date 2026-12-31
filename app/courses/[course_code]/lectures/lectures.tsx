@@ -242,7 +242,13 @@ export function Lectures({
   const list = useRef<HTMLUListElement>(null),
     held = useRef<{ row: Element; top: number } | null>(null);
   useLayoutEffect(
-    () => watchStorage('bookmarks_' + code, () => set(loadBookmarks(code, materials))),
+    () =>
+      watchStorage('bookmarks_' + code, () => {
+        const next = loadBookmarks(code, materials);
+        set(prev =>
+          prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : next
+        );
+      }),
     [code, materials]
   );
   // Opening one row closes another. When that one was above, keep the clicked row still,
