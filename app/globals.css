@@ -2430,6 +2430,19 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
       animation-range: -14px calc(100% - 14px);
     }
   }
+  .all {
+    animation: below step-end both;
+    animation-timeline: scroll(self);
+  }
+  @keyframes below {
+    from {
+      mask-image: linear-gradient(#000 calc(100% - 36px), #0000);
+    }
+    99%,
+    to {
+      mask-image: none;
+    }
+  }
   @keyframes more {
     from {
       mask-image: linear-gradient(90deg, #000 calc(100% - 36px), #0000);
@@ -3409,6 +3422,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   .math,
   .math:is(.wide, .long),
   .overflow-x-auto,
+  .all,
   pre {
     animation: none;
     mask-image: none;
