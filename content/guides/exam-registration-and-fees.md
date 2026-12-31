@@ -1,7 +1,7 @@
 ---
 title: NPTEL exam fees, waivers, refunds and form rules
 description: NPTEL exams cost Rs. 1,000, or Rs. 500 and Rs. 250 with SC/ST or PwD waivers. Know which form fields lock, how refunds work, and the fee outside India.
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - title: NPTEL FAQ
     url: https://nptel.ac.in/faq
@@ -43,7 +43,7 @@ Watch out for these before you pay:
 
 ## Exam slots, changes and refunds
 
-You can write up to 2 exams in one day, one in the morning from 9:00 AM to 12:00 PM and one in the afternoon from 2:00 PM to 5:00 PM. Registering with one email ID lets NPTEL schedule them in non-clashing slots. Recent semesters run across 8 exam days, though the exact count varies by term.
+You can write up to 2 exams in one day, one in the morning from 9:00 AM to 12:00 PM and one in the afternoon from 2:00 PM to 5:00 PM. Registering with one email ID lets NPTEL schedule them in non-clashing slots. Recent semesters run across 8 exam days, though the exact count varies by term. The day for each course is in [this semester's list](/semester).
 
 Once the registration form closes, you can't change your exam date, slot, or allotted centre.
 

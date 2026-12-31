@@ -2,8 +2,10 @@ import type { Guide } from './guides';
 import { instructors, type Institute, type Professor } from './directory';
 import type { Metadata } from 'next';
 import { clean, coursePath, many, people, type Listing } from './catalog';
-import type { CourseDocument, Question } from './course-data';
+import type { CourseDocument, Question, Semester } from './course-data';
+import { shortDay } from './days';
 import { answerText, untagged } from './quiz';
+import { runCredit, type CurrentRun } from './semester';
 import { subjectOf, subjects, subjectPath, type Subject } from './subjects';
 import { textBlocks } from './text-blocks';
 import { tidy } from './tidy-question';
@@ -57,7 +59,11 @@ function span(weeks: number[]) {
   return many(weeks.length, 'week');
 }
 
-export function coursePage(course: CourseDocument) {
+function runs(run: CurrentRun) {
+  return ' The course runs in ' + run.semester + ', exam ' + shortDay(run.exam) + '.';
+}
+
+export function coursePage(course: CourseDocument, run: CurrentRun | null = null) {
   const name = clean(course.name),
     path = '/courses/' + course.code,
     one = course.questionCount === 1;
@@ -71,15 +77,18 @@ export function coursePage(course: CourseDocument) {
           by(course) +
           '. ' +
           span(course.weeks) +
-          (one
-            ? '. Take it as a quiz or read the answer, free.'
-            : '. Take them as a quiz or read the answers, free.')
+          '.' +
+          (run
+            ? runs(run)
+            : one
+              ? ' Take it as a quiz or read the answer, free.'
+              : ' Take them as a quiz or read the answers, free.')
       )
-    : lecturesPage(course);
+    : lecturesPage(course, run);
 }
 
 /** A course without questions has the same content on both pages, so both name this one. */
-export function lecturesPage(course: CourseDocument): Metadata {
+export function lecturesPage(course: CourseDocument, run: CurrentRun | null = null): Metadata {
   const name = clean(course.name),
     { videoCount: videos, transcriptCount: transcripts } = course;
   const kinds = [videos && 'videos', transcripts && 'transcripts'].filter(Boolean).join(' and '),
@@ -92,18 +101,18 @@ export function lecturesPage(course: CourseDocument): Metadata {
       name + ': NPTEL ' + (kinds ? 'lecture ' + kinds : bookOnly ? 'course book' : 'lectures'),
       course
     ),
-    bookOnly
+    (bookOnly
       ? 'NPTEL course book for ' +
-          coded(name, course) +
-          by(course) +
-          ': all transcripts in one file.'
+        coded(name, course) +
+        by(course) +
+        ': all transcripts in one file.'
       : !course.materials.length
         ? 'No lectures are listed for ' + coded(name, course) + by(course) + ' yet.'
         : 'NPTEL lectures for ' +
           coded(name, course) +
           by(course) +
           (kinds ? ': ' + counts.filter(Boolean).join(' and ') + ' in one list' : '') +
-          '.'
+          '.') + (run ? runs(run) : '')
   );
   return course.materials.length
     ? metadata
@@ -144,7 +153,8 @@ export function answersPage(course: CourseDocument, week: number, questions: Que
     first = tidied.find(q => q.text && !/[$|]|```/.test(q.text) && !hasBlock(q.text));
   return page(
     answersPath(course.code, week),
-    coded(name + ' Week ' + week + ' NPTEL assignment answers', course),
+    // The words people search for come first, as a long name leaves room for few of them.
+    coded(name + ' Week ' + week + ' answers: NPTEL assignment', course),
     many(questions.length, 'question') +
       (questions.length === 1
         ? ' with its answer from the NPTEL '
@@ -257,8 +267,8 @@ export function courseTrail(course: Listing, ...steps: [name: string, path: stri
   );
 }
 
-export function courseNode(course: Listing): Node {
-  const teachers = instructors(course.professor);
+export function courseNode(course: Listing, run: CurrentRun | null = null): Node {
+  const teachers = instructors(run ? runCredit(run).professor : course.professor);
   const materials = [
     course.questionCount && 'assignment answers',
     course.videoCount && 'lecture videos',
@@ -272,10 +282,19 @@ export function courseNode(course: Listing): Node {
     url: site + coursePath(course),
     isAccessibleForFree: true,
     provider: { '@type': 'Organization', name: 'NPTEL', sameAs: 'https://nptel.ac.in' },
-    ...(teachers.length > 0 && {
+    ...((teachers.length > 0 || run) && {
       hasCourseInstance: {
         '@type': 'CourseInstance',
-        instructor: teachers.map(name => ({ '@type': 'Person', name })),
+        ...(run && {
+          name: clean(run.name) + ', ' + run.semester,
+          courseMode: 'online',
+          startDate: run.starts,
+          endDate: run.ends,
+          url: run.url,
+        }),
+        ...(teachers.length > 0 && {
+          instructor: teachers.map(name => ({ '@type': 'Person', name })),
+        }),
       },
     }),
   };
@@ -352,6 +371,25 @@ export function subjectPage(id: Subject, courses: Listing[]) {
           (kinds ? ' with lecture ' + kinds : '') +
           '. Choose a course to open its study materials.'
       : 'Browse NPTEL ' + title + ' courses and study materials.'
+  );
+}
+
+export const semesterPath = '/semester';
+
+export function semesterPage({ name, courses }: Semester, past: number) {
+  return page(
+    semesterPath,
+    'NPTEL ' + name + ' course list with exam dates',
+    many(courses.length, 'NPTEL course') +
+      ' for ' +
+      name +
+      ' by subject, with teachers, exam dates and links to enrol.' +
+      (past
+        ? ' ' +
+          past.toLocaleString('en-IN') +
+          (past === 1 ? ' has' : ' have') +
+          ' past assignment answers here.'
+        : '')
   );
 }
 

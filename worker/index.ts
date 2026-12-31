@@ -5,7 +5,7 @@ import { answersPath } from '@/lib/seo';
 import { subjectFrom, subjectOf, subjectPath } from '@/lib/subjects';
 import { serveFile } from './files';
 import { serveQuestions } from './questions';
-import { getCatalog, readCourse } from '@/lib/course-store';
+import { getCatalog, getSemester, readCourse } from '@/lib/course-store';
 import handler from 'vinext/server/app-router-entry';
 import { lifetime, RequestLifetime } from './lifetime';
 
@@ -21,9 +21,11 @@ async function checkPage(url: URL) {
     url.pathname === '/sitemap.xml' ||
     root === 'institutes' ||
     root === 'professors' ||
-    root === 'subjects'
+    root === 'subjects' ||
+    url.pathname === '/semester'
   ) {
     await getCatalog();
+    if (url.pathname === '/semester' && !(await getSemester())) return { meanwhile: '/courses' };
   } else if (root === 'courses' && code) {
     const course = await readCourse(code);
     if (!course) return false;
@@ -280,7 +282,7 @@ function legacyRoute(url: URL) {
   }
   if (
     lower !== url.pathname &&
-    /^\/(?:about|courses|guides|institutes|professors|subjects)(?:\/|$)/.test(lower)
+    /^\/(?:about|courses|guides|institutes|professors|semester|subjects)(?:\/|$)/.test(lower)
   )
     return trimmed + url.search;
 }

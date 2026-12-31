@@ -1,5 +1,5 @@
 import { clean, instituteName, teacherCredit, type Listing } from './catalog';
-import { subjectOf, subjects } from './subjects';
+import { subjectOf, subjects, type Subject } from './subjects';
 
 /** Fewer courses than this is too short a list for a page of its own. */
 const enough = 3;
@@ -73,11 +73,12 @@ export function institutes(courses: Listing[]) {
   return groups;
 }
 
-export function bySubject(courses: Listing[]) {
-  return [...Map.groupBy(courses, c => subjectOf(c.code))]
+export function bySubject<T>(rows: T[], subject: (row: T) => Subject | undefined) {
+  return [...Map.groupBy(rows, subject)]
     .sort((a, b) => b[1].length - a[1].length)
     .map(([key, rows]) => ({
       id: 'subject-' + (key ?? 'other'),
+      name: key ? subjects[key].name : 'Other courses',
       title: key ? subjects[key].title : 'Other courses',
       rows,
     }));

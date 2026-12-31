@@ -1,6 +1,7 @@
 import { Go } from './go';
 import type { ReactNode } from 'react';
 import { Icon, Tile } from './icon';
+import { RunLine } from './run-line';
 import { Page } from './shell';
 import { clean, people } from '@/lib/catalog';
 import type { CourseDocument } from '@/lib/course-data';
@@ -63,6 +64,7 @@ export function CoursePage({
                 )}
             </h1>
             {people(course) && <p>{people(course)}</p>}
+            <RunLine code={course.code} />
           </div>
         </div>
         <nav className="tabs" aria-label="Course">

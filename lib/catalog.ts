@@ -140,7 +140,7 @@ export function instituteName(credit: string | null | undefined) {
   const trimmed = credit?.trim() ?? '';
   return instituteAliases.get(trimmed) ?? trimmed;
 }
-export function people(c: Listing) {
+export function people(c: Pick<Listing, 'professor' | 'institute'>) {
   const professor = teacherCredit(c.professor ?? '');
   return [
     professor.split(',').length > 2 ? professor.split(',')[0] + ' and others' : professor,

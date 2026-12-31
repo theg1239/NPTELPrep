@@ -141,7 +141,8 @@ export function Reader({
           </h1>
         ) : (
           <h1>
-            <span className="sr">{name} </span>Week {week} answers
+            <span className="sr">{name} </span>
+            {`Week\u00a0${week} assignment\u00a0answers`}
           </h1>
         )}
       </header>

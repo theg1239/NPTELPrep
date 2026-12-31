@@ -1,9 +1,14 @@
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import sitemap from '@/app/sitemap';
+import type { Semester, Updated } from '@/lib/course-data';
 import { guides } from '@/lib/guides';
 import { site } from '@/lib/seo';
-import { catalog, courses } from './fixtures';
+import { catalog, courses, semester } from './fixtures';
 
+const files = vi.hoisted((): { semester: Semester | null; updated: Updated | null } => ({
+  semester: null,
+  updated: null,
+}));
 vi.mock('@/lib/course-store', () => ({
   getCatalog: async () => ({
     ...catalog,
@@ -14,20 +19,51 @@ vi.mock('@/lib/course-store', () => ({
       institute: i ? 'IIT(BHU) Varanasi' : 'IIT (BHU) Varanasi',
     })),
   }),
+  getSemester: async () => files.semester,
+  getUpdated: async () => files.updated,
 }));
+const groups = [
+  '/courses',
+  '/institutes/iit-bhu-varanasi',
+  '/professors/a-rao-iit-bhu-varanasi',
+  '/subjects/computer-science',
+];
+beforeEach(() => {
+  files.semester = null;
+  files.updated = null;
+});
 
-it('lists each canonical page once with the update date from its source', async () => {
+it('lists each canonical page once, with the day its own content last changed', async () => {
+  const day = (page: string, weeks = {}) => ({ page, lectures: '2026-12-01', weeks });
+  files.semester = semester;
+  files.updated = {
+    '106106126': day('2026-12-29', { '1': '2026-12-28' }),
+    '106106127': day('2026-12-31'),
+  };
   const entries = await sitemap();
-  const urls = entries.map(e => e.url);
-  expect(new Set(urls).size).toBe(entries.length);
-  for (const path of [
-    '/institutes',
-    '/institutes/iit-bhu-varanasi',
-    '/professors/a-rao-iit-bhu-varanasi',
-  ]) {
-    expect(entries).toContainEqual({ url: site + path, lastModified: catalog.generatedAt });
-  }
-  expect(urls).toContain(site + '/guides');
-  for (const guide of guides)
-    expect(entries).toContainEqual({ url: site + guide.path, lastModified: guide.updated });
+  expect(new Set(entries.map(e => e.url)).size).toBe(entries.length);
+  const expected: [string, string | undefined][] = [
+    ['/', undefined],
+    ['/institutes', undefined],
+    ['/semester', '2026-12-31'],
+    ['/courses/106106126', '2026-12-29'],
+    ['/courses/106106126/lectures', '2026-12-01'],
+    ['/courses/106106126/week/1/answers', '2026-12-28'],
+    ['/courses/106106126/week/2/answers', undefined],
+    ['/courses/106106128', undefined],
+    ...groups.map((path): [string, string] => [path, '2026-12-31']),
+    ...guides.map((guide): [string, string] => [guide.path, guide.updated]),
+  ];
+  for (const [path, lastModified] of expected)
+    expect(entries, path).toContainEqual({
+      url: site + path,
+      ...(lastModified && { lastModified }),
+    });
+});
+
+it('gives no day it does not know, and leaves out a semester without a list', async () => {
+  const entries = await sitemap();
+  for (const path of [...groups, '/courses/106106126'])
+    expect(entries, path).toContainEqual({ url: site + path });
+  expect(entries.map(e => e.url)).not.toContain(site + '/semester');
 });

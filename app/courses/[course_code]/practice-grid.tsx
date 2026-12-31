@@ -245,7 +245,7 @@ export function Practice({
               done, {done.filter(id => marks[id]?.correct).length} right
             </>
           ) : (
-            summary || many(all.size, 'question') + ' in ' + many(weeks.length, 'week')
+            summary || many(all.size, 'past question') + ' in ' + many(weeks.length, 'week')
           )}
         </p>
         {left && (
@@ -318,7 +318,7 @@ export function Practice({
           />
         )}
       </ul>
-      <h2>Answers by week</h2>
+      <h2>Assignment answers by week</h2>
       <p className="byweek">
         {weeks.map(({ week: w }) => (
           <Go key={w} href={path + '/week/' + w + '/answers'}>

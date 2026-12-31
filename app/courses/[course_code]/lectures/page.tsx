@@ -3,23 +3,26 @@ import { Data } from '@/components/data';
 import { CoursePage, type CourseParams, type Query } from '@/components/site';
 import { clean } from '@/lib/catalog';
 import { courseNode, courseTrail, graph, lecturesPage } from '@/lib/seo';
-import { getCourse } from '@/lib/course-store';
+import { getCourse, getSemester } from '@/lib/course-store';
+import { currentRun } from '@/lib/semester';
 import { Lectures } from './lectures';
 export async function generateMetadata({ params }: CourseParams) {
-  return lecturesPage(await getCourse((await params).course_code));
+  const course = await getCourse((await params).course_code);
+  return lecturesPage(course, currentRun(await getSemester(), course.code));
 }
 export default async function Page({
   params,
   searchParams,
 }: CourseParams & { searchParams: Query }) {
   const course = await getCourse((await params).course_code);
+  const run = currentRun(await getSemester(), course.code);
   const target = (await searchParams)['material'];
   const bookOnly = course.materials.length > 0 && course.materials.every(m => m.type === 'book');
   return (
     <CoursePage course={course} section="lectures">
       <Data
         json={graph(
-          ...(!course.weeks.length ? [courseNode(course)] : []),
+          ...(!course.weeks.length ? [courseNode(course, run)] : []),
           courseTrail(course, [
             bookOnly ? 'Course book' : 'Lectures',
             '/courses/' + course.code + '/lectures',

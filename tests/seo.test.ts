@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { CourseDocument, Question } from '@/lib/course-data';
 import {
   answersPage,
@@ -11,12 +11,15 @@ import {
   instituteIndex,
   institutePage,
   lecturesPage,
+  semesterPage,
   subjectPage,
   toolPage,
   weekQuizPage,
   answersNode,
 } from '@/lib/seo';
+import { currentRun } from '@/lib/semester';
 import { subjectCounts, subjectFrom, subjectPath, subjects } from '@/lib/subjects';
+import { semester } from './fixtures';
 
 const course: CourseDocument = {
   code: '106106126',
@@ -46,7 +49,7 @@ const choice = (number: number, text: string): Question => ({
 it('names the course and week, and points to one address', () => {
   const about = answersPage(course, 2, [choice(1, 'Find $x$'), choice(2, 'Which one is FIFO?')]);
   expect(about.title).toEqual({
-    absolute: 'Data Structures Week 2 NPTEL assignment answers (106106126)',
+    absolute: 'Data Structures Week 2 answers: NPTEL assignment (106106126)',
   });
   expect(about.description).toContain('Which one is FIFO?');
   expect(about.alternates?.canonical).toBe('/courses/106106126/week/2/answers');
@@ -327,4 +330,42 @@ it('strips <br> tags from answer snippets and matches planner descriptions to co
   expect(toolPage({ ...course, materials: video }, 'study-planner').description).toBe(
     'Plan your weeks and lectures for Data Structures (106106126).'
   );
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+it('describes the run of this semester with its real days, and never dates the questions', () => {
+  vi.useFakeTimers({ now: new Date('2027-01-20T12:00:00+05:30') });
+  const run = currentRun(semester, course.code);
+  expect(courseNode(course, run)['hasCourseInstance']).toEqual({
+    '@type': 'CourseInstance',
+    name: 'Programming and Data Structures, January 2027',
+    courseMode: 'online',
+    startDate: '2027-01-18',
+    endDate: '2027-04-09',
+    url: 'https://onlinecourses.nptel.ac.in/e-learning/preview/noc27_cs01',
+    instructor: [
+      { '@type': 'Person', name: 'A Rao' },
+      { '@type': 'Person', name: 'B Kumar' },
+    ],
+  });
+  expect(coursePage(course, run).description).toBe(
+    '12 past NPTEL assignment questions with answers for Data Structures (106106126) by Prof. A Rao, IIT Madras. Weeks 1 to 2. The course runs in January 2027, exam 24 April.'
+  );
+  expect(lecturesPage({ ...course, weeks: [], questionCount: 0 }, run).description).toMatch(
+    /The course runs in January 2027, exam 24 April\.$/
+  );
+  for (const metadata of [coursePage(course, run), answersPage(course, 2, [])])
+    expect(JSON.stringify(metadata.title)).not.toMatch(/20\d\d/);
+});
+
+it('names the semester of the course list and counts what is in it', () => {
+  const about = semesterPage(semester, 1);
+  expect(about.alternates?.canonical).toBe('/semester');
+  expect(about.title).toEqual({ absolute: 'NPTEL January 2027 course list with exam dates' });
+  expect(about.description).toContain('3 NPTEL courses for January 2027');
+  expect(about.description).toContain('1 has past assignment answers here.');
+  expect(semesterPage(semester, 0).description).not.toContain('answers');
 });

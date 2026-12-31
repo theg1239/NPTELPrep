@@ -1,7 +1,7 @@
 ---
 title: Can you pass NPTEL with a low assignment score?
 description: You need 10 out of 25 in assignments to pass. Check if you can still get there, and what to do about the exam fee and next semester if you can't.
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - title: NPTEL FAQ
     url: https://nptel.ac.in/faq
@@ -58,7 +58,7 @@ NPTEL doesn't hold supplementary exams. If you were counting on this course for 
 
 ## Taking the course again
 
-If the course runs again next semester, use the same email ID, because some of your marks can carry over. What you do depends on how the assignments went:
+If the course runs again ([see what's running](/semester)), use the same email ID, because some of your marks can carry over. What you do depends on how the assignments went:
 
 - If you got less than 10, join the course again and submit the new assignments. NPTEL uses your best assignment scores from the two semesters.
 - If you got 10 or more but missed or failed the exam, you can register for the exam alone. NPTEL uses your old assignment scores.

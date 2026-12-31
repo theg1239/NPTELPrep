@@ -6,6 +6,7 @@ const checks = [
   ['/', 'Practise past NPTEL assignments'],
   ['/about', 'Streamline'],
   ['/courses', 'All courses'],
+  ['/semester', 'NPTEL courses in January 2027'],
   ['/subjects/computer-science', 'Computer Science'],
   ['/subjects/no-such-subject', '', 404],
   [course, 'Make a quiz'],

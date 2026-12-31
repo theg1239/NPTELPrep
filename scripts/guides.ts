@@ -3,7 +3,7 @@ import { basename } from 'node:path';
 import { marked } from 'marked';
 import { parse } from 'yaml';
 import type { Guide } from '../lib/guides';
-import { record } from '../lib/validate';
+import { isDay, record } from '../lib/validate';
 
 function text(value: unknown): value is string {
   return typeof value === 'string' && !!value.trim();
@@ -23,10 +23,7 @@ export function parseGuide(slug: string, markdown: string): Guide {
   if (
     !text(title) ||
     !text(description) ||
-    !text(updated) ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(updated) ||
-    !Number.isFinite(Date.parse(updated)) ||
-    new Date(updated).toISOString().slice(0, 10) !== updated ||
+    !isDay(updated) ||
     !Array.isArray(sources) ||
     !sources.length
   )
