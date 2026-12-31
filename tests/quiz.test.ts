@@ -542,6 +542,23 @@ describe('typed answers a teacher would take', () => {
   });
 });
 
+it('names each accepted answer once', () => {
+  const shown = (...values: string[]) =>
+    answerText({
+      kind: 'text',
+      number: 1,
+      text: 'Name it',
+      answers: values.map(value => ({ type: 'text', value })),
+    });
+  expect(shown('Error Matrix', 'Confusion Matrix', 'Confusion Matrix or Error Matrix')).toBe(
+    'Error Matrix or Confusion Matrix'
+  );
+  expect(shown('Winter, rainy and summer', 'Winter, rainy, summer', 'winter; rainy; summer')).toBe(
+    'Winter, rainy and summer'
+  );
+  expect(shown('LP', 'Linearly polarized')).toBe('LP or Linearly polarized');
+});
+
 it('writes a very small or large answer as a power of ten, which can also be typed', () => {
   const shown = (...answers: TypedAnswer[]) =>
     answerText({ kind: 'text', number: 1, text: 'Find it.', answers });

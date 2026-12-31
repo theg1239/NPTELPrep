@@ -519,19 +519,18 @@ function written(value: number) {
 
 export function answerText(question: Question) {
   if (question.kind === 'text') {
-    // 0,4,5 and 0, 4, 5 are marked alike, so one of them is enough.
-    const forms = new Map<string, string>();
+    const forms: string[] = [];
+    const known = (text: string) => forms.some(form => form === text || sameWords(text, form));
     for (const a of question.answers) {
-      const shown =
-        a.type === 'range'
-          ? 'any number from ' + written(a.min) + ' to ' + written(a.max)
-          : a.type === 'number'
-            ? written(a.value)
-            : a.value;
-      const form = a.type === 'text' ? word(shown) : shown;
-      if (!forms.has(form)) forms.set(form, shown);
+      if (a.type === 'range')
+        forms.push('any number from ' + written(a.min) + ' to ' + written(a.max));
+      else {
+        const shown = a.type === 'number' ? written(a.value) : a.value;
+        // 0,4,5 and 0, 4, 5 are marked alike, so one of them is enough. "A or B" adds nothing to A, B.
+        if (!known(shown) && !shown.split(' or ').every(known)) forms.push(shown);
+      }
     }
-    return [...forms.values()].join(' or ');
+    return [...new Set(forms)].join(' or ');
   }
   return question.options
     .filter(option => question.answers.includes(option.label))
