@@ -117,7 +117,7 @@ function sameList(input: string, answer: string) {
     });
   // "Emojis and emoticons" has no order.
   const pair = right.length === 2 && / and /i.test(answer) && !/[\d,;]/.test(answer);
-  return same(right) || (pair && same(right.toReversed()));
+  return same(right) || (pair && same([...right].reverse()));
 }
 
 function decimals(value: string) {

@@ -2748,6 +2748,12 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     margin-top: 0;
   }
 }
+/* The line brings the smaller gap of the buttons with it. */
+@media (max-width: 349px) {
+  .typed-room {
+    margin-top: 6px;
+  }
+}
 
 /* Lectures open under their own row. */
 .media > li {
