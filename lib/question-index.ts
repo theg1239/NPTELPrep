@@ -29,17 +29,65 @@ export function allText(question: Question) {
     : question.text;
 }
 
+const signs = new Map(
+  Array.from(
+    (
+      'alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ kappa κ lambda λ ' +
+      'mu μ nu ν xi ξ pi π rho ρ sigma σ tau τ phi φ varphi φ chi χ psi ψ omega ω ne ≠ neq ≠ le ≤ ' +
+      'leq ≤ ge ≥ geq ≥ in ∈ cap ∩ cup ∪ times × cdot · to → infty ∞ sum ∑ int ∫ partial ∂ sqrt √'
+    ).matchAll(/(\w+) (\S)/g),
+    ([, name = '', sign = '']) => [name, sign] as const
+  )
+);
+/** A line as it is copied, with β1y2 for $\beta_1y_2$. */
+export function copied(text: string) {
+  return text
+    .replace(/\\([a-zA-Z]+)/g, (_, name: string) =>
+      /^(?:log|ln|exp|sin|cos|tan|max|min|lim|det)$/.test(name)
+        ? name
+        : (signs.get(name.toLowerCase()) ?? '')
+    )
+    .replace(/<\/?(?:sub|sup|i)>/g, '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/−/g, '-')
+    .replace(/[$_^{}\\]/g, '');
+}
+
+/** How an algorithm grows, such as O(n log n) or Θ(n²). */
+const growth = /(^|[^\p{L}\p{N}])([oθω]\((?:[^()\n]|\([^()\n]*\)){1,24}\))/gu;
+
+const line = (text: string) => copied(text.replace(/\\[,;:! ]/g, ''));
+
+/** O(n log n) as one word, o(nlogn). A formula has its log as a command, which is no word. */
+function growths(text: string) {
+  return Array.from(
+    line(text).matchAll(growth),
+    ([, , whole = '']) => whole.slice(0, 2) + whole.slice(2).replace(/[\s()*·×]/g, '') + ')'
+  );
+}
+export const isGrowth = (word: string) => word[1] === '(';
+
+/** The words to look for. The log in O(n log n) is not one, as few questions have it as a word. */
+export function askedWords(text: string) {
+  const grown = growths(text);
+  return grown.length
+    ? [...questionWords(line(text).replace(growth, '$1 ')), ...grown]
+    : questionWords(text);
+}
+
 /** The words of a question, without the formula commands that a copied line does not have. */
 export function questionWords(text: string) {
   return [
-    ...new Set(
-      text
+    ...new Set([
+      ...(text
         .replace(/\\[a-zA-Z]+/g, ' ')
         .replace(/<\/?(?:sub|sup|i)>/g, '')
         .normalize('NFKC')
         .toLowerCase()
-        .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu)
-    ),
+        .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu) ?? []),
+      ...growths(text),
+    ]),
   ].filter(word => word.length > 1 && word.length < 40);
 }
 

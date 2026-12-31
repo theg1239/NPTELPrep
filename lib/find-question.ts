@@ -6,6 +6,9 @@ import { plain, short } from './seo';
 import {
   INDEX_KEY,
   allText,
+  askedWords,
+  copied,
+  isGrowth,
   most,
   questionWords,
   shardKey,
@@ -27,35 +30,10 @@ const lookups = 10,
   opened = 5;
 
 /** A piece of a formula, such as β1y2. It is copied in one run, where the index has single letters. */
-const piece = /\p{L}\p{N}|\p{N}\p{L}|\p{Script=Greek}/u;
+const piece = /^(?!.\().*(?:\p{L}\p{N}|\p{N}\p{L}|\p{Script=Greek})/u;
 
 /** Many questions share a piece such as y1, and most of them are not in the index under it. */
 const slight = 0.3;
-
-const signs = new Map(
-  Array.from(
-    (
-      'alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ kappa κ lambda λ ' +
-      'mu μ nu ν xi ξ pi π rho ρ sigma σ tau τ phi φ varphi φ chi χ psi ψ omega ω ne ≠ neq ≠ le ≤ ' +
-      'leq ≤ ge ≥ geq ≥ in ∈ cap ∩ cup ∪ times × cdot · to → infty ∞ sum ∑ int ∫ partial ∂ sqrt √'
-    ).matchAll(/(\w+) (\S)/g),
-    ([, name = '', sign = '']) => [name, sign] as const
-  )
-);
-/** A line as it is copied, with β1y2 for $\beta_1y_2$. */
-function copied(text: string) {
-  return text
-    .replace(/\\([a-zA-Z]+)/g, (_, name: string) =>
-      /^(?:log|ln|exp|sin|cos|tan|max|min|lim|det)$/.test(name)
-        ? name
-        : (signs.get(name.toLowerCase()) ?? '')
-    )
-    .replace(/<\/?(?:sub|sup|i)>/g, '')
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/−/g, '-')
-    .replace(/[$_^{}\\]/g, '');
-}
 
 /** The formula of a search that is little else, such as P=NP. The index has none of its letters. */
 export function askedFormula(query: string) {
@@ -75,7 +53,7 @@ function formulaIn(formula: string) {
 
 /** The words of a pasted line. A PDF marks where a word may break with characters nobody sees. */
 export function pastedWords(query: string) {
-  return questionWords(
+  return askedWords(
     query.replace(/[\u00ad\u200b\u2060\ufeff]/g, '').replace(/([a-z])-\r?\n\s*([a-z])/g, '$1$2')
   ).slice(0, 120);
 }
@@ -152,7 +130,8 @@ export async function findQuestions(query: string, store: Store): Promise<FoundQ
   const asked = total(words),
     typed = new Set(words),
     formula = askedFormula(query),
-    written = formulaIn(formula);
+    written = formulaIn(formula),
+    grown = pasted.filter(isGrowth);
   return best
     .flatMap(([place]) => {
       const { course, week, number } = unpack(place);
@@ -160,11 +139,12 @@ export async function findQuestions(query: string, store: Store): Promise<FoundQ
       const question =
         document && practiceWeek(document, String(week))?.questions.find(q => q.number === number);
       if (!question) return [];
-      const text = copied(allText(question));
-      if (formula && !written.test(text)) return [];
-      const run = text.replace(/\s/g, '');
-      const has = new Set(questionWords(allText(question))),
-        own = questionWords(question.text),
+      const text = copied(allText(question)),
+        run = text.replace(/\s/g, ''),
+        has = new Set(questionWords(allText(question)));
+      if (formula && !(grown.length ? grown.every(word => has.has(word)) : written.test(text)))
+        return [];
+      const own = questionWords(question.text),
         shared = total(own.filter(word => typed.has(word))),
         held = shared / (total(own) || 1);
       const matched = words.filter(

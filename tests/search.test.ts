@@ -405,6 +405,9 @@ it('looks for the question and not for courses when a formula is typed', async (
     'For the following regression equation, $y_1 = \\beta_0 + \\beta_1 y_2 + u_1$, name $u_1$.',
     'Plot y1 and β0 on paper.',
     'The regression equation has which slope?',
+    'Which sorting takes $O(n \\log n)$ steps at worst?',
+    'Which sorting takes O(n²) steps, and not O(n * log(n))?',
+    'Write the log of n.',
     ...Array.from({ length: 200 }, (_, i) => 'Filler' + i + ' about topic' + i),
   ];
   const document = {
@@ -439,6 +442,10 @@ it('looks for the question and not for courses when a formula is typed', async (
   expect(await found('P=NP')).toEqual([2]);
   expect(await found('is P = NP?')).toEqual([2]);
   expect(await found('For the following regression equation, y1 = β0 + β1y2')).toEqual([4]);
+  expect((await found('O(n log n)')).sort()).toEqual([7, 8]);
+  expect(await found('O(n^2)')).toEqual([8]);
+  expect((await found('which sorting takes O(nlogn)')).sort()).toEqual([7, 8]);
+  expect(await found('O(n)')).toEqual([]);
 });
 
 it('keeps the answers to a formula and to its letters apart', () => {
