@@ -734,7 +734,7 @@ sub {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   .bar,
   .wrap {
     padding-inline: 20px;
@@ -774,7 +774,7 @@ sub {
   }
   .subs {
     gap: 2px;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .subs :is(button, a) {
     gap: 10px;
@@ -1115,6 +1115,7 @@ textarea:focus-visible,
   margin: 0 0 14px;
 }
 .post {
+  max-width: 720px;
   padding: 20px;
   border: 2px solid var(--line);
   border-radius: 16px;
@@ -1403,10 +1404,11 @@ dialog .none {
 }
 .card {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   width: 100%;
   min-height: min(340px, max(0px, calc(100svh - 280px)));
-  margin-top: 20px;
+  margin: 20px 0 16px;
   padding: 24px;
   border: 2px solid var(--line);
   border-radius: 20px;
@@ -1437,7 +1439,7 @@ dialog .none {
 .card .was {
   margin: 0;
 }
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   .tabs {
     width: 100%;
     gap: 2px;
@@ -1584,7 +1586,7 @@ dialog .none {
   width: 18px;
   flex: none;
 }
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   .tasks .row {
     flex-wrap: nowrap;
   }
@@ -1671,7 +1673,7 @@ a {
 button {
   touch-action: manipulation;
 }
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   .hasnav {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
@@ -1715,7 +1717,7 @@ button {
     bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   .hasnav .tabs {
     margin: 0;
   }
@@ -1833,7 +1835,7 @@ textarea {
 .btn {
   min-width: 44px;
 }
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   .foot {
     gap: 10px;
   }
@@ -1933,7 +1935,7 @@ textarea {
   }
 }
 /* The week menu does the same on a phone. */
-@media (max-width: 639px) {
+@media (max-width: 599px) {
   .qhead + .tools .following {
     display: none;
   }
@@ -2007,7 +2009,7 @@ textarea {
     min-width: 90px;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   .card,
   .opt,
   .ask,
@@ -2018,14 +2020,14 @@ textarea {
     flex-shrink: 0;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   .card .ct,
   .co {
     grid-template-columns: minmax(0, 1fr);
     width: 100%;
   }
 }
-@media (min-width: 601px) {
+@media (min-width: 600px) {
   .foot {
     position: sticky;
     bottom: 0;
@@ -2033,7 +2035,7 @@ textarea {
     background: var(--bg);
   }
 }
-@media (max-width: 600px) and (max-height: 680px) {
+@media (max-width: 599px) and (max-height: 680px) {
   .ask {
     margin-block: 16px;
   }
@@ -2196,7 +2198,7 @@ main {
   overflow: auto hidden;
   scrollbar-width: thin;
 }
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   .math.long {
     display: inline-flex;
     align-items: baseline;
@@ -2327,7 +2329,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   min-width: 100px;
 }
 
-@media (min-width: 601px) {
+@media (min-width: 600px) {
   .quiz {
     display: flex;
     flex: none;
@@ -2433,14 +2435,13 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     margin-top: 0;
   }
   .cards .card {
-    flex: 1;
     margin-bottom: 24px;
   }
 }
 
 /* On a phone the answers sit above the buttons, so they stay under the thumb from one question
    to the next. The question's card takes the room that is left, however short the question is. */
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   .pair {
     display: flex;
     flex: 1 0 auto;
@@ -2528,7 +2529,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-@media (min-width: 640px) {
+@media (min-width: 600px) {
   .acts .following-mobile,
   .acts:has(> :only-child.following-mobile) {
     display: none;
@@ -2671,7 +2672,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
 }
 /* Phones get search, the last course and the main subjects. The rest is a tap away. */
-@media (max-width: 639px), (max-width: 999px) and (max-height: 500px) {
+@media (max-width: 599px), (max-width: 999px) and (max-height: 500px) {
   .home .shelves,
   .subjects :is(h2, small),
   .subjects li:nth-child(n + 9) {
@@ -2694,7 +2695,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     margin-top: 16px;
   }
 }
-@media (max-width: 639px) and (max-height: 819px), (max-width: 999px) and (max-height: 500px) {
+@media (max-width: 599px) and (max-height: 819px), (max-width: 999px) and (max-height: 500px) {
   .home {
     padding-bottom: 12px;
   }
@@ -2719,7 +2720,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     font-size: 0.8235rem;
   }
 }
-@media (max-width: 639px) and (max-height: 680px), (max-width: 999px) and (max-height: 500px) {
+@media (max-width: 599px) and (max-height: 680px), (max-width: 999px) and (max-height: 500px) {
   .home h1 {
     margin-block: 0 10px;
     font-size: 1.4118rem;
@@ -2728,7 +2729,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     margin-top: 8px;
   }
 }
-@media (max-width: 639px) and (max-height: 619px) {
+@media (max-width: 599px) and (max-height: 619px) {
   [data-resume] .subjects li:nth-child(n + 7) {
     display: none;
   }
@@ -2742,14 +2743,20 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     padding-inline: 6px;
   }
 }
-@media (min-width: 640px) {
+/* Two columns only when the shelves have room beside the sidebar or on their own. */
+@media (min-width: 720px) and (max-width: 999px), (min-width: 1180px) {
   .shelves {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 48px;
   }
 }
-@media (min-width: 640px) and (max-width: 999px) {
+@media (min-width: 1000px) and (max-width: 1179px) {
+  :is(.home, .hasnav) .list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 600px) and (max-width: 999px) {
   .subjects ul {
     grid-template-columns: repeat(auto-fill, minmax(11.6rem, 1fr));
   }
@@ -2833,6 +2840,39 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 
 /* A phone held sideways: short and wide, so the answers go side by side under the question. */
 @media (max-height: 500px) and (min-width: 540px) {
+  .bar {
+    min-height: 48px;
+    padding-block: 2px;
+  }
+  .title {
+    align-items: center;
+    gap: 12px;
+    margin: 6px 0 12px;
+  }
+  .title .tile {
+    width: 38px;
+    height: 38px;
+  }
+  h1 {
+    font-size: 1.4706rem;
+  }
+  .solo {
+    margin: 8px 0 10px;
+  }
+  .tabs {
+    margin-bottom: 12px;
+  }
+  .notice {
+    padding: 20px 0 24px;
+  }
+  .notice .ic {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 12px;
+  }
+  :is(.play, .cards) {
+    padding-bottom: 0;
+  }
   .qhead {
     min-height: 48px;
     padding-block: 2px;
@@ -2842,6 +2882,18 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
   .play .ask {
     margin-block: 0;
+    font-size: 1.1765rem;
+  }
+  .play .ask.long {
+    font-size: 1.0588rem;
+  }
+  .play .fig {
+    margin-bottom: 10px;
+  }
+  .play .ask img {
+    margin-top: 8px;
+    max-height: 42svh;
+    width: auto;
   }
   .play .pair,
   .play:not(:has(.typed-feedback)) .pair:has(.typed) {
@@ -2868,6 +2920,28 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
   :is(.play, .cards) > .foot {
     padding-block: 6px max(6px, env(safe-area-inset-bottom));
+  }
+  .cards .tools {
+    margin-bottom: 6px;
+  }
+  .cards .card {
+    margin: 4px 0 8px;
+    padding: 12px 18px;
+    font-size: 1.0588rem;
+  }
+  .cards .ct {
+    padding: 8px 0;
+  }
+  .cards .ct:has(.co) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 24px;
+    align-items: center;
+  }
+  .cards .co {
+    margin-top: 0;
+    gap: 4px;
+    font-size: 0.9412rem;
   }
   .play .foot .typed-feedback {
     flex-basis: auto;
