@@ -19,7 +19,7 @@ import {
   restoreAttempt,
   saveAttempt,
   saveDrafts,
-  unfinished,
+  savedQuiz,
   watchAttempt,
   weekKey,
   withDrafts,
@@ -296,12 +296,12 @@ export function Quiz({
   });
   const initialize = useEffectEvent(() => {
     const week = opened(questions);
-    const left = attemptKey ? unfinished(code).find(u => u.key === attemptKey) : undefined;
+    const left = attemptKey ? savedQuiz(attemptKey) : undefined;
     const elsewhere = left && !location.href.endsWith(left.href) ? left.href : undefined;
     if (!week) {
       if (elsewhere) return router.replace(elsewhere);
       // Its questions were all taken out of the course, so nothing should lead back here.
-      if (attemptKey && left) closeAttempt(attemptKey);
+      if (attemptKey && left?.open) closeAttempt(attemptKey);
       return;
     }
     let savedStorage = true;

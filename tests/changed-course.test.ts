@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { closeAttempt, restoreAttempt, saveAttempt, unfinished } from '@/lib/saved-attempt';
+import {
+  closeAttempt,
+  restoreAttempt,
+  saveAttempt,
+  savedQuiz,
+  unfinished,
+} from '@/lib/saved-attempt';
 import { advance, start, type Attempt } from '@/lib/attempt';
 import { markable, questionId, questionVersion, selectQuiz, type QuizQuestion } from '@/lib/quiz';
 import {
@@ -129,8 +135,7 @@ it('counts the answers of the last week by its questions', () => {
   expect(item && resumeAt(item)).toEqual({ week: 1, at: 2, total: 3 });
 });
 
-function follow(questions: QuizQuestion[]) {
-  const [left] = unfinished(code);
+function follow(questions: QuizQuestion[], left = unfinished(code)[0]) {
   if (!left) throw Error('Missing quiz');
   const query = Object.fromEntries(new URL(left.href, 'https://x.test').searchParams);
   const picked = selectQuiz([{ week: 1, title: '', questions }], query);
@@ -189,6 +194,21 @@ it('leaves a changed question out of a finished result', () => {
   expect(restored?.phase.kind).toBe('result');
   expect(restored?.questions.map(q => q.text)).toEqual(['b', 'c', 'd']);
   expect(right(restored?.answers ?? {})).toEqual(['1-2 right', '1-3 right', '1-4 right']);
+});
+
+it('shows a finished exam again after the course has got more questions', () => {
+  const key = code + ':0000abcd',
+    exam = start(old.slice(0, 3), 'exam', Date.now()),
+    more = week(ask('new'), a, b, c, d);
+  saveAttempt(key, play(exam, [0, 1, 0], true), 'Course');
+  expect(unfinished(code)).toEqual([]);
+  // Its first address now picks other questions.
+  expect(restoreAttempt(key, start(more, 'exam', Date.now()))).toBeUndefined();
+  const { page } = follow(more, savedQuiz(key));
+  expect(page.questions.map(q => q.text)).toEqual(['a', 'b', 'c']);
+  const restored = restoreAttempt(key, page);
+  expect(restored?.phase.kind).toBe('result');
+  expect(right(restored?.answers ?? {})).toEqual(['1-2 right', '1-3 wrong', '1-4 right']);
 });
 
 it('goes back to a finished week when one of its questions has changed', () => {
