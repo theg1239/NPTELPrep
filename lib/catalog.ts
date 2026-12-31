@@ -658,7 +658,9 @@ export function prepareSearch(courses: Listing[], from = 0) {
   }
   if (next < courses.length) setTimeout(() => prepareSearch(courses, next));
 }
-function ranker(courses: Listing[]) {
+function ranker(courses: Listing[], query: string) {
+  // A handful of questions is no more use than none, least of all to someone who asks for a week.
+  const questions = askedWeek(query) === undefined ? 0.1 : 0.5;
   let most = 1;
   for (const c of courses) most = Math.max(most, searchText(c).views);
   return function rank(score: Score) {
@@ -666,11 +668,10 @@ function ranker(courses: Listing[]) {
     for (const c of courses) {
       const text = searchText(c),
         found = score(c, text);
-      // A handful of questions is no more use than none.
       if (found)
         hits.push({
           c,
-          rank: found + (c.questionCount >= 10 ? 0.1 : 0) + (0.9 * text.views) / most,
+          rank: found + (c.questionCount >= 10 ? questions : 0) + (0.9 * text.views) / most,
         });
     }
     return hits.sort((a, b) => b.rank - a.rank).map(hit => hit.c);
@@ -686,7 +687,7 @@ export function searchCatalog(courses: Listing[], query: string) {
   const terms = words(query).split(' ').filter(Boolean);
   // No course name is this long, so it is a pasted question.
   if (!terms.length || terms.length > 30) return [];
-  const rank = ranker(courses);
+  const rank = ranker(courses, query);
   function exact(terms: string[]) {
     const spelledOut = spellOut(terms);
     if (spelledOut.join() === terms.join()) return rank(scorer(terms));
@@ -806,7 +807,10 @@ export function closeCourses(courses: Listing[], query: string) {
   });
   const total = weights.reduce((sum, weight) => sum + weight, 0);
   if (!total) return [];
-  return ranker(courses)(
+  return ranker(
+    courses,
+    query
+  )(
     (_, { every }) =>
       (6 * weights.reduce((sum, w, i) => sum + (every.includes(needles[i] ?? '') ? w : 0), 0)) /
       total
