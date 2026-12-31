@@ -1,3 +1,4 @@
+import { worthFetching } from '@/components/go';
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
 import {
@@ -670,4 +671,12 @@ it('sorts courses with lectures only after courses with questions', () => {
     { ...courses[0], code: '106105001', questionCount: 120, popularity: 0 },
   ];
   expect(sortCourses(zeroPop, 'popular').map(c => c.code)).toEqual(['106105001', '101101001']);
+});
+
+it('a page that differs only in its query is not fetched ahead', () => {
+  const here = 'https://nptelprep.in/courses?sort=popular&show=100';
+  expect(worthFetching('/courses?sort=popular&show=160', here)).toBe(false);
+  expect(worthFetching('/courses/106106126', here)).toBe(true);
+  const cards = 'https://nptelprep.in/courses/106106126/flashcards?week=1';
+  expect(worthFetching('/courses/106106126/flashcards?week=2', cards)).toBe(false);
 });

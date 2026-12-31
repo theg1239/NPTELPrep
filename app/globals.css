@@ -23,13 +23,23 @@
   descent-override: 44.4%;
   line-gap-override: 0%;
 }
+/* Android's own font has one weight here, so bold text needs another size to be as wide. */
 @font-face {
   font-family: Stand-in Android;
   src: local('Roboto');
-  font-weight: 200 900;
-  size-adjust: 102%;
-  ascent-override: 100.4%;
-  descent-override: 39.2%;
+  font-weight: 200 500;
+  size-adjust: 93.5%;
+  ascent-override: 109.5%;
+  descent-override: 42.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: Stand-in Android;
+  src: local('Roboto');
+  font-weight: 501 900;
+  size-adjust: 96.5%;
+  ascent-override: 106.1%;
+  descent-override: 41.5%;
   line-gap-override: 0%;
 }
 :root {
@@ -2205,6 +2215,10 @@ select {
 a:has(.going):not(.now, .btn, .resume, .back, .logo, .mini) {
   background: var(--hover);
   color: var(--fg);
+}
+/* Show more sends the links below it away at once, not later when a finger may be on one. */
+.list + .btn:has(.going) {
+  margin-bottom: 100vh;
 }
 .opt:not(:disabled):active,
 .weeks a:active {
