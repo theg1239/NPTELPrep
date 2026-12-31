@@ -736,6 +736,10 @@ img {
 .typed:focus {
   border-color: var(--hi);
 }
+/* An iPhone fades a disabled field, and the checked answer in it is still to be read. */
+.typed:disabled {
+  opacity: 1;
+}
 .typed.ok {
   border-color: var(--ok);
   background: var(--okbg);
