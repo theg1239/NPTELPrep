@@ -774,7 +774,7 @@ sub {
   }
   .subs {
     gap: 2px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(50% - 2px, 8.6rem), 1fr));
   }
   .subs :is(button, a) {
     gap: 10px;
