@@ -9,6 +9,8 @@ const alphabets: Record<string, { letters: number; digits?: number; greek?: numb
   script: { letters: 0x1d49c },
   fraktur: { letters: 0x1d504 },
   'double-struck': { letters: 0x1d538, digits: 0x1d7d8 },
+  'sans-serif': { letters: 0x1d5a0, digits: 0x1d7e2 },
+  'bold-sans-serif': { letters: 0x1d5d4, digits: 0x1d7ec, greek: 0x1d756 },
   monospace: { letters: 0x1d670, digits: 0x1d7f6 },
 };
 // These had a place in Unicode before the rest, so the run of letters has a gap there.
