@@ -388,11 +388,6 @@ input::-webkit-search-cancel-button {
 .rows .kind {
   display: none;
 }
-.rows .num {
-  width: 28px;
-  color: var(--dim);
-  text-align: right;
-}
 .none {
   margin-top: 24px;
   color: var(--dim);
@@ -628,10 +623,6 @@ pre {
 :is(.opt, .ro, .co, .was) pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.fig {
-  display: block;
-  margin-bottom: 24px;
 }
 img {
   display: block;
@@ -1187,9 +1178,6 @@ textarea:focus-visible,
   color: var(--no);
   font-weight: 600;
 }
-.eg {
-  margin: 0 0 14px;
-}
 .post {
   max-width: 720px;
   padding: 20px;
@@ -1439,9 +1427,6 @@ dialog .none {
 .was.left {
   color: var(--dim);
 }
-.wrongs .fig {
-  margin: 14px 0;
-}
 .read .wrongs > li {
   padding: 24px 0;
 }
@@ -1620,21 +1605,6 @@ dialog .none {
 .wrongs .ro li {
   border: 0;
   padding: 9px 12px;
-}
-.ph {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.ph b {
-  flex: 1;
-}
-.ph a {
-  color: var(--hi);
-  font-weight: 600;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
 }
 .tasks .t {
   flex: 1;
@@ -2126,13 +2096,6 @@ textarea {
   font-weight: 600;
   text-decoration: underline;
 }
-.ph {
-  flex-wrap: wrap;
-}
-.ph b {
-  min-width: 140px;
-  overflow-wrap: anywhere;
-}
 .languages {
   display: flex;
   gap: 8px;
@@ -2280,7 +2243,6 @@ textarea {
   .byweek a:hover,
   .languages a:hover,
   .prog a:hover,
-  .ph a:hover,
   .tasks a.t:hover b {
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -3309,9 +3271,6 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
   .play .ask.long {
     font-size: 1.0588rem;
-  }
-  .play .fig {
-    margin-bottom: 10px;
   }
   .play .ask img {
     margin-top: 8px;
