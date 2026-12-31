@@ -24,7 +24,7 @@ function Asked({ q }: { q: QuestionView }) {
         <span className="co">
           {q.options.map((o, i) => (
             <span key={o.label}>
-              <i>{o.label}</i>
+              <i translate="no">{o.label}</i>
               <span className="t">{q.choices[i]}</span>
             </span>
           ))}

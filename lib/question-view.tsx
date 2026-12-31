@@ -139,7 +139,7 @@ function styled(text: string): ReactNode {
       marked(text.slice(start, match.index)),
       createElement(
         bold ? 'b' : code ? 'code' : 'i',
-        { key: 'm' + match.index },
+        { key: 'm' + match.index, ...(code && { translate: 'no' }) },
         code ?? marked(bold ?? italic)
       )
     );
@@ -293,6 +293,7 @@ function inline(written: string, plain = styled) {
       <span
         key={box.key}
         className={width(box.drawn)}
+        translate="no"
         dangerouslySetInnerHTML={{ __html: box.html }}
       />
     );
@@ -346,7 +347,7 @@ export function courseText(text: string): ReactNode {
       {block.type === 'line' ? (
         inline(block.text)
       ) : block.type === 'code' ? (
-        <pre>{inline(block.text, asWritten)}</pre>
+        <pre translate="no">{inline(block.text, asWritten)}</pre>
       ) : (
         <div className="overflow-x-auto">
           <table>

@@ -152,7 +152,7 @@ it('lets a line end before a sign of a formula too long for a phone', () => {
   const pieces = (text: string) =>
     renderToStaticMarkup(<>{courseText(text)}</>)
       .split('</span><span')
-      .map(part => part.replace(/<[^>]*>/g, '').replace(/^ class="[^"]*">/, ''));
+      .map(part => part.replace(/<[^>]*>/g, '').replace(/^ class="[^"]*" translate="no">/, ''));
   expect(
     pieces('$D_{xx} \\frac{a}{b} + 2(D_{xy} + 2D_{ss}) \\frac{c}{d} - D_{yy} \\ge -q_0(x, y)$.')
   ).toEqual(['Dxxab', '+2(Dxy+2Dss)cd', '−Dyy', '≥−q0(x,y).']);
@@ -182,7 +182,7 @@ it('lets a line end between the equations of a long list, and nowhere else', () 
   const formulas = (text: string) =>
     renderToStaticMarkup(<>{courseText(text)}</>)
       .split('</span> <span')
-      .map(part => part.replace(/<[^>]*>/g, '').replace(/^ class="[^"]*">/, ''));
+      .map(part => part.replace(/<[^>]*>/g, '').replace(/^ class="[^"]*" translate="no">/, ''));
   expect(
     formulas('$V_1 = 2137.579\\text{ m/s}, \\quad V_2 = 2350.87\\text{ m/s}; V_3 = -1$')
   ).toEqual(['V1=2137.579\u00a0m/s,', 'V2=2350.87\u00a0m/s;', 'V3=−1']);
@@ -205,10 +205,10 @@ it('keeps the punctuation beside a formula in its box, so that it cannot wrap al
       .replace(/<span class="katex">(.*?)<\/span>/g, '$1')
       .replace(/<math.*?<\/math>/g, 'M');
   expect(html('Area (in $m^2$), of $x$. Next')).toBe(
-    'Area (in <span class="math">M),</span> of <span class="math">M.</span> Next'
+    'Area (in <span class="math" translate="no">M),</span> of <span class="math" translate="no">M.</span> Next'
   );
   expect(html('at ($x$, $y$)')).toBe(
-    'at <span class="math">(M,</span> <span class="math">M)</span>'
+    'at <span class="math" translate="no">(M,</span> <span class="math" translate="no">M)</span>'
   );
   expect(html('($\\bad{$, \\$5.')).toBe('($\\bad{$, $5.');
 });
@@ -219,7 +219,7 @@ it('keeps a formula on the line of the letters that touch it', () => {
       /<math[^>]*>[\s\S]*?<\/math>/g,
       math => '{' + math.replace(/<[^>]*>/g, '') + '}'
     );
-  const box = (inside: string) => `<span class="math">${inside}</span>`;
+  const box = (inside: string) => `<span class="math" translate="no">${inside}</span>`;
   expect(html('The $^1$H NMR')).toBe(`The ${box('{1}H')} NMR`);
   expect(html('of K$_2$CO$_3$ in')).toBe(`of ${box('K{2}CO{3}')} in`);
   expect(html('Ca(OH)$_2$')).toBe(box('Ca(OH){2}'));
@@ -237,31 +237,35 @@ it('keeps the indentation and line breaks of a program', () => {
     </>
   );
   expect(html).toContain(
-    '<pre>def f(x):\n    if x &gt; 1: # Line 2\n        return **x\n    return 0</pre>'
+    '<pre translate="no">def f(x):\n    if x &gt; 1: # Line 2\n        return **x\n    return 0</pre>'
   );
   expect(html).toContain('Pick one.');
   const fenced = renderToStaticMarkup(
     <>{courseText('Trace:\n\n```cpp\nint x = 1;\n\nreturn x;\n```\n\nOutput?')}</>
   );
-  expect(fenced).toContain('<pre>int x = 1;\n\nreturn x;</pre>');
+  expect(fenced).toContain('<pre translate="no">int x = 1;\n\nreturn x;</pre>');
   expect(fenced).not.toContain('```');
   const sql = renderToStaticMarkup(
     <>
       {courseText('Query:\nSELECT name\nFROM student\n    WHERE id = 1;\nSelect the right answer.')}
     </>
   );
-  expect(sql).toContain('<pre>SELECT name\nFROM student\n    WHERE id = 1;</pre>');
+  expect(sql).toContain('<pre translate="no">SELECT name\nFROM student\n    WHERE id = 1;</pre>');
   expect(sql).toContain('<br/>Select the right answer.');
   const py = renderToStaticMarkup(
     <>{courseText('Output?\nimport numpy as np\na, b = np.array([1]), 2\nprint(a)')}</>
   );
-  expect(py).toContain('<pre>import numpy as np\na, b = np.array([1]), 2\nprint(a)</pre>');
+  expect(py).toContain(
+    '<pre translate="no">import numpy as np\na, b = np.array([1]), 2\nprint(a)</pre>'
+  );
   const sets = 'Let\nL1 = {w | w is even}\nL2 = {w | w is odd}\nWhich is regular?';
-  expect(renderToStaticMarkup(<>{courseText(sets)}</>)).not.toContain('<pre>');
+  expect(renderToStaticMarkup(<>{courseText(sets)}</>)).not.toContain('<pre translate="no">');
   const pseudo = renderToStaticMarkup(
     <>{courseText('Which phase?\n\nif yes\n    reply with ACCEPTED\nif no\n    do not respond')}</>
   );
-  expect(pseudo).toContain('<pre>if yes\n    reply with ACCEPTED\nif no\n    do not respond</pre>');
+  expect(pseudo).toContain(
+    '<pre translate="no">if yes\n    reply with ACCEPTED\nif no\n    do not respond</pre>'
+  );
 });
 
 it('keeps a template line and a line to fill in inside the program', () => {
@@ -269,7 +273,7 @@ it('keeps a template line and a line to fill in inside the program', () => {
     'using namespace std;\n\ntemplate<class T>\nT twice(T x) {\n    return x + x;\n}\n\n' +
     '__________ //LINE-1\nclass Pair{\n    int x;\n};';
   const html = renderToStaticMarkup(<>{courseText('Fill it in.\n' + program + '\nWhich?')}</>);
-  expect(html.match(/<pre>/g)).toHaveLength(1);
+  expect(html.match(/<pre translate="no">/g)).toHaveLength(1);
   expect(html).toContain('};</pre><br/>Which?');
 });
 
@@ -277,7 +281,7 @@ it('keeps a Python program whole from its first line to its last', () => {
   const pre = (program: string) =>
     expect(
       renderToStaticMarkup(<>{courseText('What does it print?\n' + program + '\nPick one.')}</>)
-    ).toBe('What does it print?<br/><pre>' + program + '</pre><br/>Pick one.');
+    ).toBe('What does it print?<br/><pre translate="no">' + program + '</pre><br/>Pick one.');
   pre('with open(name) as f:\n    f.write(x);\nf.close()\n\nwith open(name) as f:\n    y=f.read()');
   pre('import random\n\n\ndef play():\n  return 1\n\n\ns=0\nprint(s)');
 });
@@ -296,7 +300,7 @@ it('knows MATLAB, assembly, numbered lines and a bare main as programs', () => {
     'Return_type fn(int12 a)\n{\n    b = a + 1;\n    c = b * 2;\n    return c;\n}',
   ])
     expect(html('Run\n' + code + '\nWhat is it?').replace(/&amp;/g, '&')).toBe(
-      `Run<br/><pre>${code.replace(/</g, '&lt;')}</pre><br/>What is it?`
+      `Run<br/><pre translate="no">${code.replace(/</g, '&lt;')}</pre><br/>What is it?`
     );
   for (const text of [
     'Given\nv = 5;\nFind the speed',
@@ -304,7 +308,7 @@ it('knows MATLAB, assembly, numbered lines and a bare main as programs', () => {
     'Select R.b, S.y of these',
     'Cover\n(i) cost;\n(ii) time;',
   ])
-    expect(html(text)).not.toContain('<pre>');
+    expect(html(text)).not.toContain('<pre translate="no">');
 });
 
 it('keeps a minus on the same line as what it belongs to', () => {
@@ -333,7 +337,7 @@ it('draws rows that are split by tabs, and a table whose rule is short', () => {
 it('draws Markdown bold and code but leaves powers and shell quotes', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('Use **x[ (x > 1) ]** in `df` now')).toBe(
-    'Use <b>x[ (x &gt; 1) ]</b> in <code>df</code> now'
+    'Use <b>x[ (x &gt; 1) ]</b> in <code translate="no">df</code> now'
   );
   expect(html('Let *V* be *all* over *R*, *y<sub>1</sub>* + 2')).toBe(
     'Let <i>V</i> be <i>all</i> over <i>R</i>, <i>y<sub>1</sub></i> + 2'
@@ -534,4 +538,11 @@ it('keeps a hyphen and a danda on the line of the formula before them', () => {
   expect(html('an $S$-box')).toContain('</math>-</span>box');
   expect(html('अतः $x$।')).toContain('</math>।</span>');
   expect(html('$x$ - y')).toContain('</math></span> - y');
+});
+
+it('keeps formulas and programs out of translation, and the words around them in', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  expect(html('Find $x$ now')).toMatch(/^Find <span class="math" translate="no">.*<\/span> now$/);
+  expect(html('Run `ls` now')).toBe('Run <code translate="no">ls</code> now');
+  expect(html('Use *care* now')).toBe('Use <i>care</i> now');
 });

@@ -48,6 +48,7 @@ export function parseGuide(slug: string, markdown: string): Guide {
     updated,
     // With large text a table can need more room than a phone has.
     html: page
+      .replaceAll('<code', '<code translate="no"')
       .replaceAll('<table>', '<div class="overflow-x-auto"><table>')
       .replaceAll('</table>', '</table></div>'),
     sources: sources.map((source: unknown) => {

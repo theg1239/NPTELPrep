@@ -700,7 +700,7 @@ export function Quiz({
                         clickedOption.current = null;
                       }}
                     >
-                      <span className="l">
+                      <span className="l" translate="no">
                         {s === 'ok' || s === 'no' ? (
                           <>
                             {o.label}

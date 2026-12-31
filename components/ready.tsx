@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { copySelection } from '@/lib/copy';
 import { watchFigures } from '@/lib/figures';
 
+import { followTranslator } from '@/lib/translated';
 let hydrated = false;
 let arriving = false;
 let restoringUntil = 0;
@@ -25,7 +26,7 @@ export function savedPlace(state: unknown) {
   return Number.isFinite(y) ? y : undefined;
 }
 
-/** Tells the script in `lib/early.ts` that the page works, copies questions cleanly and retries broken figures. */
+/** Tells the script in `lib/early.ts` that the page works, copies questions cleanly, retries broken figures and works in translated pages. */
 export function Ready() {
   const path = usePathname();
   const shown = useRef(path);
@@ -40,6 +41,7 @@ export function Ready() {
   }, [path]);
   useLayoutEffect(() => {
     window.dispatchEvent(new Event('hydrated'));
+    followTranslator(Node.prototype);
     // The router mounts after everything inside it.
     const timer = setTimeout(() => window.dispatchEvent(new Event('ready')));
     return () => clearTimeout(timer);
