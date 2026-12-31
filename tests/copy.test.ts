@@ -58,6 +58,7 @@ class FakeElement extends FakeNode {
 class FakeHTMLElement extends FakeElement {}
 class FakeHTMLImageElement extends FakeHTMLElement {
   src = '';
+  alt = '';
   width = 0;
   height = 0;
 }
@@ -84,7 +85,7 @@ function el(
   opts: { classes?: string[]; dataset?: Record<string, string> },
   ...children: (FakeNode | string)[]
 ) {
-  return new FakeHTMLElement(tag, {
+  return new (tag === 'img' ? FakeHTMLImageElement : FakeHTMLElement)(tag, {
     ...opts,
     children: children.map(c => (typeof c === 'string' ? new FakeText(c) : c)),
   });
@@ -163,6 +164,39 @@ it('formats selected choice options even when the outer .ro list is not in the s
   expect(copied.prevented).toBe(true);
   expect(copied.plain).toBe('A. g/L\nB. sqrt(g/L) (right answer)');
   expect(copied.html).toBe('<p>A. g/L</p><p>B. sqrt(g/L) (right answer)</p>');
+});
+
+it('copies the options of a quiz with their letters, and says where a picture was', () => {
+  const picture = el('img', {});
+  if (picture instanceof FakeHTMLImageElement) picture.alt = 'Graph with four vertices';
+  const fragment = frag(
+    el(
+      'h1',
+      {},
+      el('span', { classes: ['sr'] }, 'Question 1 of 2. '),
+      'Which is regular?',
+      picture
+    ),
+    el(
+      'button',
+      { classes: ['opt', 'rest'], dataset: { label: 'A' } },
+      el('span', { classes: ['l'] }, 'A'),
+      el('span', { classes: ['t'] }, 'The first')
+    ),
+    el(
+      'button',
+      { classes: ['opt', 'ok'], dataset: { label: 'B' } },
+      el('span', { classes: ['l'] }, 'B', el('svg', {})),
+      el('span', { classes: ['t'] }, 'The second'),
+      el('span', { classes: ['sr'] }, 'Right answer')
+    ),
+    el('button', {}, 'Next')
+  );
+  const copied = runCopy(fragment);
+  expect(copied.plain).toBe(
+    'Which is regular? [Graph with four vertices]\nA. The first\nB. The second (right answer)'
+  );
+  expect(copied.html).toContain('<p>A. The first</p><p>B. The second (right answer)</p>');
 });
 
 it('strips the hidden question counter when copying a quiz question heading', () => {

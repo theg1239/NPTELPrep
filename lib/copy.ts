@@ -16,36 +16,37 @@ function write(node: Node, html: boolean): string {
       : node.data.replace(/[^\S\u00a0]+/g, ' ');
     return html ? escaped(text) : text;
   }
+  const label = node instanceof HTMLElement ? node.dataset['label'] : undefined;
   if (node instanceof Element) {
     const name = node.localName;
     if (name === 'math') return html ? lineMathHtml(node.outerHTML) : lineMath(node.outerHTML);
-    if (node.matches('svg,button,select,.l,.later,.sr:not(.was .sr):not(.note .sr)')) return '';
+    if (name === 'button' && !label) return '';
+    if (node.matches('svg,select,.l,.later,.sr:not(.was .sr):not(.note .sr)')) return '';
     if (name === 'br') return html ? '<br>' : '\n';
     if (node instanceof HTMLImageElement)
       return html
         ? `<img src="${escaped(node.src)}" width="${node.width}" height="${node.height}">`
-        : '';
+        : ` [${node.alt || 'picture'}] `;
   }
   const all = (parent: Node) => Array.from(parent.childNodes, child => write(child, html)).join('');
   if (!(node instanceof HTMLElement)) return all(node);
   const name = node.localName,
-    { label } = node.dataset,
     option = label && node.querySelector('.t');
   const inside = option
-    ? label + '. ' + all(option).trim() + (node.matches('.good') ? ' (right answer)' : '')
+    ? label + '. ' + all(option).trim() + (node.matches('.good,.ok') ? ' (right answer)' : '')
     : all(node);
   if (html) {
     if (name === 'pre') return `<pre>${inside}</pre>`;
     if (name === 'table') return `<table border="1">${inside}</table>`;
     if (kept.test(name)) return `<${name}>${inside}</${name}>`;
     // A paragraph cannot hold another block, and an empty one is only a gap.
-    return !block.test(name) || !inside.trim() || /<(?:p|pre|table)\b/.test(inside)
+    return (!label && !block.test(name)) || !inside.trim() || /<(?:p|pre|table)\b/.test(inside)
       ? inside
       : `<p>${inside.trim()}</p>`;
   }
   if (name === 'sub' || name === 'sup') return small(inside, name);
   if (name === 'td' || name === 'th') return inside.trim() + '\t';
-  if (!block.test(name)) return inside;
+  if (!label && !block.test(name)) return inside;
   const gap = name === 'li' && !label ? between : edge;
   return gap + inside.replace(/\t+$/, '') + gap;
 }

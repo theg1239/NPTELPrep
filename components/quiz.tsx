@@ -689,6 +689,7 @@ export function Quiz({
                   return (
                     <button
                       key={o.label}
+                      data-label={o.label}
                       className={'opt ' + s}
                       aria-pressed={selected}
                       disabled={checked}

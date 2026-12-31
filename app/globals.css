@@ -2301,6 +2301,13 @@ select {
   user-select: text;
 }
 :is(.opt:not(:disabled), .strip button:not(:disabled), .wks button, .card, .weeks a):active,
+/* A question is copied with its options. On a touch screen a slow tap would select, not choose. */
+@media (hover: hover) and (pointer: fine) {
+  .opt {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
 :is(.subs, .rows, .tabs, .seg) :is(a, button):active,
 :is(.find, .ib, .pb, .endq, .jump, .btn.quiet):active,
 :is(button, select)[data-held],
