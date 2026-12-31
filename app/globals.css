@@ -2949,9 +2949,10 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
 }
 
-/* A desktop zoomed to 400%, or a narrow phone held sideways where a fixed bottom bar covers video controls. */
+/* A desktop zoomed to 400%, a sideways phone, or large text where four fixed tabs would wrap onto two rows. */
 @media (max-width: 599px) and (max-height: 300px),
-  (min-width: 540px) and (max-width: 599px) and (max-height: 500px) {
+  (min-width: 540px) and (max-width: 599px) and (max-height: 500px),
+  (max-width: 599px) and (max-width: 14.8em) {
   .hasnav {
     padding-bottom: 24px;
   }
