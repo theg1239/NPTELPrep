@@ -603,6 +603,36 @@ it('gives the same results once the courses are prepared', () => {
     expect(searchCatalog(rows, query)).toEqual(searchCatalog(popular, query));
 });
 
+it('yields between slices when search preparation hits its time budget', () => {
+  vi.useFakeTimers();
+  let now = 0;
+  const spy = vi.spyOn(performance, 'now').mockImplementation(() => (now += 15));
+  const rows = popular.slice(0, 5).map(c => ({ ...c }));
+  prepareSearch(rows);
+  expect(vi.getTimerCount()).toBe(1);
+  vi.runAllTimers();
+  spy.mockRestore();
+  vi.useRealTimers();
+  expect(searchCatalog(rows, 'cloud computng')[0]?.code).toBe(
+    searchCatalog(popular.slice(0, 5), 'cloud computng')[0]?.code
+  );
+});
+
+it('skips indexing courses for an empty or pasted-question search', () => {
+  const [sample] = courses;
+  let reads = 0;
+  const guarded = {
+    ...sample,
+    get name() {
+      reads++;
+      return sample.name;
+    },
+  };
+  expect(searchCatalog([guarded], '')).toEqual([]);
+  expect(searchCatalog([guarded], 'word '.repeat(35))).toEqual([]);
+  expect(reads).toBe(0);
+});
+
 it('keeps the course on screen while the words around it are typed', () => {
   for (const query of ['iot week 3 answers 2025', 'java assignment 5 solutions']) {
     const first = searchCatalog(popular, query)[0]?.code;

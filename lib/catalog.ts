@@ -564,10 +564,15 @@ function scorer(terms: string[], initials = 3.1): Score {
 }
 /** Gets the courses ready a few at a time, so that the first letter typed is as quick as the rest. */
 export function prepareSearch(courses: Listing[], from = 0) {
-  const next = from + 200;
-  for (const c of courses.slice(from, next)) {
+  const end = Math.min(from + 200, courses.length);
+  const deadline = performance.now() + 12;
+  let next = from;
+  while (next < end) {
+    const c = courses[next++];
+    if (!c) break;
     const text = searchText(c);
     text.tokens ??= guessable(text);
+    if (next < end && performance.now() >= deadline) break;
   }
   if (next < courses.length) setTimeout(() => prepareSearch(courses, next));
 }
@@ -596,6 +601,9 @@ export function searchCatalog(courses: Listing[], query: string) {
   const code = /(?:^|\D)(\d{9})(?!\d)/.exec(query)?.[1],
     coded = code && courses.find(c => c.code === code);
   if (coded) return [coded];
+  const terms = words(query).split(' ').filter(Boolean);
+  // No course name is this long, so it is a pasted question.
+  if (!terms.length || terms.length > 30) return [];
   const rank = ranker(courses);
   function exact(terms: string[]) {
     const spelledOut = spellOut(terms);
@@ -604,9 +612,6 @@ export function searchCatalog(courses: Listing[], query: string) {
       spelled = scorer(spelledOut);
     return rank((c, text) => Math.max(typed(c, text), spelled(c, text)));
   }
-  const terms = words(query).split(' ').filter(Boolean);
-  // No course name is this long, so it is a pasted question.
-  if (!terms.length || terms.length > 30) return [];
   const named = terms.filter(p => !honorifics.test(p));
   if (!named.length) return exact(terms);
   const tries = [named],
