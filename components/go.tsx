@@ -8,19 +8,14 @@ function Pending() {
   return pending ? <span className="going" hidden /> : null;
 }
 
-/** What the browser knows of the connection, which TypeScript's DOM types leave out. */
-function connection() {
-  const link: unknown = 'connection' in navigator ? navigator.connection : null;
-  if (typeof link !== 'object' || link === null) return { saver: false, type: '' };
-  return {
-    saver: 'saveData' in link && link.saveData === true,
-    type: 'effectiveType' in link ? String(link.effectiveType) : '',
-  };
-}
-/** Data saver or a 2G connection. */
+/** Data saver or a 2G connection, which TypeScript's DOM types leave out. */
 export function savingData() {
-  const { saver, type } = connection();
-  return saver || type.endsWith('2g');
+  const link: unknown = 'connection' in navigator ? navigator.connection : null;
+  if (typeof link !== 'object' || link === null) return false;
+  return (
+    ('saveData' in link && link.saveData === true) ||
+    ('effectiveType' in link && String(link.effectiveType).endsWith('2g'))
+  );
 }
 
 /** The router never uses a page fetched ahead when only the query differs from the open one. */
@@ -38,7 +33,8 @@ export function Go({
   href: string;
   /**
    * Fetch once the link has been on screen for a moment, not only on hover or touch.
-   * `later` waits until the page's own downloads are done, and does nothing on a 3G connection.
+   * `later` waits until the page's own downloads are done. The router fetches four pages at a time,
+   * and one that is tapped goes first.
    */
   soon?: boolean | 'later';
 }) {
@@ -50,7 +46,6 @@ export function Go({
   }, [href, router]);
   useEffect(() => {
     if (!soon || !link.current || savingData()) return;
-    if (soon === 'later' && connection().type === '3g') return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const seen = new IntersectionObserver(([entry]) => {
       clearTimeout(timer);
@@ -60,7 +55,7 @@ export function Go({
           seen.disconnect();
           if (!document.querySelector('.going')) warm();
         },
-        soon === 'later' ? 2000 : 100
+        soon === 'later' ? 500 : 100
       );
     });
     seen.observe(link.current);
