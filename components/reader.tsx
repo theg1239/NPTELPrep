@@ -38,9 +38,12 @@ export function Reader({
   const [at, set] = useState(0),
     [flipped, flip] = useState(false),
     [speaking, talk] = useState(false),
+    [listened, listen] = useState(false),
     [message, say] = useState('');
   const touch = useRef<{ x: number; y: number } | null>(null),
     utterance = useRef<SpeechSynthesisUtterance | null>(null),
+    header = useRef<HTMLElement>(null),
+    paused = useRef<{ line: number; scroll: number } | null>(null),
     warned = useRef(false);
   const base = '/courses/' + code,
     path = (w: number) => base + (cards ? '/flashcards?week=' + w : '/week/' + w + '/answers');
@@ -56,10 +59,21 @@ export function Reader({
     }
     return () => {
       active = false;
-      utterance.current = null;
-      window.speechSynthesis?.cancel();
     };
   }, [code, weeks.length, week]);
+  useEffect(() => {
+    // Some browsers go on speaking after a reload.
+    function silence() {
+      utterance.current = null;
+      window.speechSynthesis?.cancel();
+      talk(false);
+    }
+    window.addEventListener('pagehide', silence);
+    return () => {
+      window.removeEventListener('pagehide', silence);
+      silence();
+    };
+  }, []);
   // Printing or saving the page does not wait for pictures further down that were never loaded.
   const reading = !cards;
   useEffect(() => {
@@ -103,9 +117,21 @@ export function Reader({
     window.speechSynthesis?.cancel();
     talk(false);
   }
+  const row = (i: number) => document.getElementById('q' + speech[i]?.number);
+  /** The card on screen, or the question at the top of it. After Stop it goes on where it was. */
+  function place() {
+    if (cards) return at;
+    if (paused.current?.scroll === window.scrollY) return paused.current.line;
+    const top = (header.current?.getBoundingClientRect().bottom ?? 0) + 40;
+    return Math.max(
+      0,
+      speech.findIndex((_, i) => (row(i)?.getBoundingClientRect().bottom ?? 0) > top)
+    );
+  }
   function speak(i: number) {
     const line = speech[i];
     if (!line) {
+      paused.current = null;
       stop();
       return;
     }
@@ -114,7 +140,14 @@ export function Reader({
       return;
     }
     if (cards) show(i);
-    else document.getElementById('q' + line.number)?.scrollIntoView({ block: 'center' });
+    else {
+      window.scrollBy(
+        0,
+        (row(i)?.getBoundingClientRect().top ?? 0) - (header.current?.offsetHeight ?? 0)
+      );
+      listen(true);
+      paused.current = { line: i, scroll: window.scrollY };
+    }
     const u = new SpeechSynthesisUtterance(line.text);
     // An English voice is silent on Hindi, Tamil, Japanese and Korean.
     if (line.lang) u.lang = line.lang;
@@ -130,6 +163,13 @@ export function Reader({
       }
     };
     window.speechSynthesis.speak(u);
+    // Without a voice some browsers never start, and never say so.
+    const silent = setTimeout(() => {
+      if (utterance.current !== u || window.speechSynthesis.getVoices().length) return;
+      stop();
+      say('This browser cannot read aloud.');
+    }, 4000);
+    u.onstart = () => clearTimeout(silent);
   }
   function move(offset: number) {
     if (speech.length <= 1) return;
@@ -154,11 +194,11 @@ export function Reader({
   }, []);
   return (
     <main className={cards ? 'quiz cards' : 'quiz read'}>
-      <header className="qhead">
+      <header className={listened ? 'qhead along' : 'qhead'} ref={header}>
         <Back code={code} name={name} />
         <button
           className={speaking ? 'talk on' : 'talk'}
-          onClick={() => (speaking ? stop() : speak(cards ? at : 0))}
+          onClick={() => (speaking ? stop() : speak(place()))}
         >
           <Icon name="speak" />
           <span>{speaking ? 'Stop' : 'Listen'}</span>
