@@ -2555,6 +2555,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     content-visibility: auto;
   }
 }
+.media > li,
 .media li > .row {
   scroll-margin-top: 16px;
 }
