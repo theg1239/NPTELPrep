@@ -24,6 +24,20 @@ export function dueLabel(date: string, today: string) {
   });
 }
 
+export function localDay(now = new Date(), offset = 0) {
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+  const y = date.getFullYear(),
+    m = String(date.getMonth() + 1).padStart(2, '0'),
+    d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Milliseconds until the next local midnight, with a short buffer so the date has rolled over. */
+export function msUntilMidnight(now = new Date()) {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return Math.max(1000, next.getTime() - now.getTime() + 500);
+}
+
 export function loadTasks(courseCode: string): StudyTask[] {
   const saved = readStorage('studyPlan_' + courseCode);
   if (!record(saved) || !Array.isArray(saved['tasks'])) return [];

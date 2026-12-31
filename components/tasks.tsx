@@ -1,16 +1,19 @@
 'use client';
-import { useDeferredValue, useLayoutEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Action, Field, Segments } from './controls';
 import { Sheet, Toast, value } from './sheet';
 import { watchStorage } from '@/lib/storage';
 import { Mark } from './icon';
-import { calendarDate, dueLabel, loadTasks, saveTasks, type StudyTask } from '@/lib/study-plan';
+import {
+  calendarDate,
+  dueLabel,
+  loadTasks,
+  localDay,
+  msUntilMidnight,
+  saveTasks,
+  type StudyTask,
+} from '@/lib/study-plan';
 export type TaskSource = { id: string; title: string };
-function day(offset: number) {
-  const date = new Date();
-  date.setDate(date.getDate() + offset);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-}
 export function TaskSheet({
   code,
   items,
@@ -81,7 +84,7 @@ export function TaskSheet({
           name="due"
           min="2000-01-01"
           max="2999-12-31"
-          defaultValue={task ? (calendarDate(task.dueDate) ?? '') : day(1)}
+          defaultValue={task ? (calendarDate(task.dueDate) ?? '') : localDay(new Date(), 1)}
         />
       </Field>
       <Field label="Notes">
@@ -92,12 +95,29 @@ export function TaskSheet({
 }
 export function Planner({ code, items }: { code: string; items: TaskSource[] }) {
   const [loaded, set] = useState<StudyTask[]>(),
+    [today, setToday] = useState(() => localDay()),
     [filter, choose] = useState<'todo' | 'done'>('todo'),
     [edit, open] = useState<StudyTask | 'add'>(),
     [message, say] = useState('');
   const listRef = useRef<HTMLUListElement>(null),
     addRef = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => watchStorage('studyPlan_' + code, () => set(loadTasks(code))), [code]);
+  useLayoutEffect(
+    () =>
+      watchStorage('studyPlan_' + code, () => {
+        set(loadTasks(code));
+        setToday(localDay());
+      }),
+    [code]
+  );
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    function tick() {
+      setToday(localDay());
+      timer = setTimeout(tick, msUntilMidnight());
+    }
+    timer = setTimeout(tick, msUntilMidnight());
+    return () => clearTimeout(timer);
+  }, []);
   const tasks = loaded ?? [];
   function restoreFocus(index: number, selector: string) {
     requestAnimationFrame(() => {
@@ -140,7 +160,7 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
         <ul className="rows tasks" ref={listRef}>
           {show.map((t, index) => {
             const date = calendarDate(t.dueDate);
-            const late = !t.completed && date && date < day(0);
+            const late = !t.completed && date && date < today;
             return (
               <li className="row" key={t.id}>
                 <button
@@ -167,7 +187,7 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
                   {t.notes && <small>{t.notes}</small>}
                   <span className={'due ' + (late ? 'overdue' : '')}>
                     {late ? 'Overdue, ' : ''}
-                    {date ? dueLabel(date, day(0)) : 'Date unknown'}
+                    {date ? dueLabel(date, today) : 'Date unknown'}
                   </span>
                 </span>
                 <Action name="edit" label={'Edit ' + t.title} click={() => open(t)} />
