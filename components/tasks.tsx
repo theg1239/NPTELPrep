@@ -78,7 +78,11 @@ export function TaskSheet({
           <select
             name="from"
             defaultValue={source ?? ''}
-            onChange={e => set(items.find(i => i.id === e.target.value)?.title ?? '')}
+            onChange={e => {
+              const next = items.find(i => i.id === e.target.value)?.title ?? '';
+              // A title the student typed stays.
+              set(now => (!now || items.some(i => i.title === now) ? next : now));
+            }}
           >
             <option value="">Something else</option>
             {listed.map(item => (
