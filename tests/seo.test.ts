@@ -98,6 +98,18 @@ it('credits each teacher separately', () => {
       ],
     },
   });
+  expect(courseNode({ ...course, professor: 'Prof. Mausam' })).toMatchObject({
+    hasCourseInstance: {
+      '@type': 'CourseInstance',
+      instructor: [{ '@type': 'Person', name: 'Mausam' }],
+    },
+  });
+  expect(courseNode({ ...course, professor: "Prof. Meenakshi D'souza" })).toMatchObject({
+    hasCourseInstance: {
+      '@type': 'CourseInstance',
+      instructor: [{ '@type': 'Person', name: "Meenakshi D'Souza" }],
+    },
+  });
 });
 
 it('distinguishes different courses with identical names and credits in search results', () => {

@@ -56,6 +56,7 @@ it('separates namesakes and counts distinct courses including clearly credited c
 it('skips collective, repeated and ambiguous names and missing affiliations', () => {
   for (const credit of [
     'Multi Faculty',
+    'Multifaculty',
     'Prof. A Rao and B Kumar',
     'Prof. A Rao, Prof. A. Rao',
     'Prof. R',
@@ -65,6 +66,19 @@ it('skips collective, repeated and ambiguous names and missing affiliations', ()
     expect(professors(institutes(taught(credit))).size).toBe(0);
   }
   expect(professors(institutes(taught('Prof. A Rao', ''))).size).toBe(0);
+});
+
+it('includes apostrophe and mononymous titled teachers in profiles', () => {
+  const groups = institutes([
+    ...taught('Prof. Shalabh', 'IIT Kanpur', 3),
+    ...taught("Prof. Meenakshi D'souza", 'IIIT Bangalore', 3).map((c, i) => ({
+      ...c,
+      code: String(106101160 + i),
+    })),
+  ]);
+  const pages = professors(groups);
+  expect(pages.get('shalabh-iit-kanpur')?.name).toBe('Shalabh');
+  expect(pages.get('meenakshi-d-souza-iiit-bangalore')?.name).toBe("Meenakshi D'Souza");
 });
 
 it('links only profiles that list this particular course', () => {

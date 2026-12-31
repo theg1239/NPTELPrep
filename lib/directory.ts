@@ -91,13 +91,17 @@ export function instructors(credit: string | null) {
   const names = teacherCredit(credit).split(/\s*,\s*/);
   if (names.length > 1 && !names.every(n => title.test(n))) return [];
   return names
-    .map(n => n.replace(title, '').replace(/\.\s*/g, ' ').trim().replace(/\s+/g, ' '))
+    .map(raw => ({
+      titled: title.test(raw),
+      name: raw.replace(title, '').replace(/\.\s*/g, ' ').trim().replace(/\s+/g, ' '),
+    }))
     .filter(
-      n =>
-        /^[a-z]+(?: [a-z]+)+$/i.test(n) &&
-        /[a-z]{2}/i.test(n) &&
-        !/\b(and|others?|faculty|prof|dr|team|staff)\b/i.test(n)
-    );
+      ({ titled, name }) =>
+        /^[a-z]+(?:'[a-z]+)?(?: [a-z]+(?:'[a-z]+)?)*$/i.test(name) &&
+        (name.includes(' ') ? /[a-z]{2}/i.test(name) : titled && name.length >= 4) &&
+        !/\b(and|others?|faculty|multifaculty|prof|dr|team|staff)\b/i.test(name)
+    )
+    .map(({ name }) => name);
 }
 
 /** The names and the initials of a person: "GK Rao", "G K Rao" and "Rao G K" are one. */
