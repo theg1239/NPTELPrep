@@ -99,6 +99,9 @@ const symbols: Record<string, string> = {
   sec: 's',
   radian: 'rad',
   decibel: 'db',
+  farad: 'f',
+  henry: 'h',
+  tesla: 't',
 };
 
 /** Writes the names of units as their symbols: kilo newton as kn, degrees as °. */
@@ -114,7 +117,7 @@ function units(text: string) {
     .replace(/\brads?\b/g, 'rad')
     .replace(/\bu(?=(?:[mhfasvwε]|sec)\b)/g, 'μ')
     .replace(
-      /(^|[^a-z])(kilo|mega|milli|micro|nano|pico)?([kmnpμ]?)[ -]?(volt|ampere|amp|watt|ohm|newton|hertz|joule|pascal|gram|meter|metre|liter|litre|second|sec|radian|decibel)s?(?![a-z])/g,
+      /(^|[^a-z])(kilo|mega|milli|micro|nano|pico)?([kmnpμ]?)[ -]?(volt|ampere|amp|watt|ohm|newton|hertz|joule|pascal|gram|meter|metre|liter|litre|second|sec|radian|decibel|farad|henry|tesla)s?(?![a-z])/g,
       (_, before: string, prefix: string | undefined, letter: string, name: string) =>
         before + (prefix ? symbols[prefix] : letter) + (symbols[name] ?? name)
     );
@@ -125,7 +128,9 @@ const anyUnit = '(?:[kmgμnp]?(?:n[ .·*-]?m|pa|n|v|a|w|hz|m|s|g|j|f|h|ω|ev|var
 
 /** Finds what comes right after "in", after a blank or alone in brackets, as in "(in kN)", "R (Ω)" or "____ mm". */
 function asked(name: string) {
-  return new RegExp(`(?:(?:\\bin(?: the)?|${blank}) *\\(? *${name}|\\( *${name} *\\))(?![a-zμωε])`);
+  return new RegExp(
+    `(?:(?:\\bin(?: the| terms of)?|${blank}) *\\(? *${name}|\\( *${name} *\\))(?![a-zμωε])`
+  );
 }
 
 function unitForms(unit: string) {
@@ -157,7 +162,7 @@ function allows(question: string, unit: string) {
       .normalize('NFKC')
       .toLowerCase()
   ).replace(new RegExp(`(\\bin|${blank}) *\\(? *(?:[x×] *)?10[+-]?\\d+ *`, 'g'), '$1 ');
-  if (unit === '%') return text.includes('%');
+  if (unit === '%') return /(?:^|[^\d\s])\s*%/.test(text);
   return unitForms(unit).some(form => {
     const name = Array.from(form, c => c.replace(/[\\^$.*+?()[\]{}|/]/, '\\$&')).join('[ .·*-]?');
     return (
@@ -183,7 +188,7 @@ function matchesNumber(answer: number, typed: { value: number; places: number })
 /** The power of ten the question prints after its blank or "in", as in "____ × 10^12" or "(in × 10^-3 mm)". */
 function printedPower(question: string) {
   const match =
-    /(?:_{2,}[\s$]*(?:\\times|\\mathrm\{x\}|[x×])|\bin\s*\$?\s*(?:\\times|\\mathrm\{x\}|[x×])?)\s*10\s*(?:\^\s*\{?([+-]?\d+)\}?|<sup>([+-]?\d+)<\/sup>|([⁻⁺]?[⁰¹²³⁴-⁹]+))/.exec(
+    /(?:_{2,}[\s$]*(?:\\times|\\mathrm\{x\}|[x×])|\bin\s*\$?\s*(?:\\times|\\mathrm\{x\}|[x×])?)[\s$]*10\s*(?:\^\s*\{?([+-]?\d+)\}?|<sup>([+-]?\d+)<\/sup>|([⁻⁺]?[⁰¹²³⁴-⁹]+))/.exec(
       question
     );
   const raw = match?.[1] ?? match?.[2] ?? match?.[3];

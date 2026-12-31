@@ -350,6 +350,19 @@ it('takes an answer in any usual form of the unit or power of ten', () => {
     expect(check('What is the curvature in $10^{-6}$/mm?', 25, typed)).toBe(true);
   for (const typed of ['7 rad', '0.07', '0.07 rad', '7 x 10^-2 rad'])
     expect(check('Average shear strain (in $\\times 10^{-2}$ rads).', 7, typed)).toBe(true);
+  const flux = 'Numerical Answer Type question: _________ x $10^{15}$ molecules/cm$^2$/s';
+  for (const typed of ['1.45', '1.45e15', '1.45 x 10^15', '1.45e15 molecules/cm^2/s'])
+    expect(check(flux, 1.45, typed)).toBe(true);
+  for (const typed of ['6 dB', '6 decibels'])
+    expect(check('Calculate the increase in power density (in terms of dB).', 6, typed)).toBe(true);
+  expect(check('What is the bandwidth (in terms of PRBs)?', 104, '104 PRBs')).toBe(true);
+  expect(check('The magnetic field strength is ------------- T', 1.49, '1.49 tesla')).toBe(true);
+  expect(check('The capacitance is ______ pF', 0.15, '0.15 picofarads')).toBe(true);
+  expect(check('The capacitance is ______ µF', 67, '67 microfarads')).toBe(true);
+  expect(check('The inductance is ______ mH', 4, '4 millihenry')).toBe(true);
+  const split = 'With 90 % ortho-xylene in the bottom, find the split fraction (in a decimal).';
+  expect(check(split, 0.47, '47%')).toBe(true);
+  expect(check(split, 0.47, '0.47%')).toBe(false);
 });
 
 it('knows a question that leans on another one from a question that quotes itself', () => {
