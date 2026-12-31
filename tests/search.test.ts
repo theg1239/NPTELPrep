@@ -5,6 +5,7 @@ import {
   askedWeek,
   closeCourses,
   indexRow,
+  namesNoCourse,
   parseIndex,
   searchCatalog,
   weekRow,
@@ -41,10 +42,21 @@ it('reads the week only when one is asked for', () => {
   expect(askedWeek('java w7')).toBe(7);
   expect(askedWeek('week 03 iot')).toBe(3);
   expect(askedWeek('2nd assignment of dbms')).toBe(2);
+  expect(askedWeek('iot week three')).toBe(3);
+  expect(askedWeek('Third week of iot')).toBe(3);
+  expect(askedWeek('assignment twelve dbms')).toBe(12);
+  expect(askedWeek('one week management course')).toBeUndefined();
   expect(askedWeek('marketing management 2')).toBeUndefined();
   expect(askedWeek('5g')).toBeUndefined();
   expect(asksForAnswers('iot week 3 solution')).toBe(true);
   expect(asksForAnswers('iot week 3')).toBe(false);
+});
+
+it('finds the course when the week is written in words', () => {
+  const byNumber = searchCatalog(listed, 'iot week 3').map(c => c.code);
+  for (const query of ['iot week three', 'third week iot', 'iot week thr', 'week three iot'])
+    expect(searchCatalog(listed, query).map(c => c.code)).toEqual(byNumber);
+  expect(namesNoCourse('week three answers')).toBe(true);
 });
 
 it('carries the weeks in the index and still reads one without them', () => {
