@@ -116,6 +116,15 @@ it('matches mid-title Roman numerals when searched with digits without rewriting
   expect(searchCatalog(sample, '1 think biology')).toEqual([]);
 });
 
+it('folds Latin diacritics and indexes Devanagari "हिंदी" for Latin searches', () => {
+  const sample = [
+    { ...courses[0], code: '109101189', name: 'Introduction to Pāṇinian grammar' },
+    { ...courses[0], code: '109104197', name: 'प्रमुख हिंदी कहानियां और भारतीय समाज' },
+  ];
+  expect(searchCatalog(sample, 'panini')[0]?.code).toBe('109101189');
+  expect(searchCatalog(sample, 'hindi')[0]?.code).toBe('109104197');
+});
+
 const files = indexQuestions(courses, () => 'v1');
 const store = {
   read: async (key: string): Promise<unknown> => {

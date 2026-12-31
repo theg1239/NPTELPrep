@@ -136,7 +136,13 @@ export function words(text: string) {
   const plain = ascii.test(spaced);
   // Hindi writes the same nasal sound two ways, as in हिन्दी and हिंदी.
   const lower = (
-    plain ? spaced : spaced.normalize('NFC').replace(/[नम]्(?=[क-भ])/g, 'ं')
+    plain
+      ? spaced
+      : spaced
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .normalize('NFC')
+          .replace(/[नम]्(?=[क-भ])/g, 'ं')
   ).toLowerCase();
   const tokens = lower.match(plain ? asciiWord : unicodeWord);
   return tokens?.join(' ') ?? '';
@@ -398,6 +404,11 @@ type SearchText = {
   /** Places in `vocabulary` of the words a misspelling is compared with. */
   tokens?: number[];
 };
+const scriptLanguages = [
+  ['हिंदी', 'hindi'],
+  ['தமிழ்', 'tamil'],
+  ['বাংলা', 'bengali'],
+] as const;
 const searchTexts = new WeakMap<Listing, SearchText>();
 function searchText(c: Listing): SearchText {
   const known = searchTexts.get(c);
@@ -413,7 +424,10 @@ function searchText(c: Listing): SearchText {
           .filter(Boolean)
       ),
     ],
-    name = digits.length ? named + ' ' + digits.join(' ') : named,
+    languages = scriptLanguages
+      .filter(([native, latin]) => named.includes(native) && !named.includes(latin))
+      .map(([, latin]) => latin),
+    name = [named, ...digits, ...languages].filter(Boolean).join(' '),
     core =
       (title.includes('(') ? stemText(words(title.replace(/\([^)]*\)/g, ' '))) : named)
         .replace(opening, '')
