@@ -15,6 +15,7 @@ export type QuestionView = Question & {
   solution: ReactNode;
   /** The right options in words, for a screen reader. */
   right: string;
+  remark: ReactNode;
 };
 
 // Browsers space a minus as subtraction unless it starts a row. After an opening bracket, a
@@ -242,6 +243,7 @@ export function presentQuestion(input: Question, eager = false): QuestionView {
   // Saved answers are positions, so the version must follow the order shown.
   const question = { ...inOrder(tidy(input)), version: questionVersion(inOrder(input)) };
   const prompt = courseText(question.text);
+  const remark = question.note ? courseText(question.note) : null;
   const content = question.figures?.length ? (
     <>
       {prompt}
@@ -257,6 +259,7 @@ export function presentQuestion(input: Question, eager = false): QuestionView {
       choices: [],
       solution: courseText(answerText(question)),
       right: '',
+      remark,
     };
   const choices = question.options.map(option =>
     option.figure ? (
@@ -272,7 +275,7 @@ export function presentQuestion(input: Question, eager = false): QuestionView {
     .filter(o => question.answers.includes(o.label))
     .map(o => o.label + ' ' + words(o.text || o.figure?.alt || ''))
     .join(question.multiple ? ' and ' : ' or ');
-  return { ...question, content, choices, solution: null, right };
+  return { ...question, content, choices, solution: null, right, remark };
 }
 
 function words(text: string) {

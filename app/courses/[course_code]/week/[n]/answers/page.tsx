@@ -1,6 +1,6 @@
 import { Data } from '@/components/data';
 import { Mark } from '@/components/icon';
-import { Report, Solution } from '@/components/question';
+import { Note, Report, Solution } from '@/components/question';
 import { Reader } from '@/components/reader';
 import { clean } from '@/lib/catalog';
 import { getWeek } from '@/lib/course-store';
@@ -73,6 +73,7 @@ export default async function Answers(props: Props) {
                   <Solution q={item} />
                 </div>
               )}
+              {item.kind === 'choice' && <Note q={item} />}
             </li>
           ))}
         </ol>

@@ -29,7 +29,7 @@ import type { QuestionView } from '@/lib/question-view';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
 import { scrolls, Segments } from './controls';
-import { Back, Report, Solution } from './question';
+import { Back, Note, Report, Solution } from './question';
 import { Toast } from './sheet';
 type Item = QuestionView & { week: number };
 type State = Attempt<Item>;
@@ -649,6 +649,7 @@ export function Quiz({
                 onChange={e => send({ type: 'type', value: e.target.value })}
               />
             )}
+            <Note q={q} hidden={!checked} />
           </div>
           <footer className="foot">
             <p

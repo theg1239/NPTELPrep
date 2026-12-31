@@ -62,6 +62,8 @@ export interface ChoiceQuestion {
   options: Option[];
   /** Labels of the correct options. Never empty, and each one exists in `options`. */
   answers: string[];
+  /** Why this is the answer, where NPTEL's own key is wrong. */
+  note?: string;
 }
 
 /** One accepted typed answer. NPTEL prints these as "(Type: Numeric) 250" and similar. */
@@ -77,6 +79,7 @@ export interface TextQuestion {
   figures?: Figure[];
   /** Any one of these is right. Never empty. */
   answers: TypedAnswer[];
+  note?: string;
 }
 
 export type Question = ChoiceQuestion | TextQuestion;

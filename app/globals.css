@@ -866,6 +866,15 @@ sub {
 .was svg {
   margin-top: 3px;
 }
+.note {
+  margin-top: 12px;
+  color: var(--dim);
+  font-weight: 400;
+}
+/* Holds its room until the question is answered, so the options stay where they are. */
+.note.later {
+  visibility: hidden;
+}
 /* everything else the site does */
 .ic {
   width: 24px;
@@ -1757,6 +1766,7 @@ button {
 .co,
 .ct,
 .ro,
+.note,
 .was > span,
 .post {
   min-width: 0;
@@ -2415,6 +2425,10 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
   .pair {
     margin: 40px 0 24px;
+  }
+  .pair > .note,
+  .read .wrongs > li > .note {
+    grid-column: 2;
   }
   .pair .ask {
     margin: 0;

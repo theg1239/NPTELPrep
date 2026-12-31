@@ -65,6 +65,7 @@ function question(value: unknown): value is Question {
   const figures = value['figures'];
   if (figures !== undefined && (!Array.isArray(figures) || !figures.every(figure))) return false;
   if (!value['text'].trim() && !(Array.isArray(figures) && figures.length)) return false;
+  if (value['note'] !== undefined && !nonempty(value['note'])) return false;
   const answers = value['answers'];
   if (!Array.isArray(answers) || !answers.length) return false;
   if (value['kind'] === 'text') return answers.every(answer);

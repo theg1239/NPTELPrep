@@ -97,6 +97,10 @@ function AnswerLine({ children, bad = false }: { children: ReactNode; bad?: bool
     </div>
   );
 }
+/** Why the answer differs from NPTEL's key. `hidden` keeps its room before the question is answered. */
+export function Note({ q, hidden = false }: { q: QuestionView; hidden?: boolean }) {
+  return q.remark && <div className={hidden ? 'note later' : 'note'}>{q.remark}</div>;
+}
 export function Solution({
   q,
   mistake,
@@ -118,9 +122,10 @@ export function Solution({
       <>
         {mistake && <AnswerLine bad>{mistake.text}</AnswerLine>}
         <AnswerLine>{q.solution}</AnswerLine>
+        <Note q={q} />
       </>
     );
-  return q.options.map((o, i) => {
+  const lines = q.options.map((o, i) => {
     const right = q.answers.includes(o.label);
     const selected = mistake?.selectedOptions.includes(i);
     if (!right && !selected) return null;
@@ -131,4 +136,10 @@ export function Solution({
       </AnswerLine>
     );
   });
+  return (
+    <>
+      {lines}
+      <Note q={q} />
+    </>
+  );
 }

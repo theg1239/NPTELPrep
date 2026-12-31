@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Solution } from '@/components/question';
+import { Note, Solution } from '@/components/question';
 import { optionGrid } from '@/components/quiz';
 import { presentQuestion } from '@/lib/question-view';
 
@@ -56,4 +56,34 @@ it('says which questions were not answered when reviewing all of them', () => {
   expect(skipped).toContain('Not answered');
   expect(skipped).toContain('Right answer: </span>8');
   expect(renderToStaticMarkup(<Solution q={q} />)).not.toContain('Not answered');
+});
+
+it('says why the answer differs from the official key, after the answer', () => {
+  const q = presentQuestion({
+    kind: 'choice',
+    multiple: false,
+    number: 1,
+    text: 'MongoDB uses which kind of database?',
+    options: [
+      { label: 'A', text: 'NoSQL' },
+      { label: 'B', text: 'Relational' },
+    ],
+    answers: ['A'],
+    note: 'NPTEL’s key says B, but MongoDB stores documents, not tables.',
+  });
+  const markup = renderToStaticMarkup(<Solution q={q} />);
+  expect(markup.indexOf('stores documents')).toBeGreaterThan(markup.indexOf('NoSQL'));
+  expect(renderToStaticMarkup(<Note q={q} hidden />)).toContain('note later');
+  expect(
+    renderToStaticMarkup(
+      <Solution
+        q={presentQuestion({
+          kind: 'text',
+          number: 2,
+          text: '1 + 1',
+          answers: [{ type: 'number', value: 2 }],
+        })}
+      />
+    )
+  ).not.toContain('class="note"');
 });
