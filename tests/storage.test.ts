@@ -179,6 +179,24 @@ it('remembers the last flashcard per course and week and ignores corrupt entries
   expect(flashcardWeek('106106126')).toBeUndefined();
 });
 
+it('reopens the flashcard that was left after the week gained or lost questions', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  const cards = ['aaaa1111', 'bbbb2222', 'cccc3333'].map(version => ({ version }));
+  const [first, second, third] = cards;
+  if (!first || !second || !third) throw new Error('Three cards are needed');
+  const added = { version: 'dddd4444' };
+  saveFlashcard('106106126', 1, 1, second.version);
+  expect(flashcardAt('106106126', 1, cards)).toBe(1);
+  expect(flashcardAt('106106126', 1, [added, ...cards])).toBe(2);
+  expect(flashcardAt('106106126', 1, [second, third])).toBe(0);
+  // Its own question is gone, so the one in its place is next.
+  expect(flashcardAt('106106126', 1, [first, third])).toBe(1);
+  // Positions saved before versions were kept.
+  saved.set('flashcards_106106126', JSON.stringify({ '1': 2, last: 1 }));
+  expect(flashcardAt('106106126', 1, [added, ...cards])).toBe(2);
+});
+
 it('computes local calendar dates, year labels and next midnight across December to January', () => {
   const eve = new Date(2026, 11, 31, 23, 59, 55, 0);
   expect(localDay(eve)).toBe('2026-12-31');

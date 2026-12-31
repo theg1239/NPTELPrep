@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import type { QuestionView, spoken } from '@/lib/question-view';
-import { flashcardAt, recordStudy, saveFlashcard } from '@/lib/storage';
+import { cardPlace, flashcardAt, recordStudy, saveFlashcard } from '@/lib/storage';
 import { count } from '@/lib/validate';
 import { Toast } from './sheet';
 import { Go, savingData } from './go';
@@ -126,21 +126,24 @@ export function Reader({
   const reopen = useEffectEvent(() => {
     if (!cards?.length) return;
     const card: unknown = history.state?.card;
-    const saved = count(card) ? card : (flashcardAt(code, week) ?? 0);
+    const saved = count(card)
+      ? cardPlace(cards, card, history.state?.cardVersion)
+      : (flashcardAt(code, week, cards) ?? 0);
     // A new visit after the last card starts over.
     const open = saved < cards.length - (count(card) ? 0 : 1) ? saved : 0;
     set(open);
-    saveFlashcard(code, week, open);
+    saveFlashcard(code, week, open, cards[open]?.version);
   });
   useLayoutEffect(() => reopen(), []);
   function show(card: number) {
     set(card);
     flip(false);
-    if (cards && !saveFlashcard(code, week, card) && !warned.current) {
+    const cardVersion = cards?.[card]?.version;
+    if (cards && !saveFlashcard(code, week, card, cardVersion) && !warned.current) {
       warned.current = true;
       say('Could not save your progress on this device.');
     }
-    history.replaceState({ ...history.state, card }, '');
+    history.replaceState({ ...history.state, card, cardVersion }, '');
   }
   function stop() {
     utterance.current = null;

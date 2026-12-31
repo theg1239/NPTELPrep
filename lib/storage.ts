@@ -1,6 +1,7 @@
 import type { Material } from './course-data';
 import { videoId } from './materials';
 import { record, count, isCourseCode } from './validate';
+import { sameVersion } from './question-version';
 
 type Area = 'localStorage' | 'sessionStorage';
 
@@ -262,10 +263,19 @@ export function saveBookmarks(course: string, ids: string[], materials: Material
   return true;
 }
 
-export function flashcardAt(course: string, week: number) {
+type Card = { version?: string | undefined };
+/** Where a card is now. A corrected week can have more or fewer questions before it. */
+export function cardPlace(cards: Card[], at: number, version: unknown) {
+  if (typeof version !== 'string' || sameVersion(version, cards[at]?.version)) return at;
+  const moved = cards.findIndex(card => sameVersion(version, card.version));
+  return moved < 0 ? at : moved;
+}
+
+export function flashcardAt(course: string, week: number, cards: Card[] = []) {
   const saved = readStorage('flashcards_' + course);
-  const value = record(saved) ? saved[String(week)] : undefined;
-  return count(value) ? value : undefined;
+  if (!record(saved)) return;
+  const { [String(week)]: at, versions } = saved;
+  if (count(at)) return cardPlace(cards, at, record(versions) ? versions[week] : undefined);
 }
 
 /** The week whose flashcards were opened last. */
@@ -275,10 +285,12 @@ export function flashcardWeek(course: string) {
   return count(week) ? week : undefined;
 }
 
-export function saveFlashcard(course: string, week: number, card: number) {
+export function saveFlashcard(course: string, week: number, card: number, version?: string) {
   const key = 'flashcards_' + course;
-  const saved = readStorage(key);
-  return saveStorage(key, { ...(record(saved) ? saved : {}), [String(week)]: card, last: week });
+  const input = readStorage(key),
+    saved = record(input) ? input : {};
+  const versions = { ...(record(saved['versions']) && saved['versions']), [week]: version };
+  return saveStorage(key, { ...saved, [week]: card, last: week, versions });
 }
 
 export type RecentLecture = {
