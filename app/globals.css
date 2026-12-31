@@ -2933,7 +2933,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 24px;
-    align-items: center;
+    align-items: start;
   }
   .cards .co {
     margin-top: 0;
