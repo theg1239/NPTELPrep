@@ -165,6 +165,9 @@ it('lets a line end before a sign of a formula too long for a phone', () => {
     '+x22',
     '+x32',
   ]);
+  expect(
+    pieces('$F = (a \\lor \\lnot b) \\land (b \\lor \\lnot c \\lor d) \\land (c \\lor d)$')
+  ).toEqual(['F', '=(a∨¬b)', '∧(b∨¬c∨d)', '∧(c∨d)']);
   for (const whole of [
     '$a + b = c - d$',
     '$\\left[ aaaa + bbbb + cccc + dddd + eeee + ffff \\right]$',

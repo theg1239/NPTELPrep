@@ -214,10 +214,10 @@ function equations(source: string) {
   return depth || reaching.test(source) ? [] : [...list, source.slice(start)];
 }
 
-const joint = /^(?:[+-]|:=|\\(?:pm|mp|rightleftharpoons|x?(?:long)?(?:left|right|leftright)arrow))$/i;
+const joint = /^(?:[+-]|:=|\\(?:pm|mp|wedge|vee|land|lor|cup|cap|implies|iff|rightleftharpoons|x?(?:long)?(?:left|right|leftright)arrow))$/i;
 // After one of these a + or a - is a sign, and a second = or > is part of the first.
 const signNext =
-  /(?:^|[=<>+\-*/,;:^_&|]|\\(?:not|pm|mp|times|cdot|div|[lg]eq?|[lg]eqslant|[lg]t|neq?|approx|equiv|sim(?:eq)?|cong|propto|in|to|[rR]ightarrow))\s*$/;
+  /(?:^|[=<>+\-*/,;:^_&|]|\\(?:not|pm|mp|times|cdot|div|wedge|vee|land|lor|cup|cap|implies|iff|[lg]eq?|[lg]eqslant|[lg]t|neq?|approx|equiv|sim(?:eq)?|cong|propto|in|to|[rR]ightarrow))\s*$/;
 
 /** One formula cut before each =, + and - and after each comma that stands outside all brackets. */
 function terms(source: string) {
