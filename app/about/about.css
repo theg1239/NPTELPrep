@@ -1,0 +1,81 @@
+.about {
+  display: grid;
+  gap: 28px clamp(40px, 6vw, 96px);
+}
+.about p,
+.about li {
+  font-size: 1.0588rem;
+}
+.dots {
+  min-width: 0;
+}
+.dots svg {
+  display: block;
+  width: 100%;
+  stroke-width: 0.76;
+}
+.dots .pale {
+  opacity: 0.26;
+}
+.dots circle {
+  color: var(--fg);
+  stroke-width: 0.5;
+}
+/* Room for a long name, so nothing below moves when one is picked. */
+.dots .named {
+  height: 4.4em;
+  margin: 14px 0 -20px;
+  line-height: 1.4;
+}
+.named a {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.named span {
+  color: var(--dim);
+}
+.about ul {
+  display: grid;
+  gap: 18px;
+}
+.about li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+}
+.about .credit {
+  margin-top: 28px;
+  color: var(--dim);
+  font-size: 0.8824rem;
+}
+.credit a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dots svg {
+    cursor: pointer;
+  }
+}
+@media (min-width: 821px) {
+  .about {
+    grid-template: auto 1fr / minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .dots {
+    grid-area: 1 / 2 / 3 / 3;
+    margin-top: 28px;
+  }
+  .dots .named {
+    height: 3em;
+    margin-bottom: 0;
+  }
+  .named a {
+    -webkit-line-clamp: 1;
+  }
+}

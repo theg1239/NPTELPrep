@@ -1,43 +1,80 @@
-import { Go } from '@/components/go';
+import { Icon } from '@/components/icon';
 import { Page, github } from '@/components/site';
-import { getSemester } from '@/lib/course-store';
-import { page, semesterPath } from '@/lib/seo';
+import { getCatalog } from '@/lib/course-store';
+import { inOrder, layOut } from '@/lib/dots';
+import { page } from '@/lib/seo';
+import { subjectOf, subjects } from '@/lib/subjects';
+import { Dots } from './dots';
+import './about.css';
+
 export const metadata = page(
   '/about',
   'About NPTELPrep: free practice for NPTEL courses',
-  'NPTELPrep is a free, open source site with past NPTEL assignment questions and answers, quizzes, lecture videos and transcripts. It is not run by NPTEL.'
+  'Free practice with past NPTEL assignment questions. How wrong answers are corrected and how to report a mistake. Open source, and not run by NPTEL.'
 );
+
 export default async function About() {
-  const semester = await getSemester();
+  const { courses, totals } = await getCatalog(),
+    { places, columns, rows } = layOut(courses.length),
+    lines = new Map<string, { d: string; column: number; row: number }>();
+  inOrder(courses).forEach((course, i) => {
+    const place = places[i],
+      id = subjectOf(course.code);
+    if (!place) return;
+    const look = (id ? subjects[id].color : 'h0') + (course.questionCount ? '' : ' pale'),
+      last = lines.get(look) ?? { d: '', column: 0, row: 0 },
+      // Steps from the last dot repeat, so they compress far better than positions.
+      step = `m${place.column - last.column} ${place.row - last.row}h0`;
+    lines.set(look, { ...place, d: last.d + step });
+  });
   return (
     <Page>
-      <h1 className="solo">About NPTELPrep</h1>
-      <div className="prose">
-        <p>
-          NPTELPrep helps students practise for NPTEL courses with past assignment questions,
-          lecture videos, transcripts and discussions. It is free, for non-commercial use.
-        </p>
-        <p>
-          It is open source. You can report a problem, suggest a feature or send code on{' '}
-          <a href={github} target="_blank" rel="noopener">
-            GitHub
-          </a>
-          .
-        </p>
-        <p>It is not run by NPTEL.</p>
-        {semester && (
+      <div className="about">
+        <div>
+          <h1 className="solo">About NPTELPrep</h1>
           <p>
-            NPTEL’s <Go href={semesterPath}>{semester.name} courses</Go> are listed here with their
-            exam dates.
+            Every dot is an NPTEL course. The bright ones have past assignments to practise,{' '}
+            {totals.questions.toLocaleString('en-IN')} questions in all.
           </p>
-        )}
-        <p>
-          Icons are from{' '}
-          <a href="https://www.streamlinehq.com" target="_blank" rel="noopener">
-            Streamline
-          </a>
-          , under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
-        </p>
+        </div>
+        <Dots count={courses.length} columns={columns} rows={rows}>
+          <g transform="translate(.5 .5)">
+            {[...lines].map(([look, { d }]) => (
+              <path key={look} className={look} d={d} />
+            ))}
+          </g>
+        </Dots>
+        <div>
+          <ul>
+            <li>
+              <Icon name="edit" color="h1" />
+              When NPTEL marks the wrong answer, we give the right one and tell you.
+            </li>
+            <li>
+              <Icon name="flag" color="h5" />
+              Found a mistake? Press the flag next to the question.
+            </li>
+            <li>
+              <Icon name="bookmark" color="h4" />
+              It’s free, with no account. Your progress is saved in this browser.
+            </li>
+          </ul>
+          <p className="credit">
+            The code is on{' '}
+            <a href={github} target="_blank" rel="noopener">
+              GitHub
+            </a>
+            . Icons from{' '}
+            <a href="https://www.streamlinehq.com" target="_blank" rel="noopener">
+              Streamline
+            </a>{' '}
+            (
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">
+              CC BY 4.0
+            </a>
+            ).
+          </p>
+        </div>
       </div>
     </Page>
   );
