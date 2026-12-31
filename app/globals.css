@@ -3181,7 +3181,8 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
   .play .ask img {
     margin-top: 8px;
-    max-height: 42svh;
+    /* All of it fits above the buttons, and its small print stays readable. */
+    max-height: calc(100svh - 120px);
     width: auto;
   }
   .play .pair {
