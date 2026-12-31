@@ -2702,6 +2702,14 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   font-size: inherit;
   font-weight: 700;
 }
+/* Two short lines on a phone, which leave the course name its room. */
+@media (max-width: 599px) {
+  .read .qhead h1 {
+    width: min-content;
+    text-align: right;
+    line-height: 1.35;
+  }
+}
 .read .qhead .back span {
   white-space: normal;
   line-height: 1.35;

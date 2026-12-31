@@ -153,7 +153,8 @@ export function answersPage(course: CourseDocument, week: number, questions: Que
     first = tidied.find(q => q.text && !/[$|]|```/.test(q.text) && !hasBlock(q.text));
   return page(
     answersPath(course.code, week),
-    coded(name + ' Week ' + week + ' NPTEL assignment answers', course),
+    // The words people search for come first, as a long name leaves room for few of them.
+    coded(name + ' Week ' + week + ' answers: NPTEL assignment', course),
     many(questions.length, 'question') +
       (questions.length === 1
         ? ' with its answer from the NPTEL '
