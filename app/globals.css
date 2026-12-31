@@ -736,7 +736,7 @@ img {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 10px 16px;
   margin-top: 24px;
 }
@@ -1876,6 +1876,10 @@ tbody tr:last-child td {
 }
 .foot p {
   overflow-wrap: anywhere;
+}
+/* "Wrong" and "1 of 20" stay whole. With large text the buttons go below them. */
+.foot p:not(.typed-feedback) {
+  flex: 1 0 auto;
 }
 html {
   scroll-padding-bottom: 94px;
