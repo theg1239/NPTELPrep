@@ -27,6 +27,8 @@ async function checkPage(url: URL) {
   } else if (root === 'courses' && code) {
     const course = await readCourse(code);
     if (!course) return false;
+    if (!section && !course.weeks.length && course.materials.length > 0)
+      return { meanwhile: coursePath(course) };
     if (
       section === 'materials' &&
       resource &&

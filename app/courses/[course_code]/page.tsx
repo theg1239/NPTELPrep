@@ -1,4 +1,6 @@
+import { redirect } from 'next/navigation';
 import { MoreCourses } from '@/components/more-courses';
+import { coursePath } from '@/lib/catalog';
 import { getCourse } from '@/lib/course-store';
 import { weekIndex } from '@/lib/actions/review';
 import { packWeeks } from '@/lib/progress';
@@ -11,6 +13,7 @@ export async function generateMetadata({ params }: CourseParams) {
 }
 export default async function Course({ params }: CourseParams) {
   const course = await getCourse((await params).course_code);
+  if (!course.weeks.length && course.materials.length > 0) redirect(coursePath(course));
   const weeks = await weekIndex(course.code);
   return (
     <CoursePage course={course} section="">

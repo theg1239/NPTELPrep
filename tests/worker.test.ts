@@ -103,6 +103,8 @@ it('redirects legacy subject slugs, leading-zero weekly links and timed week fil
   ]);
   // A week without questions leads to its course for now. A number that is no week is still missing.
   expect(await go('/courses/106106126/week/11/answers')).toEqual([307, '/courses/106106126']);
+  expect(await go('/courses/106106127')).toEqual([307, '/courses/106106127/lectures']);
+  expect(await go('/courses/106106127/')).toEqual([307, '/courses/106106127/lectures']);
   expect(await go('/courses/106106127/week/1/answers')).toEqual([
     307,
     '/courses/106106127/lectures',
