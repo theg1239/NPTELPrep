@@ -12,9 +12,17 @@ export const stay = `{
     const stop=new AbortController(),quit=()=>stop.abort(),given=init?.signal;
     if(given?.aborted)quit();
     given?.addEventListener('abort',quit);
-    // Only until the answer starts, as a slow connection can need longer for the whole page.
-    const late=setTimeout(quit,10000);
-    return get(to,{...init,signal:stop.signal}).finally(()=>clearTimeout(late))
+    // Time without anything new, as a slow connection can need longer for the whole page.
+    let late=setTimeout(quit,10000);
+    return get(to,{...init,signal:stop.signal}).then(async answer=>{
+      // The router would wait for the rest of a page that stops half way, so it gets whole ones.
+      const parts=answer.clone().body?.getReader();
+      while(parts&&!(await parts.read()).done){
+        clearTimeout(late);
+        late=setTimeout(quit,10000)
+      }
+      return answer
+    }).finally(()=>clearTimeout(late))
   };
   const hide=()=>document.getElementById('offline')?.classList.remove('up');
   const say=()=>{
@@ -42,7 +50,7 @@ export const stay = `{
     if(!navigator.onLine){e.preventDefault();say();return}
     if(e.userInitiated||new URL(url).origin!==location.origin)return;
     e.preventDefault();
-    fetch('/n.svg',{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(10000)}).then(()=>{
+    fetch('/n.svg',{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(5000)}).then(()=>{
       if(mine!==turn)return;
       known=url;
       if(kind==='reload')location.reload();

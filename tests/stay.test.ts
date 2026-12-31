@@ -3,6 +3,20 @@ import { expect, it, vi } from 'vitest';
 import { retry, stay } from '@/lib/stay';
 
 const here = 'https://nptelprep.in/courses/106106126';
+/** Brings a byte every eight seconds. It ends after six, and goes quiet after fewer. */
+function slowly(parts: number, signal?: AbortSignal | null) {
+  let sent = 0;
+  return new ReadableStream<Uint8Array>({
+    start(body) {
+      signal?.addEventListener('abort', () => body.error(new Error('Aborted')));
+      const timer = setInterval(() => {
+        if (sent++ < parts) body.enqueue(new Uint8Array(1));
+        else clearInterval(timer);
+        if (sent === 6 && parts === 6) body.close();
+      }, 8000);
+    },
+  });
+}
 function page(onLine: boolean, connected = onLine, modern = true) {
   const navigation = new EventTarget(),
     listeners = new EventTarget();
@@ -23,7 +37,8 @@ function page(onLine: boolean, connected = onLine, modern = true) {
   const window: { fetch: typeof fetch; navigation?: EventTarget } = {
     fetch: (to, init) =>
       new Promise((resolve, reject) => {
-        if (String(to).startsWith('/slow')) resolve(new Response());
+        const parts = /^\/slow\/(\d+)/.exec(String(to))?.[1];
+        if (parts) resolve(new Response(slowly(Number(parts), init?.signal)));
         init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
       }),
     ...(modern && { navigation }),
@@ -138,15 +153,23 @@ it('gives up on a page request that gets no answer, and leaves other requests al
   }
 });
 
-it('lets a page that has started to arrive take its time', async () => {
+it('lets a page take its time while it still arrives, and gives up on one that stops', async () => {
   vi.useFakeTimers();
   try {
-    const abort = vi.spyOn(AbortController.prototype, 'abort');
-    await page(true).fetch('/slow?_rsc=abc');
+    const whole = vi.fn(),
+      stopped = vi.fn();
+    const { fetch } = page(true);
+    void fetch('/slow/6?_rsc=abc')
+      .then(answer => answer.arrayBuffer())
+      .then(({ byteLength }) => whole(byteLength));
+    fetch('/slow/2?_rsc=abc').catch(stopped);
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(stopped).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(stopped).toHaveBeenCalledOnce();
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(abort).not.toHaveBeenCalled();
+    expect(whole).toHaveBeenCalledWith(6);
   } finally {
-    vi.restoreAllMocks();
     vi.useRealTimers();
   }
 });
