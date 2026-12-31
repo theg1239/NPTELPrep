@@ -53,6 +53,8 @@ const statement = [
   /^\s*_{4,}\s*\/\//,
 ];
 const indented = /^(?: {2,}|\t)\s*\S/;
+const pseudocode =
+  /^\s*(?:if|else(?:\s+if)?|elif|for|while|repeat|do|switch|case|try|catch|function|procedure|def)\b/i;
 
 const sqlStart =
   /^\s*(?:CREATE\s+(?:TABLE|VIEW|INDEX)|ALTER\s+TABLE|DROP\s+(?:TABLE|VIEW)|INSERT\s+INTO|DELETE\s+FROM|EXEC\s+SQL)\b/i;
@@ -96,7 +98,9 @@ function sqlEnd(lines: string[], from: number) {
 
 function codeEnd(lines: string[], from: number) {
   const line = (i: number) => (lines[i] ?? '').replace(/^\d+: ?/, '');
-  const sure = (i: number) => program.some(p => p.test(line(i)));
+  const sure = (i: number) =>
+    program.some(p => p.test(line(i))) ||
+    (pseudocode.test(line(i)) && !/[.?]\s*$/.test(line(i)) && indented.test(line(i + 1)));
   const inside = (i: number) =>
     sure(i) || indented.test(line(i)) || statement.some(p => p.test(line(i)));
   if (!inside(from) || (indented.test(line(from)) && !sure(from))) return from;

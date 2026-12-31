@@ -17,6 +17,8 @@ it('writes styled letters as characters, since Chrome ignores mathvariant', () =
   expect(draw('\\mathbf{12}')).toContain('<mn>𝟏𝟐</mn>');
   expect(draw('\\mathbf{\\nabla}')).toContain('<mi>𝛁</mi>');
   expect(draw('\\boldsymbol{\\omega}')).toContain('<mi>𝝎</mi>');
+  expect(draw('\\mathsf{NP}^{\\mathsf{SAT}}')).toContain('<mi>𝖭</mi><mi>𝖯</mi>');
+  expect(draw('\\mathsf{01}')).toContain('<mn>𝟢𝟣</mn>');
   expect(draw('\\textbf{a \\& b}')).toContain('&amp;');
   expect(draw('\\mathrm{d}x')).toContain('<mi mathvariant="normal">d</mi>');
 });
