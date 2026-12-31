@@ -2444,8 +2444,16 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     gap: 0 clamp(40px, 5vw, 72px);
     align-items: start;
   }
+  .pair,
+  .read .wrongs > li {
+    grid-template-rows: auto 1fr;
+  }
   .pair {
     margin: 40px 0 24px;
+  }
+  .pair > .t,
+  .read .wrongs > li > .rq {
+    grid-row: 1 / span 2;
   }
   .pair > .note,
   .read .wrongs > li > .note {
@@ -3234,9 +3242,15 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 @media (min-width: 1280px) {
   .pair:has(.pics.stack) {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
     gap: 24px 0;
   }
   .pair:has(.pics.stack) > .t {
+    grid-row: auto;
     max-width: 720px;
+  }
+  .pair:has(.pics.stack) > .note {
+    grid-column: 1;
+    margin-top: 0;
   }
 }
