@@ -261,3 +261,15 @@ export function saveBookmarks(course: string, ids: string[], materials: Material
   describe(course, ids, ids, materials);
   return true;
 }
+
+export function flashcardAt(course: string, week: number) {
+  const saved = readStorage('flashcards_' + course);
+  const value = record(saved) ? saved[String(week)] : undefined;
+  return count(value) ? value : undefined;
+}
+
+export function saveFlashcard(course: string, week: number, card: number) {
+  const key = 'flashcards_' + course;
+  const saved = readStorage(key);
+  return saveStorage(key, { ...(record(saved) ? saved : {}), [String(week)]: card });
+}

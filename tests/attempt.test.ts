@@ -453,6 +453,24 @@ it('leads back to mistakes that were being retried', () => {
   expect(restoreAttempt(left.key, start(again, mode, 2))?.answers).toEqual(state.answers);
 });
 
+it('resumes shuffled mistakes retried from a custom quiz or exam', () => {
+  browserStorage();
+  const shuffled = questions.filter(gradable).toReversed();
+  const retry = start(shuffled, 'mistakes', 0);
+  let state = advance(retry, { type: 'type', value: '8' }, 1);
+  state = advance(advance(state, { type: 'check' }, 2), { type: 'go', at: 1 }, 3);
+  saveAttempt(code + ':0000cafe', state, 'Course');
+  const [left] = unfinished(code);
+  if (!left) throw Error('Missing shuffled retry');
+  const { mode, questions: again } = follow(left.href);
+  expect(mode).toBe('mistakes');
+  expect(again.map(q => q.text)).toEqual(shuffled.map(q => q.text));
+  expect(restoreAttempt(left.key, start(again, mode, 4))).toMatchObject({
+    at: 1,
+    answers: state.answers,
+  });
+});
+
 it('uses the finished shared retry when going back to a week mistakes page', () => {
   browserStorage();
   const history = tabHistory();
@@ -478,6 +496,52 @@ it('uses the finished shared retry when going back to a week mistakes page', () 
   expect(restored?.answers['1-2']?.correct).toBe(true);
 });
 
+it('closes stale unfinished mistake retries once resolved or superseded', () => {
+  browserStorage();
+  const qs = questions.slice(0, 2);
+  // Start a week mistake retry and answer only Q1, leaving Q2 unanswered.
+  const retry = start(qs, 'mistakes', 0);
+  const partial = advance(retry, { type: 'pick', index: 1 }, 1);
+  listAttempt(code + ':00000001', partial, 'Course');
+  persist(code, 2, partial, retry, code + ':00000001');
+  expect(unfinished(code).map(u => u.key)).toEqual([code + ':00000001']);
+
+  // Answering an unrelated question leaves the mistake retry open.
+  const week2 = start(questions.slice(2, 3), 'week', 2);
+  const week2Ans = advance(advance(week2, { type: 'type', value: '8' }, 3), { type: 'check' }, 4);
+  persist(code, 2, week2Ans, week2);
+  expect(unfinished(code).map(u => u.key)).toEqual([code + ':00000001']);
+
+  // Finishing another "Your mistakes" attempt covering Q2 closes the stale retry even if Q2 was missed again.
+  const another = start(qs.slice(1), 'mistakes', 5);
+  const anotherWrong = advance(
+    advance(another, { type: 'pick', index: 0 }, 6),
+    { type: 'check' },
+    7
+  );
+  const anotherDone = advance(anotherWrong, { type: 'finish' }, 8);
+  saveAttempt(code + ':aaaa1111', anotherDone, 'Course');
+  persist(code, 2, anotherDone, anotherWrong, code + ':aaaa1111');
+  expect(unfinished(code)).toEqual([]);
+
+  // Fixing the remaining mistake in a practice quiz also closes an open mistake retry.
+  listAttempt(code + ':bbbb2222', partial, 'Course');
+  const practice = start(qs.slice(1), 'practice', 9);
+  const fixed = advance(
+    advance(advance(practice, { type: 'pick', index: 0 }, 10), { type: 'pick', index: 2 }, 11),
+    { type: 'check' },
+    12
+  );
+  persist(code, 2, fixed, practice, code + ':cccc3333');
+  expect(unfinished(code)).toEqual([]);
+
+  // Starting a week over closes that week's partial mistake retry.
+  listAttempt(code + ':00000001', partial, 'Course');
+  const weekResult = advance(start(qs, 'week', 13), { type: 'finish' }, 14);
+  persist(code, 2, advance(weekResult, { type: 'restart' }, 15), weekResult);
+  expect(unfinished(code)).toEqual([]);
+});
+
 it('keeps an unfinished quiz however many others are finished after it', () => {
   browserStorage();
   const state = advance(start(questions, 'practice', 0), { type: 'pick', index: 0 }, 1);
@@ -486,6 +550,35 @@ it('keeps an unfinished quiz however many others are finished after it', () => {
   for (let i = 10; i < 40; i++) saveAttempt(code + ':000000' + i, done, 'Course');
   expect(unfinished().map(u => u.key)).toEqual([code + ':0000abcd']);
   expect(restoreAttempt(code + ':00000039', state)).toEqual(done);
+});
+
+it('drops finished snapshots when storage is nearly full and closes ended exams at zero free bytes', () => {
+  const saved = new Map<string, string>();
+  let limit = Infinity;
+  vi.stubGlobal('localStorage', {
+    getItem: saved.get.bind(saved),
+    setItem(key: string, value: string) {
+      let size = value.length;
+      for (const [k, v] of saved) if (k !== key) size += v.length;
+      if (size > limit) throw new DOMException('Full', 'QuotaExceededError');
+      saved.set(key, value);
+    },
+  });
+  const exam = start(questions, 'exam', 100);
+  const answered = advance(exam, { type: 'pick', index: 0 }, 101);
+  const done = advance(answered, { type: 'finish' }, 102);
+  // Fill with 4 finished snapshots and 1 open exam.
+  for (let i = 0; i < 4; i++) listAttempt(code + ':0000000' + i, done, 'Course');
+  listAttempt(code + ':11111111', answered, 'Course');
+  const currentBytes = saved.get('quizAttempts')?.length ?? 0;
+  // Cap storage just above the current size so adding another exam only fits after evicting finished ones.
+  limit = currentBytes;
+  expect(listAttempt(code + ':22222222', answered, 'Course')).toBe(true);
+  expect(unfinished(code).map(u => u.key)).toEqual([code + ':22222222', code + ':11111111']);
+  // Now cap at exact current size (0 free bytes) and end the active exam: it must not stay stuck open.
+  limit = saved.get('quizAttempts')?.length ?? 0;
+  expect(listAttempt(code + ':22222222', done, 'Course')).toBe(false);
+  expect(unfinished(code).map(u => u.key)).toEqual([code + ':11111111']);
 });
 
 it('keeps the other answers when a question is taken out of an unfinished quiz', () => {

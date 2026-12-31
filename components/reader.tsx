@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { QuestionView, spoken } from '@/lib/question-view';
-import { recordStudy } from '@/lib/storage';
+import { flashcardAt, recordStudy, saveFlashcard } from '@/lib/storage';
 import { count } from '@/lib/validate';
 import { Toast } from './sheet';
 import { Go } from './go';
@@ -40,32 +40,45 @@ export function Reader({
     [speaking, talk] = useState(false),
     [message, say] = useState('');
   const touch = useRef<{ x: number; y: number } | null>(null),
-    utterance = useRef<SpeechSynthesisUtterance | null>(null);
+    utterance = useRef<SpeechSynthesisUtterance | null>(null),
+    warned = useRef(false);
   const base = '/courses/' + code,
     path = (w: number) => base + (cards ? '/flashcards?week=' + w : '/week/' + w + '/answers');
   const next = weeks[weeks.indexOf(week) + 1],
     q = cards?.[at];
   useEffect(() => {
     let active = true;
-    if (!recordStudy(code, weeks.length, week))
+    if (!recordStudy(code, weeks.length, week) && !warned.current) {
+      warned.current = true;
       queueMicrotask(() => {
         if (active) say('Could not save your progress on this device.');
       });
+    }
     return () => {
       active = false;
       utterance.current = null;
       window.speechSynthesis?.cancel();
     };
   }, [code, weeks.length, week]);
-  // Going back to the cards opens the one that was left.
+  // Reopen on the card that was left, across tabs and after closing the browser.
   const reopen = useEffectEvent(() => {
+    if (!cards?.length) return;
+    const saved = flashcardAt(code, week);
+    if (saved !== undefined) {
+      set(Math.min(saved, cards.length - 1));
+      return;
+    }
     const card: unknown = history.state?.card;
-    if (cards && count(card) && card < cards.length) set(card);
+    if (count(card) && card < cards.length) set(card);
   });
   useLayoutEffect(() => reopen(), []);
   function show(card: number) {
     set(card);
     flip(false);
+    if (cards && !saveFlashcard(code, week, card) && !warned.current) {
+      warned.current = true;
+      say('Could not save your progress on this device.');
+    }
     history.replaceState({ ...history.state, card }, '');
   }
   function stop() {
