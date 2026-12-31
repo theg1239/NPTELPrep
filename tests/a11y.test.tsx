@@ -351,6 +351,7 @@ it('shows non-English single-file languages, cleans multi-language labels and ma
   );
   expect(openMulti).toContain('>English<');
   expect(openMulti).not.toContain('english-Verified');
+  expect(openMulti).toContain('<video aria-label="More" controls="" playsInline=""');
 });
 
 it('tells a screen reader which question it is on and how many answers it takes', () => {

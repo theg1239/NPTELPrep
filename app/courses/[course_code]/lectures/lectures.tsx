@@ -65,6 +65,7 @@ function Video({ code, url, title }: { code: string; url: string; title: string 
       <video
         aria-label={title}
         controls
+        playsInline
         preload="metadata"
         src={url}
         onError={() => fail(navigator.onLine ? 'error' : 'offline')}
