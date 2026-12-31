@@ -2970,7 +2970,9 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .math:is(.wide, .long) {
+  .math:is(.wide, .long),
+  .overflow-x-auto,
+  pre {
     animation: none;
     mask-image: none;
   }
