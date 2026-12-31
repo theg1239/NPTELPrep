@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { Data } from '@/components/data';
+import { Runs } from '@/components/runs';
 import { Page } from '@/components/site';
 import { coursePath, many } from '@/lib/catalog';
 import { getCatalog, getSemester } from '@/lib/course-store';
@@ -82,40 +83,27 @@ export default async function SemesterCourses() {
           <h2 id={id}>
             {title} ({rows.length})
           </h2>
-          {/* Every tag here is sent a thousand times, so the rows have no more than they need. */}
-          <ul className="rows list runs">
-            {rows.map(({ run, name, who, course }) => {
-              const about = (
-                <>
-                  <b>{name}</b>
-                  <small>{who}</small>
-                  <small>
-                    {many(run.weeks, 'week') + ' · Exam ' + shortDay(run.exam)}
-                    {!!course?.questionCount && ' · '}
-                    {!!course?.questionCount && (
-                      <mark>{many(course.questionCount, 'past question')}</mark>
-                    )}
-                  </small>
-                  {odd.has(run) && (
-                    <small>
-                      {'Starts ' +
-                        shortDay(run.starts) +
-                        ', enrol by ' +
-                        shortDay(run.enrolBy) +
-                        ', register for the exam by ' +
-                        shortDay(run.registerBy)}
-                    </small>
-                  )}
-                </>
-              );
-              return (
-                <li key={run.id}>
-                  {course ? <a href={coursePath(course)}>{about}</a> : <div>{about}</div>}
-                  <a href={run.url}>{day <= run.enrolBy ? 'Enrol' : 'On NPTEL'}</a>
-                </li>
-              );
-            })}
-          </ul>
+          <Runs
+            rows={rows.map(({ run, name, who, course }) => ({
+              name,
+              who,
+              weeks: run.weeks,
+              exam: shortDay(run.exam),
+              ...(course?.questionCount && { past: course.questionCount }),
+              ...(odd.has(run) && {
+                dates:
+                  'Starts ' +
+                  shortDay(run.starts) +
+                  ', enrol by ' +
+                  shortDay(run.enrolBy) +
+                  ', register for the exam by ' +
+                  shortDay(run.registerBy),
+              }),
+              ...(course && { href: coursePath(course) }),
+              url: run.url,
+              ...(day > run.enrolBy && { closed: true }),
+            }))}
+          />
         </section>
       ))}
     </Page>
