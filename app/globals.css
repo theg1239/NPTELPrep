@@ -3173,3 +3173,12 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (min-width: 1280px) {
+  .pair:has(.pics.stack) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px 0;
+  }
+  .pair:has(.pics.stack) > .t {
+    max-width: 720px;
+  }
+}
