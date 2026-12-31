@@ -1,10 +1,20 @@
 /**
  * The router answers a failed request by loading the address in full, which without a connection is
  * the browser's own error page. This keeps the open page and says why. It runs before the app's
- * scripts, so a page that has only half loaded is covered too.
+ * scripts, so a page that has only half loaded is covered too. A request can also get no answer and
+ * no error, which the router and every later tap on that link would wait on for good.
  */
 export const stay = `{
   let turn=0,known,timer;
+  const get=window.fetch;
+  window.fetch=(to,init)=>{
+    if(!/[?&]_rsc=/.test(to))return get(to,init);
+    const stop=new AbortController(),quit=()=>stop.abort(),given=init?.signal;
+    if(given?.aborted)quit();
+    given?.addEventListener('abort',quit);
+    setTimeout(quit,10000);
+    return get(to,{...init,signal:stop.signal})
+  };
   const hide=()=>document.getElementById('offline')?.classList.remove('up');
   const say=()=>{
     let box=document.getElementById('offline');

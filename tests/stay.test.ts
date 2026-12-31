@@ -20,8 +20,15 @@ function page(onLine: boolean, connected = onLine, modern = true) {
     reload: vi.fn(),
   };
   const back = vi.fn();
+  const window: { fetch: typeof fetch; navigation?: EventTarget } = {
+    fetch: (_, init) =>
+      new Promise((_, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
+      }),
+    ...(modern && { navigation }),
+  };
   runInNewContext(stay, {
-    window: modern ? { navigation } : {},
+    window,
     navigation,
     navigator: { onLine },
     location,
@@ -29,6 +36,7 @@ function page(onLine: boolean, connected = onLine, modern = true) {
     addEventListener: listeners.addEventListener.bind(listeners),
     dispatchEvent: back,
     PageTransitionEvent: Event,
+    AbortController,
     AbortSignal,
     URL,
     setTimeout,
@@ -52,7 +60,7 @@ function page(onLine: boolean, connected = onLine, modern = true) {
     Object.defineProperty(event, 'target', { value: { closest: () => link } });
     return listeners.dispatchEvent(event);
   }
-  return { leave, click, location, box, shown, back };
+  return { leave, click, location, box, shown, back, fetch: window.fetch };
 }
 
 it('keeps the page and says so when there is no connection', async () => {
@@ -104,6 +112,29 @@ it('stops links in older browsers, and links that open a new tab, only while off
   expect(page(false).click(link)).toBe(true);
   const below = { target: '', hash: '#q2', pathname: '/courses/106106126' };
   expect(page(false, false, false).click(below)).toBe(true);
+});
+
+it('gives up on a page request that gets no answer, and leaves other requests alone', async () => {
+  vi.useFakeTimers();
+  try {
+    const { fetch } = page(true);
+    const ended = vi.fn();
+    fetch('/courses/106106126/week/2?_rsc=abc').catch(ended);
+    const left = new AbortController();
+    const dropped = vi.fn();
+    fetch('/about?_rsc=abc', { signal: left.signal }).catch(dropped);
+    const other = vi.fn();
+    fetch('/course-index.json?weeks').catch(other);
+    left.abort();
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(dropped).toHaveBeenCalledOnce();
+    expect(ended).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(ended).toHaveBeenCalledOnce();
+    expect(other).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('does not show a stalled-page error once the HTML has arrived while scripts are still loading', () => {
