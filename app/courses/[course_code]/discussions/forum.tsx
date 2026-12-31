@@ -77,6 +77,7 @@ export function Forum({
       </button>
     ) : null;
   }
+  const closed = !signed && !enabled && 'New posts are off for now.';
   const existing = editing === 'new' ? undefined : editing;
   return (
     <>
@@ -127,8 +128,12 @@ export function Forum({
         {(query || week || filter !== 'recent') &&
           (list.length ? many(list.length, 'post') : 'Nothing matches that.')}
       </span>
-      {!list.length && (
-        <p className="none">{posts.length ? 'Nothing matches that.' : 'No posts yet.'}</p>
+      {(!list.length || closed) && (
+        <p className="none">
+          {[!list.length && (posts.length ? 'Nothing matches that.' : 'No posts yet.'), closed]
+            .filter(Boolean)
+            .join(' ')}
+        </p>
       )}
       {list.map(p => (
         <article className="post" key={p.id}>

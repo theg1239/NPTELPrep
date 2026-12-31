@@ -457,6 +457,7 @@ it('hides discussion search and filters when there are no posts or no weeks', ()
     <Forum code="106106126" weeks={[1, 2]} posts={[]} signed={false} enabled={false} />
   );
   expect(emptyReadOnly).toContain('No posts yet.');
+  expect(emptyReadOnly).toContain('New posts are off for now.');
   expect(emptyReadOnly).not.toContain('Search posts');
   expect(emptyReadOnly).not.toContain('<select');
 
@@ -464,6 +465,7 @@ it('hides discussion search and filters when there are no posts or no weeks', ()
     <Forum code="106106126" weeks={[1, 2]} posts={[]} signed enabled />
   );
   expect(emptySignedIn).toContain('New post');
+  expect(emptySignedIn).not.toContain('off for now');
   expect(emptySignedIn).not.toContain('Search posts');
   expect(emptySignedIn).not.toContain('<select');
 
