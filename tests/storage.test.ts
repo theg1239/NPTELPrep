@@ -10,6 +10,8 @@ import {
   loadBookmarks,
   saveStorage,
   watchStorage,
+  flashcardAt,
+  saveFlashcard,
 } from '@/lib/storage';
 import { courses } from './fixtures';
 import { loadTasks, saveTasks } from '@/lib/study-plan';
@@ -150,6 +152,23 @@ it('reports failed planner, bookmark and study writes when storage is full', () 
   });
   expect(saveTasks('106106126', [])).toBe(false);
   expect(saveBookmarks('106106126', ['lecture-1'])).toBe(false);
+  expect(saveFlashcard('106106126', 1, 4)).toBe(false);
   expect(recordStudy('106106126', 2, 1)).toBe(false);
   expect(recordStudy('106106126', 2, { score: 1, total: 2, missed: ['1-2'] })).toBe(false);
+});
+
+it('remembers the last flashcard per course and week and ignores corrupt entries', () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) });
+  expect(flashcardAt('106106126', 1)).toBeUndefined();
+  expect(saveFlashcard('106106126', 1, 4)).toBe(true);
+  expect(saveFlashcard('106106126', 2, 7)).toBe(true);
+  expect(flashcardAt('106106126', 1)).toBe(4);
+  expect(flashcardAt('106106126', 2)).toBe(7);
+  expect(saveFlashcard('106106126', 1, 0)).toBe(true);
+  expect(flashcardAt('106106126', 1)).toBe(0);
+  saved.set('flashcards_106106126', JSON.stringify({ '1': -1, '2': 'bad', '3': 2 }));
+  expect(flashcardAt('106106126', 1)).toBeUndefined();
+  expect(flashcardAt('106106126', 2)).toBeUndefined();
+  expect(flashcardAt('106106126', 3)).toBe(2);
 });
