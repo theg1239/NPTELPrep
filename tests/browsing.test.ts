@@ -3,6 +3,7 @@ import { worthFetching } from '@/components/go';
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
 import {
+  many,
   sortCourses,
   searchCatalog,
   namesNoCourse,
@@ -764,4 +765,10 @@ it('reads where a page was left from the history entry, for a Back that arrives 
   expect(savedPlace({ __vinext_scrollY: 'x' })).toBeUndefined();
   expect(savedPlace({})).toBeUndefined();
   expect(savedPlace(null)).toBeUndefined();
+});
+
+it('writes counts the Indian way', () => {
+  expect(many(1, 'course')).toBe('1 course');
+  expect(many(999, 'question')).toBe('999 questions');
+  expect(many(123456, 'question')).toBe('1,23,456 questions');
 });

@@ -150,7 +150,8 @@ export function people(c: Pick<Listing, 'professor' | 'institute'>) {
     .join(', ');
 }
 export function many(n: number, word: string) {
-  return n.toLocaleString('en-IN') + ' ' + word + (n === 1 ? '' : 's');
+  // Loading the browser's number formats takes a slow phone longer than the search that needs them.
+  return (n < 1000 ? n : n.toLocaleString('en-IN')) + ' ' + word + (n === 1 ? '' : 's');
 }
 const ascii = /^[\x00-\x7f]*$/;
 const asciiWord = /[a-z0-9]+(?:\+\+|#)?/g;
