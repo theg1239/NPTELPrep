@@ -346,10 +346,19 @@ export function Lectures({
     if (target === opened.current) return;
     const item = target ? list.current?.querySelector('[data-active],[aria-expanded=true]') : null;
     if (!item) return;
-    item.scrollIntoView();
-    const { top, bottom } = item.getBoundingClientRect();
-    const delta = revealOffset(top, bottom, visibleBottom());
-    if (delta) window.scrollBy(0, delta);
+    function reveal(item: Element) {
+      item.scrollIntoView();
+      const { top, bottom } = item.getBoundingClientRect();
+      const delta = revealOffset(top, bottom, visibleBottom());
+      if (delta) window.scrollBy(0, delta);
+    }
+    reveal(item);
+    // The router goes to the top of a page it has just opened, right after this and before the
+    // next frame. After Back it returns to the place that was left, which must stay.
+    if (isHydrated() && !isRestoring()) {
+      const frame = requestAnimationFrame(() => reveal(item));
+      return () => cancelAnimationFrame(frame);
+    }
     if (document.fonts.status === 'loaded') return;
     // Safari has no CSS scroll anchoring, so a late web font shifts rows below it.
     const landedTop = item.getBoundingClientRect().top;
