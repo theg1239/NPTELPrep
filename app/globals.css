@@ -1468,10 +1468,11 @@ dialog .none {
 }
 .ro li > .l {
   flex: none;
-  width: 20px;
+  min-width: 20px;
   color: var(--dim);
   font-weight: 600;
   text-align: center;
+  white-space: nowrap;
 }
 .ro .good {
   background: var(--okbg);
