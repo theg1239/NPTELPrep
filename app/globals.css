@@ -1979,6 +1979,9 @@ textarea {
 @media (max-width: 349px) {
   .find span {
     position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
   .find {
@@ -2009,6 +2012,9 @@ textarea {
   }
   .qhead + .tools .talk span {
     position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
 }
