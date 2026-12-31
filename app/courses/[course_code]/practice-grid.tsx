@@ -178,7 +178,14 @@ export function Practice({
             : ''
       );
     }
-    return watchStorage(key => key === 'answers_' + code || key === 'recentWeek', refresh);
+    return watchStorage(
+      key =>
+        key === 'answers_' + code ||
+        key === 'recentWeek' ||
+        key === 'quizProgress' ||
+        key === 'courseProgress',
+      refresh
+    );
   }, [code, weeks]);
   useLayoutEffect(
     () =>
