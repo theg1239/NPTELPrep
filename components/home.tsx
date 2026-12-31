@@ -90,6 +90,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
     results = useRef<HTMLDivElement>(null),
     submitted = useRef(false);
   const [query, set] = useState('');
+  const [settledQuery, settleQuery] = useState('');
   // A search brought back by Back is shown at once. Typing must not wait for its results.
   const [restored, restore] = useState('');
   const later = useDeferredValue(query),
@@ -136,7 +137,9 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
   useEffect(() => {
     // Writing an address stops a page that is opening.
     const timer = setTimeout(() => {
-      if (!document.querySelector('.going')) shareSearch(query.trim().slice(0, 600));
+      const trimmed = query.trim();
+      settleQuery(trimmed);
+      if (!document.querySelector('.going')) shareSearch(trimmed.slice(0, 600));
     }, 300);
     return () => clearTimeout(timer);
   }, [query]);
@@ -341,7 +344,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
           {hits.length ? (
             <Listings
               courses={hits.slice(0, 20)}
-              eager={3}
+              eager={settledQuery === typed ? 3 : 0}
               week={askedWeek(deferredQuery)}
               answers={asksForAnswers(deferredQuery)}
             />
@@ -349,7 +352,10 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
             <ul className="rows list">
               {questions.map(({ code, course, week, number, text }, i) => (
                 <li key={code + '-' + week + '-' + number}>
-                  <Go soon={i < 3} href={`/courses/${code}/week/${week}/answers#q${number}`}>
+                  <Go
+                    soon={settledQuery === typed && i < 3}
+                    href={`/courses/${code}/week/${week}/answers#q${number}`}
+                  >
                     <span className="t">
                       {text || 'Question ' + number}
                       <small>{`${course}, week ${week}, question ${number}`}</small>
