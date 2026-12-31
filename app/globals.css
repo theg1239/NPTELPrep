@@ -3436,6 +3436,13 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   .foot p:not(:empty) {
     flex-basis: 100%;
   }
+  .rows.media .row {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .rows.media .row > :first-child {
+    flex-basis: 100%;
+  }
   .wks {
     grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   }
