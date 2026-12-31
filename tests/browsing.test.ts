@@ -7,6 +7,7 @@ import {
   prepareSearch,
   parseIndex,
   indexRow,
+  clean,
   teacherCredit,
 } from '@/lib/catalog';
 import {
@@ -335,6 +336,18 @@ it('handles multi-word short forms, plurals, query noise, teacher initials and i
   expect(first('IITKGP iot')).toBe('106105166');
   expect(first('IIT BHU')).toBe('109104183');
   expect(teacherCredit('Prof. Prof. R. Nagarajan')).toBe('Prof. R. Nagarajan');
+  expect(teacherCredit('Dr.G.Vaidyanathan')).toBe('Dr. G. Vaidyanathan');
+  expect(teacherCredit('Prof. C.Balaji, Prof.S. Balaji')).toBe('Prof. C. Balaji, Prof. S. Balaji');
+  expect(teacherCredit('Prof. Anup Kumar Ray(Retd.)')).toBe('Prof. Anup Kumar Ray (Retd.)');
+  expect(clean('NOC:Introduction to Data Analytics(Course sponsored by Aricent)')).toBe(
+    'Introduction to Data Analytics (Course sponsored by Aricent)'
+  );
+  expect(clean('Spectrometry ( ICP-AES) for Monitoring')).toBe(
+    'Spectrometry (ICP-AES) for Monitoring'
+  );
+  expect(clean('ACM Summer School on Graph Theory,2019 - Calicut')).toBe(
+    'ACM Summer School on Graph Theory, 2019 - Calicut'
+  );
 });
 
 it('keeps weekly lecture order and pairs matching transcripts when titles restart at Lecture 1', () => {

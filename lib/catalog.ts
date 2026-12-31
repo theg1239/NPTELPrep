@@ -105,12 +105,20 @@ export function clean(text: string) {
     .replace(/\s+/g, ' ')
     .replace(/\s+([?,:])/g, '$1')
     .replace(/([,:])(?=[A-Za-z])/g, '$1 ')
+    .replace(/,(?=(?:19|20)\d{2}\b)/g, ', ')
+    .replace(/([A-Za-z])\(/g, '$1 (')
+    .replace(/\(\s+/g, '(')
+    .replace(/\s+\)/g, ')')
     .trim();
 }
 export function teacherCredit(credit: string) {
   return credit
     .trim()
     .replace(/(?:Prof\s*\.\s*)+/g, 'Prof. ')
+    .replace(/(?:Dr\s*\.\s*(?!-))+/g, 'Dr. ')
+    .replace(/\.(?=[A-Za-z])/g, '. ')
+    .replace(/([A-Za-z])\(/g, '$1 (')
+    .replace(/\s+/g, ' ')
     .replace(
       /\b[a-z]+(?=(?: [a-z]+)*\s*(?:,|$))/g,
       word => word.charAt(0).toUpperCase() + word.slice(1)
