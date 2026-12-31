@@ -38,7 +38,14 @@ const program = [
   /^\s*[\w.]+\s*<-\s*(?!.*\?\s*$)(?!.*\band\s*$)\S/,
   /^\s*(?:wire|reg|assign)\b.*;\s*$/,
   /^\s*template\s*<.*>/,
+  // main() {
+  /^\s*(?:\w+\s+)?\w+\s*\([^()]*\)\s*\{\s*$/,
+  // MOV A, #45H
+  /^\s*(?:\w+:\s*)?(?!Select|From)[A-Z][A-Za-z]{1,5}\s+[#@[]?[\w.]+\]?(?:\(\w+\))?\s*,\s*[#@[(]?-?[\w.]+[\])]?(?:\(\w+\))?(?:\s*,\s*#?[\w.]+)?\s*(?:;.*)?$/,
 ];
+/** x = [1, 2]; or close(1); Two in a row are a program, one may be a quantity. */
+const ended =
+  /^\s*(?:(?:[\w.]+(?:\([^()]*\)|\[[^\]]*\])?|\[[^\]]*\])\s*[-+*/]?=(?!=)[^$]*|[\w.]+(?:\s+\w+)?\([^$]*\)\s*);\s*(?:(?:%|\/\/|#).*)?$/;
 // Lines that belong to a program when one is around them.
 const statement = [
   /[;{]\s*(?:(?:\/\/|\/\*|#).*)?$/,
@@ -49,6 +56,12 @@ const statement = [
   /^\s*['"][^'"]+['"]\s*:/,
   /^\s*[\w.]+\s*<-/,
   /^\s*[\w.]+\(.*\)\s*$/,
+  // Comments and loops of MATLAB, and instructions with one operand or none.
+  /^\s*%/,
+  /^\s*for\s+\w+\s*=\s*[\w.]+:[\w.:()-]+\s*;?\s*$/,
+  /^\s*(?:\w+:\s*)?[A-Z]{2,5}(?:\s+[#@]?[\w.]+)?\s*$/,
+  /^\s*(?:MOV|ADD|SUB|MUL|DIV|LEA|LD|ST)\s+[A-Z]\w*[\s,][^.?]*,[^.?,]+$/,
+  /^\s*(?:(?:figure|disp|plot|title) ?\(.*\)|(?:hold|grid) (?:on|off)|clc|clear(?: all)?|close all|end|global [A-Za-z]\w*|function \w+ = \w+\(.*\)|if [^.?]*[=~<>]=[^.?]*)\s*(?:%.*)?$/,
   // A line to fill in, as in ______ //LINE-1
   /^\s*_{4,}\s*\/\//,
 ];
@@ -97,13 +110,20 @@ function sqlEnd(lines: string[], from: number) {
 }
 
 function codeEnd(lines: string[], from: number) {
-  const line = (i: number) => (lines[i] ?? '').replace(/^\d+: ?/, '');
+  const line = (i: number) => (lines[i] ?? '').replace(/^\d+(?:: ?|[.)] +| (?=\w+ *=))/, '');
   const sure = (i: number) =>
     program.some(p => p.test(line(i))) ||
+    (ended.test(line(i)) && ended.test(line(i + 1))) ||
     (pseudocode.test(line(i)) && !/[.?]\s*$/.test(line(i)) && indented.test(line(i + 1)));
+  const likely = (i: number) => statement.some(p => p.test(line(i)));
   const inside = (i: number) =>
-    sure(i) || indented.test(line(i)) || statement.some(p => p.test(line(i)));
-  if (!inside(from) || (indented.test(line(from)) && !sure(from))) return from;
+    sure(i) ||
+    indented.test(line(i)) ||
+    likely(i) ||
+    (/\)\s*$/.test(line(i)) && /^\s*\{\s*$/.test(line(i + 1)));
+  const starts =
+    sure(from) || (indented.test(line(from)) ? likely(from) && sure(from + 1) : inside(from));
+  if (!starts) return from;
   // Programs often have more than one empty line between their parts.
   const resumes = (i: number) => {
     const next = lines.findIndex((l, j) => j > i && l.trim());
@@ -112,10 +132,13 @@ function codeEnd(lines: string[], from: number) {
   let end = from;
   let known = false;
   let count = 0;
+  let depth = 0;
   for (let i = from; i < lines.length; i++) {
-    if (inside(i) || (i > from && /\}\s*$/.test(line(i)))) {
+    const body = depth > 0 && lines.slice(i).some(l => /^\s*\}/.test(l));
+    if (inside(i) || body || (i > from && /\}\s*$/.test(line(i)))) {
       known ||= sure(i);
       count++;
+      depth += line(i).split('{').length - line(i).split('}').length;
       end = i + 1;
     } else if (line(i).trim() ? i > end || !inside(i + 1) : !resumes(i)) break;
   }
@@ -205,7 +228,9 @@ export function textBlocks(text: string): Block[] {
   // A question that quotes one which opens with a table has "From question 5:" on its first row.
   const apart = text.replace(/^(From question \d+:) (?=\|)/, '$1\n');
   // A database prints its tables between lines such as +----+------+.
-  const lines = splitOutsideMath(apart, /\r?\n/g).filter(line => !/^\+(?:-+\+)+$/.test(line.trim()));
+  const lines = splitOutsideMath(apart, /\r?\n/g).filter(
+    line => !/^\+(?:-+\+)+$/.test(line.trim())
+  );
   const blocks: Block[] = [];
   for (let i = 0; i < lines.length;) {
     const line = lines[i] ?? '';

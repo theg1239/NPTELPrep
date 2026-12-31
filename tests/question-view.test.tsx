@@ -282,6 +282,31 @@ it('keeps a Python program whole from its first line to its last', () => {
   pre('import random\n\n\ndef play():\n  return 1\n\n\ns=0\nprint(s)');
 });
 
+it('knows MATLAB, assembly, numbered lines and a bare main as programs', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  for (const code of [
+    'fs = 1000;\nt = 0:(1/fs):1;\ny = sin(2*pi*5*t);',
+    '        CLR A\n        MOV R7, #16\nAGAIN:  DJNZ R7, AGAIN\n        HLT',
+    'MOV EAX, ap\nMOV EDX, XWORD PTR [ECX - P]\nMOV XWORD PTR ival, EDX',
+    'x = 1;\ny = 2;\nfigure (2)\nhold on\nif length(x) ~= y\nend',
+    '1. int x = 5;\n2. p1 = &x;',
+    '1) N=200;\n2) X=2*N;',
+    'main() {\n    main();\n}',
+    'f <- function(a,b){\na*2\na+b\n}',
+    'Return_type fn(int12 a)\n{\n    b = a + 1;\n    c = b * 2;\n    return c;\n}',
+  ])
+    expect(html('Run\n' + code + '\nWhat is it?').replace(/&amp;/g, '&')).toBe(
+      `Run<br/><pre>${code.replace(/</g, '&lt;')}</pre><br/>What is it?`
+    );
+  for (const text of [
+    'Given\nv = 5;\nFind the speed',
+    'Consider\n6x - 2y = 1;\n3x + y = 2;',
+    'Select R.b, S.y of these',
+    'Cover\n(i) cost;\n(ii) time;',
+  ])
+    expect(html(text)).not.toContain('<pre>');
+});
+
 it('keeps a minus on the same line as what it belongs to', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('{P(a), -Q(a)}')).toBe('{P(a), <span class="m">-Q</span>(a)}');
