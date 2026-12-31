@@ -626,4 +626,14 @@ it('sorts courses with lectures only after courses with questions', () => {
   ]);
   expect(codes('questions')[0]).toBe('106105166');
   expect(codes('questions').at(-1)).toBe('106106139');
+  const tied = [
+    { ...courses[0], code: '101104546', questionCount: 120, popularity: 1249 },
+    { ...courses[0], code: '106107220', questionCount: 120, popularity: 62142 },
+  ];
+  expect(sortCourses(tied, 'questions').map(c => c.code)).toEqual(['106107220', '101104546']);
+  const zeroPop = [
+    { ...courses[0], code: '101101001', questionCount: 24, popularity: 0 },
+    { ...courses[0], code: '106105001', questionCount: 120, popularity: 0 },
+  ];
+  expect(sortCourses(zeroPop, 'popular').map(c => c.code)).toEqual(['106105001', '101101001']);
 });

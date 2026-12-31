@@ -95,7 +95,10 @@ export function sortCourses(courses: Listing[], sort: 'popular' | 'questions') {
   return courses.toSorted(
     (a, b) =>
       Number(!a.questionCount) - Number(!b.questionCount) ||
-      (sort === 'popular' ? b.popularity - a.popularity : b.questionCount - a.questionCount)
+      (sort === 'popular'
+        ? b.popularity - a.popularity || b.questionCount - a.questionCount
+        : b.questionCount - a.questionCount || b.popularity - a.popularity) ||
+      a.code.localeCompare(b.code)
   );
 }
 
