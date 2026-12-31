@@ -240,12 +240,15 @@ const shortForms = new Map([
   ['ml', 'machine learning'],
   ['dl', 'deep learning'],
   ['iot', 'internet of things'],
+  ['iiot', 'industrial internet of things'],
+  ['joc', 'joy of computing'],
   ['os', 'operating system'],
   ['cn', 'computer network'],
   ['dsa', 'data structure algorithm'],
   ['ds', 'data structure'],
   ['daa', 'design analysis algorithm'],
   ['dbms', 'database'],
+  ['rdbms', 'database'],
   ['oop', 'object oriented'],
   ['oops', 'object oriented'],
   ['toc', 'theory of computation'],
@@ -255,7 +258,9 @@ const shortForms = new Map([
   ['evs', 'environmental science'],
   ['intro', 'introduction'],
   ['cpp', 'c++'],
+  ['dld', 'digital circuit'],
   ['dsp', 'digital signal processing'],
+  ['emft', 'electromagnetic'],
   ['pde', 'partial differential equation'],
   ['wsn', 'wireless sensor network'],
   ['mpmc', 'microprocessor microcontroller'],
@@ -264,27 +269,39 @@ const shortForms = new Map([
   ['ann', 'neural network'],
   ['genai', 'generative ai'],
   ['maths', 'mathematics'],
-  // Hindi names of subjects, typed in Latin letters.
+  // Hindi names of subjects, typed in Latin or Devanagari letters.
   ['ganit', 'mathematics'],
+  ['गणित', 'mathematics'],
   ['bhautiki', 'physics'],
+  ['भौतिकी', 'physics'],
   ['rasayan', 'chemistry'],
+  ['रसायन', 'chemistry'],
   ['manovigyan', 'psychology'],
+  ['मनोविज्ञान', 'psychology'],
   ['itihas', 'history'],
+  ['इतिहास', 'history'],
   ['arthashastra', 'economics'],
+  ['अर्थशास्त्र', 'economics'],
   ['prabandhan', 'management'],
+  ['प्रबंधन', 'management'],
   ['vittiya', 'financial'],
+  ['वित्तीय', 'financial'],
+  ['कंप्यूटर', 'computer'],
+  ['मशीन', 'machine'],
+  ['लर्निंग', 'learning'],
   ['हिंदी', 'hindi'],
   ['தமிழ்', 'tamil'],
   ['तमिल', 'tamil'],
   ['বাংলা', 'bengali'],
 ]);
-const honorifics = /^(?:prof|professor|dr|mr|ms|mrs|sir)$/;
+const honorifics = /^(?:prof|professor|dr|mr|ms|mrs|sir|madam|maam|mam)$/;
 const smallWords = /^(?:and|of|to|the|in|for|a|an|on|with|its|their|using|through)$/;
 /** Words about studying that students add to a course name. */
 const studyWords = (
   'nptel swayam noc courses answers solutions solved keys assignments assessments quiz quizzes ' +
   'best beginners mcqs exams questions papers notes lectures videos weeks pdf download free jan january july ' +
-  'https http www ac in onlinecourses nptelprep mein me ka ki ke ko kya hai kaise sikhe jawab uttar'
+  'https http www ac in onlinecourses nptelprep mein me ka ki ke ko kya hai kaise sikhe jawab uttar ' +
+  'असाइनमेंट सप्ताह उत्तर जवाब प्रश्न हल का की के में'
 ).split(' ');
 function isStudyWord(term: string) {
   return (
@@ -304,7 +321,7 @@ export function askedWeek(query: string) {
 }
 /** True for "iot week 3 answers", which wants the answers and not the quiz. */
 export function asksForAnswers(query: string) {
-  return /\b(?:answers?|solutions?|solved|keys?|jawab|uttar)\b/i.test(query);
+  return /\b(?:answers?|solutions?|solved|keys?|jawab|uttar)\b|(?:उत्तर|जवाब|हल)/i.test(query);
 }
 /** True for a search such as "week 3 answers", which names no course. */
 export function namesNoCourse(query: string) {
@@ -331,10 +348,11 @@ function stem(word: string) {
   let known = stems.get(word);
   if (known === undefined) {
     known = singular(word)
-      .replace('isat', 'izat')
-      .replace(/([a-z]{3})our$/, '$1or')
-      .replace(/([bt])re$/, '$1er')
-      .replace(/lling$/, 'ling');
+      .replace(/([a-z]{3})is(e|ed|ing|er|at)/, '$1iz$2')
+      .replace(/([a-z]{3})our(al|ed|ing)?$/, '$1or$2')
+      .replace(/([a-z]{2,}[bt])re(d)?$/, '$1er$2')
+      .replace(/ll(ed|ing|er)$/, 'l$1')
+      .replace(/([a-z]{3})ogue$/, '$1og');
     stems.set(word, known);
   }
   return known;
@@ -683,7 +701,13 @@ export function searchCatalog(courses: Listing[], query: string) {
     const hits = attempt.length ? exact(attempt) : [];
     if (hits.length) return hits;
   }
-  return guess(kept.map(stem), rank);
+  const base = meaning.length ? meaning : kept,
+    expanded = spellOut(base).filter(p => !smallWords.test(p));
+  if (expanded.length && expanded.join() !== base.join()) {
+    const hits = guess(expanded, rank);
+    if (hits.length) return hits;
+  }
+  return guess(base, rank);
 }
 const vocabulary: string[] = [];
 const places = new Map<string, number>();
@@ -707,19 +731,35 @@ function guessable(text: SearchText) {
 /** Reads each word as the nearest one the course has. Only for when nothing matches as typed. */
 function guess(terms: string[], rank: (score: Score) => Listing[]) {
   if (!terms.some(p => p.length >= 4)) return [];
-  const seen = terms.map((): (number | undefined)[] => []),
+  const stemmed = terms.map(stem),
+    seen = terms.map((): (number | undefined)[] => []),
     scorers = new Map<string, Score>();
+  function distance(i: number, word: string) {
+    const p = terms[i] ?? '',
+      s = stemmed[i] ?? p,
+      d1 = slips(s, word);
+    if (d1 === 0) return 0;
+    const d2 = s !== p ? slips(p, word) : undefined;
+    const best = d1 !== undefined && d2 !== undefined ? Math.min(d1, d2) : (d1 ?? d2);
+    if (best !== undefined) return best;
+    return p.length === 3 &&
+      word.length === 4 &&
+      p.charCodeAt(0) === word.charCodeAt(0) &&
+      editDistance(p, word, 1) <= 1
+      ? 1
+      : undefined;
+  }
   return rank((c, text) => {
     const tokens = (text.tokens ??= guessable(text)),
       read: string[] = [];
     let wrong = 0;
-    for (const [i, p] of terms.entries()) {
+    for (let i = 0; i < terms.length; i++) {
       const known = seen[i] ?? [];
       let nearest = '',
         fewest = Infinity;
       for (const place of tokens) {
         const word = vocabulary[place] ?? '',
-          found = (known[place] ??= slips(p, word) ?? Infinity);
+          found = (known[place] ??= distance(i, word) ?? Infinity);
         if (found < fewest) {
           nearest = word;
           fewest = found;

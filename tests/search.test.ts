@@ -206,6 +206,85 @@ it('matches institute aliases and short institute codes in both directions', () 
   expect(searchCatalog(sample, 'quantum computing iit madras')[0]?.code).toBe('106106232');
 });
 
+it('handles short forms with typos, British/American spellings, honorifics and Devanagari subjects', () => {
+  const sample = [
+    {
+      ...courses[0],
+      code: '106105195',
+      name: 'Introduction to Industry 4.0 and Industrial Internet of Things',
+      popularity: 50977,
+    },
+    {
+      ...courses[0],
+      code: '106106182',
+      name: 'The Joy of Computing using Python',
+      popularity: 63337,
+    },
+    {
+      ...courses[0],
+      code: '106105191',
+      name: 'Programming In Java',
+      popularity: 91992,
+    },
+    {
+      ...courses[0],
+      code: '106105152',
+      name: 'Introduction to Machine Learning - IITKGP',
+      popularity: 31457,
+    },
+    {
+      ...courses[0],
+      code: '106105175',
+      name: 'Data Base Management System',
+      popularity: 47404,
+    },
+    {
+      ...courses[0],
+      code: '108101094',
+      name: 'Analog Circuits',
+      popularity: 6016,
+    },
+    {
+      ...courses[0],
+      code: '106103187',
+      name: 'Randomized Algorithms',
+      popularity: 1200,
+    },
+    {
+      ...courses[0],
+      code: '112105220',
+      name: 'Laws Of Thermodynamics',
+      popularity: 2268,
+    },
+    {
+      ...courses[0],
+      code: '109105190',
+      name: 'Education for Sustainable Development',
+      professor: 'Prof. Atasi Mohanty',
+      popularity: 28929,
+    },
+    {
+      ...courses[0],
+      code: '111105489',
+      name: 'Mathematics for Machine Learning',
+      popularity: 1806,
+    },
+  ];
+  expect(searchCatalog(sample, 'iiot')[0]?.code).toBe('106105195');
+  expect(searchCatalog(sample, 'joc')[0]?.code).toBe('106106182');
+  expect(searchCatalog(sample, 'rdbms')[0]?.code).toBe('106105175');
+  expect(searchCatalog(sample, 'dbms mangement')[0]?.code).toBe('106105175');
+  expect(searchCatalog(sample, 'best course for machin lerning')[0]?.code).toBe('106105152');
+  expect(searchCatalog(sample, 'progrmming in jva')[0]?.code).toBe('106105191');
+  expect(searchCatalog(sample, 'thermodynmacs')[0]?.code).toBe('112105220');
+  expect(searchCatalog(sample, 'analogue circuits')[0]?.code).toBe('108101094');
+  expect(searchCatalog(sample, 'randomised algorithms')[0]?.code).toBe('106103187');
+  expect(searchCatalog(sample, 'Madam Atasi Mohanty')[0]?.code).toBe('109105190');
+  expect(searchCatalog(sample, 'गणित')[0]?.code).toBe('111105489');
+  expect(searchCatalog(sample, 'मशीन लर्निंग')[0]?.code).toBe('106105152');
+  expect(asksForAnswers('iot week 3 उत्तर')).toBe(true);
+});
+
 const files = indexQuestions(courses, () => 'v1');
 const store = {
   read: async (key: string): Promise<unknown> => {
