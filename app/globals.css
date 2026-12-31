@@ -2944,13 +2944,14 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     flex-basis: auto;
     max-height: none;
   }
-  .player :is(video, iframe) {
-    width: min(100%, calc((100dvh - 64px) * 16 / 9));
+  .player :is(video, iframe, .unplayable) {
+    width: min(100%, calc((100dvh - 104px) * 16 / 9));
   }
 }
 
-/* A desktop zoomed to 400%. Phones stay taller than this, even with the keyboard open. */
-@media (max-width: 539px) and (max-height: 300px) {
+/* A desktop zoomed to 400%, or a narrow phone held sideways where a fixed bottom bar covers video controls. */
+@media (max-width: 599px) and (max-height: 300px),
+  (min-width: 540px) and (max-width: 599px) and (max-height: 500px) {
   .hasnav {
     padding-bottom: 24px;
   }
@@ -2964,6 +2965,8 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
     padding: 4px 0 8px;
     margin: 0 0 16px;
   }
+}
+@media (max-width: 599px) and (max-height: 300px) {
   .foot {
     position: static;
   }
