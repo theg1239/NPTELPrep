@@ -1,9 +1,10 @@
 'use client';
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Action, Field, Segments } from './controls';
 import { Go } from './go';
 import { Sheet, Toast, value } from './sheet';
 import { watchStorage } from '@/lib/storage';
+import { taskMaterial } from '@/lib/materials';
 import { Mark } from './icon';
 import {
   calendarDate,
@@ -16,8 +17,13 @@ import {
 } from '@/lib/study-plan';
 export type TaskSource = { id: string; title: string };
 
-export function taskHref(code: string, materialId: string, validIds: ReadonlySet<string>) {
-  if (!materialId || !validIds.has(materialId)) return;
+export function taskHref(
+  code: string,
+  task: Pick<StudyTask, 'materialId' | 'title'>,
+  sources: TaskSource[]
+) {
+  const materialId = taskMaterial(task, sources);
+  if (!materialId) return;
   const week = /^week-(\d+)$/.exec(materialId)?.[1];
   if (week) return '/courses/' + code + '/week/' + week;
   return '/courses/' + code + '/lectures?material=' + encodeURIComponent(materialId);
@@ -109,7 +115,6 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
     [message, say] = useState('');
   const listRef = useRef<HTMLUListElement>(null),
     addRef = useRef<HTMLButtonElement>(null);
-  const validIds = useMemo(() => new Set(items.map(item => item.id)), [items]);
   useLayoutEffect(
     () =>
       watchStorage('studyPlan_' + code, () => {
@@ -170,7 +175,7 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
           {show.map((t, index) => {
             const date = calendarDate(t.dueDate);
             const late = !t.completed && date && date < today;
-            const href = taskHref(code, t.materialId, validIds);
+            const href = taskHref(code, t, items);
             const details = (
               <>
                 <b>{t.title}</b>

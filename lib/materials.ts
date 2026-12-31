@@ -54,9 +54,8 @@ function normalizedTitle(title: string) {
 export function lectureNumber(m: Material) {
   return titleNumber(m) ?? idNumber(m);
 }
-export function materialTitle(m: Material) {
-  if (m.type === 'book' && /^course book$/i.test(m.title)) return 'Course book';
-  const base = m.title
+function bareTitle(title: string) {
+  const base = title
     .replace(/\s*-\s*Transcript$/i, '')
     .replace(/\s+/g, ' ')
     .replace(/\s+([?,:])/g, '$1')
@@ -67,7 +66,11 @@ export function materialTitle(m: Material) {
     .trim();
   if (stripped && !/^(?:\d+|new|old|part\s*\w+|\(?contd\.?\)?|[a-z]|\(.*\))$/i.test(stripped))
     return stripped;
-  return base || m.title || m.type;
+  return base || title;
+}
+export function materialTitle(m: Material) {
+  if (m.type === 'book' && /^course book$/i.test(m.title)) return 'Course book';
+  return bareTitle(m.title) || m.type;
 }
 type VideoMaterial = Extract<Material, { type: 'video' }>;
 type LinkMaterial = Exclude<Material, { type: 'video' }>;
@@ -247,4 +250,19 @@ export function taskSources(weeks: number[], materials: Material[]) {
       };
     }),
   ];
+}
+
+/**
+ * The ID of what a task was made for. A new list of lectures can give the ID to another one, which
+ * the title tells apart.
+ */
+export function taskMaterial(
+  { materialId, title }: { materialId: string; title: string },
+  sources: { id: string; title: string }[]
+) {
+  const key = (text: string) => bareTitle(text).toLowerCase(),
+    own = sources.find(source => source.id === materialId);
+  if (!materialId || (own && key(own.title) === key(title))) return own?.id;
+  const [named, another] = sources.filter(source => key(source.title) === key(title));
+  return named && !another ? named.id : own?.id;
 }
