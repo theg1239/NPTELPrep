@@ -23,8 +23,12 @@ import type { Material } from '@/lib/course-data';
 import { Icon } from '@/components/icon';
 import { Go } from '@/components/go';
 import { Search, Segments, Action } from '@/components/controls';
+import { isHydrated, isRestoring } from '@/components/ready';
 import { TaskSheet } from '@/components/tasks';
 import { Toast } from '@/components/sheet';
+
+const initialStep = 24;
+const growStep = 32;
 
 type Row = ReturnType<typeof lectures>[number];
 const kinds = { transcript: 'Transcript', book: 'Book', audio: 'Audio' };
@@ -330,9 +334,30 @@ export function Lectures({
         : rows;
     return searchLectures(pool, deferredQuery, deferredFilter === 'docs');
   }, [rows, deferredFilter, deferredQuery, savedSet]);
+  const whole = !isHydrated() || !!target || isRestoring();
+  const [shown, grow] = useState(() => (whole ? rows.length : initialStep));
+  const [listKey, setListKey] = useState(() => deferredFilter + '\0' + deferredQuery);
+  const nextListKey = deferredFilter + '\0' + deferredQuery;
+  if (listKey !== nextListKey) {
+    setListKey(nextListKey);
+    if (!whole) grow(initialStep);
+  }
+  const visibleCount = target ? show.length : Math.min(show.length, shown);
+  const complete = visibleCount >= show.length;
+  useEffect(() => {
+    if (complete) return;
+    const timer = setTimeout(() => grow(n => Math.min(show.length, n + growStep)), 0);
+    return () => clearTimeout(timer);
+  }, [complete, visibleCount, show.length]);
+  const hasTask = !!task;
+  const plannerItems = useMemo(
+    () => (hasTask ? taskSources(weeks, materials) : []),
+    [hasTask, weeks, materials]
+  );
   // The browser skips rows far from the screen, or every tap in a long list redraws them all. Each is
   // laid out before that, so it keeps its height and nothing moves on the way back to it.
   useEffect(() => {
+    if (!complete || show.length <= initialStep) return;
     const items = [...(list.current?.children ?? [])];
     const watch = new IntersectionObserver(
       seen => {
@@ -342,25 +367,33 @@ export function Lectures({
       { rootMargin: '100% 0px' }
     );
     let width = 0,
-      live = true;
-    function measure() {
-      // The address bar of a phone changes the height while scrolling.
-      if (window.innerWidth === width) return;
-      width = window.innerWidth;
-      watch.disconnect();
-      for (const item of items) item.classList.remove('far');
-      void document.fonts.ready.then(() => {
-        if (live) for (const item of items) watch.observe(item);
+      live = true,
+      frame = 0;
+    function observe() {
+      frame = requestAnimationFrame(() => {
+        if (!live) return;
+        width = window.innerWidth;
+        void document.fonts.ready.then(() => {
+          if (live) for (const item of items) watch.observe(item);
+        });
       });
     }
-    measure();
-    window.addEventListener('resize', measure);
+    function resize() {
+      // The address bar of a phone changes the height while scrolling.
+      if (window.innerWidth === width) return;
+      watch.disconnect();
+      for (const item of items) item.classList.remove('far');
+      observe();
+    }
+    observe();
+    window.addEventListener('resize', resize);
     return () => {
       live = false;
+      cancelAnimationFrame(frame);
       watch.disconnect();
-      window.removeEventListener('resize', measure);
+      window.removeEventListener('resize', resize);
     };
-  }, [deferredQuery, deferredFilter, show.length]);
+  }, [complete, deferredQuery, deferredFilter, show.length]);
   const empty =
     !deferredQuery && deferredFilter === 'saved'
       ? 'Nothing saved yet. Use the bookmark beside a lecture.'
@@ -401,7 +434,7 @@ export function Lectures({
       </div>
       {show.length ? (
         <ul className="rows media" ref={list}>
-          {show.map(({ row, doc }) => (
+          {show.slice(0, visibleCount).map(({ row, doc }) => (
             <LectureRow
               key={row.item.id}
               code={code}
@@ -423,7 +456,7 @@ export function Lectures({
       {task && (
         <TaskSheet
           source={task}
-          items={taskSources(weeks, materials)}
+          items={plannerItems}
           code={code}
           close={() => add('')}
           saved={() => say('Added to your planner')}

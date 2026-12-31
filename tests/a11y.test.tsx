@@ -511,6 +511,20 @@ it('opens the task sheet with the chosen lecture before the rest of a long menu'
   expect(html.match(/<option/g)).toHaveLength(2);
 });
 
+it('renders every lecture on the server so search engines and deep links see the whole list', () => {
+  const materials = Array.from({ length: 60 }, (_, i) => ({
+    id: 'lecture-' + (i + 1),
+    type: 'video' as const,
+    title: 'Lecture ' + (i + 1) + ': Topic ' + (i + 1),
+    url: 'https://example.org/lec' + (i + 1) + '.mp4',
+  }));
+  const html = renderToStaticMarkup(
+    <Lectures code="106106183" weeks={[]} materials={materials} target="" />
+  );
+  expect(html.match(/<li\b/g)).toHaveLength(60);
+  expect(html).toContain('Topic 60');
+});
+
 it('clears home search on bare home links and empty hashes while keeping #search focus', () => {
   expect(homeHashQuery('#q=aircraft+design')).toEqual({ query: 'aircraft design' });
   expect(homeHashQuery('')).toEqual({ query: '' });
