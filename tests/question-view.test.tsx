@@ -145,7 +145,28 @@ it('spaces a leading minus as a sign and boxes only a formula that may not fit',
       '$\\mathrm{A \\otimes B = \\{X \\cap Y \\mid \\forall\\ X \\in A, Y \\in B, X \\cap Y \\neq \\phi\\}}$'
     )
   ).toContain('math wide');
-  expect(html('$' + 'a + '.repeat(40) + 'b$')).toContain('math wide');
+  expect(html('$(' + 'a + '.repeat(40) + 'b)$')).toContain('math wide');
+});
+
+it('lets a line end before a sign of a formula too long for a phone', () => {
+  const pieces = (text: string) =>
+    renderToStaticMarkup(<>{courseText(text)}</>)
+      .split('</span><span')
+      .map(part => part.replace(/<[^>]*>/g, '').replace(/^ class="[^"]*">/, ''));
+  expect(
+    pieces('$D_{xx} \\frac{a}{b} + 2(D_{xy} + 2D_{ss}) \\frac{c}{d} - D_{yy} \\ge -q_0(x, y)$.')
+  ).toEqual(['Dxxab', '+2(Dxy+2Dss)cd', '−Dyy', '≥−q0(x,y).']);
+  expect(
+    pieces('$|1 - a + \\sqrt{b + c}|, \\frac{1}{2}(p, q), 100,000, \\frac{1}{2}(r, s) = xxxxxxxx$')
+  ).toEqual(['∣1', '−a', '+b+c∣,', '12(p,q),', '100,000,', '12(r,s)', '=xxxxxxxx']);
+  for (const whole of [
+    '$a + b = c - d$',
+    '$\\left[ aaaa + bbbb + cccc + dddd + eeee + ffff \\right]$',
+    '$e^{aaaa + bbbb + cccc + dddd + eeee + ffff}$',
+    '$aaaa \\times -bbbbbbbbbbbbbbbbbbbbbbbbbbbb$',
+    '$\\displaystyle aaaa + bbbb + cccc + dddd + eeee + ffff$',
+  ])
+    expect(pieces(whole)).toHaveLength(1);
 });
 
 it('lets a line end between the equations of a long list, and nowhere else', () => {
