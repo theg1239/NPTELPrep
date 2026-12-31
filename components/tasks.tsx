@@ -1,6 +1,7 @@
 'use client';
-import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Action, Field, Segments } from './controls';
+import { Go } from './go';
 import { Sheet, Toast, value } from './sheet';
 import { watchStorage } from '@/lib/storage';
 import { Mark } from './icon';
@@ -14,6 +15,13 @@ import {
   type StudyTask,
 } from '@/lib/study-plan';
 export type TaskSource = { id: string; title: string };
+
+export function taskHref(code: string, materialId: string, validIds: ReadonlySet<string>) {
+  if (!materialId || !validIds.has(materialId)) return;
+  const week = /^week-(\d+)$/.exec(materialId)?.[1];
+  if (week) return '/courses/' + code + '/week/' + week;
+  return '/courses/' + code + '/lectures?material=' + encodeURIComponent(materialId);
+}
 export function TaskSheet({
   code,
   items,
@@ -101,6 +109,7 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
     [message, say] = useState('');
   const listRef = useRef<HTMLUListElement>(null),
     addRef = useRef<HTMLButtonElement>(null);
+  const validIds = useMemo(() => new Set(items.map(item => item.id)), [items]);
   useLayoutEffect(
     () =>
       watchStorage('studyPlan_' + code, () => {
@@ -161,6 +170,17 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
           {show.map((t, index) => {
             const date = calendarDate(t.dueDate);
             const late = !t.completed && date && date < today;
+            const href = taskHref(code, t.materialId, validIds);
+            const details = (
+              <>
+                <b>{t.title}</b>
+                {t.notes && <small>{t.notes}</small>}
+                <span className={'due ' + (late ? 'overdue' : '')}>
+                  {late ? 'Overdue, ' : ''}
+                  {date ? dueLabel(date, today) : 'Date unknown'}
+                </span>
+              </>
+            );
             return (
               <li className="row" key={t.id}>
                 <button
@@ -182,14 +202,13 @@ export function Planner({ code, items }: { code: string; items: TaskSource[] }) 
                 >
                   {t.completed && <Mark name="yes" />}
                 </button>
-                <span className="t">
-                  <b>{t.title}</b>
-                  {t.notes && <small>{t.notes}</small>}
-                  <span className={'due ' + (late ? 'overdue' : '')}>
-                    {late ? 'Overdue, ' : ''}
-                    {date ? dueLabel(date, today) : 'Date unknown'}
-                  </span>
-                </span>
+                {href ? (
+                  <Go className="t" href={href}>
+                    {details}
+                  </Go>
+                ) : (
+                  <span className="t">{details}</span>
+                )}
                 <Action name="edit" label={'Edit ' + t.title} click={() => open(t)} />
                 <Action
                   name="bin"
