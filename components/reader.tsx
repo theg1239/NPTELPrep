@@ -148,10 +148,9 @@ export function Reader({
         <div className="pick">
           <h1>
             <span className="sr">{name} </span>
-            Week&nbsp;{week}{' '}
-            {cards ? (
-              'flashcards'
-            ) : (
+            {/* One text, as Chrome leaves a space on its own out of the name it gives. */}
+            {`Week\u00a0${week} ${cards ? 'flashcards' : ''}`}
+            {!cards && (
               <>
                 <span className="sr">assignment </span>answers
               </>

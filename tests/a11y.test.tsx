@@ -103,7 +103,7 @@ it('gives flashcards an h1 heading and pressed state on the card button', () => 
       cards={week.questions.map(q => presentQuestion(q))}
     />
   );
-  expect(oneWeek).toMatch(/<h1>.*Week\s4 flashcards<\/h1>/);
+  expect(oneWeek).toContain('</span>Week\u00a04 flashcards</h1>');
 });
 
 it('gives answers pages a quiz link in the top toolbar and avoids repeated controls on short weeks', () => {
