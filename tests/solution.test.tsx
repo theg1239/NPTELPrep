@@ -72,8 +72,11 @@ it('says why the answer differs from the official key, after the answer', () => 
     note: 'NPTEL’s key says B, but MongoDB stores documents, not tables.',
   });
   const markup = renderToStaticMarkup(<Solution q={q} />);
+  expect(markup).toContain('<span class="sr">Note: </span>');
   expect(markup.indexOf('stores documents')).toBeGreaterThan(markup.indexOf('NoSQL'));
-  expect(renderToStaticMarkup(<Note q={q} hidden />)).toContain('note later');
+  const hidden = renderToStaticMarkup(<Note q={q} hidden />);
+  expect(hidden).toContain('note later');
+  expect(hidden).toContain('aria-hidden="true"');
   expect(
     renderToStaticMarkup(
       <Solution

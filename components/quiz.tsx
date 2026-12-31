@@ -662,14 +662,19 @@ export function Quiz({
                 <span className="late">Loading…</span>
               ) : !checked ? (
                 ''
-              ) : current.correct ? (
-                'Right'
-              ) : q.kind === 'text' ? (
-                'Wrong, it’s ' + answerText(q)
               ) : (
                 <>
-                  Wrong
-                  <span className="sr">. Right answer: {q.right}</span>
+                  {current.correct ? (
+                    'Right'
+                  ) : q.kind === 'text' ? (
+                    'Wrong, it’s ' + answerText(q)
+                  ) : (
+                    <>
+                      Wrong
+                      <span className="sr">. Right answer: {q.right}</span>
+                    </>
+                  )}
+                  {q.noteWords && <span className="sr">. Note: {q.noteWords}</span>}
                 </>
               )}
             </p>

@@ -99,7 +99,14 @@ function AnswerLine({ children, bad = false }: { children: ReactNode; bad?: bool
 }
 /** Why the answer differs from NPTEL's key. `hidden` keeps its room before the question is answered. */
 export function Note({ q, hidden = false }: { q: QuestionView; hidden?: boolean }) {
-  return q.remark && <div className={hidden ? 'note later' : 'note'}>{q.remark}</div>;
+  return (
+    q.remark && (
+      <div className={hidden ? 'note later' : 'note'} aria-hidden={hidden || undefined}>
+        <span className="sr">Note: </span>
+        {q.remark}
+      </div>
+    )
+  );
 }
 export function Solution({
   q,
