@@ -50,7 +50,7 @@ export async function Courses({
         sortable={rows.some(c => c.questionCount > 0)}
       />
       {visible.length ? (
-        <Listings courses={visible} plain={!!id} />
+        <Listings key={(id ?? 'all') + ':' + sort} courses={visible} plain={!!id} />
       ) : (
         <p className="none">No courses yet.</p>
       )}
