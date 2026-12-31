@@ -302,7 +302,8 @@ const smallWords = /^(?:and|of|to|the|in|for|a|an|on|with|its|their|using|throug
 /** Words about studying that students add to a course name. */
 const studyWords = (
   'nptel swayam noc courses answers solutions solved keys assignments assessments quiz quizzes ' +
-  'best beginners mcqs exams questions papers notes lectures videos weeks pdf download free jan january july ' +
+  'best beginners mcqs exams questions papers notes lectures videos weeks pdf download free ' +
+  'jan january apr april jul july oct october ' +
   'github telegram previous year years final latest all certificate certification ' +
   'https http www ac in onlinecourses nptelprep mein me ka ki ke ko kya hai kaise sikhe jawab uttar ' +
   'असाइनमेंट सप्ताह उत्तर जवाब प्रश्न हल का की के में'
@@ -815,6 +816,19 @@ function guess(terms: string[], rank: (score: Score) => Listing[]) {
     return found && Math.max(0.1, found - 0.15 * wrong);
   });
 }
+/** The word of a course that a misspelled one comes closest to, or the word itself. */
+function nearest(p: string) {
+  let word = p,
+    fewest = Infinity;
+  for (const known of vocabulary) {
+    const wrong = slips(p, known) ?? Infinity;
+    if (wrong < fewest) {
+      word = known;
+      fewest = wrong;
+    }
+  }
+  return word;
+}
 /** Courses that hold some of the words, the rarest counting most. For when none holds them all. */
 export function closeCourses(courses: Listing[], query: string) {
   const formula = hasFormula(query);
@@ -831,7 +845,8 @@ export function closeCourses(courses: Listing[], query: string) {
   const holding = (needle: string) => courses.filter(c => holds(searchText(c), needle)).length;
   const needles = terms.map(p => {
     const whole = ' ' + p + ' ';
-    return p.length < 4 || holding(whole) ? whole : ' ' + p;
+    if (p.length < 4 || holding(whole)) return whole;
+    return ' ' + (holding(' ' + p) ? p : nearest(p));
   });
   const weights = needles.map(needle => {
     const n = holding(needle);

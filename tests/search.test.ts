@@ -446,3 +446,16 @@ it('keeps the answers to a formula and to its letters apart', () => {
   expect(askedFormula('np')).toBe('');
   expect(askedFormula('Assume that P = NP and name the class')).toBe('');
 });
+
+it('corrects the spelling of a word when it offers the closest courses', () => {
+  expect(searchCatalog(listed, 'databse triggers')).toEqual([]);
+  expect(closeCourses(listed, 'databse triggers')[0]?.name).toMatch(/data ?base/i);
+});
+
+it('ignores the months in the title of an answers page', () => {
+  const [first] = searchCatalog(
+    listed,
+    'NPTEL Introduction To Internet Of Things Week 3 Assignment Answers 2025 (Jan-Apr)'
+  );
+  expect(first?.code).toBe('106105166');
+});
