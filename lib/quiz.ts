@@ -260,7 +260,8 @@ export function answerText(question: Question) {
     // 0,4,5 and 0, 4, 5 are marked alike, so one of them is enough.
     const forms = new Map<string, string>();
     for (const a of question.answers) {
-      const shown = a.type === 'range' ? a.min + ' to ' + a.max + ' (inclusive)' : String(a.value);
+      const shown =
+        a.type === 'range' ? 'any number from ' + a.min + ' to ' + a.max : String(a.value);
       const form = a.type === 'text' ? word(shown) : shown;
       if (!forms.has(form)) forms.set(form, shown);
     }
