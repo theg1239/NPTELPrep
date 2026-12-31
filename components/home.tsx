@@ -279,7 +279,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
         ? 'Could not load courses.'
         : !courses || !asked
           ? 'Loading…'
-          : namesNoCourse(asked)
+          : namesNoCourse(asked) && !swayam
             ? 'Type a course name, such as “cloud computing”.'
             : !settled
               ? 'Searching questions…'

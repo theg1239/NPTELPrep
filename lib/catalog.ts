@@ -303,6 +303,7 @@ const smallWords = /^(?:and|of|to|the|in|for|a|an|on|with|its|their|using|throug
 const studyWords = (
   'nptel swayam noc courses answers solutions solved keys assignments assessments quiz quizzes ' +
   'best beginners mcqs exams questions papers notes lectures videos weeks pdf download free jan january july ' +
+  'github telegram previous year years final latest all certificate certification ' +
   'https http www ac in onlinecourses nptelprep mein me ka ki ke ko kya hai kaise sikhe jawab uttar ' +
   'असाइनमेंट सप्ताह उत्तर जवाब प्रश्न हल का की के में'
 ).split(' ');
@@ -310,7 +311,7 @@ function isStudyWord(term: string) {
   return (
     studyWords.includes(term) ||
     studyWords.includes(term + 's') ||
-    /^(?:(?:week|wk|w|assignment)\d{1,2}|wk|\d{1,2}(?:st|nd|rd|th)|20[12]\d)$/.test(term)
+    /^(?:(?:week|wk|w|assignment)\d{1,2}|wk|\d{1,2}(?:st|nd|rd|th)|20[12]\d|noc\d\d)$/.test(term)
   );
 }
 /** The week in "iot week 3", "assignment 3 iot", "3rd week" or a pasted address. */
@@ -451,7 +452,11 @@ function teacherText(credit: string) {
 }
 function withoutStudyWords(terms: string[]) {
   return terms.filter(
-    (term, i) => !isStudyWord(term) && !(/^\d{1,2}$/.test(term) && isStudyWord(terms[i - 1] ?? ''))
+    (term, i) =>
+      !isStudyWord(term) &&
+      !(/^\d{1,2}$/.test(term) && isStudyWord(terms[i - 1] ?? '')) &&
+      // The rest of a SWAYAM code, such as noc25-cs66.
+      !(/^[a-z]{2}\d{1,3}$/.test(term) && /^noc\d\d$/.test(terms[i - 1] ?? ''))
   );
 }
 /** The words that carry meaning, in one order, so "programming in C" equals "c programming". */
@@ -795,8 +800,10 @@ export function closeCourses(courses: Listing[], query: string) {
         .map(stem)
     ),
   ].slice(0, 12);
-  const holding = (needle: string) =>
-    courses.filter(c => searchText(c).every.includes(needle)).length;
+  // "database" is two words in some names.
+  const holds = ({ every, pairs }: SearchText, needle: string) =>
+    every.includes(needle) || pairs.includes(needle);
+  const holding = (needle: string) => courses.filter(c => holds(searchText(c), needle)).length;
   const needles = terms.map(p => {
     const whole = ' ' + p + ' ';
     return p.length < 4 || holding(whole) ? whole : ' ' + p;
@@ -811,8 +818,7 @@ export function closeCourses(courses: Listing[], query: string) {
     courses,
     query
   )(
-    (_, { every }) =>
-      (6 * weights.reduce((sum, w, i) => sum + (every.includes(needles[i] ?? '') ? w : 0), 0)) /
-      total
+    (_, text) =>
+      (6 * weights.reduce((sum, w, i) => sum + (holds(text, needles[i] ?? '') ? w : 0), 0)) / total
   );
 }
