@@ -313,7 +313,8 @@ export function Lectures({
     [message, say] = useState('');
   const list = useRef<HTMLUListElement>(null),
     held = useRef<{ row: Element; top: number } | null>(null),
-    scrollTarget = useRef('');
+    scrollTarget = useRef(''),
+    opened = useRef('');
   useLayoutEffect(
     () =>
       watchStorage('bookmarks_' + code, () => {
@@ -339,8 +340,10 @@ export function Lectures({
     const delta = revealOffset(top, bottom, visibleBottom());
     if (delta) window.scrollBy(0, delta);
   }, [current]);
-  // A link to one lecture opens it, wherever it is in the list.
+  // A link to one lecture opens it, wherever it is in the list. Closing a sheet also brings the
+  // address of the lecture that is open, and must not scroll back to it.
   useLayoutEffect(() => {
+    if (target === opened.current) return;
     const item = target ? list.current?.querySelector('[data-active],[aria-expanded=true]') : null;
     if (!item) return;
     item.scrollIntoView();
@@ -361,6 +364,9 @@ export function Lectures({
       live = false;
     };
   }, [target]);
+  useLayoutEffect(() => {
+    opened.current = current;
+  }, [current]);
   // The address opens the same lecture for whoever it is sent to.
   useEffect(() => {
     if (current === (new URLSearchParams(location.search).get('material') ?? '')) return;
