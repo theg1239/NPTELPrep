@@ -12,7 +12,8 @@
 }
 .made-totals {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Two beside each other, or one with large text. */
+  grid-template-columns: repeat(auto-fill, minmax(max(50% - 4px, 8.5rem), 1fr));
   gap: 8px;
   margin-inline: -14px;
 }
