@@ -2477,9 +2477,6 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 }
 
 /* Lectures open under their own row. */
-.media {
-  overflow-anchor: none;
-}
 .media > li {
   contain-intrinsic-size: auto 68px;
 }
