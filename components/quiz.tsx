@@ -332,6 +332,8 @@ export function Quiz({
   });
   useLayoutEffect(() => initialize(), []);
   function send(event: Event) {
+    // Saved answers are not read yet, and this would write over them.
+    if (!ready) return;
     if (event.type === 'pick' || event.type === 'type') pressed.current = unpressed;
     const next = advance(state, event, Date.now());
     if (next === state) return;
@@ -606,7 +608,7 @@ export function Quiz({
                       key={o.label}
                       className={'opt ' + s}
                       aria-pressed={selected}
-                      disabled={!ready || checked}
+                      disabled={checked}
                       onClick={e => {
                         clickedOption.current = e.detail ? e.currentTarget : null;
                         send({ type: 'pick', index: i });

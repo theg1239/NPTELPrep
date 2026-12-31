@@ -5,14 +5,16 @@
  */
 export const early = `{
   let held,typed;
+  // Saved answers can bring up another question, or this one with an option already picked.
+  const seen=el=>el.closest('.pair')?.innerHTML??el.textContent;
   const drop=()=>{
     held?.el.removeAttribute('data-held');
     held=undefined
   };
   const hold=(event,el,act)=>{
     drop();
-    el.setAttribute('data-held','');
-    held={event,el,act,text:el.textContent}
+    held={event,el,act,was:seen(el)};
+    el.setAttribute('data-held','')
   };
   const heard={
     click(event){
@@ -55,6 +57,6 @@ export const early = `{
       el.setRangeText(value,0,el.value.length,'end');
       el.dispatchEvent(new Event('input',{bubbles:true}))
     }
-    if(last?.el.isConnected&&last.el.textContent===last.text)last.act()
+    if(last?.el.isConnected&&seen(last.el)===last.was)last.act()
   },{once:true})
 }`;

@@ -179,7 +179,7 @@ it('shows course codes when two listed courses share the same name and credit', 
   expect(html).not.toContain('108106083</small>');
 });
 
-it('keeps quiz answers unavailable while saved progress is loading', () => {
+it('waits for saved progress before the quiz moves on, while an option can be tapped early', () => {
   const [course] = courses;
   for (const { questions, week } of course.assignments) {
     const html = renderToStaticMarkup(
@@ -195,7 +195,9 @@ it('keeps quiz answers unavailable while saved progress is loading', () => {
     expect(html).toContain('Loading');
     const answers = '/courses/' + course.code + '/week/' + week + '/answers';
     expect(html).toMatch(new RegExp('<noscript>.*href="' + answers + '".*</noscript>'));
-    expect(html).toMatch(/<(button|input)[^>]*class="(opt |typed )[^"]*"[^>]*disabled/);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Skip/);
+    expect(html).not.toMatch(/<input(?![^>]*disabled)/);
+    expect(html).not.toMatch(/<button[^>]*class="opt [^>]*disabled/);
   }
 });
 

@@ -131,3 +131,16 @@ it('does not press a button again when the page answered the tap as it started',
   expect(button.click).not.toHaveBeenCalled();
   expect(button.held).toBe(false);
 });
+
+it('picks an option tapped early only if its question is still the one shown', () => {
+  for (const reopened of [false, true]) {
+    const send = page(),
+      option = new El('button', 'A True'),
+      pair = { innerHTML: 'Question 1 A True B False' };
+    Object.assign(option, { closest: (wanted: string) => (wanted === '.pair' ? pair : option) });
+    send('click', option);
+    if (reopened) pair.innerHTML = 'Question 5 A True B False';
+    send('ready');
+    expect(option.click).toHaveBeenCalledTimes(reopened ? 0 : 1);
+  }
+});
