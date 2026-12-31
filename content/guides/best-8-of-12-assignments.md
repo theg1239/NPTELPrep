@@ -41,7 +41,7 @@ If you're already behind and want to check whether you can still make 10, read t
 
 Most courses put up a Week 0 quiz at the start so you can check your basics. Don't count it toward your 8 graded weeks unless your course announcement says it's graded.
 
-Weekly assignments usually stay open for 7 to 10 days, and your marks show up in SWAYAM's Progress tab after the deadline closes. On most objective quizzes you can submit more than once before the deadline, and NPTEL grades your last submission, not your highest one.
+Weekly assignments usually stay open for 7 to 10 days, and your marks show up in SWAYAM's Progress tab after the deadline closes. On most objective quizzes you can submit more than once before the deadline, and NPTEL grades your last submission, not your highest one. See [NPTEL January 2027 dates](/guides/january-2027-dates) for when this term's 4-week, 8-week, and 12-week courses start and end.
 
 Use the same email ID for SWAYAM, every assignment, and the exam form. NPTEL ignores anything submitted from another account.
 
