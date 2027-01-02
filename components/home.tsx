@@ -240,7 +240,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       stop();
     };
   }, []);
-  const hits = useMemo(
+  const matches = useMemo(
     () => (courses ? searchCatalog(courses, deferredQuery) : []),
     [courses, deferredQuery]
   );
@@ -249,19 +249,22 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
   const swayam = isSwayamRunCode(asked);
   const code = swayam || /^[\d\s-]*$/.test(asked);
   const wanted =
-    courses && !hits.length && !code && asked.length > 2 && !namesNoCourse(asked) ? asked : '';
-  const {
-    rows: questions,
-    settled,
-    failed: unsearched,
-    retry: retryQuestions,
-  } = useQuestions(wanted);
+    courses && !matches.length && (swayam || (!code && asked.length > 2 && !namesNoCourse(asked)))
+      ? asked
+      : '';
+  const { rows: found, settled, failed: unsearched, retry: retryQuestions } = useQuestions(wanted);
+  const hits = matches.length
+      ? matches
+      : found.flatMap(({ number, code }) =>
+          number ? [] : (courses?.find(c => c.code === code) ?? [])
+        ),
+    questions = hits.length ? [] : found;
   const close = useMemo(
     () =>
-      courses && wanted && settled && (!questions.length || wanted.split(/\s+/).length <= 3)
-        ? closeCourses(courses, wanted, questions.length > 0).slice(0, 5)
+      courses && wanted && !swayam && settled && (!found.length || wanted.split(/\s+/).length <= 3)
+        ? closeCourses(courses, wanted, found.length > 0).slice(0, 5)
         : [],
-    [courses, wanted, settled, questions.length]
+    [courses, wanted, swayam, settled, found.length]
   );
   const ready = !!courses && deferredQuery === query && settled && !unsearched;
   useEffect(() => {
@@ -274,7 +277,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
   const note = hits.length
     ? many(hits.length, 'course')
     : questions.length
-      ? many(questions.length, 'question')
+      ? many(questions.length, questions[0]?.number ? 'question' : 'result')
       : failed
         ? 'Could not load courses.'
         : !courses || !asked
@@ -282,10 +285,10 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
           : namesNoCourse(asked) && !swayam
             ? 'Type a course name, such as “cloud computing”.'
             : !settled
-              ? 'Searching questions…'
+              ? 'Searching…'
               : unsearched
                 ? 'No courses match, and questions could not be searched.'
-                : wanted
+                : wanted && !swayam
                   ? 'No courses or questions match ' + quoted
                   : 'No courses match ' +
                     quoted +
@@ -410,14 +413,18 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
           ) : questions.length ? (
             <ul className="rows list">
               {questions.map(({ code, course, week, number, text }, i) => (
-                <li key={code + '-' + week + '-' + number}>
+                <li key={number ? code + '-' + week + '-' + number : course}>
                   <Go
                     soon={settledQuery === typed && i < 3}
-                    href={`/courses/${code}/week/${week}/answers#q${number}`}
+                    href={
+                      number
+                        ? `/courses/${code}/week/${week}/answers#q${number}`
+                        : '/semester#' + new URLSearchParams({ q: course })
+                    }
                   >
                     <span className="t">
-                      {text || 'Question ' + number}
-                      <small>{`${course}, week ${week}, question ${number}`}</small>
+                      {number ? text || 'Question ' + number : <b>{course}</b>}
+                      <small>{number ? `${course}, week ${week}, question ${number}` : text}</small>
                     </span>
                   </Go>
                 </li>

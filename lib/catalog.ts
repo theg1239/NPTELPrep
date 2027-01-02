@@ -175,7 +175,7 @@ export function words(text: string) {
 let row0 = new Int32Array(64);
 let row1 = new Int32Array(64);
 let row2 = new Int32Array(64);
-function editDistance(a: string, b: string, limit: number) {
+export function editDistance(a: string, b: string, limit: number) {
   const al = a.length,
     bl = b.length;
   if (Math.abs(al - bl) > limit) return limit + 1;
@@ -296,9 +296,6 @@ const shortForms = new Map([
   ['प्रबंधन', 'management'],
   ['vittiya', 'financial'],
   ['वित्तीय', 'financial'],
-  ['कंप्यूटर', 'computer'],
-  ['मशीन', 'machine'],
-  ['लर्निंग', 'learning'],
   ['हिंदी', 'hindi'],
   ['தமிழ்', 'tamil'],
   ['तमिल', 'tamil'],
@@ -327,6 +324,10 @@ function isStudyWord(term: string) {
     studyWords.includes(term + 's') ||
     /^(?:(?:week|wk|w|assignment)\d{1,2}|wk|\d{1,2}(?:st|nd|rd|th)|20[12]\d|noc\d\d)$/.test(term)
   );
+}
+/** True for a word that means something here as it is, such as उत्तर or गणित. */
+export function understood(word: string) {
+  return isStudyWord(word) || shortForms.has(word);
 }
 const counted = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
 const ordered =

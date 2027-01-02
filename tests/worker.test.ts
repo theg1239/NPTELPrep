@@ -16,7 +16,7 @@ vi.mock('cloudflare:workers', () => ({
             : key === 'catalog.json'
               ? { json: async () => catalog }
               : key === 'semester.json' && storage.semester
-                ? { json: async () => semester }
+                ? { json: async () => semester, text: async () => JSON.stringify(semester) }
                 : null;
       },
     },
@@ -233,4 +233,12 @@ it('answers a question search without an index, and says when storage is down', 
   expect(none.headers.get('cache-control')).toBe('public, max-age=300');
   storage.down = true;
   expect((await ask('/questions.json?q=first+in+first+out')).status).toBe(503);
+});
+
+it('finds a course by its SWAYAM code only for a tab that can show one', async () => {
+  const found = async (path: string) => (await ask(path)).json();
+  expect(await found('/questions.json?courses&q=noc27_cs01')).toMatchObject([
+    { code: '106106126', number: 0 },
+  ]);
+  expect(await found('/questions.json?q=noc27_cs01')).toEqual([]);
 });

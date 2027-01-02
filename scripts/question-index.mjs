@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { gradable, parseCatalog, parseCourse } from '../lib/validate.ts';
 import { CATALOG_KEY, courseKey } from '../lib/course-data.ts';
 import { INDEX_KEY, indexQuestions } from '../lib/question-index.ts';
+import { earlierRuns, RUNS_KEY } from '../lib/swayam.ts';
 
 const [, , directory, out] = process.argv;
 if (!directory || !out) throw Error('Give the data directory and the output directory');
@@ -26,6 +27,7 @@ const courses = catalog.courses
 const files = indexQuestions(courses, contents =>
   createHash('sha256').update(contents).digest('hex').slice(0, 12)
 );
+files.set(RUNS_KEY, JSON.stringify(earlierRuns(courses)));
 for (const [key, text] of files) {
   const path = join(out, key);
   mkdirSync(dirname(path), { recursive: true });

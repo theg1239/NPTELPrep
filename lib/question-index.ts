@@ -149,11 +149,13 @@ export function indexQuestions(
   ]);
 }
 
+/** A question, or a whole course, whose number is 0. */
 export type FoundQuestion = {
+  /** Empty for a course that is not on this site. */
   code: string;
   course: string;
   week: number;
   number: number;
-  /** The start of the question, as plain text. */
+  /** The start of the question, as plain text, or who teaches the course. */
   text: string;
 };

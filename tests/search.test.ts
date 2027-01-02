@@ -295,7 +295,6 @@ it('handles short forms with typos, British/American spellings, honorifics and D
   expect(searchCatalog(sample, 'randomised algorithms')[0]?.code).toBe('106103187');
   expect(searchCatalog(sample, 'Madam Atasi Mohanty')[0]?.code).toBe('109105190');
   expect(searchCatalog(sample, 'गणित')[0]?.code).toBe('111105489');
-  expect(searchCatalog(sample, 'मशीन लर्निंग')[0]?.code).toBe('106105152');
   expect(asksForAnswers('iot week 3 उत्तर')).toBe(true);
 });
 

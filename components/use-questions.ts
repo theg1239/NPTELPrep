@@ -37,7 +37,10 @@ export function useQuestions(query: string) {
     const delay = immediate.current ? 0 : 200;
     immediate.current = false;
     const timer = setTimeout(() => {
-      readJson('/questions.json?' + new URLSearchParams({ q: query.slice(0, 600) }), stop.signal)
+      readJson(
+        '/questions.json?courses&' + new URLSearchParams({ q: query.slice(0, 600) }),
+        stop.signal
+      )
         .then(found => setFound({ query, attempt, rows: parseFound(found) }))
         .catch(() => {
           if (!stop.signal.aborted) setFound({ query, attempt, rows: [], failed: true });
