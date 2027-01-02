@@ -17,7 +17,9 @@ export function isHydrated() {
 
 /** True from Back/Forward until its page has arrived, when the full list is needed to restore scroll position. */
 export function isRestoring() {
-  return arriving || (typeof performance !== 'undefined' && performance.now() < restoringUntil);
+  if (typeof window === 'undefined') return false;
+  // The router draws a page it still has in its own listener, before the one below has run.
+  return arriving || window.event?.type === 'popstate' || performance.now() < restoringUntil;
 }
 
 /**

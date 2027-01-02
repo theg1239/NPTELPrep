@@ -1,4 +1,4 @@
-import { savedPlace } from '@/components/ready';
+import { isRestoring, savedPlace } from '@/components/ready';
 import { worthFetching } from '@/components/go';
 import { expect, it, vi } from 'vitest';
 import { courses, catalog } from './fixtures';
@@ -768,6 +768,18 @@ it('reads where a page was left from the history entry, for a Back that arrives 
   expect(savedPlace({ __vinext_scrollY: 'x' })).toBeUndefined();
   expect(savedPlace({})).toBeUndefined();
   expect(savedPlace(null)).toBeUndefined();
+});
+
+it('draws the whole list for a page that the router shows at once after Back', () => {
+  for (const [event, whole] of [
+    [{ type: 'popstate' }, true],
+    [{ type: 'click' }, false],
+    [undefined, false],
+  ] as const) {
+    vi.stubGlobal('window', { event });
+    expect(isRestoring()).toBe(whole);
+  }
+  vi.unstubAllGlobals();
 });
 
 it('writes counts the Indian way', () => {
