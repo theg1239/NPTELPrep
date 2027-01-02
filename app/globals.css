@@ -3727,6 +3727,11 @@ nav + .tools {
     white-space: normal;
     overflow-wrap: break-word;
   }
+  /* Chrome and Safari print the whole document smaller to make room for one table. */
+  table:has(:is(td, th):nth-child(13)) :is(td, th) {
+    padding-right: 5px;
+    font-size: 0.8em;
+  }
   .math:is(.wide, .long),
   .overflow-x-auto,
   pre {
