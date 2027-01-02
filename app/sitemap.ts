@@ -30,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry('/about'),
     entry('/guides'),
     ...guides.map(guide => entry(guide.path, guide.updated)),
+    entry('/score-calculator'),
     entry('/courses', newest(courses)),
     ...(semester
       ? [semesterPath, examDatesPath, ...courseLengths(semester).map(lengthPath)].map(path =>

@@ -300,7 +300,9 @@ function legacyRoute(url: URL) {
   }
   if (
     lower !== url.pathname &&
-    /^\/(?:about|courses|guides|institutes|professors|semester|subjects)(?:\/|$)/.test(lower)
+    /^\/(?:about|courses|guides|institutes|professors|score-calculator|semester|subjects)(?:\/|$)/.test(
+      lower
+    )
   )
     return trimmed + url.search;
 }

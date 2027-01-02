@@ -188,6 +188,7 @@ it('sends capital letters and shortened addresses to a real page', async () => {
   expect((await go('/courses/106106126/week/11/typo'))[0]).toBe(404);
   expect(await go('/course/106106126/week/1?x=1')).toEqual([308, '/courses/106106126/week/1?x=1']);
   expect(await go('/ABOUT')).toEqual([308, '/about']);
+  expect(await go('/Score-Calculator')).toEqual([308, '/score-calculator']);
   expect(await go('/subjects')).toEqual([308, '/courses']);
   expect(await go('/professors')).toEqual([308, '/institutes']);
 });

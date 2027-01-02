@@ -86,6 +86,7 @@ export async function Courses({
           <p className="byweek">
             <Go href="/institutes">Courses by institute</Go>
             <Go href="/guides">Student guides</Go>
+            <Go href="/score-calculator">Score calculator</Go>
           </p>
         </nav>
       )}

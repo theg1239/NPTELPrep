@@ -45,6 +45,7 @@ it('lists each canonical page once, with the day its own content last changed', 
   const expected: [string, string | undefined][] = [
     ['/', undefined],
     ['/institutes', undefined],
+    ['/score-calculator', undefined],
     ['/semester', '2026-12-31'],
     ['/semester/exam-dates', '2026-12-31'],
     ['/semester/12-week-courses', '2026-12-31'],
