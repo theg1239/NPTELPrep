@@ -470,3 +470,51 @@ it('ignores the months in the title of an answers page', () => {
   );
   expect(first?.code).toBe('106105166');
 });
+
+it('reads a slip in a question, and puts the one with the same line first', async () => {
+  const [course] = courses;
+  const ask = (number: number, text: string) => ({
+    kind: 'choice' as const,
+    multiple: false,
+    number,
+    text,
+    options: [
+      { label: 'A', text: 'Yes' },
+      { label: 'B', text: 'No' },
+    ],
+    answers: ['A'],
+  });
+  const document = {
+    ...course,
+    weeks: [1, 2],
+    assignments: [
+      {
+        week: 1,
+        title: '',
+        questions: Array.from({ length: 220 }, (_, i) =>
+          ask(i + 1, 'The manufacturing of part' + i + ' is which process?')
+        ),
+      },
+      {
+        week: 2,
+        title: '',
+        questions: [
+          ask(1, 'Does hardness make high carbon steel brittle, as it has alloys?'),
+          ask(2, 'Why is it that steel has high hardness after quenching in oil or water?'),
+          ask(3, 'Which manufacturing route gives deformation of sheets?'),
+        ],
+      },
+    ],
+  };
+  const index = indexQuestions([document], () => 'v1');
+  const first = async (query: string) => {
+    const [found] = await findQuestions(query, {
+      read: async key => JSON.parse(index.get(key) ?? 'null'),
+      course: async () => document,
+    });
+    return found && [found.week, found.number];
+  };
+  expect(await first('steel has high hardness')).toEqual([2, 2]);
+  expect(await first('manufactuing route deformation')).toEqual([2, 3]);
+  expect(await first('wihch manufacturing route')).toEqual([2, 3]);
+});

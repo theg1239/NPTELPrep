@@ -1,4 +1,4 @@
-import { clean, hasFormula } from './catalog';
+import { clean, editDistance, hasFormula } from './catalog';
 import type { CourseDocument } from './course-data';
 import { practiceWeek } from './quiz';
 import { record } from './validate';
@@ -51,6 +51,25 @@ function formulaIn(formula: string) {
   return new RegExp(`(?<![\\p{L}\\p{N}])${characters.join('\\s*')}(?![\\p{L}\\p{N}])`, 'u');
 }
 
+/** "following" for "followig". The index counts the frequent words, which most slips are in. */
+function corrected(word: string, common: QuestionIndex['common']) {
+  if (!/^[a-z]{4,}$/.test(word)) return undefined;
+  let right: string | undefined,
+    fewest = word.length < 7 ? 1 : 2;
+  for (const [known, count] of Object.entries(common)) {
+    const wrong = editDistance(word, known, fewest);
+    if (wrong < fewest || (wrong === fewest && count > (common[right ?? ''] ?? 0)))
+      [right, fewest] = [known, wrong];
+  }
+  return right;
+}
+
+/** A line with nothing but its words, to look for one inside another. */
+const spoken = (text: string) =>
+  ` ${copied(text)
+    .match(/[\p{L}\p{M}\p{N}]+/gu)
+    ?.join(' ')} `;
+
 /** The words of a pasted line. A PDF marks where a word may break with characters nobody sees. */
 export function pastedWords(query: string) {
   return askedWords(
@@ -73,43 +92,50 @@ export async function findQuestions(query: string, store: Store): Promise<FoundQ
   const index = await store.read(INDEX_KEY);
   if (!isIndex(index)) return [];
   const { version, questions, courses, common } = index;
-  const pasted = pastedWords(query);
+  let pasted = pastedWords(query);
   const held = (word: string) => (Object.hasOwn(common, word) ? (common[word] ?? 0) : 0);
-  const rare = pasted
-    .filter(word => held(word) <= most)
-    .sort(
-      (a, b) =>
-        Number(piece.test(a)) - Number(piece.test(b)) || held(a) - held(b) || b.length - a.length
-    )
-    .slice(0, lookups);
-  const shards = new Map(
-    await Promise.all(
-      [...new Set(rare.map(shardOf))].map(
-        async n => [n, await store.read(shardKey(version, n))] as const
-      )
-    )
-  );
   const scores = new Map<number, number>(),
     subjects = new Map<number, number>(),
     known = new Set<string>(),
     unknown = new Set<string>();
-  for (const word of rare) {
-    const shard = shards.get(shardOf(word));
-    const steps = record(shard) && Object.hasOwn(shard, word) ? shard[word] : undefined;
-    if (!Array.isArray(steps)) {
-      unknown.add(word);
-      continue;
-    }
-    known.add(word);
-    const worth = Math.log(questions / steps.length) * (piece.test(word) ? slight : 1);
-    let place = 0;
-    for (const step of steps) {
-      place += Number(step);
-      scores.set(place, (scores.get(place) ?? 0) + worth);
-      const { course } = unpack(place);
-      subjects.set(course, (subjects.get(course) ?? 0) + worth);
+  async function look(words: string[]) {
+    const rare = words
+      .filter(word => held(word) <= most)
+      .sort(
+        (a, b) =>
+          Number(piece.test(a)) - Number(piece.test(b)) || held(a) - held(b) || b.length - a.length
+      )
+      .slice(0, lookups);
+    const shards = new Map(
+      await Promise.all(
+        [...new Set(rare.map(shardOf))].map(
+          async n => [n, await store.read(shardKey(version, n))] as const
+        )
+      )
+    );
+    for (const word of rare) {
+      const shard = shards.get(shardOf(word));
+      const steps = record(shard) && Object.hasOwn(shard, word) ? shard[word] : undefined;
+      if (!Array.isArray(steps)) {
+        unknown.add(word);
+        continue;
+      }
+      known.add(word);
+      const worth = Math.log(questions / steps.length) * (piece.test(word) ? slight : 1);
+      let place = 0;
+      for (const step of steps) {
+        place += Number(step);
+        scores.set(place, (scores.get(place) ?? 0) + worth);
+        const { course } = unpack(place);
+        subjects.set(course, (subjects.get(course) ?? 0) + worth);
+      }
     }
   }
+  await look(pasted);
+  const read = new Map([...unknown].map(word => [word, corrected(word, common) ?? word]));
+  const fixed = new Set(pasted.map(word => read.get(word) ?? word));
+  await look([...fixed].filter(word => !pasted.includes(word)));
+  pasted = [...fixed];
   const words = pasted.filter(word => known.has(word) || !piece.test(word));
   // A word no question has is most likely a slip, so it counts for less.
   const weight = (word: string) =>
@@ -131,6 +157,7 @@ export async function findQuestions(query: string, store: Store): Promise<FoundQ
     typed = new Set(words),
     formula = askedFormula(query),
     written = formulaIn(formula),
+    line = spoken(query),
     grown = pasted.filter(isGrowth);
   return best
     .flatMap(([place]) => {
@@ -163,7 +190,12 @@ export async function findQuestions(query: string, store: Store): Promise<FoundQ
       )
         return [];
       return {
-        fit: share + (0.3 * shared) / asked + 0.3 * held,
+        // Many questions can have the same words, but few have them in the same order.
+        fit:
+          share +
+          (0.3 * shared) / asked +
+          0.3 * held +
+          (spoken(allText(question)).includes(line) ? 0.5 : 0),
         found: {
           code: document.code,
           course: clean(document.name),
