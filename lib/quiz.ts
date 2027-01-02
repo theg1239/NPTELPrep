@@ -346,7 +346,8 @@ const natural: Record<string, string> = {
 
 /** True when the last sentence asks for this quantity and nothing names a unit for the answer. */
 function finds(quantity: string, question: string) {
-  const last = /[^.?]*[a-z][^.?]*[.?\s]*$/i.exec(question)?.[0] ?? '';
+  // One expression for the last sentence takes a quarter of a second on a long question.
+  const last = question.split(/\?|\.(?!\d)/).findLast(part => /[a-z]/i.test(part)) ?? '';
   const next =
     'in|of|on|at|to|for|by|as|if|when|with|across|through|between|that|which|drawn|acting';
   return (

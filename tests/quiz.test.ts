@@ -503,6 +503,11 @@ describe('typed answers a teacher would take', () => {
     each('The temperature is $60^oC$. Find the other in $^oC$.', N(8), ['8 ºC', '8 oC'], ['8 K']);
     each('The spacing in Å is', N(8), ['8 Å', '8 angstroms'], ['8 nm']);
   });
+  it('marks a long question without making the student wait', () => {
+    const start = performance.now();
+    each('sides of 20 mm and '.repeat(100) + 'so on. 5', N(12), ['12'], ['12 V']);
+    expect(performance.now() - start).toBeLessThan(300);
+  });
   it('takes the usual unit when the question names none', () => {
     each('What is the Brewster angle?', R(56.3, 56.4), ['56.3°', '56.3 deg'], ['56.3 rad']);
     each('Find the voltage across the resistor.', N(12), ['12 V', '12 volts'], ['12 kV', '12 A']);
