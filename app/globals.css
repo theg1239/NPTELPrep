@@ -3744,12 +3744,11 @@ nav + .tools {
     margin-right: 1%;
     vertical-align: top;
   }
-  /* Phones do not print the address of the page. */
-  body::after {
+  /* Phones do not print the address of the page. At the end it could take a page of its own. */
+  body::before {
     content: attr(data-address);
     display: block;
-    break-before: avoid;
-    margin-top: 16px;
+    margin-bottom: 12px;
     color: #444;
     font-size: 0.8rem;
     overflow-wrap: anywhere;
