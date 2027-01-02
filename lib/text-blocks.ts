@@ -66,6 +66,9 @@ const statement = [
   // A line to fill in, as in ______ //LINE-1
   /^\s*_{4,}\s*\/\//,
 ];
+/** class Demo<T>, when its { is on the next line. */
+const declaration =
+  /^\s*(?:(?:public|private|protected|abstract|final|static|typedef)\s+)*(?:class|interface|struct|union|enum)(?:\s+\w+(?:\s*<.*>)?)?(?:\s*(?:extends|implements|:)\s.*)?\s*$/;
 const indented = /^(?: {2,}|\t)\s*\S/;
 const pseudocode =
   /^\s*(?:if|else(?:\s+if)?|elif|for|while|repeat|do|switch|case|try|catch|function|procedure|def)\b/i;
@@ -124,7 +127,7 @@ function codeEnd(lines: string[], from: number) {
     sure(i) ||
     indented.test(line(i)) ||
     likely(i) ||
-    (/\)\s*$/.test(line(i)) && /^\s*\{\s*$/.test(line(i + 1)));
+    ((/\)\s*$/.test(line(i)) || declaration.test(line(i))) && /^\s*\{\s*$/.test(line(i + 1)));
   const starts =
     sure(from) || (indented.test(line(from)) ? likely(from) && sure(from + 1) : inside(from));
   if (!starts) return from;
