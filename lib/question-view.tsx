@@ -226,19 +226,35 @@ const joint =
   /^(?:[+-]|:=|\\(?:pm|mp|wedge|vee|land|lor|cup|cap|implies|iff|rightleftharpoons|x?(?:long)?(?:left|right|leftright)arrow))$/i;
 // After one of these a + or a - is a sign, and a second = or > is part of the first.
 const signNext =
-  /(?:^|[=<>+\-*/,;:^_&|]|\\(?:not|pm|mp|times|cdot|div|wedge|vee|land|lor|cup|cap|implies|iff|[lg]eq?|[lg]eqslant|[lg]t|neq?|approx|equiv|sim(?:eq)?|cong|propto|in|to|[rR]ightarrow))\s*$/;
+  /(?:^|[=<>+\-*/,;:^_&|]|\\(?:\{|not|pm|mp|times|cdot|div|wedge|vee|land|lor|cup|cap|implies|iff|[lg]eq?|[lg]eqslant|[lg]t|neq?|approx|equiv|sim(?:eq)?|cong|propto|in|to|[rR]ightarrow))\s*$/;
 
-/** One formula cut before each =, + and - and after each comma that stands outside all brackets. */
+// What stands before the second bracket of (a)(b), (a)^2(b) and (a)/(b).
+const factor = /[)\]](?:\^(?:\{[^{}]*\}|\w))?(\s*\/?\s*)$/;
+
+/**
+ * One formula cut before each =, + and -, after each comma, and between two brackets as in (a)(b)
+ * and (a)/(b), where these stand outside all other brackets.
+ */
 function terms(source: string) {
   const list: string[] = [];
   let depth = 0;
   let start = 0;
   // The empty group keeps the room on both sides of a sign, unless it starts the next number of a row.
   let lead = '';
+  const split = (at: number, next: string) => {
+    list.push(lead + source.slice(start, at));
+    start = at;
+    lead = next;
+  };
   for (const match of source.matchAll(token)) {
-    const sign = match[1] ?? match[2] ?? match[3] ?? match[0];
-    if (/^(?:left|begin|[{([])$/.test(sign)) depth++;
-    else if (/^(?:right|end|[})\]])$/.test(sign)) depth--;
+    // The braces of a set are no bracket here, so that a line can end after one of its members.
+    const sign = match[1] ?? match[2] ?? match[0];
+    if (/^(?:left|begin|[{([])$/.test(sign)) {
+      const between = factor.exec(source.slice(start, match.index))?.[1];
+      if (depth === 0 && between !== undefined && /[([]$/.test(match[0]))
+        split(match.index - between.length, '');
+      depth++;
+    } else if (/^(?:right|end|[})\]])$/.test(sign)) depth--;
     else if (depth === 0) {
       const comma = /^[,;]$/.test(sign);
       const cut = match.index + (comma ? 1 : 0);
@@ -246,11 +262,8 @@ function terms(source: string) {
         comma
           ? !/^(?:\d|\s*$)/.test(source.slice(cut))
           : (joint.test(sign) || relation.test(sign)) && !signNext.test(source.slice(start, cut))
-      ) {
-        list.push(lead + source.slice(start, cut));
-        start = cut;
-        lead = comma || /\\(?:q?quad|\s)\s*[+-]$/.test(source.slice(0, cut + 1)) ? '' : '{}';
-      }
+      )
+        split(cut, comma || /\\(?:q?quad|\s)\s*[+-]$/.test(source.slice(0, cut + 1)) ? '' : '{}');
     }
     if (depth < 0) return [source];
   }

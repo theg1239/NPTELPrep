@@ -181,6 +181,21 @@ it('lets a line end before a sign of a formula too long for a phone', () => {
   expect(
     pieces('$F = (a \\lor \\lnot b) \\land (b \\lor \\lnot c \\lor d) \\land (c \\lor d)$')
   ).toEqual(['F', '=(a∨¬b)', '∧(b∨¬c∨d)', '∧(c∨d)']);
+  expect(pieces('$T = D^3(1 - D + D^3)^{2} / (1 - 2D + D^2)(R^2 - a^2)$')).toEqual([
+    'T',
+    '=D3(1−D+D3)2',
+    '/(1−2D+D2)',
+    '(R2−a2)',
+  ]);
+  expect(pieces('$S = \\{(-1, 2), (x + y, 3), (4, 5)\\} \\cup \\{-6, 7, -8\\}$')).toEqual([
+    'S',
+    '={(−1,2),',
+    '(x+y,3),',
+    '(4,5)}',
+    '∪{−6,',
+    '7,',
+    '−8}',
+  ]);
   for (const whole of [
     '$a + b = c - d$',
     '$\\left[ aaaa + bbbb + cccc + dddd + eeee + ffff \\right]$',
