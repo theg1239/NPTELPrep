@@ -288,6 +288,23 @@ it('keeps the endings and umlauts of an answer in German', () => {
   // A name in an English question is still taken without them.
   expect(check('Which theorem did von Neumann know?', 'Gödel', 'Godel')).toBe(true);
   expect(check('Write a table in German.', 'der Tisch', 'Tisch')).toBe(false);
+  expect(check('Wie heißen die Zimmer?', 'die Küche', 'die Kuche')).toBe(false);
+});
+
+it('marks a German answer the same way in the saved progress of a course', () => {
+  const questions = versioned([
+    {
+      kind: 'text',
+      number: 1,
+      text: 'Ergänzen Sie: Er ___ mit dem Bus.',
+      answers: [{ type: 'text', value: 'fährt' }],
+    },
+  ]).map(q => markable(q, 1));
+  const indexed = [{ week: 1, ids: questions.map(questionId), questions }];
+  const question = unpackWeeks(packWeeks(indexed))[0]?.questions[0];
+  if (!question) throw new Error('Missing unpacked question');
+  expect(grade(question, { selectedOptions: [], text: 'Faehrt' })).toBe(true);
+  expect(grade(question, { selectedOptions: [], text: 'fahrt' })).toBe(false);
 });
 
 it('takes letters, lists and words with other separators, and nothing in another order', () => {

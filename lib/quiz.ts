@@ -83,7 +83,7 @@ const germanWords = new Set(
 
 /** True for an exercise in German, where a lost ending or umlaut is the mistake being tested. */
 function inGerman(question: string) {
-  if (/\bin German\b|\bBeispiel:/.test(question)) return true;
+  if (/\bin German\b|\bBeispiel:|\bheiß(?:en|t)\b/.test(question)) return true;
   const words = question.match(/[\p{L}-]+/gu) ?? [];
   return new Set(words.filter(each => germanWords.has(each))).size > 1;
 }
@@ -582,7 +582,10 @@ export function questionId(question: QuizQuestion) {
   return question.week + '-' + question.number;
 }
 
-/** What it takes to mark an answer. Only a typed number needs the wording, for the unit it asks for. */
+/**
+ * What it takes to mark an answer. Only a typed number needs the wording, for the unit it asks for.
+ * Of an exercise in German it is enough to know that it is one.
+ */
 export function markable(
   input: Question & Pick<QuizQuestion, 'was'> & { version: string },
   week: number
@@ -596,7 +599,7 @@ export function markable(
     return {
       kind,
       number,
-      text: numeric ? question.text : '?',
+      text: numeric ? question.text : inGerman(question.text) ? 'in German' : '?',
       answers,
       week,
       version,
