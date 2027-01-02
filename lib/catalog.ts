@@ -225,10 +225,10 @@ function sameLetters(a: string, b: string) {
 export function slips(p: string, w: string) {
   if (w.startsWith(p)) return 0;
   if (p.length < 4 || w.length < 4) return undefined;
-  const limit = p.length >= 7 && w.length >= 7 ? 2 : 1,
+  const limit = p.length >= 6 && w.length >= 7 ? 2 : 1,
     found = editDistance(p, w, 2);
-  // "phyton" has every letter of Python.
-  if (found <= limit || (found === 2 && p.length > 5 && sameLetters(p, w))) return found;
+  // "phyton" has every letter of Python, and "could" those of cloud.
+  if (found <= limit || (found === 2 && p.length > 4 && sameLetters(p, w))) return found;
   const start =
     w.length > p.length &&
     (p.charCodeAt(0) === w.charCodeAt(0) ||
@@ -300,6 +300,12 @@ const shortForms = new Map([
 ]);
 const honorifics = /^(?:prof|professor|dr|mr|ms|mrs|sir|madam|maam|mam)$/;
 const smallWords = /^(?:and|of|to|the|in|for|a|an|on|with|its|their|using|through)$/;
+/** True for "fir" and "teh", which are a letter away from a small word. */
+function nearSmallWord(p: string) {
+  return (
+    p.length < 4 && ['of', 'for', 'to', 'the', 'in', 'and'].some(w => editDistance(p, w, 1) < 2)
+  );
+}
 /** Words about studying that students add to a course name. */
 const studyWords = (
   'nptel swayam noc courses answers solutions solved keys assignments assessments quiz quizzes ' +
@@ -749,7 +755,11 @@ export function searchCatalog(courses: Listing[], asked: string) {
     const hits = guess(expanded, rank);
     if (hits.length) return hits;
   }
-  return guess(base, rank);
+  const hits = guess(base, rank);
+  if (hits.length) return hits;
+  // "python fir data science". By now `places` has the words of every course, such as "ai".
+  const sure = base.filter(p => places.has(p) || !nearSmallWord(p));
+  return sure.length && sure.length < base.length ? exact(sure) : [];
 }
 const vocabulary: string[] = [];
 const places = new Map<string, number>();
