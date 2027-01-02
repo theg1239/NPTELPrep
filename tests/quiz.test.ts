@@ -263,6 +263,33 @@ it('compares a number stored as text by value, and takes short forms of true and
   expect(check('decreases', 'd')).toBe(false);
 });
 
+it('keeps the endings and umlauts of an answer in German', () => {
+  const check = (text: string, value: string, typed: string) =>
+    grade(
+      { kind: 'text', number: 1, text, answers: [{ type: 'text', value }] },
+      { text: typed, selectedOptions: [] }
+    );
+  const exercise = 'Ergänzen Sie: Wir ___ nach Hause und er ___ mit dem Bus.';
+  for (const [value, typed] of [
+    ['dieses', 'Dieses.'],
+    ['dürfen', 'duerfen'],
+    ['dürfen', 'du\u0308rfen'],
+    ['heißt', 'heisst'],
+    ['das Knie', 'das-knie'],
+    ['gehen, fährt', 'gehen; faehrt'],
+  ] as const)
+    expect(check(exercise, value, typed)).toBe(true);
+  for (const [value, typed] of [
+    ['dieses', 'diese'],
+    ['fährt', 'fahrt'],
+    ['gehen, fährt', 'gehen, fahrt'],
+  ] as const)
+    expect(check(exercise, value, typed)).toBe(false);
+  // A name in an English question is still taken without them.
+  expect(check('Which theorem did von Neumann know?', 'Gödel', 'Godel')).toBe(true);
+  expect(check('Write a table in German.', 'der Tisch', 'Tisch')).toBe(false);
+});
+
 it('takes letters, lists and words with other separators, and nothing in another order', () => {
   const check = (value: string, typed: string) =>
     grade(

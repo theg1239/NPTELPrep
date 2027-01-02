@@ -75,6 +75,27 @@ function word(text: string) {
     .replace(/([a-z]{2})ie$/, '$1y');
 }
 
+const germanWords = new Set(
+  'und ist nicht kein der das dem den ein eine einen ich Sie wir ihr mit von im auf zu wie wo'.split(
+    ' '
+  )
+);
+
+/** True for an exercise in German, where a lost ending or umlaut is the mistake being tested. */
+function inGerman(question: string) {
+  if (/\bin German\b|\bBeispiel:/.test(question)) return true;
+  const words = question.match(/[\p{L}-]+/gu) ?? [];
+  return new Set(words.filter(each => germanWords.has(each))).size > 1;
+}
+
+/** A German answer, with ä or ae and ß or ss. Capitals, spaces and hyphens do not count. */
+function germanWord(text: string) {
+  return unspaced(text)
+    .normalize('NFC')
+    .replace(/[äöüß]/g, letter => ({ ä: 'ae', ö: 'oe', ü: 'ue' })[letter] ?? 'ss')
+    .replace(/[ -]/g, '');
+}
+
 /** Writes b), "option B", "B. 10 N" and T, F, T or 1 2 3 the way the answer does: B, TFT and 1,2,3. */
 function likeAnswer(typed: string, answer: string) {
   let input = typed;
@@ -101,7 +122,7 @@ function listItems(text: string) {
 }
 
 /** True when both are the same values in the same order, however the values are set apart. */
-function sameList(input: string, answer: string) {
+function sameList(input: string, answer: string, plain = word) {
   const right = listItems(answer);
   if (!right.length) return false;
   let given = listItems(input);
@@ -116,7 +137,7 @@ function sameList(input: string, answer: string) {
   const same = (order: string[]) =>
     order.every((item, i) => {
       const other = given[i] ?? '';
-      if (word(item) === word(other)) return true;
+      if (plain(item) === plain(other)) return true;
       const key = readNumber(item),
         typed = readNumber(other);
       return !!key && !!typed && key.unit === typed.unit && matchesNumber(key.value, typed);
@@ -442,8 +463,10 @@ function printedPower(question: string) {
 }
 
 /** Compares an answer in words, letters or symbols, a list or a formula. */
-function sameWords(input: string, answer: string) {
+function sameWords(input: string, answer: string, question = '') {
   const entry = likeAnswer(input, answer);
+  if (inGerman(question))
+    return germanWord(entry) === germanWord(answer) || sameList(entry, answer, germanWord);
   const right = word(answer);
   const given = word(entry);
   if (given === right) return true;
@@ -467,7 +490,7 @@ function accepts(answer: TypedAnswer, input: string, question: string) {
     answer.type === 'text' && !/^\W*0\d/.test(answer.value) ? readNumber(answer.value) : null;
   // 201,202,203 can be three numbers or one.
   if (answer.type === 'text' && (!known || answer.value.includes(',')))
-    if (sameWords(input, answer.value)) return true;
+    if (sameWords(input, answer.value, question)) return true;
   if (answer.type === 'text' && !known) return false;
   const typed = readNumber(pointed(bare(input)));
   if (!typed) return false;
