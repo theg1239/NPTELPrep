@@ -334,7 +334,12 @@ function inline(written: string, plain = styled) {
       end += after.length;
     }
     // The 3 of K$_2$CO$_3$ hangs on the O, which is in the box already.
-    if (start < match.index || !/^[_^]/.test(source ?? '')) close();
+    if (start < match.index || !/^[_^]/.test(source ?? '')) {
+      // Firefox ends no line between two formulas that touch.
+      const touching = box && start === match.index;
+      close();
+      if (touching) parts.push(<wbr key={'wbr' + match.index} />);
+    }
     if (start < match.index - before.length)
       parts.push(plain(text.slice(start, match.index - before.length)));
     if (!source) parts.push('$');
