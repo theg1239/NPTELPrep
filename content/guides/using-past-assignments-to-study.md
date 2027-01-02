@@ -27,7 +27,7 @@ You can use [All courses](/courses) here to practise past weeks as quizzes or Fl
 
 ## Where NPTEL posts weekly solutions
 
-In a live course on SWAYAM, look in the Course Outline section and the announcements tab. On a past NPTEL course, the course team announced a "Detailed Solution" for each week inside the Course Outline section and sent follow-up doubts to the forum. Not every course posts them the same way, so watch your own course's announcements.
+In a live course on SWAYAM, look in the Course Outline section and the announcements tab. In one 2019 course, the team announced a "Detailed Solution" for each week in the Course Outline section and took doubts on the forum. Not every course posts them the same way, so watch your own course's announcements.
 
 ## How to work through a past week
 

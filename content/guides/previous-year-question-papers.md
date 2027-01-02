@@ -24,4 +24,4 @@ Open any course with questions, such as [Programming In Java](/courses/106105191
 
 ## Studying with old weeks
 
-Treat old weekly assignments as closed-book practice rather than answer keys. Read [using past NPTEL assignments to study](/guides/using-past-assignments-to-study) for how to work through them, and [proctored exam pattern and hall rules](/guides/proctored-exam-pattern) for what the exam paper itself looks like.
+Try each week without notes before you look at the answers. Read [using past NPTEL assignments to study](/guides/using-past-assignments-to-study) for how to work through them, and [proctored exam pattern and hall rules](/guides/proctored-exam-pattern) for what the exam paper itself looks like.

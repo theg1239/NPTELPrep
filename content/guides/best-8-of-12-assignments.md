@@ -41,7 +41,7 @@ If you're already behind and want to check whether you can still make 10, read t
 
 ## Does the Week 0 assignment count?
 
-Usually no. Most courses put up a Week 0 assignment at the start so you can check your basics before Week 1 opens. On a past NPTEL course announcement, Assignment 0 covered course prerequisites, didn't count toward the final assessment, and allowed more than one submission before the due date. Leave Week 0 out of your graded weeks unless your course announcement says it's graded.
+Usually no. Many courses put up a Week 0 assignment at the start so you can check your basics before Week 1 opens. In one 2019 course, NPTEL said Assignment 0 covered the prerequisites, didn't count toward the final assessment, and could be submitted more than once before the due date. Leave Week 0 out of your graded weeks unless your course announcement says it's graded.
 
 To see what a Week 0 assignment looks like, open [Introduction to Internet of Things Week 0 answers](/courses/106105166/week/0/answers).
 
