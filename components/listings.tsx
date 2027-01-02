@@ -42,7 +42,7 @@ export function Listings({
           ? undefined
           : c.videoCount || c.transcriptCount
             ? 'Lectures only'
-            : 'Course book';
+            : 'Course notes';
         return (
           <li key={c.code}>
             <Go soon={i < eager} href={href}>

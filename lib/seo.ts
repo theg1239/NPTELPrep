@@ -184,8 +184,15 @@ export function lecturesPage(
   unsearched = false
 ): Metadata {
   const { videoCount: videos, transcriptCount: transcripts } = course;
-  const kinds = [videos && 'videos', transcripts && 'transcripts'].filter(Boolean).join(' and '),
-    counts = [videos && many(videos, 'video'), transcripts && many(transcripts, 'transcript')],
+  const notes = course.materials.filter(m => m.type === 'notes').length;
+  const kinds = [videos && 'videos', transcripts && 'transcripts', notes && 'notes']
+      .filter(Boolean)
+      .join(' and '),
+    counts = [
+      videos && many(videos, 'video'),
+      transcripts && many(transcripts, 'transcript'),
+      notes && many(notes, 'written lecture'),
+    ],
     bookOnly =
       !kinds && course.materials.length > 0 && course.materials.every(m => m.type === 'book');
   const metadata = page(
@@ -384,7 +391,7 @@ export function courseNode(course: Listing, run: CurrentRun | null = null): Node
     '@type': 'Course',
     name: clean(course.name),
     courseCode: course.code,
-    description: 'NPTEL ' + (materials.join(', ') || 'course book') + by(course) + '.',
+    description: 'NPTEL ' + (materials.join(', ') || 'course notes') + by(course) + '.',
     url: site + coursePath(course),
     isAccessibleForFree: true,
     provider: { '@type': 'Organization', name: 'NPTEL', sameAs: 'https://nptel.ac.in' },

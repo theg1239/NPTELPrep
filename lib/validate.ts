@@ -122,7 +122,7 @@ function material(value: unknown): value is Material {
     return false;
   if (value['type'] === 'video') return validUrl(value['url']);
   return (
-    (value['type'] === 'audio' || value['type'] === 'book' || value['type'] === 'transcript') &&
+    ['audio', 'book', 'notes', 'transcript'].some(type => type === value['type']) &&
     Array.isArray(value['links']) &&
     value['links'].every(
       link => record(link) && typeof link['language'] === 'string' && validUrl(link['url'])

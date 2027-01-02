@@ -38,7 +38,7 @@ export function filterMaterials(
 }
 
 function idNumber(m: Material) {
-  return m.id.match(/^(?:lecture|transcript|audio)-(\d+)$/)?.[1];
+  return m.id.match(/^(?:lecture|transcript|audio|notes)-(\d+)$/)?.[1];
 }
 function titleNumber(m: Material) {
   return m.title.match(/^(?:Lecture|Lec\.?)\s*[-:]?\s*0*(\d+)(?:\b|_)/i)?.[1];

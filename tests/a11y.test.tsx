@@ -236,7 +236,7 @@ it('opens lectures directly when a listed course has no practice weeks', () => {
   const html = renderToStaticMarkup(<Listings courses={courses} />);
   expect(html).toContain('href="/courses/106106126"');
   expect(html).toContain('href="/courses/106106127/lectures"');
-  expect(html).toContain('Course book');
+  expect(html).toContain('Course notes');
 });
 
 it('shows course codes when two listed courses share the same name and credit', () => {
@@ -382,7 +382,7 @@ it('says what each course of a teacher holds and when it runs', async () => {
       ],
       ['Prof. A Rao, Prof. B Kumar · 106106130', '4 questions from 2 weeks · 1 lecture'],
       ['12 transcripts'],
-      ['Course book'],
+      ['Course notes'],
     ]);
     expect(rows(false)[0]?.[0]).toBe('Prof. A Rao · 106106126');
   } finally {
@@ -651,6 +651,26 @@ it('shows non-English single-file languages, cleans multi-language labels and ma
   expect(openMulti).toContain('>English<');
   expect(openMulti).not.toContain('english-Verified');
   expect(openMulti).toContain('<video aria-label="More" controls="" playsInline=""');
+});
+
+it('lists the written lectures of an old course, each of which opens its page', () => {
+  const html = renderToStaticMarkup(
+    <Lectures
+      code="116102016"
+      weeks={[]}
+      target=""
+      materials={[
+        {
+          id: 'notes-1',
+          type: 'notes',
+          title: 'Singeing',
+          links: [{ language: 'English', url: 'https://example.org/singeing.htm' }],
+        },
+      ]}
+    />
+  );
+  expect(html).toContain('<a href="https://example.org/singeing.htm" target="_blank"');
+  expect(html).toContain('<b>Singeing</b><small>Lecture 1 notes</small>');
 });
 
 it('tells a screen reader which question it is on and how many answers it takes', () => {

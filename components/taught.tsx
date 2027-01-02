@@ -24,7 +24,7 @@ function contents({ questionCount, weeks = [], videoCount, transcriptCount }: Li
       !videoCount && transcriptCount && many(transcriptCount, 'transcript'),
     ]
       .filter(Boolean)
-      .join(' · ') || 'Course book'
+      .join(' · ') || 'Course notes'
   );
 }
 

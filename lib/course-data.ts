@@ -112,7 +112,7 @@ interface MaterialBase {
 
 export type Material =
   | (MaterialBase & { type: 'video'; url: string })
-  | (MaterialBase & { type: 'transcript' | 'audio' | 'book'; links: MaterialLink[] });
+  | (MaterialBase & { type: 'transcript' | 'audio' | 'book' | 'notes'; links: MaterialLink[] });
 
 export interface CourseDocument extends CourseSummary {
   assignments: Assignment[];

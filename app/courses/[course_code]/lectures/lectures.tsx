@@ -41,7 +41,7 @@ const growStep = 32;
 
 type Row = ReturnType<typeof lectures>[number];
 const titles = (rows: Row[]) => rows.map(({ item, title }) => ({ id: item.id, title }));
-const kinds = { transcript: 'Transcript', book: 'Book', audio: 'Audio' };
+const kinds = { transcript: 'Transcript', book: 'Book', audio: 'Audio', notes: 'Notes' };
 /** NPTEL no longer has the file for some lectures, or the connection dropped. */
 export function Unplayable({
   code,
@@ -208,7 +208,13 @@ const LectureRow = memo(function LectureRow({
     : number
       ? 'Lecture ' +
         number +
-        (doc.type === 'transcript' ? ' transcript' : doc.type === 'audio' ? ' audio' : '')
+        (doc.type === 'transcript'
+          ? ' transcript'
+          : doc.type === 'audio'
+            ? ' audio'
+            : doc.type === 'notes'
+              ? ' notes'
+              : '')
       : doc.type === 'transcript'
         ? 'Transcript'
         : doc.type === 'audio'

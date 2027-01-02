@@ -298,6 +298,19 @@ it('offers search engines only pages that answer a search', () => {
   expect(lecturesPage(lectures).robots).toBeUndefined();
 });
 
+it('calls the written lectures of an old course notes', () => {
+  const links = [{ language: 'English', url: 'https://example.org/singeing.htm' }],
+    written: CourseDocument = {
+      ...course,
+      videoCount: 0,
+      transcriptCount: 0,
+      materials: [{ id: 'notes-1', type: 'notes', title: 'Singeing', links }],
+    },
+    metadata = lecturesPage(written);
+  expect(JSON.stringify(metadata.title)).toContain('NPTEL lecture notes');
+  expect(metadata.description).toContain(': 1 written lecture in one list.');
+});
+
 it('only promises study materials that a course or institute offers', () => {
   const empty = { ...course, weeks: [], questionCount: 0, videoCount: 3 };
   expect(courseNode(empty)).toMatchObject({
