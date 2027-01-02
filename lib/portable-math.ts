@@ -137,6 +137,12 @@ export function portable(math: string) {
         /<mo(?: stretchy="true")?>([˙¨\u20d7])<\/mo>(?=<\/mover>)/g,
         (whole, accent: string) => accents[accent] ?? whole
       )
+      // Safari spaces a sign alone in a power as in a sum, so m^*(E) looked like a product. Every
+      // browser does so in 2−, where the sign has nothing after it.
+      .replace(
+        /<mo>([^<]+)<\/mo>(?=(?:<\/mrow>)?<\/m(?:sub|sup|subsup)>)/g,
+        '<mo lspace="0" rspace="0">$1</mo>'
+      )
       // Two signs in a row, as in R >> r, are one operator.
       .replace(
         /<mo>(&[lg]t;)<\/mo><mo>\1<\/mo>/g,
