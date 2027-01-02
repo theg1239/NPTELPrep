@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Metadata } from 'next';
 import type { CourseDocument, Question } from '@/lib/course-data';
+import type { Apart } from '@/lib/namesakes';
 import {
   answersPage,
   courseList,
@@ -75,6 +76,60 @@ it('keeps the week and the word answers in the part of a title that a result sho
   expect(first('i'.repeat(45))).toBe('i'.repeat(45) + ' Week 3 answers');
   expect(first('M'.repeat(27))).toMatch(/^Week 3 answers: M/);
   expect(first('Matlab Programming for Numerical Computation')).toMatch(/^Week 3 answers: Matlab/);
+});
+
+it('says in the title whose course it is when another has the name, and never at the cost of the week', () => {
+  const title = (name: string, apart: Apart, page = 'answers') => {
+    const named = { ...course, name, videoCount: 60 };
+    return (
+      page === 'answers'
+        ? answersPage(named, 12, [], apart)
+        : page === 'course'
+          ? coursePage(named, null, apart)
+          : lecturesPage(named, null, apart)
+    ).title;
+  };
+  const delhi = { who: 'IIT Delhi', again: '' },
+    filmed = { who: 'IIT Kharagpur', again: '60 lectures' };
+  expect(title('Computer Architecture', delhi)).toEqual({
+    absolute: 'Computer Architecture (IIT Delhi) Week 12 answers: NPTEL assignment (106106126)',
+  });
+  expect(title('Computer Architecture', delhi, 'course')).toEqual({
+    absolute: 'Computer Architecture (IIT Delhi): NPTEL assignment answers and quizzes (106106126)',
+  });
+  expect(title('Computer Architecture', delhi, 'lectures')).toEqual({
+    absolute: 'Computer Architecture (IIT Delhi): NPTEL lecture videos (106106126)',
+  });
+  expect(title('Theory of Computation', delhi)).toEqual({
+    absolute:
+      'Theory of Computation (TOC, IIT Delhi) Week 12 answers: NPTEL assignment (106106126)',
+  });
+  // What does not fit goes, the lectures first.
+  expect(title('Theory of Computation', filmed)).toEqual({
+    absolute:
+      'Theory of Computation (TOC, IIT Kharagpur) Week 12 answers: NPTEL assignment (106106126)',
+  });
+  expect(title('Computational Fluid Dynamics', filmed)).toEqual({
+    absolute:
+      'Week 12 answers, IIT Kharagpur: Computational Fluid Dynamics, NPTEL assignment (106106126)',
+  });
+  expect(
+    title('Commodity Derivatives And Risk Management', { who: '', again: '60 lectures' })
+  ).toEqual({
+    absolute:
+      'Week 12 answers, 60 lectures: Commodity Derivatives And Risk Management, NPTEL assignment (106106126)',
+  });
+});
+
+it('names the teacher on the answers page of a course only when another has the name', () => {
+  const about = (apart: Apart | null) => answersPage(course, 2, [], apart).description;
+  expect(about(null)).not.toContain('A Rao');
+  expect(about({ who: 'IIT Madras', again: '' })).toMatch(
+    /^Week 2 assignment of NPTEL Data Structures \(106106126\) by Prof\. A Rao, IIT Madras: /
+  );
+  expect(about({ who: '', again: '60 lectures' })).toContain(
+    'by Prof. A Rao, IIT Madras, 60 lectures: '
+  );
 });
 
 it('puts a usual short name beside the full one', () => {

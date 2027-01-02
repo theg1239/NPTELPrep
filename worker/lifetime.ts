@@ -1,3 +1,4 @@
+import type { Listing } from '@/lib/catalog';
 import type { Catalog, CourseDocument, Semester } from '@/lib/course-data';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { PrismaClient } from '@/prisma/generated/client';
@@ -12,6 +13,7 @@ export class RequestLifetime {
   catalog?: Catalog;
   course?: CourseDocument;
   semester?: Promise<Semester | null>;
+  sharedNames?: Promise<Listing[]>;
   private tasks: Promise<unknown>[] = [];
 
   waitUntil = (task: Promise<unknown>) => {

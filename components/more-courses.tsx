@@ -1,5 +1,5 @@
 import type { Listing } from '@/lib/catalog';
-import { getCatalog } from '@/lib/course-store';
+import { getCatalog, getNamesakes } from '@/lib/course-store';
 import { courseLinks, relatedCourses } from '@/lib/directory';
 import { Go } from './go';
 import { Listings } from './listings';
@@ -12,7 +12,7 @@ export async function MoreCourses({ course }: { course: Listing }) {
   if (!catalog) return null;
   const { courses } = catalog;
   const { institute, teachers } = courseLinks(course, courses);
-  const related = relatedCourses(course, courses);
+  const related = relatedCourses(course, courses, (await getNamesakes(course)).others);
   if (!institute && !related.length) return null;
   return (
     <section>

@@ -539,6 +539,11 @@ input::-webkit-search-cancel-button {
   padding-block: 0.2em;
   margin-block: -0.2em;
 }
+/* The name gives way to what tells it from other courses of the name. */
+.back .apart {
+  flex: none;
+  max-width: 60%;
+}
 .qhead b {
   flex: none;
 }
@@ -3621,6 +3626,7 @@ nav + .tools {
   .strip,
   .tools,
   .acts,
+  .read > section,
   .foot,
   .rq .ib,
   .tasks .ib,
