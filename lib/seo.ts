@@ -57,12 +57,13 @@ function coded(title: string, course: Listing) {
 }
 
 /**
- * A search result shows about 60 characters of a title. The name comes first, as people search, unless
- * it is so long that `what` would be cut off. Then `long` is the title.
+ * A search result shows about 60 characters of a title. The name comes first, as people search, with
+ * the first of `endings` whose `what` is not cut off. A name too long for all of them gets `long`.
  */
-function headline(course: Listing, what: string, rest: string, long: string) {
-  const name = clean(course.name);
-  return coded((name + what).length <= 60 ? name + what + rest : long, course);
+function headline(course: Listing, endings: [what: string, rest: string][], long: string) {
+  const name = clean(course.name),
+    ending = endings.find(([what]) => (name + what).length <= 60);
+  return coded(ending ? name + ending.join('') : long, course);
 }
 
 function span(weeks: number[]) {
@@ -88,9 +89,11 @@ export function coursePage(course: CourseDocument, run: CurrentRun | null = null
         path,
         headline(
           course,
-          ': NPTEL assignment answers',
-          ' and quizzes',
-          'NPTEL assignment answers: ' + name + ', with quizzes'
+          [
+            [': NPTEL assignment answers', ' and quizzes'],
+            [': NPTEL answers', ', assignments and quizzes'],
+          ],
+          'NPTEL answers: ' + name + ', assignments and quizzes'
         ),
         many(course.questionCount, 'past NPTEL assignment question') +
           (one ? ' with its answer for ' : ' with answers for ') +
@@ -119,11 +122,10 @@ export function lecturesPage(course: CourseDocument, run: CurrentRun | null = nu
   const metadata = page(
     '/courses/' + course.code + '/lectures',
     bookOnly
-      ? headline(course, ': NPTEL course book', '', 'NPTEL course book: ' + name)
+      ? headline(course, [[': NPTEL course book', '']], 'NPTEL course book: ' + name)
       : headline(
           course,
-          ': NPTEL lecture',
-          kinds ? ' ' + kinds : 's',
+          [[': NPTEL lecture', kinds ? ' ' + kinds : 's']],
           'NPTEL lectures: ' + name + (kinds && ', ' + kinds)
         ),
     (bookOnly
@@ -172,6 +174,11 @@ export function short(text: string, length: number) {
   return text.slice(0, text.lastIndexOf(' ', length) || length) + '…';
 }
 
+/** Many questions are printed without a full stop, and another sentence follows here. */
+function ended(text: string) {
+  return /[.?!:…]$/.test(text) ? text : text + '.';
+}
+
 export function answersPage(course: CourseDocument, week: number, questions: Question[]) {
   const name = clean(course.name),
     tidied = questions.map(tidy),
@@ -180,19 +187,14 @@ export function answersPage(course: CourseDocument, week: number, questions: Que
     answersPath(course.code, week),
     headline(
       course,
-      ' Week ' + week + ' answers',
-      ': NPTEL assignment',
+      [[' Week ' + week + ' answers', ': NPTEL assignment']],
       'Week ' + week + ' answers: ' + name + ', NPTEL assignment'
     ),
-    many(questions.length, 'question') +
-      (questions.length === 1
-        ? ' with its answer from the NPTEL '
-        : ' with answers from the NPTEL ') +
-      coded(name, course) +
-      ' Week ' +
-      week +
-      ' assignment. Free to read or save as a PDF.' +
-      (first ? ' ' + short(plain(first.text), 90) : '')
+    `Week ${week} assignment of NPTEL ${coded(name, course)}: ` +
+      many(questions.length, 'question') +
+      (questions.length === 1 ? ' with its answer.' : ' with answers.') +
+      (first ? ' ' + ended(short(plain(first.text), 90)) : '') +
+      ' Free to read or save as a PDF.'
   );
 }
 

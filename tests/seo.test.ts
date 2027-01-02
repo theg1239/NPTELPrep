@@ -67,12 +67,33 @@ it('keeps the week and the word answers in the part of a title that a result sho
     name: 'Legal and Regulatory Compliance for Small and Medium Enterprises',
   };
   expect(shown(answersPage(long, 12, []))).toMatch(/^Week 12 answers: Legal and Regulatory/);
-  expect(shown(coursePage(long))).toMatch(/^NPTEL assignment answers: Legal and Regulatory/);
+  expect(shown(coursePage(long))).toMatch(/^NPTEL answers: Legal and Regulatory/);
   expect(shown(lecturesPage(long))).toMatch(/^NPTEL lectures: Legal and Regulatory/);
   // 45 letters, a space and "Week 3 answers" are exactly 60.
   const fits = { ...course, name: 'a'.repeat(45) };
   expect(shown(answersPage(fits, 3, []))).toBe('a'.repeat(45) + ' Week 3 answers');
   expect(shown(answersPage(fits, 10, []))).toMatch(/^Week 10 answers: a/);
+});
+
+it('shows the end of a course name that tells it from the next part', () => {
+  const part = (name: string) => coursePage({ ...course, name }).title;
+  expect(part('Principles of Communication Systems - II')).toEqual({
+    absolute:
+      'Principles of Communication Systems - II: NPTEL answers, assignments and quizzes (106106126)',
+  });
+  expect(part('Data Structures')).toEqual({
+    absolute: 'Data Structures: NPTEL assignment answers and quizzes (106106126)',
+  });
+});
+
+it('puts the week, and a question only that week has, where a result still shows them', () => {
+  const name = 'Design and Analysis of Pharmaceutical Devices',
+    about = answersPage({ ...course, name }, 3, [choice(1, 'Which one is FIFO?')]).description;
+  expect(about).toMatch(/^Week 3 assignment of NPTEL Design and Analysis/);
+  expect(about?.slice(0, 155)).toContain('Which one is FIFO? Free');
+  expect(answersPage(course, 3, [choice(1, 'Pick the queue')]).description).toContain(
+    'Pick the queue. Free'
+  );
 });
 
 it('sends search engines to the lectures when a course has no questions', () => {
