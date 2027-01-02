@@ -3,26 +3,31 @@ import { Page } from '@/components/site';
 import { Data } from '@/components/data';
 import { Go } from '@/components/go';
 import { Listings } from '@/components/listings';
-import { getCatalog } from '@/lib/course-store';
+import { Taught } from '@/components/taught';
+import { getCatalog, getSemester } from '@/lib/course-store';
 import { many, sortCourses } from '@/lib/catalog';
-import { bySubject, institutes } from '@/lib/directory';
+import { bySubject, institutes, sameLists } from '@/lib/directory';
 import { graph, institutePage, trail } from '@/lib/seo';
 import { subjectOf } from '@/lib/subjects';
 
 type Props = { params: Promise<{ slug: string }> };
 
 async function read({ params }: Props) {
-  const group = institutes((await getCatalog()).courses).get((await params).slug);
+  const [{ courses }, semester] = await Promise.all([getCatalog(), getSemester()]);
+  const groups = institutes(courses),
+    group = groups.get((await params).slug);
   if (!group) notFound();
-  return group;
+  return { group, semester, groups };
 }
 
 export async function generateMetadata(props: Props) {
-  return institutePage(await read(props));
+  const { group, semester, groups } = await read(props);
+  return institutePage(group, semester, sameLists(groups).get(group.path));
 }
 
 export default async function Institute(props: Props) {
-  const { name, path, courses: listed } = await read(props);
+  const { group, semester } = await read(props),
+    { name, path, courses: listed } = group;
   const courses = sortCourses(listed, 'popular');
   // A short list reads better whole than split into subjects.
   const sections = courses.length > 20 ? bySubject(courses, c => subjectOf(c.code)) : undefined;
@@ -61,7 +66,7 @@ export default async function Institute(props: Props) {
           ))}
         </>
       ) : (
-        <Listings courses={courses} />
+        <Taught courses={courses} semester={semester} />
       )}
     </Page>
   );

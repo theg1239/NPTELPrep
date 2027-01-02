@@ -1,5 +1,6 @@
 import { MoreCourses } from '@/components/more-courses';
 import { Data } from '@/components/data';
+import { ExamLinks } from '@/components/run-line';
 import { CoursePage, type CourseParams, type Query } from '@/components/site';
 import { clean } from '@/lib/catalog';
 import { courseNode, courseTrail, graph, lecturesPage } from '@/lib/seo';
@@ -45,7 +46,12 @@ export default async function Page({
         materials={course.materials}
         target={typeof target === 'string' ? target : ''}
       />
-      {(!course.weeks.length || !course.materials.length) && <MoreCourses course={course} />}
+      {(!course.weeks.length || !course.materials.length) && (
+        <>
+          <ExamLinks code={course.code} />
+          <MoreCourses course={course} />
+        </>
+      )}
     </CoursePage>
   );
 }

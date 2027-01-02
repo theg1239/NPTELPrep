@@ -16,6 +16,13 @@ const tabs = [
   ['discussions', 'Discussion', 'chat'],
 ] as const;
 type Section = (typeof tabs)[number][0];
+/** What the heading calls each part of a course, after its name. */
+const parts = {
+  '': 'assignments',
+  lectures: 'lectures',
+  'study-planner': 'planner',
+  discussions: 'discussion',
+} satisfies Record<Section, string>;
 export type CourseParams = { params: Promise<{ course_code: string }> };
 export type Query = Promise<Record<string, string | string[] | undefined>>;
 /** For the pages that are tools, not something to land on from a search. */
@@ -33,7 +40,8 @@ export function CoursePage({
   children: ReactNode;
 }) {
   const path = '/courses/' + course.code,
-    subject = subjectOf(course.code);
+    subject = subjectOf(course.code),
+    bookOnly = course.materials.length > 0 && course.materials.every(m => m.type === 'book');
   const shown = tabs.filter(
     ([slug]) =>
       slug === section ||
@@ -61,7 +69,10 @@ export function CoursePage({
                 .split('/')
                 .flatMap((part, i, all) =>
                   i < all.length - 1 ? [part + '/', <wbr key={i} />] : part
-                )}
+                )}{' '}
+              <span className="what">
+                {section === 'lectures' && bookOnly ? 'course book' : parts[section]}
+              </span>
             </h1>
             {people(course) && <p>{people(course)}</p>}
             <RunLine code={course.code} />

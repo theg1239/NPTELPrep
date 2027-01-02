@@ -2,7 +2,7 @@ import { clean, instituteName, teacherCredit, type Listing } from './catalog';
 import { subjectOf, subjects, type Subject } from './subjects';
 
 /** Fewer courses than this is too short a list for a page of its own. */
-const enough = 3;
+export const enough = 3;
 
 // These catalog credits combine institutions without a consistent separator.
 const shared = new Set([
@@ -172,6 +172,23 @@ export function professors(groups: Map<string, Institute>) {
   }
   for (const slug of conflicts) pages.delete(slug);
   return pages;
+}
+
+/**
+ * The pages whose list of courses is on another page too, each with the address of that page. Two
+ * teachers can share all their courses, and an institute can have one teacher. Search engines are
+ * given the first teacher's page.
+ */
+export function sameLists(groups: Map<string, Institute>) {
+  const first = new Map<string, string>(),
+    copies = new Map<string, string>();
+  for (const { path, courses } of [...professors(groups).values(), ...groups.values()]) {
+    const list = courses.map(c => c.code).join(),
+      kept = first.get(list);
+    if (kept) copies.set(path, kept);
+    else first.set(list, path);
+  }
+  return copies;
 }
 
 export function courseLinks(course: Listing, courses: Listing[]) {

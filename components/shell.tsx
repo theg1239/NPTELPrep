@@ -28,15 +28,17 @@ export function Page({
         )}
       </header>
       <main className={'wrap ' + (home ? 'home' : course ? 'hasnav' : '')}>{children}</main>
-      <Foot />
+      <Foot home={home} />
     </>
   );
 }
-export function Foot({ answers = false }: { answers?: boolean }) {
+export function Foot({ answers = false, home = false }: { answers?: boolean; home?: boolean }) {
   return (
     <footer className="wrap site">
       {/* These pages have no logo or search at the top. */}
       {answers && <Go href="/#search">Find a course</Go>}
+      {/* On phones the home page is one screen, with room for one line here. */}
+      {!home && <Go href="/guides">Guides</Go>}
       <Go href="/about">About</Go>
       <a href={github} target="_blank" rel="noopener">
         GitHub

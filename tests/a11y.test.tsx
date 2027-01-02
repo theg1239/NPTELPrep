@@ -162,7 +162,11 @@ it('says on answers pages, which have no logo, what the site is and where the ot
   const html = renderToStaticMarkup(<Foot answers />);
   expect(html).toContain('<a href="/#search">Find a course</a>');
   expect(html).toContain('Past NPTEL assignments, free on NPTELPrep. Not run by NPTEL.');
-  expect(renderToStaticMarkup(<Foot />)).not.toContain('Find a course');
+  const foot = renderToStaticMarkup(<Foot />);
+  expect(foot).not.toContain('Find a course');
+  expect(foot).toContain('<a href="/guides">Guides</a>');
+  // On a phone the home page is one screen.
+  expect(renderToStaticMarkup(<Foot home />)).not.toContain('Guides');
 });
 
 it('gives repeated report and lecture action buttons distinct accessible names', () => {
@@ -256,6 +260,86 @@ it('says when a course runs, with a link to enrol while that is possible', async
     expect(closed).not.toContain('Enrol');
     vi.setSystemTime(new Date('2027-05-01T12:00:00+05:30'));
     expect(await page('106106126')).not.toContain('Runs in');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('leads from a course that runs now to what its exam needs', async () => {
+  const { ExamLinks } = await import('@/components/run-line');
+  try {
+    vi.useFakeTimers({ now: new Date('2027-01-20T12:00:00+05:30'), toFake: ['Date'] });
+    const html = await renderPage(<ExamLinks code="106106126" />);
+    expect(html).toContain('January 2027 exam');
+    for (const path of [
+      '/semester/exam-dates',
+      '/score-calculator',
+      '/guides/hall-ticket',
+      '/guides/previous-year-question-papers',
+    ])
+      expect(html).toContain(`href="${path}"`);
+    expect(await renderPage(<ExamLinks code="106106128" />)).toBe('');
+    vi.setSystemTime(new Date('2027-05-01T12:00:00+05:30'));
+    expect(await renderPage(<ExamLinks code="106106126" />)).toBe('');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('says in the heading of each part of a course which part it is', async () => {
+  const heading = async (section: '' | 'lectures' | 'study-planner', course = courses[0]) =>
+    /<h1>(.*?)<\/h1>/
+      .exec(
+        await renderPage(
+          <CoursePage course={course} section={section}>
+            <div />
+          </CoursePage>
+        )
+      )?.[1]
+      ?.replace(/<[^>]+>/g, '');
+  const { name } = courses[0];
+  expect(await heading('')).toBe(name + ' assignments');
+  expect(await heading('lectures')).toBe(name + ' lectures');
+  expect(await heading('study-planner')).toBe(name + ' planner');
+  const book = courses[1].materials.filter(m => m.type === 'book');
+  expect(await heading('lectures', { ...courses[1], materials: book })).toBe(
+    courses[1].name + ' course book'
+  );
+});
+
+it('says what each course of a teacher holds and when it runs', async () => {
+  const { Taught } = await import('@/components/taught');
+  const list = [
+    { ...courses[0], professor: 'Prof. A Rao', videoCount: 30 },
+    { ...courses[0], code: '106106130', professor: 'Prof. A Rao, Prof. B Kumar' },
+    { ...courses[1], code: '106106131', transcriptCount: 12 },
+    { ...courses[1], code: '106106132', name: 'Networks' },
+  ];
+  try {
+    vi.useFakeTimers({ now: new Date('2027-01-20T12:00:00+05:30'), toFake: ['Date'] });
+    const rows = (teacher: boolean) =>
+      renderToStaticMarkup(<Taught courses={list} semester={semester} teacher={teacher} />)
+        .split('<li>')
+        .slice(1)
+        .map(row =>
+          [...row.matchAll(/<small>(.*?)<\/small>/g)].map(([, text]) =>
+            text?.replaceAll('\u00a0', ' ')
+          )
+        );
+    expect(rows(true)).toEqual([
+      [
+        '106106126',
+        '4 questions from 2 weeks · 30 lectures · 1 transcript',
+        'Runs in January 2027 as noc27-cs01, exam 24 April',
+      ],
+      [
+        'Prof. A Rao, Prof. B Kumar · 106106130',
+        '4 questions from 2 weeks · 1 lecture · 1 transcript',
+      ],
+      ['12 transcripts'],
+      ['Course book'],
+    ]);
+    expect(rows(false)[0]?.[0]).toBe('Prof. A Rao · 106106126');
   } finally {
     vi.useRealTimers();
   }
