@@ -1,3 +1,5 @@
+import type { Question } from './course-data';
+
 /** What apps and mail add to a link to see who follows it. */
 export const tracking =
   /^(?:utm_.+|gclid|dclid|fbclid|msclkid|twclid|ttclid|gbraid|wbraid|mc_cid|mc_eid|igsh(?:id)?|mibextid|srsltid)$/i;
@@ -13,6 +15,22 @@ export function printedAddress(href: string) {
 /** How much smaller a formula must be on A4 or Letter paper, where the end of it cannot be scrolled to. */
 export function paperFit(width: number, rootSize: number) {
   return Math.min(1, 620 / ((width * 16) / rootSize));
+}
+
+/** Whether a question is likely to be longer than a page, and has to go on to the next one. */
+export function overPage(question: Question, printed: ReadonlySet<string>) {
+  const options = question.kind === 'choice' ? question.options : [];
+  let height = 50 + options.length * 14;
+  for (const { text } of [question, ...options])
+    for (const line of text.split('\n')) {
+      const shown = line.replace(/\\[A-Za-z]+/g, '-').replace(/<\/?su[bp]>|[{}$^_]/g, '');
+      height += line.startsWith('|') ? 36 : 22 * Math.max(1, Math.ceil(shown.length / 95));
+    }
+  for (const picture of [...(question.figures ?? []), ...options.flatMap(o => o.figure ?? [])])
+    height += printed.has(picture.key)
+      ? 110
+      : Math.min(756, picture.height * Math.min(1, 718 / picture.width));
+  return height > 1040;
 }
 
 /** What a printed page needs that only its script knows. */

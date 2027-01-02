@@ -3681,9 +3681,16 @@ nav + .tools {
     padding: 14px 0;
     border-bottom: 1px solid #ccc;
   }
-  /* A long first question would otherwise leave the title alone on its page. */
-  :is(.read, .cards) .wrongs > li:first-child {
+  /* A question longer than a page would otherwise leave the rest of two pages empty, and as the first
+     one it would leave the title alone. */
+  :is(.read, .cards) .wrongs > :is(li:first-child, .long) {
     break-inside: auto;
+  }
+  .ro {
+    break-before: avoid;
+  }
+  .ro:not(:has(img)) {
+    break-inside: avoid;
   }
   .read .ro {
     margin-top: 8px;
@@ -3730,9 +3737,18 @@ nav + .tools {
   pre {
     display: block;
   }
+  /* The line they no longer stand on would stay empty. */
+  :is(.overflow-x-auto, pre) + br {
+    display: none;
+  }
   pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+  /* A taller picture is cut in two, or leaves its question on the page before. */
+  img {
+    width: auto;
+    max-height: 20cm;
   }
   /* Ten questions in a row can come with the same pictures. */
   img.again {
