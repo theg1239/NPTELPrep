@@ -141,18 +141,18 @@ function styled(text: string): ReactNode {
   const parts: ReactNode[] = [];
   let start = 0;
   for (const match of text.matchAll(
-    /(?<![\w*)\]%])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*%])|(?<=[a-z]{2})\*\*([a-z]{2,})\*\*(?!\w)|(?<![\w*])\*\*([A-Za-z]{2,})\*\*(?=[a-z]{2})|(?<=^|[\s(])`([^`\n]+)`(?![\w`])|(?<=^|[\s([{])\*(?![A-Z]{3,}\*)([A-Za-z](?:[^*\n]*[^\s*])?)\*(?=$|[\s.,;:?!()\]}<'’])/g
+    /(?<![\w*)\]%])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*%])|(?<=[a-z]{2})\*\*([a-z]{2,})\*\*(?!\w)|(?<![\w*])\*\*([A-Za-z]{2,})\*\*(?=[a-z]{2})|(?<=^|[\s(])`([^`\n]+)`(?![\w`])|(?<=^|[\s([{])\*(?![A-Z]{3,}\*)([A-Za-z](?:[^*\n]*[^\s*])?)\*(?=$|[\s.,;:?!()\]}<'’])|(?<![\w~])~~(?=[^\s~])([^~\n]*[^\s~])~~(?![\w~])/g
   )) {
-    const [whole, phrase, end, beginning, code, italic = ''] = match;
+    const [whole, phrase, end, beginning, code, italic = '', struck] = match;
     const bold = phrase ?? end ?? beginning;
     // In int *a = (int*) x the stars are pointers.
     if (italic.split('(').length !== italic.split(')').length) continue;
     parts.push(
       marked(text.slice(start, match.index)),
       createElement(
-        bold ? 'b' : code ? 'code' : 'i',
+        bold ? 'b' : code ? 'code' : struck ? 's' : 'i',
         { key: 'm' + match.index, ...(code && { translate: 'no' }) },
-        code ?? marked(bold ?? italic)
+        code ?? marked(bold ?? struck ?? italic)
       )
     );
     start = match.index + whole.length;

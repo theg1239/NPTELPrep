@@ -449,10 +449,14 @@ it('draws Markdown bold and code but leaves powers and shell quotes', () => {
   expect(html('∫<sub>*a*</sub><sup>*b*</sup> *p*(x)')).toBe(
     '∫<sub><i>a</i></sub><sup role="math" aria-label="superscript b"><i>b</i></sup> <i>p</i>(x)'
   );
+  expect(html('an ◆ ~~unter~~ ◆ ~~Guten Tag.~~ Hier')).toBe(
+    'an ◆ <s>unter</s> ◆ <s>Guten Tag.</s> Hier'
+  );
   expect(html('Con**sent** or **Con**sent')).toBe('Con<b>sent</b> or <b>Con</b>sent');
   for (const text of [
     'f**2 + d**2',
     'x%**%y%**%z',
+    'x~~y~~z ~~~ ~~p',
     'x**y**z',
     'i=`expr i + 1`',
     '**kwargs, **args',

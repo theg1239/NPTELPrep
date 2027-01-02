@@ -369,7 +369,7 @@ it('skips tables and fenced code in descriptions, tidies structured data and use
   const messy: Question = {
     kind: 'choice',
     number: 3,
-    text: 'Which **structure** uses `FIFO`?',
+    text: 'Which **structure** uses `FIFO`, not ~~LIFO~~?',
     multiple: false,
     options: [
       { label: 'A', text: 'a) **Queue**' },
@@ -378,7 +378,7 @@ it('skips tables and fenced code in descriptions, tidies structured data and use
     answers: ['A'],
   };
   const about = answersPage(course, 1, [table, code, messy]);
-  expect(about.description).toContain('Which structure uses FIFO?');
+  expect(about.description).toContain('Which structure uses FIFO, not LIFO?');
   expect(about.description).not.toMatch(/\||\*\*|```/);
 
   const structured = answersNode(course, 1, [table, code, messy]);
@@ -388,7 +388,7 @@ it('skips tables and fenced code in descriptions, tidies structured data and use
       hasPart: [
         {
           '@type': 'Question',
-          text: 'Which structure uses FIFO?',
+          text: 'Which structure uses FIFO, not LIFO?',
           acceptedAnswer: { '@type': 'Answer', text: 'Queue' },
         },
       ],
