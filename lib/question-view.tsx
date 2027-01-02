@@ -39,12 +39,18 @@ function language(question: Question) {
 }
 
 // Browsers space a minus as subtraction unless it starts a row. After an opening bracket, a
-// comma, a relation or the ∠ of a phase it is a sign.
+// comma, a relation or the ∠ of a phase it is a sign. So it is with a space before it and none after
+// it, as in the vector [2 -1 0].
 function signs(math: string) {
-  return math.replace(
-    /(<m[io][^>]*>(?:[[({=,|<>≤≥≠≈∈⊂⊆∪∩→⇒:∠]|&lt;|&gt;)<\/m[io]>(?:<mspace[^>]*>(?:<\/mspace>)?)?)<mo>([−+±])<\/mo>/g,
-    '$1<mo form="prefix">$2</mo>'
-  );
+  return math
+    .replace(
+      /(<m[io][^>]*>(?:[[({=,|<>≤≥≠≈∈⊂⊆∪∩→⇒:∠]|&lt;|&gt;)<\/m[io]>(?:<mspace[^>]*>(?:<\/mspace>)?)?)<mo>([−+±])<\/mo>/g,
+      '$1<mo form="prefix">$2</mo>'
+    )
+    .replace(
+      /(<mspace[^>]*>(?:<\/mspace>)?|<mtext>\s+<\/mtext>)<mo>([−+±])<\/mo>(?!<mspace|<mtext>\s)/g,
+      '$1<mo form="prefix">$2</mo>'
+    );
 }
 
 // A formula never wraps, so one that may not fit gets a box to scroll in. The count is close to
@@ -227,7 +233,7 @@ function terms(source: string) {
   const list: string[] = [];
   let depth = 0;
   let start = 0;
-  // The empty group keeps the room on both sides of a sign.
+  // The empty group keeps the room on both sides of a sign, unless it starts the next number of a row.
   let lead = '';
   for (const match of source.matchAll(token)) {
     const sign = match[1] ?? match[2] ?? match[3] ?? match[0];
@@ -243,7 +249,7 @@ function terms(source: string) {
       ) {
         list.push(lead + source.slice(start, cut));
         start = cut;
-        lead = comma ? '' : '{}';
+        lead = comma || /\\(?:q?quad|\s)\s*[+-]$/.test(source.slice(0, cut + 1)) ? '' : '{}';
       }
     }
     if (depth < 0) return [source];

@@ -135,6 +135,12 @@ it('spaces a leading minus as a sign and boxes only a formula that may not fit',
   expect(html('$x \\in -b$')).toContain('form="prefix"');
   expect(html('$36 \\angle -78^\\circ$')).toContain('form="prefix"');
   expect(html('$a - b$')).not.toContain('form="prefix"');
+  expect(html('$[1.6 \\quad -2.6]$')).toContain('form="prefix"');
+  expect(html('$[0\\ -1\\ 0]$')).toContain('form="prefix"');
+  expect(html('$a \\ - \\ b$')).not.toContain('form="prefix"');
+  const row = html('$6 - j \\quad 8 + j \\quad -4 + j \\quad 2 - 3j \\quad 6 - j$');
+  expect(row).toContain('<mrow><mo>−</mo><mn>4</mn></mrow>');
+  expect(row).toContain('<mrow><mrow></mrow><mo>−</mo><mi>j</mi>');
   expect(html('$x_1 = 0$')).toContain('class="math"');
   expect(html('$x_1 + x_2 + x_3 \\le b_1 + b_2$')).toContain('math long');
   expect(
