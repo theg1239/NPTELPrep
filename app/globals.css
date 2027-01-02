@@ -395,6 +395,7 @@ input::-webkit-search-cancel-button {
 .none {
   margin-top: 24px;
   color: var(--dim);
+  overflow-wrap: anywhere;
 }
 .title {
   display: flex;

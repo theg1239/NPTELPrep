@@ -270,7 +270,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
   useEffect(() => {
     if (!submitted.current || !(ready || failed || unsearched)) return;
     submitted.current = false;
-    if (ready) results.current?.querySelector('a')?.click();
+    if (ready) results.current?.querySelector<HTMLElement>('.rows a')?.click();
   }, [ready, failed, unsearched]);
   const first = hits[0]?.code ?? questions[0]?.text ?? close[0]?.code;
   const quoted = '“' + (asked.length > 60 ? asked.slice(0, 60).trimEnd() + '…' : asked) + '”.';
@@ -372,7 +372,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
                 return;
               }
               if (e.key !== 'Enter' || e.nativeEvent.isComposing || !query.trim()) return;
-              if (ready) results.current?.querySelector('a')?.click();
+              if (ready) results.current?.querySelector<HTMLElement>('.rows a')?.click();
               else {
                 submitted.current = true;
                 if (unsearched) retryQuestions();
@@ -433,6 +433,16 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
           ) : (
             <>
               <p className="none">{note}</p>
+              {ready && !close.length && !namesNoCourse(asked) && (
+                <div className="acts">
+                  <Go className="btn quiet" href="/courses">
+                    Browse all courses
+                  </Go>
+                  <Go className="btn quiet" href="/semester">
+                    This semester’s courses
+                  </Go>
+                </div>
+              )}
               {(failed || unsearched) && (
                 <div className="acts">
                   <button
