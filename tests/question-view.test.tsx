@@ -369,7 +369,7 @@ it('knows MATLAB, assembly, numbered lines and a bare main as programs', () => {
     'Return_type fn(int12 a)\n{\n    b = a + 1;\n    c = b * 2;\n    return c;\n}',
   ])
     expect(html('Run\n' + code + '\nWhat is it?').replace(/&amp;/g, '&')).toBe(
-      `Run<br/><pre translate="no">${code.replace(/</g, '&lt;')}</pre><br/>What is it?`
+      `Run<br/><pre translate="no">${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre><br/>What is it?`
     );
   for (const text of [
     'Given\nv = 5;\nFind the speed',
