@@ -707,7 +707,9 @@ export function hasFormula(query: string) {
 function isLetters(term: string) {
   return term.length < 3 && /\p{L}/u.test(term) && !smallWords.test(term);
 }
-export function searchCatalog(courses: Listing[], query: string) {
+export function searchCatalog(courses: Listing[], asked: string) {
+  // A SWAYAM page is called "Real Analysis I - Course", and some names do have "course" in them.
+  const query = asked.replace(/ [-–|] course\b.*/i, '');
   const code = /(?:^|\D)(\d{9})(?!\d)/.exec(query)?.[1],
     coded = code && courses.find(c => c.code === code);
   if (coded) return [coded];
