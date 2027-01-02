@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { session } from '@/lib/auth';
 import { database } from '@/lib/prisma';
 import { readCourse } from '@/lib/course-store';
-import { sameVersion } from '@/lib/question-version';
+import { sameQuestion } from '@/lib/question-version';
 import { weekQuestions } from '@/lib/quiz';
 import { count, isCourseCode } from '@/lib/validate';
 import { lifetime } from '@/worker/lifetime';
@@ -42,9 +42,9 @@ export async function reportQuestion(
   const own = questions.find(q => q.number === number);
   // The page can be older than the course, and its question can have another number by now.
   const question =
-    typeof version !== 'string' || sameVersion(version, own?.version)
+    typeof version !== 'string' || sameQuestion(version, own)
       ? own
-      : questions.find(q => sameVersion(version, q.version));
+      : questions.find(q => sameQuestion(version, q));
   if (!question)
     return typeof version === 'string'
       ? {

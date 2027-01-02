@@ -7,6 +7,7 @@
  *   figures/<sha256>.webp Images cropped from the printed assignments
  *   semester.json         Semester, optional
  *   updated.json          Updated, optional
+ *   former/<code>.json    Former, optional
  *
  * Question and option text is plain text with LaTeX between single dollar signs. A literal dollar
  * sign is written \$. Line breaks are kept. Tables use Markdown pipe rows.
@@ -90,6 +91,8 @@ export interface Assignment {
   week: number;
   title: string;
   questions: Question[];
+  /** What `Former` says about its week. The site adds this when it reads the course. */
+  former?: Former[string];
 }
 
 export interface MaterialLink {
@@ -147,8 +150,18 @@ export type Updated = Record<
   { page: string; lectures: string; weeks: Record<string, string> }
 >;
 
+/**
+ * Earlier versions of the questions whose options have changed, by week and by the version that
+ * `lib/question-version.ts` gives the question now. Browsers hold answers under these versions. One
+ * is written as the version and then a sign for each option it had: the place of that option now,
+ * counted from 0 in base 36, or `-` when it is gone. Without signs all options are where they were.
+ * `scripts/former-questions.mjs` writes it.
+ */
+export type Former = Record<string, Record<string, string[]>>;
+
 export const CATALOG_KEY = 'catalog.json';
 export const SEMESTER_KEY = 'semester.json';
 export const UPDATED_KEY = 'updated.json';
 export const courseKey = (code: string) => `courses/${code}.json`;
+export const formerKey = (code: string) => `former/${code}.json`;
 export const figureKey = (sha256: string) => `figures/${sha256}.webp`;

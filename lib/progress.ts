@@ -8,22 +8,23 @@ import {
   missedVersions,
 } from './storage';
 import {
-  answered,
+  changed,
   filled,
   free,
   keep,
   marked,
   remark,
+  renewAnswers,
   savedMark,
   slot,
   start,
   type Attempt,
   type Marks,
 } from './attempt';
-import { sameVersion, whole } from './question-version';
+import { findAgain, formerly, sameQuestion, sameVersion } from './question-version';
 import type { TypedAnswer } from './course-data';
 import { questionId, type QuizQuestion } from './quiz';
-import { closeResolvedMistakes, recordRestart, weekKey } from './saved-attempt';
+import { closeResolvedMistakes, recordRestart, renewDrafts, weekKey } from './saved-attempt';
 
 export type Week = { week: number; ids: string[] };
 type Opened = Week & { versions?: (string | undefined)[] };
@@ -34,12 +35,14 @@ type PackedChoice = readonly [
   optionCount: number,
   multiple: 0 | 1,
   right: readonly number[],
+  was?: readonly string[],
 ];
 type PackedText = readonly [
   number: number,
   version: string,
   answers: readonly TypedAnswer[],
   text?: string,
+  was?: readonly string[],
 ];
 export type PackedWeek = readonly [week: number, questions: readonly (PackedChoice | PackedText)[]];
 
@@ -48,12 +51,16 @@ export function packWeeks(weeks: readonly IndexedWeek[]): PackedWeek[] {
   return weeks.map(({ week, questions }) => [
     week,
     questions.map((q): PackedChoice | PackedText => {
-      if (q.kind === 'text')
-        return q.text === '?'
-          ? ([q.number, q.version ?? '', q.answers] as const)
-          : ([q.number, q.version ?? '', q.answers, q.text] as const);
+      const { number, version = '', was } = q;
+      if (q.kind === 'text') {
+        if (was) return [number, version, q.answers, q.text, was];
+        return q.text === '?' ? [number, version, q.answers] : [number, version, q.answers, q.text];
+      }
       const right = q.options.flatMap((o, i) => (q.answers.includes(o.label) ? [i] : []));
-      return [q.number, q.version ?? '', q.options.length, q.multiple ? 1 : 0, right] as const;
+      const multiple = q.multiple ? 1 : 0;
+      return was
+        ? [number, version, q.options.length, multiple, right, was]
+        : [number, version, q.options.length, multiple, right];
     }),
   ]);
 }
@@ -66,7 +73,7 @@ export function unpackWeeks(weeks: readonly PackedWeek[]): IndexedWeek[] {
   return weeks.map(([week, packed]) => {
     const questions: QuizQuestion[] = packed.map(item => {
       if (isPackedChoice(item)) {
-        const [number, version, optionCount, multiple, right] = item;
+        const [number, version, optionCount, multiple, right, was] = item;
         return {
           kind: 'choice' as const,
           number,
@@ -76,9 +83,10 @@ export function unpackWeeks(weeks: readonly PackedWeek[]): IndexedWeek[] {
           answers: right.map(String),
           week,
           ...(version && { version }),
+          ...(was && { was }),
         };
       }
-      const [number, version, answers, text] = item;
+      const [number, version, answers, text, was] = item;
       return {
         kind: 'text' as const,
         number,
@@ -86,6 +94,7 @@ export function unpackWeeks(weeks: readonly PackedWeek[]): IndexedWeek[] {
         answers: [...answers],
         week,
         ...(version && { version }),
+        ...(was && { was }),
       };
     });
     return { week, ids: questions.map(questionId), questions };
@@ -125,31 +134,28 @@ export function loadMarks(code: string) {
   return marks;
 }
 /**
- * Brings saved answers up to the course as it is now. Those to questions that were moved to another
- * week go with them, and those saved before 2027 get the whole version.
+ * Brings what is saved for a course up to its questions as they are now: their numbers, the weeks
+ * they are in, their versions and the places of their options. What fits no question stays as it is.
  */
-export function renewMarks(code: string, weeks: IndexedWeek[]) {
+export function renewSaved(code: string, weeks: IndexedWeek[]) {
   const marks = loadMarks(code),
     questions = weeks.flatMap(w => w.questions);
-  let edited = false;
-  for (const [id, mark] of Object.entries(marks)) {
-    const matches = questions.filter(q => sameVersion(mark.version, q.version));
-    if (matches.some(q => id.startsWith(q.week + '-'))) continue;
-    const q = matches.find(q => !slot(marks, q)),
-      moved = q && remark(q, mark);
-    if (!moved) continue;
-    delete marks[id];
-    keep(marks, q, moved);
-    edited = true;
-  }
-  for (const q of questions) {
-    const id = slot(marks, q),
-      mark = id === undefined ? undefined : marks[id];
-    if (!id || !mark?.version || whole(mark.version)) continue;
-    marks[id] = answered(q, mark);
-    edited = true;
-  }
-  if (edited) saveStorage('answers_' + code, marks);
+  if (renewAnswers(marks, questions, remark)) saveStorage('answers_' + code, marks);
+  renewDrafts(code, questions);
+  const missed = savedMissed(code),
+    found = findAgain(missed, questions),
+    left = new Map<string, string | undefined>();
+  const kept = found.flatMap(({ question, exact }, i) => {
+    const old = missed[i];
+    if (!old) return [];
+    if (!question || !exact || replaced(old, question, marks)) return [old];
+    if (old.id.startsWith(question.week + '-') && formerly(old.version, question)) return [old];
+    left.set(questionId(question), question.version);
+    return [];
+  });
+  for (const { id, version } of kept) left.set(free(id, Object.fromEntries(left)), version);
+  if (missed.some(({ id, version }) => !left.has(id) || left.get(id) !== version))
+    recordMissed(code, listMissed(left));
 }
 /** The saved answers by the numbers and answer keys the questions have now. */
 export function currentMarks(code: string, weeks: IndexedWeek[]) {
@@ -162,20 +168,23 @@ export function currentMarks(code: string, weeks: IndexedWeek[]) {
     }
   return marks;
 }
+/** Saved before versions, when another question had this number. */
+function replaced({ id, version }: Missed, q: QuizQuestion, marks: Marks) {
+  return version === undefined && !!marks[id] && !savedMark(q, marks);
+}
 /** The mistakes kept apart from the answers, by the numbers the questions have now. */
-export function currentMissed(code: string, weeks: IndexedWeek[], missed: string[]) {
-  const saved = loadMarks(code),
+export function currentMissed(code: string, weeks: IndexedWeek[], ids: string[]) {
+  const marks = loadMarks(code),
     versions = missedVersions(code),
-    questions = weeks.flatMap(w => w.questions);
-  return missed.flatMap(id => {
-    const version = versions[id];
-    const q = questions.find(q =>
-      version === undefined
-        ? questionId(q) === id
-        : sameVersion(version, q.version) && id.startsWith(q.week + '-')
-    );
-    if (!q || (version === undefined && saved[id] && !savedMark(q, saved))) return [];
-    return [questionId(q)];
+    missed = ids.map(id => ({ id, version: versions[id] }));
+  return findAgain(
+    missed,
+    weeks.flatMap(w => w.questions)
+  ).flatMap(({ question, exact }, i) => {
+    const old = missed[i];
+    return old && question && exact && !replaced(old, question, marks)
+      ? [questionId(question)]
+      : [];
   });
 }
 export function resumeWeek<Q extends QuizQuestion>(code: string, questions: Q[]) {
@@ -189,6 +198,7 @@ export function resumeWeek<Q extends QuizQuestion>(code: string, questions: Q[])
     const answer = week.answers[questionId(q)];
     const saved = marks[id];
     if (saved?.correct === answer?.correct && saved?.version === answer?.version) continue;
+    if (formerly(saved?.version, q)) continue;
     if (marked(answer)) marks[id] = answer;
     else delete marks[id];
     edited = true;
@@ -203,17 +213,20 @@ export function syncWeek<Q extends QuizQuestion>(
 ): Attempt<Q> {
   if (state.mode !== 'week') return state;
   const fresh = start(state.questions, 'week', now, marks);
-  const freshIds = Object.keys(fresh.answers);
-  const hadMarks = Object.values(state.answers).some(marked);
-  if (
-    fresh.phase.kind === 'result' ||
-    (freshIds.length === 0 && (hadMarks || state.phase.kind === 'result'))
-  )
-    return fresh;
+  if (fresh.phase.kind === 'result') return fresh;
   const answers: Attempt<Q>['answers'] = { ...fresh.answers };
-  for (const [id, entry] of Object.entries(state.answers)) {
-    if (!answers[id] && !marked(entry) && filled(entry)) answers[id] = entry;
+  for (const q of state.questions) {
+    const id = questionId(q),
+      entry = state.answers[id],
+      saved = marks[id];
+    // A tab with a later release has saved this answer in a way that an older page cannot read.
+    const later = !!saved && changed(q, saved);
+    if (entry && !answers[id] && filled(entry) && (later || !marked(entry))) answers[id] = entry;
   }
+  const given = Object.values(answers).filter(marked).length;
+  const hadMarks = Object.values(state.answers).some(marked);
+  if (!given && (hadMarks || state.phase.kind === 'result')) return fresh;
+  if (state.phase.kind === 'result' && given === state.questions.length) return state;
   const same =
     state.phase.kind === 'practice' &&
     Object.keys(answers).length === Object.keys(state.answers).length &&
@@ -307,28 +320,38 @@ export function misses(marks: Marks, legacy: string[]) {
     else ids.add(id);
   return [...ids];
 }
-/** What is still to retry, with the version of each question so that it can be found again. */
-function missedNow(code: string, marks: Marks) {
+type Missed = { id: string; version: string | undefined };
+function savedMissed(code: string): Missed[] {
   const saved = readStorage('quizProgress'),
     entry = record(saved) ? saved[code] : null,
-    prior = record(entry) ? entry['missed'] : null,
-    known = missedVersions(code);
-  const left = new Map((missedIds(prior) ? prior : []).map(id => [id, known[id]]));
+    ids = record(entry) ? entry['missed'] : null,
+    versions = missedVersions(code);
+  return missedIds(ids) ? ids.map(id => ({ id, version: versions[id] })) : [];
+}
+/** With the version of each question, so that it can be found again. */
+function listMissed(left: Map<string, string | undefined>) {
+  return {
+    missed: [...left.keys()],
+    versions: Object.fromEntries([...left].filter(([, version]) => version !== undefined)),
+  };
+}
+/** What is still to retry. */
+function missedNow(code: string, marks: Marks, questions: QuizQuestion[]) {
+  const same = (a: string, b: string) =>
+    sameVersion(a, b) || questions.some(q => sameQuestion(a, q) && sameQuestion(b, q));
+  const left = new Map(savedMissed(code).map(({ id, version }) => [id, version]));
   for (const [id, { correct, version }] of Object.entries(marks)) {
     const [week] = id.split('-');
     for (const [other, old] of left)
       if (
         old === undefined || version === undefined
           ? other === id
-          : sameVersion(old, version) && other.startsWith(week + '-')
+          : other.startsWith(week + '-') && same(old, version)
       )
         left.delete(other);
     if (!correct) left.set(free(id, Object.fromEntries(left)), version);
   }
-  return {
-    missed: [...left.keys()],
-    versions: Object.fromEntries([...left].filter(([, version]) => version !== undefined)),
-  };
+  return listMissed(left);
 }
 export function persist(
   code: string,
@@ -342,7 +365,7 @@ export function persist(
   const over = previous.phase.kind === 'result' && state.mode === 'week';
   let saved = true;
   if (over) {
-    saved = recordMissed(code, missedNow(code, marks)) && saved;
+    saved = recordMissed(code, missedNow(code, marks, state.questions)) && saved;
     const week = state.questions[0]?.week;
     if (week !== undefined) saved = recordRestart(weekKey(code, week)) && saved;
   }
@@ -363,7 +386,7 @@ export function persist(
       recordStudy(code, totalWeeks, {
         score,
         total: state.questions.length,
-        ...missedNow(code, marks),
+        ...missedNow(code, marks, state.questions),
       }) && saved;
   closeResolvedMistakes(code, marks, {
     currentKey: attemptKey,
