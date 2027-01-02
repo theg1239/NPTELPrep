@@ -329,13 +329,10 @@ it('says what each course of a teacher holds and when it runs', async () => {
     expect(rows(true)).toEqual([
       [
         '106106126',
-        '4 questions from 2 weeks · 30 lectures · 1 transcript',
-        'Runs in January 2027 as noc27-cs01, exam 24 April',
+        '4 questions from 2 weeks · 30 lectures',
+        'Runs in January 2027, exam 24 April',
       ],
-      [
-        'Prof. A Rao, Prof. B Kumar · 106106130',
-        '4 questions from 2 weeks · 1 lecture · 1 transcript',
-      ],
+      ['Prof. A Rao, Prof. B Kumar · 106106130', '4 questions from 2 weeks · 1 lecture'],
       ['12 transcripts'],
       ['Course book'],
     ]);

@@ -12,7 +12,7 @@ function together(text: string) {
   return text.replace(/(\d|exam) /g, '$1\u00a0');
 }
 
-/** Such as "80 questions from 8 weeks · 45 lectures · 45 transcripts". */
+/** Such as "80 questions from 8 weeks · 45 lectures". */
 function contents({ questionCount, weeks = [], videoCount, transcriptCount }: Listing) {
   return (
     [
@@ -20,7 +20,8 @@ function contents({ questionCount, weeks = [], videoCount, transcriptCount }: Li
         many(questionCount, 'question') +
           (weeks.length ? ' from ' + many(weeks.length, 'week') : ''),
       videoCount && many(videoCount, 'lecture'),
-      transcriptCount && many(transcriptCount, 'transcript'),
+      // Nearly always as many as the lectures, and the line has to fit a phone.
+      !videoCount && transcriptCount && many(transcriptCount, 'transcript'),
     ]
       .filter(Boolean)
       .join(' · ') || 'Course book'
@@ -62,8 +63,7 @@ export function Taught({
                 <small>{together(contents(course))}</small>
                 {run && (
                   <small>
-                    {`Runs in ${run.semester} as ${run.id}, ` +
-                      together('exam ' + shortDay(run.exam))}
+                    {`Runs in ${run.semester}, ` + together('exam ' + shortDay(run.exam))}
                   </small>
                 )}
               </span>
