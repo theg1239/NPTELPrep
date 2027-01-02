@@ -19,8 +19,12 @@ export function paperFit(width: number, rootSize: number) {
 export function preparePrint() {
   document.body.dataset['address'] = printedAddress(location.href);
   const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  // The screen hides the list of flashcards, and what is hidden has no width.
+  const cards = document.querySelector<HTMLElement>('.cards > .wrongs');
+  cards?.style.setProperty('display', 'block');
   for (const formula of document.querySelectorAll<HTMLElement>('.math.wide')) {
     const fit = paperFit(formula.scrollWidth, root);
     if (fit < 1) formula.style.setProperty('--fit', fit.toFixed(3));
   }
+  cards?.style.removeProperty('display');
 }

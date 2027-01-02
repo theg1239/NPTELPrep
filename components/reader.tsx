@@ -1,10 +1,12 @@
 'use client';
 import {
+  startTransition,
   useRef,
   useState,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useMemo,
   type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
@@ -34,6 +36,20 @@ function Asked({ q }: { q: QuestionView }) {
     </>
   );
 }
+/**
+ * Browsers print only the pictures that are there already. Chrome does load the lazy ones first, but
+ * it waits two seconds for each print when a script has made them eager, so it gets them in its cache.
+ */
+function loadPictures() {
+  const chrome = 'userAgentData' in navigator;
+  return [...document.querySelectorAll<HTMLImageElement>('.wrongs img')].map(img => {
+    if (img.loading !== 'lazy') return img;
+    const picture = chrome ? new Image() : img;
+    if (chrome) picture.src = img.src;
+    else img.loading = 'eager';
+    return picture;
+  });
+}
 export function Reader({
   code,
   name,
@@ -58,7 +74,7 @@ export function Reader({
     [flipped, flip] = useState(false),
     [speaking, talk] = useState(false),
     [listened, listen] = useState(false),
-    [printing, print] = useState(false),
+    [listed, list] = useState(false),
     [message, say] = useState('');
   const touch = useRef<{ x: number; y: number } | null>(null),
     utterance = useRef<SpeechSynthesisUtterance | null>(null),
@@ -97,33 +113,38 @@ export function Reader({
   useEffect(() => {
     if (!cards) return skipFarRows([...document.querySelectorAll('.read .wrongs > li')]);
   }, [cards]);
-  // Printing or saving the page does not wait for pictures further down that were never loaded.
+  // Safari prints no picture of a list that is added as the printing starts, and sometimes an empty page.
+  const printed = useMemo(
+    () =>
+      cards && (
+        <ol className="wrongs" ref={list => void (list && loadPictures())}>
+          {cards.map(card => (
+            <li key={card.number} lang={card.lang}>
+              <Asked q={card} />
+              <Solution q={card} />
+            </li>
+          ))}
+        </ol>
+      ),
+    [cards]
+  );
   useEffect(() => {
-    function loadPictures() {
-      for (const { figures = [], ...card } of cards ?? [])
-        for (const figure of [
-          ...figures,
-          ...(card.kind === 'choice' ? card.options : []).map(o => o.figure),
-        ])
-          if (figure) new Image().src = '/' + figure.key;
-      for (const img of document.querySelectorAll<HTMLImageElement>('.wrongs img[loading=lazy]'))
-        img.loading = 'eager';
-    }
-    function printAll() {
-      if (cards) flushSync(() => print(true));
+    function prepare() {
+      startTransition(() => list(true));
       loadPictures();
     }
-    const printed = () => print(false);
+    function printAll() {
+      flushSync(() => list(true));
+      loadPictures();
+    }
     window.addEventListener('beforeprint', printAll);
-    window.addEventListener('afterprint', printed);
     if (!savingData()) {
-      if (document.readyState === 'complete') loadPictures();
-      else window.addEventListener('load', loadPictures, { once: true });
+      if (document.readyState === 'complete') queueMicrotask(prepare);
+      else window.addEventListener('load', prepare, { once: true });
     }
     return () => {
       window.removeEventListener('beforeprint', printAll);
-      window.removeEventListener('afterprint', printed);
-      window.removeEventListener('load', loadPictures);
+      window.removeEventListener('load', prepare);
     };
   }, [cards]);
   // Reopen on the card that was left, across tabs and after closing the browser.
@@ -153,6 +174,21 @@ export function Reader({
     utterance.current = null;
     window.speechSynthesis?.cancel();
     talk(false);
+  }
+  async function printPage() {
+    // Browsers inside other apps often cannot print.
+    if (typeof window.print !== 'function') {
+      say('This browser cannot print. Open the page in Chrome or Safari.');
+      return;
+    }
+    const missing = loadPictures().filter(img => !img.complete);
+    if (missing.length) {
+      const slow = setTimeout(() => say('Loading the pictures first.'), 400);
+      const late = new Promise(resolve => setTimeout(resolve, 10000));
+      await Promise.race([late, Promise.allSettled(missing.map(img => img.decode()))]);
+      clearTimeout(slow);
+    }
+    window.print();
   }
   const row = (i: number) => document.getElementById('q' + speech[i]?.number);
   /** The card on screen, or the question at the top of it. After Stop it goes on where it was. */
@@ -313,16 +349,7 @@ export function Reader({
               {flipped ? 'Flip for the question' : 'Flip for the answer'}
             </span>
           </button>
-          {printing && (
-            <ol className="wrongs">
-              {cards.map(card => (
-                <li key={card.number} lang={card.lang}>
-                  <Asked q={card} />
-                  <Solution q={card} />
-                </li>
-              ))}
-            </ol>
-          )}
+          {listed && printed}
           <footer className="foot">
             <p aria-live="polite">
               {at + 1} of {speech.length}
@@ -361,15 +388,7 @@ export function Reader({
                 {lecturesLabel}
               </Go>
             )}
-            <button
-              className="btn quiet"
-              onClick={() =>
-                // Browsers inside other apps often cannot print.
-                typeof window.print === 'function'
-                  ? window.print()
-                  : say('This browser cannot print. Open the page in Chrome or Safari.')
-              }
-            >
+            <button className="btn quiet" onClick={() => void printPage()}>
               Print or save as PDF
             </button>
           </div>
