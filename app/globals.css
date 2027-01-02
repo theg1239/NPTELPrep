@@ -260,6 +260,10 @@ h2 {
   appearance: none;
   -webkit-appearance: none;
 }
+/* `/#search` leads here. The page opens at its top, where the whole box is in view. */
+#search {
+  scroll-margin-top: 100vh;
+}
 input::placeholder {
   color: var(--dim);
   opacity: 1;
