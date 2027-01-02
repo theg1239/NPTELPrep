@@ -186,28 +186,41 @@ it('lets a line end before a sign of a formula too long for a phone', () => {
     pieces('$|1 - a + \\sqrt{b + c}|, \\frac{1}{2}(p, q), 100,000, \\frac{1}{2}(r, s) = xxxxxxxx$')
   ).toEqual(['∣1', '−a', '+b+c∣,', '12(p,q),', '100,000,', '12(r,s)', '=xxxxxxxx']);
   expect(pieces('$V(x_1, x_2, x_3) := x_1^2 + x_2^2 + x_3^2$')).toEqual([
-    'V(x1,x2,x3)',
-    ':=x12',
+    'V(x1,x2,x3):=',
+    'x12',
     '+x22',
     '+x32',
   ]);
   expect(
     pieces('$F = (a \\lor \\lnot b) \\land (b \\lor \\lnot c \\lor d) \\land (c \\lor d)$')
-  ).toEqual(['F', '=(a∨¬b)', '∧(b∨¬c∨d)', '∧(c∨d)']);
+  ).toEqual(['F=', '(a∨¬b)', '∧(b∨¬c∨d)', '∧(c∨d)']);
   expect(pieces('$T = D^3(1 - D + D^3)^{2} / (1 - 2D + D^2)(R^2 - a^2)$')).toEqual([
-    'T',
-    '=D3(1−D+D3)2',
+    'T=',
+    'D3(1−D+D3)2',
     '/(1−2D+D2)',
     '(R2−a2)',
   ]);
   expect(pieces('$S = \\{(-1, 2), (x + y, 3), (4, 5)\\} \\cup \\{-6, 7, -8\\}$')).toEqual([
-    'S',
-    '={(−1,2),',
+    'S=',
+    '{(−1,2),',
     '(x+y,3),',
     '(4,5)}',
     '∪{−6,',
     '7,',
     '−8}',
+  ]);
+  // At the end of a line a B without its = would read as a factor of the A before it.
+  const matrix = '\\begin{pmatrix} 8 & -7 & 2 \\\\ -1 & 5 & 0 \\\\ 9 & 6 & -3 \\end{pmatrix}';
+  expect(pieces(`$A = ${matrix}$ $B = ${matrix}$`)).toEqual([
+    'A=',
+    '(8−72−15096−3) B=',
+    '(8−72−15096−3)',
+  ]);
+  expect(pieces('$aaaaaaaa <= -bbbbbbbb + cccccccc =$')).toEqual([
+    'aaaaaaaa',
+    '&lt;=−bbbbbbbb',
+    '+cccccccc',
+    '=',
   ]);
   for (const whole of [
     '$a + b = c - d$',

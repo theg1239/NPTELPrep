@@ -233,10 +233,13 @@ const signNext =
 
 // What stands before the second bracket of (a)(b), (a)^2(b) and (a)/(b).
 const factor = /[)\]](?:\^(?:\{[^{}]*\}|\w))?(\s*\/?\s*)$/;
+// Here a sign has nothing after it, or something that belongs to it, as in <= and =^{2}.
+const unfinished = /^\s*(?:$|[=<>^_]|\\(?:no)?limits(?![A-Za-z]))/;
 
 /**
  * One formula cut before each =, + and -, after each comma, and between two brackets as in (a)(b)
- * and (a)/(b), where these stand outside all other brackets.
+ * and (a)/(b), where these stand outside all other brackets. The first = stays with its left side, or
+ * A = (1, 2) B = (3, 4) could end its line after the B and read as a product.
  */
 function terms(source: string) {
   const list: string[] = [];
@@ -261,11 +264,17 @@ function terms(source: string) {
     else if (depth === 0) {
       const comma = /^[,;]$/.test(sign);
       const cut = match.index + (comma ? 1 : 0);
+      const end = match.index + sign.length;
       if (
         comma
-          ? !/^(?:\d|\s*$)/.test(source.slice(cut))
-          : (joint.test(sign) || relation.test(sign)) && !signNext.test(source.slice(start, cut))
+          ? /^(?:\d|\s*$)/.test(source.slice(cut))
+          : !(joint.test(sign) || relation.test(sign)) || signNext.test(source.slice(start, cut))
       )
+        continue;
+      if (start === 0 && relation.test(sign) && !unfinished.test(source.slice(end))) {
+        list.push(source.slice(0, end) + '{}');
+        start = end;
+      } else
         split(cut, comma || /\\(?:q?quad|\s)\s*[+-]$/.test(source.slice(0, cut + 1)) ? '' : '{}');
     }
     if (depth < 0) return [source];
