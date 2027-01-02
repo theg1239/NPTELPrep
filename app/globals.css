@@ -2359,6 +2359,10 @@ main {
 [data-android] math {
   font-family: Formula, math;
 }
+/* In a fraction or a power Firefox takes wider letters and a prime that lies as low as a comma. */
+math {
+  font-feature-settings: 'ssty' 0;
+}
 /* Without this the fractions of two lines touch. */
 math:has(mfrac) {
   padding-block: 2px;
