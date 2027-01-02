@@ -1,7 +1,7 @@
 ---
 title: How NPTEL's best 8 of 12 assignment rule works
 description: NPTEL counts your best 8 assignments in a 12-week course and drops the lowest 4. Check what each week is worth and what happens if you miss one.
-updated: 2026-12-30
+updated: 2027-01-02
 sources:
   - title: NPTEL Recommendations for Credit Transfer (Pass Criteria)
     url: https://drive.google.com/open?id=1qW6zHLybZYfPo0T-rgnef5ZIdVXkWWtM
@@ -9,6 +9,8 @@ sources:
     url: https://nptel.ac.in/faq
   - title: NPTEL Semester Information and Timelines
     url: https://nptel.ac.in/semester
+  - title: NPTEL course announcement on Assignment 0 (2019)
+    url: https://onlinecourses-archive.nptel.ac.in/noc19_cs06/announcements
 ---
 
 In a standard 12-week NPTEL course, only your 8 highest weekly assignment scores count. Your 4 lowest scores don't go into your grade at all, whether you scored badly or skipped those weeks.
@@ -37,9 +39,13 @@ If you only submit 3 weeks out of 12, the most you can get is 300 out of 800. Th
 
 If you're already behind and want to check whether you can still make 10, read the [low assignment score guide](/guides/low-assignment-score).
 
-## Other assignment rules
+## Does the Week 0 assignment count?
 
-Most courses put up a Week 0 quiz at the start so you can check your basics. Don't count it toward your 8 graded weeks unless your course announcement says it's graded.
+Usually no. Most courses put up a Week 0 assignment at the start so you can check your basics before Week 1 opens. On a past NPTEL course announcement, Assignment 0 covered course prerequisites, didn't count toward the final assessment, and allowed more than one submission before the due date. Leave Week 0 out of your graded weeks unless your course announcement says it's graded.
+
+To see what a Week 0 assignment looks like, open [Introduction to Internet of Things Week 0 answers](/courses/106105166/week/0/answers).
+
+## Other assignment rules
 
 Weekly assignments usually stay open for 7 to 10 days, and your marks show up in SWAYAM's Progress tab after the deadline closes. On most objective quizzes you can submit more than once before the deadline, and NPTEL grades your last submission, not your highest one. See [NPTEL January 2027 dates](/guides/january-2027-dates) for when this term's 4-week, 8-week, and 12-week courses start and end.
 

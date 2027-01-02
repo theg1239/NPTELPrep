@@ -1,7 +1,7 @@
 ---
 title: Can you transfer NPTEL credits to your degree?
 description: UGC's 2021 rules let universities count up to 40% of a semester's courses through SWAYAM. Here's how to get your NPTEL course approved for credit.
-updated: 2026-12-30
+updated: 2027-01-02
 sources:
   - title: UGC (Credit Framework for Online Learning Courses through SWAYAM) Regulations, 2021 (Gazette PDF)
     url: https://archive.nptel.ac.in/content/college_assets/spoc_refdocs/UGC-Notification.pdf
@@ -17,9 +17,11 @@ sources:
 
 Yes, NPTEL courses can count toward your degree. Under UGC's 2021 SWAYAM Regulations, universities can let you take up to 40% of a semester's courses through SWAYAM. NPTEL can't award credits itself, so your college has to approve the exact course before you pay for the exam.
 
-## What UGC allows and what NPTEL recommends
+## What UGC allows
 
 UGC notified its Credit Framework for Online Learning Courses through SWAYAM Regulations, 2021 in the Gazette of India on 25 March 2021. It defines one credit as study effort equal to 15 hours of classroom teaching. Each university's Academic Council, or an authorised Dean or Board of Studies acting on the Head of Department's recommendation, decides which SWAYAM courses fit its syllabus each term.
+
+## NPTEL credits for 4, 8 and 12 week courses
 
 Once you pass the paid proctored exam, your university adds the marks or converted grade to your marks sheet. NPTEL's credit recommendation on [nptel.ac.in/faq](https://nptel.ac.in/faq) goes by course length:
 

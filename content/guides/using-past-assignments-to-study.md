@@ -1,12 +1,14 @@
 ---
 title: Using past NPTEL assignments to study
 description: Copying old NPTEL answers won't help you in the exam hall, where 75% of your score is decided. Use archived weeks as closed-book practice instead.
-updated: 2026-12-30
+updated: 2027-01-02
 sources:
   - title: NPTEL FAQ
     url: https://nptel.ac.in/faq
   - title: NPTEL Recommendations for Credit Transfer (Assignments and Exams)
     url: https://drive.google.com/open?id=1qW6zHLybZYfPo0T-rgnef5ZIdVXkWWtM
+  - title: NPTEL course announcement on weekly solutions (2019)
+    url: https://onlinecourses-archive.nptel.ac.in/noc19_cs06/announcements
 ---
 
 Treat past NPTEL assignments as closed-book self-tests after you finish a week's lectures, not as answer keys for live deadlines. Instructors write fresh assignments and exams with little direct repeat, so copying old answers won't carry you through the proctored exam, where 75% of your score is decided.
@@ -19,9 +21,13 @@ The proctored exam is also in person, with no notes, phones, or search engines. 
 
 ## Why past weeks are still worth doing
 
-NPTEL doesn't release final exam papers or official exam solutions. That makes archived weekly assignments from earlier runs the closest public sample of how an instructor writes questions, how much math they expect, and which topics they keep coming back to.
+NPTEL normally doesn't release [previous year question papers](/guides/previous-year-question-papers) or exam solutions. That makes archived weekly assignments from earlier runs the closest public sample of how an instructor writes questions, how much math they expect, and which topics they keep coming back to.
 
 You can use [All courses](/courses) here to practise past weeks as quizzes or Flashcards once you've gone through your current lectures.
+
+## Where NPTEL posts weekly solutions
+
+In a live course on SWAYAM, look in the Course Outline section and the announcements tab. On a past NPTEL course, the course team announced a "Detailed Solution" for each week inside the Course Outline section and sent follow-up doubts to the forum. Not every course posts them the same way, so watch your own course's announcements.
 
 ## How to work through a past week
 

@@ -1,12 +1,14 @@
 ---
 title: NPTEL exam fees, waivers, refunds and form rules
 description: NPTEL exams cost Rs. 1,000, or Rs. 500 and Rs. 250 with SC/ST or PwD waivers. Know which form fields lock, how refunds work, and the fee outside India.
-updated: 2026-12-31
+updated: 2027-01-02
 sources:
   - title: NPTEL FAQ
     url: https://nptel.ac.in/faq
   - title: NPTEL Semester Information and Timelines
     url: https://nptel.ac.in/semester
+  - title: NPTEL SPOC Timelines and Guidelines, Jan-Apr 2027
+    url: https://nptel.ac.in/semester/spoc-timeline
   - title: NPTEL July-Dec 2026 Timelines and Guidelines
     url: https://docs.google.com/document/d/e/2PACX-1vTtsEKVs2VU0dFbQMVE9AYxz-7ZZyUhMz66YvTJwE8vt6En92GMceCJidbjGzOmoT9QsyRkrHQKS6Rj/pub
   - title: NPTEL AICTE FDP
@@ -41,13 +43,13 @@ Watch out for these before you pay:
 - Empty your course cart before editing your category or role. Six fields lock once a course is in your cart: SC/ST status, SC/ST proof, PwD status, above-40% disability, disability proof, and role. Remove unpaid courses first, or cancel before the deadline if you've paid.
 - Fix typos before the data-change deadline. After that, edits to your name, date of birth, photo, signature, or category proofs cost Rs. 200 each before hall tickets come out. Once your PDF is out, you can't edit it.
 
-## Exam slots, changes and refunds
+## Can you change your exam date or centre, or cancel?
 
-You can write up to 2 exams in one day, one in the morning from 9:00 AM to 12:00 PM and one in the afternoon from 2:00 PM to 5:00 PM. Registering with one email ID lets NPTEL schedule them in non-clashing slots. Recent semesters run across 8 exam days, though the exact count varies by term. The day for each course is in [this semester's list](/semester). For the exam form's deadlines, see [NPTEL January 2027 dates](/guides/january-2027-dates).
+No, you can't change your exam date, session, or allotted centre. NPTEL allots your date and session based on seats in your city, and if you miss the exam you can't write it on another day in the same semester. NPTEL itself can move an exam date or session, or allot a city outside your three choices, according to its July-Dec 2026 Timelines and Guidelines sheet.
 
-Once the registration form closes, you can't change your exam date, slot, or allotted centre.
+You can cancel your registration and get a refund, but only before the registration closing date. Valid refunds come back in 2 to 3 weeks. To take another course's exam instead while the form is open, cancel the first registration, take the refund, and register again. After the closing date, you won't get your money back even if you don't show up, and NPTEL doesn't accept bank chargebacks.
 
-If you need to drop out after paying, cancel before the cancellation deadline in your semester's Timelines and Guidelines sheet. Valid refunds come back in 2 to 3 weeks. After that deadline, you won't get your money back even if you don't show up, and NPTEL doesn't accept bank chargebacks.
+You can write up to 2 exams in one day, one in the morning from 9:00 AM to 12:00 PM and one in the afternoon from 2:00 PM to 5:00 PM. Registering with one email ID lets NPTEL schedule them in non-clashing slots. Recent semesters run across 8 exam days, though the exact count varies by term. The day for each course is in [this semester's exam dates list](/semester/exam-dates). For the exam form's deadlines, see [NPTEL January 2027 dates](/guides/january-2027-dates).
 
 ## Writing the exam outside India
 

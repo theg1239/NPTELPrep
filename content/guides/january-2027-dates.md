@@ -1,7 +1,7 @@
 ---
 title: 'NPTEL January 2027: enrolment, exam form and exam dates'
 description: NPTEL January 2027 courses start on 18 January or 15 February, with exams in March and April. Check your enrolment and exam form deadlines.
-updated: 2026-12-31
+updated: 2027-01-02
 sources:
   - title: NPTEL SPOC Timelines and Guidelines, Jan-Apr 2027
     url: https://nptel.ac.in/semester/spoc-timeline
@@ -27,6 +27,8 @@ NPTEL's January 2027 courses start on 18 January or 15 February 2027. Enrolment 
 | 4 weeks, February | 15 February 2027 | 12 March 2027    |
 | 8 weeks, February | 15 February 2027 | 9 April 2027     |
 
+Browse this term's [4-week courses](/semester/4-week-courses), [8-week courses](/semester/8-week-courses), and [12-week courses](/semester/12-week-courses).
+
 ## Enrolment and exam form
 
 | Batch          | Enrol by          | Exam form closes       |
@@ -43,7 +45,7 @@ NPTEL's two January 2027 pages don't match on the exam form window. The [SPOC ti
 | January 4-week and 8-week  | 20, 21 March                 | 19 March            |
 | 12-week and February start | 16, 17, 18, 23, 24, 25 April | 19, 26 April        |
 
-Each course has its own exam day, shown in [this semester's course list](/semester). The days come from NPTEL's list on [nptel.ac.in/semester](https://nptel.ac.in/semester). NPTEL calls that list tentative, so check your course's date again before you pay and compare it with your college exam calendar.
+Each course has its own exam day. See all 1,017 courses grouped by exam day on [the January 2027 exam dates list](/semester/exam-dates), or browse by subject in [this semester's course list](/semester). The days come from NPTEL's list on [nptel.ac.in/semester](https://nptel.ac.in/semester). NPTEL calls that list tentative, so check your course's date again before you pay and compare it with your college exam calendar.
 
 Every exam day has two sessions, 9 AM to 12 noon and 2 PM to 5 PM. You can't pick your session or an extra exam day. NPTEL allots your exam date and session based on seats left in your city.
 
@@ -59,6 +61,6 @@ If you change your mind after paying, cancel before the exam form closes to get 
 
 ## Hall tickets and results
 
-NPTEL hasn't given a hall ticket release date or a result date for January 2027 yet. Once your exam gets closer, watch [nptel.ac.in/semester](https://nptel.ac.in/semester) and check your inbox, spam, and Promotions folders, since downloading your hall ticket is up to you.
+NPTEL hasn't given a hall ticket release date or a result date for January 2027 yet. Read [NPTEL hall ticket rules](/guides/hall-ticket) for how downloads, photo ID, and two-exam days work, and watch [nptel.ac.in/semester](https://nptel.ac.in/semester) once your exam gets closer.
 
 Read [proctored exam pattern and hall rules](/guides/proctored-exam-pattern) for what to carry to the centre, and [checking results and downloading your certificate](/guides/results-and-certificates) for how long results usually take. If you're still picking courses for this term, try past weekly questions in [All courses](/courses).

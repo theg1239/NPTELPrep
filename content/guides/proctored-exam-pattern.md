@@ -1,7 +1,7 @@
 ---
 title: NPTEL proctored exam pattern and hall rules
 description: Standard NPTEL exams are 3-hour in-person tests at an allotted centre. Know the computer and paper formats, what to bring, and the browser rules.
-updated: 2026-12-30
+updated: 2027-01-02
 sources:
   - title: NPTEL Examination Code of Conduct and Instructions
     url: https://nptel.ac.in/exam
@@ -13,17 +13,17 @@ sources:
 
 Every standard NPTEL exam is a 3-hour in-person proctored test at an allotted centre, held from 9:00 AM to 12:00 PM or 2:00 PM to 5:00 PM. You can't take it from home, and you have to stay in your seat for at least the first 90 minutes.
 
+## Is the exam all multiple choice?
+
+No. NPTEL's FAQ says questions can be multiple choice, fill-in-the-blank, short answer, or essay type, and your instructor decides whether the exam is taken on a computer or on paper. Each instructor also sets the question count, marks per question, and section layout. All questions are mandatory, with no optional sections.
+
+NPTEL doesn't publish one marking scheme for every course, and normally doesn't release [previous year question papers](/guides/previous-year-question-papers) or answer keys either. Read the instructions on screen before you start. If a question looks wrong during the exam, give your best answer and post about it on the course forum once you're out.
+
 ## Computer-based vs pen-and-paper
 
-Your instructor decides whether the paper is computer-based or written on paper.
-
-Most courses use a computer-based test where you read questions and type or pick your answers on screen. Papers can mix multiple choice, fill-in-the-blank, short answer, and essay questions.
+Most courses use a computer-based test where you read questions and type or pick your answers on screen.
 
 In a pen-and-paper exam, you still read the questions on a computer screen at the centre, then write your answers on sheets the invigilator hands out, tie them up, and submit them.
-
-Each instructor sets the question count, marks per question, and section layout. All questions are mandatory, with no optional sections.
-
-NPTEL never releases past final papers or answer keys. It also doesn't publish one marking scheme for every course, so read the instructions on screen before you start. If a question looks wrong during the exam, give your best answer and post about it on the course forum once you're out.
 
 ## What to carry and what stays outside
 
@@ -32,7 +32,7 @@ Bring only two things into the exam hall:
 - A clean printed hall ticket with nothing written on it, which you return to the invigilator.
 - An original government photo ID showing your name, date of birth, photo, and signature. Centres turn you away without an original ID that matches your details.
 
-Leave everything else outside, even if switched off: physical calculators, log tables, phones, wristwatches, electronic diaries, other electronic gadgets, blank paper, clipboards, snacks, and water. The test screen has a built-in on-screen calculator, and invigilators give you rough sheets that you return before leaving.
+Leave everything else outside, even if switched off: physical calculators, log tables, phones, wristwatches, electronic diaries, other electronic gadgets, blank paper, clipboards, snacks, and water. The test screen has a built-in on-screen calculator, and invigilators give you rough sheets that you return before leaving. For hall ticket downloads, two-exam days, and fixing typos, see [NPTEL hall ticket rules](/guides/hall-ticket).
 
 ## Logging in and browser rules
 
