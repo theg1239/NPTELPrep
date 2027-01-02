@@ -268,6 +268,19 @@ it('keeps the indentation and line breaks of a program', () => {
   );
 });
 
+it('ends a program at a sentence', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  expect(
+    html('void f(int i) {\n    x = i;\n}\nConsider the following function calls:\nf(0);\nf(1);')
+  ).toBe(
+    '<pre translate="no">void f(int i) {\n    x = i;\n}</pre><br/>' +
+      'Consider the following function calls:<br/><pre translate="no">f(0);\nf(1);</pre>'
+  );
+  expect(html('int x = 1;\nRead the next number.\nint y = 2;\nx = y;')).toContain(
+    'int x = 1;\nRead the next number.\nint y = 2;'
+  );
+});
+
 it('keeps a template line and a line to fill in inside the program', () => {
   const program =
     'using namespace std;\n\ntemplate<class T>\nT twice(T x) {\n    return x + x;\n}\n\n' +

@@ -109,6 +109,9 @@ function sqlEnd(lines: string[], from: number) {
   return end > from + 1 ? end : from;
 }
 
+/** One odd line may stand inside a program, but not a sentence such as "Consider these calls:". */
+const sentence = /^[A-Z][a-z]* (?=(?:\S+ ){3}).*[a-z][.:?]\s*$/;
+
 function codeEnd(lines: string[], from: number) {
   const line = (i: number) => (lines[i] ?? '').replace(/^\d+(?:: ?|[.)] +| (?=\w+ *=))/, '');
   const sure = (i: number) =>
@@ -140,7 +143,8 @@ function codeEnd(lines: string[], from: number) {
       count++;
       depth += line(i).split('{').length - line(i).split('}').length;
       end = i + 1;
-    } else if (line(i).trim() ? i > end || !inside(i + 1) : !resumes(i)) break;
+    } else if (line(i).trim() ? i > end || sentence.test(line(i)) || !inside(i + 1) : !resumes(i))
+      break;
   }
   return known && count > 1 ? end : from;
 }
