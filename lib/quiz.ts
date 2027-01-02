@@ -64,6 +64,7 @@ function word(text: string) {
     .replace(/([iy])s(?=e|ing|ation)/g, '$1z')
     .replace(/([bt])re\b/g, '$1er')
     .replace(/([a-z])[ -](?=[a-z])/g, '$1')
+    .replace(/(\d) (?=[a-z])/g, '$1')
     .replace(/(ss|x|sh|[nrt]ch)es$/, '$1')
     .replace(/([a-z]{3})s$/, '$1')
     .replace(/([a-z]{2})ie$/, '$1y');
@@ -328,7 +329,7 @@ function unitForms(unit: string) {
   if (power?.[1] && power[2])
     for (let at = 1; at < power[1].length; at++)
       forms.push(power[1].slice(0, at) + '/' + power[1].slice(at) + power[2].replace('1', ''));
-  if (unit === 'c') forms.push('°c');
+  if (unit === 'c' || unit === '°') forms.push('°c');
   if (/^[a-z]{4,}s$/.test(unit)) forms.push(unit.slice(0, -1));
   else if (/^[a-z]{3,}$/.test(unit)) forms.push(unit + 's');
   return forms;
@@ -344,12 +345,16 @@ const natural: Record<string, string> = {
   hz: 'frequency',
 };
 
+/** Asks by how much something warms or cools, which is as many °C as K. */
+const warming =
+  /\b(?:find|calculate|determine|compute|estimate|what (?:is|will be))\b[ :]*(?:[\w-]+ ){0,3}(?:temperature (?:rise|increase|change|drop|difference)|(?:rise|increase|change|drop|difference) in (?:[\w-]+ ){0,2}temperatures?)\b/;
+
 /** True when the last sentence asks for this quantity and nothing names a unit for the answer. */
 function finds(quantity: string, question: string) {
   // One expression for the last sentence takes a quarter of a second on a long question.
   const last = question.split(/\?|\.(?!\d)/).findLast(part => /[a-z]/i.test(part)) ?? '';
   const next =
-    'in|of|on|at|to|for|by|as|if|when|with|across|through|between|that|which|drawn|acting';
+    'in|of|on|at|to|for|by|as|if|when|with|across|through|between|that|which|drawn|acting|value';
   return (
     new RegExp(
       `\\b(?:find|calculate|determine|compute|estimate|what (?:is|will be))\\b[ :]*(?:[\\w'’-]+ ){0,4}?` +
@@ -397,6 +402,7 @@ function allows(question: string, unit: string) {
   // Beside loads in kN, a force in N is a slip.
   if (quantity && finds(quantity, text) && !new RegExp(`[kmgμnp]${unit}(?![a-zμω])`).test(text))
     return true;
+  if (/^(?:°c?|c|k)$/.test(unit) && warming.test(text)) return true;
   return unitForms(unit).some(form => {
     const name = Array.from(form, c => c.replace(/[\\^$.*+?()[\]{}|/]/, '\\$&')).join('[ .·*-]?');
     return (

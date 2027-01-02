@@ -500,6 +500,7 @@ describe('typed answers a teacher would take', () => {
     each('The volume (in litres) is', N(8), ['8 L', '8 ltr', '8 ltrs'], ['8 mL']);
     each('The mass in grams is', N(8), ['8 g', '8 gm', '8 gms'], ['8 kg']);
     each('Find the life in years.', N(8), ['8 yrs', '8 year'], ['8 days']);
+    each('AX will become', X('0032H'), ['0032 h', '0032H'], ['0032', '32H']);
     each('The temperature is $60^oC$. Find the other in $^oC$.', N(8), ['8 ºC', '8 oC'], ['8 K']);
     each('The spacing in Å is', N(8), ['8 Å', '8 angstroms'], ['8 nm']);
   });
@@ -511,6 +512,9 @@ describe('typed answers a teacher would take', () => {
   it('takes the usual unit when the question names none', () => {
     each('What is the Brewster angle?', R(56.3, 56.4), ['56.3°', '56.3 deg'], ['56.3 rad']);
     each('Find the voltage across the resistor.', N(12), ['12 V', '12 volts'], ['12 kV', '12 A']);
+    each('Find the coil current value at 2.5 ms.', N(3), ['3 A'], ['3 V']);
+    each('Estimate the rise in temperature of it.', N(40), ['40 °C', '40 K'], ['40 V']);
+    each('Find the temperature in °C.', N(40), ['40 degrees'], ['40 K']);
     each('Loads of 20 kN act on it. Find the force.', N(30), ['30 kN'], ['30 N']);
     each('What is the current asset price?', N(30), ['30'], ['30 A']);
     each('Find the voltage gain.', N(30), ['30'], ['30 V']);
