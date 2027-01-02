@@ -359,6 +359,8 @@ it('keeps a minus on the same line as what it belongs to', () => {
   expect(html('p->next')).toBe('p<span class="m">-&gt;</span>next');
   expect(html('leads to ------.')).toBe('leads to <span class="m">------</span>.');
   expect(html('- a -- b')).toBe('- a -- b');
+  expect(html('6-7 years')).toBe('<span class="m">6-7</span> years');
+  expect(html('12-03-2021, 1.5-2.5, 100-200')).toBe('12-03-2021, 1.5-2.5, 100-200');
   // A copied command has to run.
   expect(html('tar -xzf a.tar').replace(/<[^>]+>/g, '')).toBe('tar -xzf a.tar');
   expect(html('A-1, k-means, a - b, -5')).toBe('A-1, k-means, a - b, -5');
