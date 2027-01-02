@@ -158,7 +158,8 @@ small {
   outline-offset: 2px;
 }
 h1:focus,
-h2:focus {
+h2:focus,
+[data-unringed]:focus-visible {
   outline: 0;
 }
 .sr {

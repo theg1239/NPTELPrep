@@ -26,6 +26,18 @@ export function Segments<T extends string>({
     </div>
   );
 }
+/** Chrome rings what gets the focus after typing, also when it is asked not to. */
+export function focusWithoutRing(el: {
+  focus(options: FocusOptions): void;
+  matches(selector: string): boolean;
+  toggleAttribute(name: string, on: boolean): void;
+  addEventListener(type: 'blur', heard: () => void, options: { once: true }): void;
+}) {
+  el.focus({ preventScroll: true, focusVisible: false });
+  if (!el.matches(':focus-visible')) return;
+  el.toggleAttribute('data-unringed', true);
+  el.addEventListener('blur', () => el.toggleAttribute('data-unringed', false), { once: true });
+}
 /** The keyboard of a phone stays over what a search found until the box is left. */
 export function closeKeyboard(
   event: {
