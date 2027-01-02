@@ -501,6 +501,14 @@ const parts = new Map([
   ['iii', '3'],
   ['iv', '4'],
 ]);
+/** One key for the names students read as the same, as in "Solid Mechanics" and "Mechanics of Solids". */
+export function nameKey(name: string) {
+  return contentKey(
+    stemText(words(clean(name)))
+      .split(' ')
+      .map(word => parts.get(word) ?? word)
+  );
+}
 type SearchText = {
   name: string;
   core: string;

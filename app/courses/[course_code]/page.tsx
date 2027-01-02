@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { MoreCourses } from '@/components/more-courses';
 import { coursePath } from '@/lib/catalog';
-import { getCourse, getSemester } from '@/lib/course-store';
+import { getCourse, getNamesakes, getSemester } from '@/lib/course-store';
 import { weekIndex } from '@/lib/actions/review';
 import { packWeeks } from '@/lib/progress';
 import { currentRun } from '@/lib/semester';
@@ -12,7 +12,8 @@ import { courseNode, coursePage, courseTrail, graph } from '@/lib/seo';
 import { Practice } from './practice-grid';
 export async function generateMetadata({ params }: CourseParams) {
   const course = await getCourse((await params).course_code);
-  return coursePage(course, currentRun(await getSemester(), course.code));
+  const [semester, { apart }] = await Promise.all([getSemester(), getNamesakes(course)]);
+  return coursePage(course, currentRun(semester, course.code), apart);
 }
 export default async function Course({ params }: CourseParams) {
   const course = await getCourse((await params).course_code);

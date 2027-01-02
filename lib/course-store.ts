@@ -2,8 +2,9 @@ import { env } from 'cloudflare:workers';
 import { readR2 } from '@/worker/r2';
 import { lifetime } from '@/worker/lifetime';
 import { notFound, redirect } from 'next/navigation';
-import { coursePath } from './catalog';
+import { coursePath, parseIndex, weekRow, type Listing } from './catalog';
 import { CATALOG_KEY, courseKey, formerKey, SEMESTER_KEY, UPDATED_KEY } from './course-data';
+import { apart, namesakes, sharedNames } from './namesakes';
 import { lostWeek, practiceWeek } from './quiz';
 import {
   isCourseCode,
@@ -14,6 +15,8 @@ import {
   parseUpdated,
 } from './validate';
 export { isCourseCode };
+
+declare const __WORKER_BUILD_ID__: string;
 
 function readDocument(key: string) {
   return readR2(async () => {
@@ -53,6 +56,34 @@ export function getSemester() {
   const semester = scope?.semester ?? readOptional(SEMESTER_KEY, parseSemester);
   if (scope) scope.semester = semester;
   return semester;
+}
+
+/** Reading the whole catalogue would slow every page, so each place keeps this part for an hour. */
+async function readSharedNames() {
+  const cache = await caches.open('names-' + __WORKER_BUILD_ID__),
+    key = 'https://nptelprep.in/shared-names.json',
+    kept = await cache.match(key);
+  if (kept) return parseIndex(await kept.json());
+  const shared = sharedNames((await getCatalog()).courses);
+  const copy = Response.json(shared.map(weekRow), {
+    headers: { 'cache-control': 'public, max-age=3600' },
+  });
+  lifetime.getStore()?.waitUntil(cache.put(key, copy));
+  return shared;
+}
+
+/** The other courses of the same name, and what tells this one from them. */
+export async function getNamesakes(course: Listing) {
+  const scope = lifetime.getStore();
+  const shared = scope?.sharedNames ?? readSharedNames();
+  if (scope) scope.sharedNames = shared;
+  try {
+    const others = namesakes(course, await shared);
+    return { others, apart: others.length ? apart(course, others) : null };
+  } catch (error) {
+    console.error('Courses of the same name unavailable', error);
+    return { others: [], apart: null };
+  }
 }
 
 export function getUpdated() {

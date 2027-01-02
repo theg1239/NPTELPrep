@@ -11,16 +11,20 @@ import { Sheet, value, Toast } from './sheet';
 export function Back({
   code,
   name,
+  apart,
   href = '/courses/' + code,
 }: {
   code: string;
   name: string;
+  /** What tells the course from others of its name. */
+  apart?: string | undefined;
   href?: string | undefined;
 }) {
   return (
     <Go soon className="back" href={href}>
       <Mark name="back" />
       <span>{name}</span>
+      {apart && <span className="apart">({apart})</span>}
     </Go>
   );
 }

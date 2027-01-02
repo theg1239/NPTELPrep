@@ -1,10 +1,11 @@
 import { Data } from '@/components/data';
 import { Mark } from '@/components/icon';
+import { Listings } from '@/components/listings';
 import { Note, Report, Solution } from '@/components/question';
 import { Reader } from '@/components/reader';
 import { Foot } from '@/components/shell';
 import { clean } from '@/lib/catalog';
-import { getWeek } from '@/lib/course-store';
+import { getNamesakes, getWeek } from '@/lib/course-store';
 import { overPage } from '@/lib/print';
 import { presentQuestion, spoken } from '@/lib/question-view';
 import { answersPage, answersPath, courseTrail, graph, answersNode } from '@/lib/seo';
@@ -15,10 +16,12 @@ async function read({ params }: Props) {
 }
 export async function generateMetadata(props: Props) {
   const { course, week, questions } = await read(props);
-  return answersPage(course, week, questions);
+  return answersPage(course, week, questions, (await getNamesakes(course)).apart);
 }
 export default async function Answers(props: Props) {
   const { course, week, questions } = await read(props);
+  const { apart, others } = await getNamesakes(course),
+    sameWeek = others.filter(c => c.weeks?.includes(week));
   const printed = new Set<string>();
   const views = questions.map((q, i) => ({
     long: overPage(q, printed),
@@ -41,10 +44,19 @@ export default async function Answers(props: Props) {
         key={course.code + '-' + week}
         code={course.code}
         name={clean(course.name)}
+        apart={apart?.who || apart?.again}
         weeks={course.weeks}
         week={week}
         speech={questions.map(spoken)}
         lecturesLabel={lecturesLabel}
+        after={
+          sameWeek.length > 0 && (
+            <section>
+              <h2>Not your course?</h2>
+              <Listings courses={sameWeek} plain week={week} answers />
+            </section>
+          )
+        }
       >
         <ol className="wrongs">
           {views.map(item => (

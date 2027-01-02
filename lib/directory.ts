@@ -215,17 +215,19 @@ function titleWords(name: string) {
   );
 }
 
-export function relatedCourses(course: Listing, courses: Listing[]) {
-  const subject = subjectOf(course.code);
-  if (!subject) return [];
-  const words = titleWords(course.name);
-  return courses
-    .filter(c => c.code !== course.code && subjectOf(c.code) === subject)
+/** All the courses of the same name, whatever their subject, and then the closest of the subject. */
+export function relatedCourses(course: Listing, courses: Listing[], namesakes: Listing[]) {
+  const subject = subjectOf(course.code),
+    words = titleWords(course.name),
+    taken = new Set([course.code, ...namesakes.map(c => c.code)]);
+  const close = courses
+    .filter(c => subject && !taken.has(c.code) && subjectOf(c.code) === subject)
     .map(c => ({ c, shared: [...titleWords(c.name)].filter(word => words.has(word)).length }))
     .sort(
       (a, b) =>
         b.shared - a.shared || b.c.popularity - a.c.popularity || a.c.code.localeCompare(b.c.code)
     )
-    .slice(0, 3)
+    .slice(0, Math.max(0, 3 - namesakes.length))
     .map(row => row.c);
+  return [...namesakes.toSorted(byQuestionsAndPopularity), ...close];
 }

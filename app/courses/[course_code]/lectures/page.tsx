@@ -4,12 +4,13 @@ import { ExamLinks } from '@/components/run-line';
 import { CoursePage, type CourseParams, type Query } from '@/components/site';
 import { clean } from '@/lib/catalog';
 import { courseNode, courseTrail, graph, lecturesPage } from '@/lib/seo';
-import { getCourse, getSemester } from '@/lib/course-store';
+import { getCourse, getNamesakes, getSemester } from '@/lib/course-store';
 import { currentRun } from '@/lib/semester';
 import { Lectures } from './lectures';
 export async function generateMetadata({ params }: CourseParams) {
   const course = await getCourse((await params).course_code);
-  return lecturesPage(course, currentRun(await getSemester(), course.code));
+  const [semester, { apart }] = await Promise.all([getSemester(), getNamesakes(course)]);
+  return lecturesPage(course, currentRun(semester, course.code), apart);
 }
 export default async function Page({
   params,

@@ -6,7 +6,7 @@ import { Page } from './shell';
 import { clean, people } from '@/lib/catalog';
 import type { CourseDocument } from '@/lib/course-data';
 import { subjectOf, subjectPath, subjects } from '@/lib/subjects';
-import { getCourse } from '@/lib/course-store';
+import { getCourse, getNamesakes } from '@/lib/course-store';
 import { toolPage, type ToolSection } from '@/lib/seo';
 export { Page, github } from './shell';
 const tabs = [
@@ -30,7 +30,7 @@ export function courseMetadata(section: ToolSection) {
   return async ({ params }: CourseParams) =>
     toolPage(await getCourse((await params).course_code), section);
 }
-export function CoursePage({
+export async function CoursePage({
   course,
   section,
   children,
@@ -39,6 +39,8 @@ export function CoursePage({
   section: Section;
   children: ReactNode;
 }) {
+  const { apart } = await getNamesakes(course),
+    credit = [people(course), apart?.again.replace(' ', '\u00a0')].filter(Boolean).join(' · ');
   const path = '/courses/' + course.code,
     subject = subjectOf(course.code),
     bookOnly = course.materials.length > 0 && course.materials.every(m => m.type === 'book');
@@ -74,7 +76,7 @@ export function CoursePage({
                 {section === 'lectures' && bookOnly ? 'course book' : parts[section]}
               </span>
             </h1>
-            {people(course) && <p>{people(course)}</p>}
+            {credit && <p>{credit}</p>}
             <RunLine code={course.code} />
           </div>
         </div>
