@@ -18,6 +18,13 @@ it('escapes course HTML, preserves literal dollars, line breaks and bad formulas
     renderToStaticMarkup(<div>{courseText('$\\href{javascript:foo}{evil}$')}</div>)
   ).not.toContain('href="');
 });
+it('draws a formula between double dollars, and two that touch as two', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  const count = (text: string) => html(text).split('<math').length - 1;
+  expect(html('by:\n$$I = I_0$$\nwhere')).not.toContain('$');
+  expect(count('by:\n$$I = I_0$$\nwhere')).toBe(1);
+  expect(count('$a$$b$$c$ and $d$')).toBe(4);
+});
 it('draws subscripts and superscripts, and leaves other tags as written', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('x<sub>1</sub> is $y$')).toContain('x<sub>1</sub> is <span');

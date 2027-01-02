@@ -261,7 +261,7 @@ function terms(source: string) {
 // phone still has no room for is drawn in pieces, which a line may end between. Otherwise the end
 // is out of sight, and that is often all that tells two options apart.
 function separated(text: string) {
-  return text.replace(formula, (whole: string, source: string | undefined) => {
+  return text.replace(formula, (whole: string, _, source: string | undefined) => {
     if (!source) return whole;
     const list = equations(source);
     if (list.length < 2 && terms(source).length < 2) return whole;
@@ -308,7 +308,7 @@ function inline(written: string, plain = styled) {
     box = undefined;
   };
   for (const match of text.matchAll(formula)) {
-    const source = match[1];
+    const source = match[2];
     let end = match.index + match[0].length;
     let before = '';
     let after = '';
@@ -343,7 +343,7 @@ function inline(written: string, plain = styled) {
 
 /** About how many characters a cell shows. The source of a formula is several times as long. */
 function shown(cell: string) {
-  return untagged(cell).replace(formula, (_, source: string | undefined) =>
+  return untagged(cell).replace(formula, (_, __, source: string | undefined) =>
     source ? source.replace(/\\[A-Za-z]+/g, '-').replace(/[{}_^\s]/g, '') : '$'
   ).length;
 }
@@ -448,7 +448,7 @@ export function presentQuestion(
 
 function words(text: string) {
   return raisedText(
-    text.replace(formula, (whole: string, source: string | undefined, at: number) => {
+    text.replace(formula, (whole: string, _, source: string | undefined, at: number) => {
       if (!source) return '$';
       try {
         // Without a space the m$^{-3}$ of a density is read as msuperscript.

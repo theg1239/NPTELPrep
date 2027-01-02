@@ -1,4 +1,5 @@
-export const formula = /\\\$|\$((?:\\.|[^$\\])+)\$/g;
+/** $x$, or $$x$$ for one on a line of its own. */
+export const formula = /\\\$|(\$\$?)((?:\\.|[^$\\])+)\1/g;
 
 export type Block =
   | { type: 'line'; text: string }
