@@ -10,6 +10,7 @@ import { inOrder, tidy } from './tidy-question';
 
 export type QuestionView = Question & {
   version?: string;
+  was?: readonly string[];
   content: ReactNode;
   choices: ReactNode[];
   /** The typed answer. Choices show their own right options. */
@@ -421,13 +422,17 @@ function image(figure: Figure, eager = false, priority = false, again = false) {
 }
 
 export function presentQuestion(
-  input: Question & { version?: string },
+  input: Question & Pick<QuestionView, 'version' | 'was'>,
   eager = false,
   /** The pictures of the questions before this one. Paper shows them small the next time. */
   printed = new Set<string>()
 ): QuestionView {
-  const { version } = input;
-  const question = { ...inOrder(tidy(input)), ...(version !== undefined && { version }) };
+  const { version, was } = input;
+  const question = {
+    ...inOrder(tidy(input)),
+    ...(version !== undefined && { version }),
+    ...(was && { was }),
+  };
   const prompt = courseText(question.text);
   const remark = question.note ? courseText(question.note) : null;
   const noteWords = question.note ? words(question.note) : '';

@@ -1,4 +1,4 @@
-import { sameQuestion, type Current } from './question-version';
+import { formerly, placesNow, sameQuestion, type Current } from './question-version';
 import { grade, questionId, toggleOption, type QuizQuestion } from './quiz';
 
 export type ResponseValue = { selectedOptions: number[]; text: string };
@@ -76,7 +76,11 @@ export function answered<E extends Entry>(q: QuizQuestion, entry: E): E {
 }
 /** A saved answer to the question as it is now. Nothing when it no longer fits. */
 export function answerNow<E extends Entry>(q: QuizQuestion, saved: E): E | undefined {
-  if (!changed(q, saved) && validResponse(q, saved)) return answered(q, saved);
+  const places = saved.version === undefined ? '' : placesNow(saved.version, q);
+  if (places === undefined) return;
+  const moved = saved.selectedOptions.map(i => parseInt(places.charAt(i), 36));
+  const entry = places ? { ...saved, selectedOptions: moved } : saved;
+  return validResponse(q, entry) ? answered(q, entry) : undefined;
 }
 type Saved = Record<string, { version?: string }>;
 /**
@@ -141,7 +145,7 @@ export function renewAnswers<E extends Entry>(
   for (const q of questions) {
     const id = slot(saved, q),
       entry = id === undefined ? undefined : saved[id];
-    if (!id || !entry || entry.version === q.version) continue;
+    if (!id || !entry || entry.version === q.version || formerly(entry.version, q)) continue;
     const same = now(q, entry);
     if (!same) continue;
     saved[id] = same;

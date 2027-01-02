@@ -3,6 +3,7 @@ import type {
   CourseDocument,
   CourseSummary,
   Figure,
+  Former,
   Material,
   Question,
   Run,
@@ -272,4 +273,24 @@ export function parseUpdated(value: unknown): Updated | null {
       updated[code] = { page, lectures, weeks: Object.fromEntries(weeks) };
   }
   return updated;
+}
+
+function formerVersions(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.every(was => typeof was === 'string' && /^[a-z0-9]{8}[a-z0-9-]*$/.test(was))
+  );
+}
+
+export function parseFormer(value: unknown): Former | null {
+  if (!record(value)) return null;
+  const former: Former = {};
+  for (const [week, versions] of Object.entries(value))
+    if (/^\d+$/.test(week) && record(versions))
+      former[week] = Object.fromEntries(
+        Object.entries(versions).filter((entry): entry is [string, string[]] =>
+          formerVersions(entry[1])
+        )
+      );
+  return former;
 }

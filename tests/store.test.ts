@@ -11,10 +11,34 @@ beforeEach(() => {
 it('reads the contract keys including a materials-only course', async () => {
   get
     .mockResolvedValueOnce({ json: async () => catalog })
-    .mockResolvedValueOnce({ json: async () => courses[1] });
+    .mockResolvedValueOnce({ json: async () => courses[1] })
+    .mockResolvedValueOnce(null);
   expect(await getCatalog()).toEqual(catalog);
   expect(await getCourse(courses[1].code)).toEqual(courses[1]);
-  expect(get.mock.calls).toEqual([['catalog.json'], ['courses/106106127.json']]);
+  expect(get.mock.calls).toEqual([
+    ['catalog.json'],
+    ['courses/106106127.json'],
+    ['former/106106127.json'],
+  ]);
+});
+it('tells each question which ones it was before, and goes on without that record', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const serve = (former: object | null) =>
+    get.mockImplementation(async (key: string) =>
+      key.startsWith('former/') ? former : { json: async () => courses[0] }
+    );
+  serve(null);
+  const { questions } = await getWeek('106106126', '1');
+  const [first] = questions;
+  const was = ['aaaa1111-012'];
+  serve({ json: async () => ({ '1': { [first?.version ?? '']: was } }) });
+  const now = await getWeek('106106126', '1');
+  expect(now.questions).toEqual(questions.map((q, i) => (i ? q : { ...q, was })));
+  for (const broken of [{ json: async () => 'no record' }, { json: async () => JSON.parse('{') }]) {
+    serve(broken);
+    expect((await getWeek('106106126', '1')).questions).toEqual(questions);
+  }
+  error.mockRestore();
 });
 it.each(['../catalog', '12345678', '1234567890', '123456789/', ''])(
   'rejects %s before R2',

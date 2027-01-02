@@ -2,6 +2,7 @@ import type { Question } from './course-data';
 import { inOrder } from './tidy-question';
 
 const half = 4;
+export const versionLength = 2 * half;
 
 function hash(text: string) {
   let value = 0;
@@ -74,7 +75,7 @@ export function versioned<Q extends Question>(week: Q[]): (Q & { version: string
 }
 
 /** False for a version saved before 2027, which has the first half only. */
-export const whole = (version: string) => version.length === 2 * half;
+export const whole = (version: string) => version.length === versionLength;
 
 /** Whether an answer saved with one version is an answer to the question that has the other now. */
 export function sameVersion(saved: string | undefined, now: string | undefined) {
@@ -86,12 +87,36 @@ export function sameVersion(saved: string | undefined, now: string | undefined) 
   );
 }
 
-/** A question as it is asked now. */
-export type Current = { version?: string | undefined };
+/** A question as it is asked now. `was` holds its earlier versions, as `Former` has them. */
+export type Current = { version?: string | undefined; was?: readonly string[] | undefined };
 
-/** Whether something saved with this version belongs to the question. */
+/**
+ * Where the options are now that an answer saved with this version was picked from: one sign for
+ * each, or nothing when they have not moved. Undefined when it answers another question.
+ */
+export function placesNow(saved: string | undefined, now: Current | undefined) {
+  if (saved === undefined) return;
+  if (saved === now?.version) return '';
+  const before = (same: (was: string) => boolean) =>
+    now?.was?.find(was => same(was.slice(0, versionLength)))?.slice(versionLength);
+  // Words that went from the question to its options leave the first half of its version as it was.
+  const own = before(was => (whole(saved) ? was === saved : sameVersion(saved, was)));
+  return own ?? (sameVersion(saved, now?.version) ? '' : before(was => sameVersion(saved, was)));
+}
+
+/** Whether something saved with this version belongs to the question, whatever its options are now. */
 export function sameQuestion(saved: string | undefined, now: Current | undefined) {
-  return sameVersion(saved, now?.version);
+  return placesNow(saved, now) !== undefined;
+}
+
+/**
+ * True when only `was` tells that it belongs to the question. A page can come from the cache for an
+ * hour after a release, and would not know the new version, so that one is only saved by a page of
+ * the question itself.
+ */
+export function formerly(saved: string | undefined, now: Current) {
+  const places = placesNow(saved, now);
+  return places !== undefined && (places !== '' || !sameVersion(saved, now.version));
 }
 
 type Saved = { id: string; version?: string | undefined };

@@ -3,9 +3,16 @@ import { readR2 } from '@/worker/r2';
 import { lifetime } from '@/worker/lifetime';
 import { notFound, redirect } from 'next/navigation';
 import { coursePath } from './catalog';
-import { CATALOG_KEY, courseKey, SEMESTER_KEY, UPDATED_KEY } from './course-data';
+import { CATALOG_KEY, courseKey, formerKey, SEMESTER_KEY, UPDATED_KEY } from './course-data';
 import { lostWeek, practiceWeek } from './quiz';
-import { isCourseCode, parseCatalog, parseCourse, parseSemester, parseUpdated } from './validate';
+import {
+  isCourseCode,
+  parseCatalog,
+  parseCourse,
+  parseFormer,
+  parseSemester,
+  parseUpdated,
+} from './validate';
 export { isCourseCode };
 
 function readDocument(key: string) {
@@ -56,10 +63,20 @@ export async function readCourse(code: string) {
   if (!isCourseCode(code)) return null;
   const scope = lifetime.getStore();
   if (scope?.course?.code === code) return scope.course;
-  const document = await readDocument(courseKey(code));
+  const [document, former] = await Promise.all([
+    readDocument(courseKey(code)),
+    readOptional(formerKey(code), parseFormer),
+  ]);
   if (document === undefined) return null;
-  const course = parseCourse(document);
-  if (!course || course.code !== code) throw new Error('Course document mismatch');
+  const parsed = parseCourse(document);
+  if (!parsed || parsed.code !== code) throw new Error('Course document mismatch');
+  const course = {
+    ...parsed,
+    assignments: parsed.assignments.map(a => {
+      const own = former?.[a.week];
+      return own ? { ...a, former: own } : a;
+    }),
+  };
   if (scope) scope.course = course;
   return course;
 }

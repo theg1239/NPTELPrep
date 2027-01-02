@@ -8,6 +8,7 @@ import {
   missedVersions,
 } from './storage';
 import {
+  changed,
   filled,
   free,
   keep,
@@ -20,7 +21,7 @@ import {
   type Attempt,
   type Marks,
 } from './attempt';
-import { findAgain, sameVersion } from './question-version';
+import { findAgain, formerly, sameQuestion, sameVersion } from './question-version';
 import type { TypedAnswer } from './course-data';
 import { questionId, type QuizQuestion } from './quiz';
 import { closeResolvedMistakes, recordRestart, renewDrafts, weekKey } from './saved-attempt';
@@ -34,12 +35,14 @@ type PackedChoice = readonly [
   optionCount: number,
   multiple: 0 | 1,
   right: readonly number[],
+  was?: readonly string[],
 ];
 type PackedText = readonly [
   number: number,
   version: string,
   answers: readonly TypedAnswer[],
   text?: string,
+  was?: readonly string[],
 ];
 export type PackedWeek = readonly [week: number, questions: readonly (PackedChoice | PackedText)[]];
 
@@ -48,12 +51,16 @@ export function packWeeks(weeks: readonly IndexedWeek[]): PackedWeek[] {
   return weeks.map(({ week, questions }) => [
     week,
     questions.map((q): PackedChoice | PackedText => {
-      if (q.kind === 'text')
-        return q.text === '?'
-          ? ([q.number, q.version ?? '', q.answers] as const)
-          : ([q.number, q.version ?? '', q.answers, q.text] as const);
+      const { number, version = '', was } = q;
+      if (q.kind === 'text') {
+        if (was) return [number, version, q.answers, q.text, was];
+        return q.text === '?' ? [number, version, q.answers] : [number, version, q.answers, q.text];
+      }
       const right = q.options.flatMap((o, i) => (q.answers.includes(o.label) ? [i] : []));
-      return [q.number, q.version ?? '', q.options.length, q.multiple ? 1 : 0, right] as const;
+      const multiple = q.multiple ? 1 : 0;
+      return was
+        ? [number, version, q.options.length, multiple, right, was]
+        : [number, version, q.options.length, multiple, right];
     }),
   ]);
 }
@@ -66,7 +73,7 @@ export function unpackWeeks(weeks: readonly PackedWeek[]): IndexedWeek[] {
   return weeks.map(([week, packed]) => {
     const questions: QuizQuestion[] = packed.map(item => {
       if (isPackedChoice(item)) {
-        const [number, version, optionCount, multiple, right] = item;
+        const [number, version, optionCount, multiple, right, was] = item;
         return {
           kind: 'choice' as const,
           number,
@@ -76,9 +83,10 @@ export function unpackWeeks(weeks: readonly PackedWeek[]): IndexedWeek[] {
           answers: right.map(String),
           week,
           ...(version && { version }),
+          ...(was && { was }),
         };
       }
-      const [number, version, answers, text] = item;
+      const [number, version, answers, text, was] = item;
       return {
         kind: 'text' as const,
         number,
@@ -86,6 +94,7 @@ export function unpackWeeks(weeks: readonly PackedWeek[]): IndexedWeek[] {
         answers: [...answers],
         week,
         ...(version && { version }),
+        ...(was && { was }),
       };
     });
     return { week, ids: questions.map(questionId), questions };
@@ -140,6 +149,7 @@ export function renewSaved(code: string, weeks: IndexedWeek[]) {
     const old = missed[i];
     if (!old) return [];
     if (!question || !exact || replaced(old, question, marks)) return [old];
+    if (old.id.startsWith(question.week + '-') && formerly(old.version, question)) return [old];
     left.set(questionId(question), question.version);
     return [];
   });
@@ -188,6 +198,7 @@ export function resumeWeek<Q extends QuizQuestion>(code: string, questions: Q[])
     const answer = week.answers[questionId(q)];
     const saved = marks[id];
     if (saved?.correct === answer?.correct && saved?.version === answer?.version) continue;
+    if (formerly(saved?.version, q)) continue;
     if (marked(answer)) marks[id] = answer;
     else delete marks[id];
     edited = true;
@@ -202,17 +213,20 @@ export function syncWeek<Q extends QuizQuestion>(
 ): Attempt<Q> {
   if (state.mode !== 'week') return state;
   const fresh = start(state.questions, 'week', now, marks);
-  const freshIds = Object.keys(fresh.answers);
-  const hadMarks = Object.values(state.answers).some(marked);
-  if (
-    fresh.phase.kind === 'result' ||
-    (freshIds.length === 0 && (hadMarks || state.phase.kind === 'result'))
-  )
-    return fresh;
+  if (fresh.phase.kind === 'result') return fresh;
   const answers: Attempt<Q>['answers'] = { ...fresh.answers };
-  for (const [id, entry] of Object.entries(state.answers)) {
-    if (!answers[id] && !marked(entry) && filled(entry)) answers[id] = entry;
+  for (const q of state.questions) {
+    const id = questionId(q),
+      entry = state.answers[id],
+      saved = marks[id];
+    // A tab with a later release has saved this answer in a way that an older page cannot read.
+    const later = !!saved && changed(q, saved);
+    if (entry && !answers[id] && filled(entry) && (later || !marked(entry))) answers[id] = entry;
   }
+  const given = Object.values(answers).filter(marked).length;
+  const hadMarks = Object.values(state.answers).some(marked);
+  if (!given && (hadMarks || state.phase.kind === 'result')) return fresh;
+  if (state.phase.kind === 'result' && given === state.questions.length) return state;
   const same =
     state.phase.kind === 'practice' &&
     Object.keys(answers).length === Object.keys(state.answers).length &&
@@ -322,7 +336,9 @@ function listMissed(left: Map<string, string | undefined>) {
   };
 }
 /** What is still to retry. */
-function missedNow(code: string, marks: Marks) {
+function missedNow(code: string, marks: Marks, questions: QuizQuestion[]) {
+  const same = (a: string, b: string) =>
+    sameVersion(a, b) || questions.some(q => sameQuestion(a, q) && sameQuestion(b, q));
   const left = new Map(savedMissed(code).map(({ id, version }) => [id, version]));
   for (const [id, { correct, version }] of Object.entries(marks)) {
     const [week] = id.split('-');
@@ -330,7 +346,7 @@ function missedNow(code: string, marks: Marks) {
       if (
         old === undefined || version === undefined
           ? other === id
-          : sameVersion(old, version) && other.startsWith(week + '-')
+          : other.startsWith(week + '-') && same(old, version)
       )
         left.delete(other);
     if (!correct) left.set(free(id, Object.fromEntries(left)), version);
@@ -349,7 +365,7 @@ export function persist(
   const over = previous.phase.kind === 'result' && state.mode === 'week';
   let saved = true;
   if (over) {
-    saved = recordMissed(code, missedNow(code, marks)) && saved;
+    saved = recordMissed(code, missedNow(code, marks, state.questions)) && saved;
     const week = state.questions[0]?.week;
     if (week !== undefined) saved = recordRestart(weekKey(code, week)) && saved;
   }
@@ -370,7 +386,7 @@ export function persist(
       recordStudy(code, totalWeeks, {
         score,
         total: state.questions.length,
-        ...missedNow(code, marks),
+        ...missedNow(code, marks, state.questions),
       }) && saved;
   closeResolvedMistakes(code, marks, {
     currentKey: attemptKey,

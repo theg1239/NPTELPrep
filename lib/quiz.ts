@@ -5,7 +5,12 @@ import { inOrder } from './tidy-question';
 import { gradable, playableWeeks } from './validate';
 export { gradable };
 
-export type QuizQuestion = Question & { week: number; version?: string };
+export type QuizQuestion = Question & {
+  week: number;
+  version?: string;
+  /** Its earlier versions, as `Former` has them. */
+  was?: readonly string[];
+};
 function normalize(text: string) {
   return (
     text
@@ -555,10 +560,13 @@ export function questionId(question: QuizQuestion) {
 }
 
 /** What it takes to mark an answer. Only a typed number needs the wording, for the unit it asks for. */
-export function markable(input: Question & { version: string }, week: number): QuizQuestion {
+export function markable(
+  input: Question & Pick<QuizQuestion, 'was'> & { version: string },
+  week: number
+): QuizQuestion {
   // Saved answers are positions in the order shown.
   const question = inOrder(input);
-  const { version } = input;
+  const { version, was } = input;
   if (question.kind === 'text') {
     const numeric = question.answers.some(a => a.type !== 'text' || readNumber(a.value) !== null);
     const { kind, number, answers } = question;
@@ -569,11 +577,22 @@ export function markable(input: Question & { version: string }, week: number): Q
       answers,
       week,
       version,
+      ...(was && { was }),
     };
   }
   const { kind, number, multiple, options, answers } = question;
   const labels = options.map(({ label }) => ({ label, text: '' }));
-  return { kind, number, text: '?', multiple, options: labels, answers, week, version };
+  return {
+    kind,
+    number,
+    text: '?',
+    multiple,
+    options: labels,
+    answers,
+    week,
+    version,
+    ...(was && { was }),
+  };
 }
 
 export function weekNumber(value: unknown) {
@@ -582,9 +601,12 @@ export function weekNumber(value: unknown) {
 
 /** The questions of a week that can be marked. */
 export function weekQuestions(assignments: Assignment[], week: number) {
-  return versioned(
-    assignments.filter(a => a.week === week).flatMap(a => a.questions.filter(gradable))
-  );
+  const found = assignments.filter(a => a.week === week),
+    former = found[0]?.former;
+  return versioned(found.flatMap(a => a.questions.filter(gradable))).map(q => {
+    const was = former?.[q.version];
+    return was ? { ...q, was } : q;
+  });
 }
 
 export function practiceWeek(course: CourseDocument, requested: unknown) {
