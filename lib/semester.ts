@@ -1,6 +1,6 @@
 import { clean, people, type Listing } from './catalog';
 import type { Run, Semester } from './course-data';
-import { today } from './days';
+import { shortDay, today, weekDay } from './days';
 import { bySubject } from './directory';
 import { subjectCounts, subjectOf } from './subjects';
 
@@ -30,8 +30,8 @@ function department(run: Run) {
   return /^noc\d+-([a-z]+)/.exec(run.id)?.[1];
 }
 
-/** The semester's courses by subject, those with past questions here first. */
-export function runsBySubject(semester: Semester, courses: Listing[]) {
+/** The semester's courses with their pages here, those with past questions first. */
+function runRows(semester: Semester, courses: Listing[]) {
   const listed = new Map(courses.map(c => [c.code, c]));
   const rows = semester.courses.map(run => ({
     run,
@@ -51,9 +51,41 @@ export function runsBySubject(semester: Semester, courses: Listing[]) {
       Number(!a.course?.questionCount) - Number(!b.course?.questionCount) ||
       a.name.localeCompare(b.name)
   );
-  return bySubject(rows, ({ run }) =>
-    run.code ? subjectOf(run.code) : usual.get(department(run))
+  return rows.map(row => ({
+    ...row,
+    subject: row.run.code ? subjectOf(row.run.code) : usual.get(department(row.run)),
+  }));
+}
+
+/** The semester's courses by subject, or only those of one length. */
+export function runsBySubject(semester: Semester, courses: Listing[], weeks?: number) {
+  return bySubject(
+    runRows(semester, courses).filter(({ run }) => weeks === undefined || run.weeks === weeks),
+    ({ subject }) => subject
   );
+}
+
+/** The semester's courses by the day of their exam. */
+export function runsByExam(semester: Semester, courses: Listing[]) {
+  return [...Map.groupBy(runRows(semester, courses), ({ run }) => run.exam)]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, rows]) => ({ id: day, name: shortDay(day), title: weekDay(day), rows }));
+}
+
+export const semesterPath = '/semester';
+export const examDatesPath = semesterPath + '/exam-dates';
+export function lengthPath(weeks: number) {
+  return semesterPath + '/' + weeks + '-week-courses';
+}
+
+/** The course length that an address such as /semester/8-week-courses asks for. */
+export function lengthFrom(list: string) {
+  const weeks = /^([1-9]\d?)-week-courses$/.exec(list)?.[1];
+  return weeks ? Number(weeks) : undefined;
+}
+
+export function courseLengths({ courses }: Semester) {
+  return [...new Set(courses.map(c => c.weeks))].sort((a, b) => a - b);
 }
 
 function mostCommon(days: string[]) {
@@ -61,11 +93,16 @@ function mostCommon(days: string[]) {
   return first?.[0] ?? '';
 }
 
-/** The days that hold for nearly every course of the semester. */
-export function usualDays({ courses }: Semester) {
+/** The days that hold for most of these courses. */
+export function usualDays(courses: Run[]) {
   return {
     starts: mostCommon(courses.map(c => c.starts)),
     enrolBy: mostCommon(courses.map(c => c.enrolBy)),
     registerBy: mostCommon(courses.map(c => c.registerBy)),
   };
+}
+
+export function examDays(courses: Run[]): [first: string, last: string] {
+  const days = courses.map(c => c.exam).sort();
+  return [days[0] ?? '', days.at(-1) ?? ''];
 }

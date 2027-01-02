@@ -2,10 +2,17 @@ import type { Guide } from './guides';
 import { instructors, type Institute, type Professor } from './directory';
 import type { Metadata } from 'next';
 import { clean, coursePath, many, people, type Listing } from './catalog';
-import type { CourseDocument, Question, Semester } from './course-data';
-import { shortDay } from './days';
+import type { CourseDocument, Question, Run, Semester } from './course-data';
+import { daySpan, shortDay } from './days';
 import { answerText, untagged } from './quiz';
-import { runCredit, type CurrentRun } from './semester';
+import {
+  examDatesPath,
+  examDays,
+  lengthPath,
+  runCredit,
+  semesterPath,
+  type CurrentRun,
+} from './semester';
 import { subjectOf, subjects, subjectPath, type Subject } from './subjects';
 import { textBlocks } from './text-blocks';
 import { tidy } from './tidy-question';
@@ -397,22 +404,39 @@ export function subjectPage(id: Subject, courses: Listing[]) {
   );
 }
 
-export const semesterPath = '/semester';
-
 export function semesterPage({ name, courses }: Semester, past: number) {
   return page(
     semesterPath,
-    'NPTEL ' + name + ' course list with exam dates',
+    'NPTEL ' + name + ' course list with codes and exam dates',
     many(courses.length, 'NPTEL course') +
       ' for ' +
       name +
-      ' by subject, with teachers, exam dates and links to enrol.' +
+      ' by subject, with course codes, teachers, exam dates and links to enrol.' +
       (past
         ? ' ' +
           past.toLocaleString('en-IN') +
           (past === 1 ? ' has' : ' have') +
           ' past assignment answers here.'
         : '')
+  );
+}
+
+/** The semester's courses of one length. `regular` are those with the dates that most of them have. */
+export function lengthPage(name: string, weeks: number, courses: Run[], regular: Run[]) {
+  return page(
+    lengthPath(weeks),
+    `NPTEL ${weeks}-week courses in ${name}: list and exam dates`,
+    `${many(courses.length, 'NPTEL course')} of ${weeks} weeks in ${name} by subject, with course codes, teachers and links to enrol. ` +
+      (regular.length === courses.length ? 'Exams are' : 'Most have their exam') +
+      ` on ${daySpan(...examDays(regular))}.`
+  );
+}
+
+export function examDatesPage({ name, courses }: Semester) {
+  return page(
+    examDatesPath,
+    `NPTEL exam dates for ${name} courses, day by day`,
+    `Exam days of ${many(courses.length, 'NPTEL course')} in ${name}, from ${daySpan(...examDays(courses))}, with course codes. From NPTEL’s tentative list.`
   );
 }
 

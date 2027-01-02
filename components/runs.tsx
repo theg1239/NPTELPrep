@@ -6,8 +6,8 @@ import { Search } from './controls';
 export type RunRow = {
   name: string;
   who: string;
-  weeks: number;
-  exam: string;
+  /** Its SWAYAM code, length and exam day, without what the page's heading already says. */
+  facts: string;
   /** Questions from past runs that are here. */
   past?: number;
   /** Its own dates, when they are not the usual ones. */
@@ -21,13 +21,13 @@ export type RunRow = {
 function Runs({ rows }: { rows: RunRow[] }) {
   return (
     <ul className="rows list runs">
-      {rows.map(({ name, who, weeks, exam, past, dates, href, url, closed }) => {
+      {rows.map(({ name, who, facts, past, dates, href, url, closed }) => {
         const course = (
           <>
             <b>{name}</b>
             <small>{who}</small>
             <small>
-              {many(weeks, 'week') + ' · Exam ' + exam + (past ? ' · ' : '')}
+              {facts + (past ? ' · ' : '')}
               {past && <mark>{many(past, 'past question')}</mark>}
             </small>
             {dates && <small>{dates}</small>}

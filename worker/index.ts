@@ -1,6 +1,7 @@
 import { coursePath, indexRow, weekRow } from '@/lib/catalog';
 import { attemptSeed, lostWeek, practiceWeek } from '@/lib/quiz';
 import { publicLoad, publicRequest, canStore } from './cache';
+import { courseLengths, lengthFrom, semesterPath } from '@/lib/semester';
 import { answersPath } from '@/lib/seo';
 import { subjectFrom, subjectOf, subjectPath } from '@/lib/subjects';
 import { serveFile } from './files';
@@ -27,10 +28,15 @@ async function checkPage(url: URL) {
     root === 'institutes' ||
     root === 'professors' ||
     root === 'subjects' ||
-    url.pathname === '/semester'
+    root === 'semester'
   ) {
     await getCatalog();
-    if (url.pathname === '/semester' && !(await getSemester())) return { meanwhile: '/courses' };
+    if (root === 'semester') {
+      const semester = await getSemester();
+      if (!semester) return { meanwhile: '/courses' };
+      const weeks = lengthFrom(code ?? '');
+      if (weeks && !courseLengths(semester).includes(weeks)) return { meanwhile: semesterPath };
+    }
   } else if (root === 'courses' && code) {
     const course = await readCourse(code);
     if (!course) return false;

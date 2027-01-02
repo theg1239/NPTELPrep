@@ -146,8 +146,13 @@ it('opens the search for a search address of the old site', async () => {
 it('leads the semester address to all courses while there is no list', async () => {
   expect(await go('/semester')).toEqual([200, null]);
   expect(await go('/Semester')).toEqual([308, '/semester']);
+  for (const list of ['12-week-courses', 'exam-dates'])
+    expect(await go('/semester/' + list)).toEqual([200, null]);
+  // No course of this semester has this length. Another semester may.
+  expect(await go('/semester/16-week-courses')).toEqual([307, '/semester']);
   storage.semester = false;
-  expect(await go('/semester')).toEqual([307, '/courses']);
+  for (const path of ['/semester', '/semester/exam-dates'])
+    expect(await go(path)).toEqual([307, '/courses']);
 });
 
 it('drops a trailing slash even when the page is missing', async () => {

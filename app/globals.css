@@ -2899,8 +2899,8 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   margin-top: 16px;
   color: var(--dim);
 }
-.source + .tools {
-  margin-top: 20px;
+nav + .tools {
+  margin-top: 12px;
   scroll-margin-top: 12px;
 }
 /* Keeps the footer off the screen, and lets a phone bring the search to its top. */
@@ -2933,6 +2933,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
 .runs mark {
   background: none;
   color: var(--ok);
+  white-space: nowrap;
 }
 .title > a {
   flex: none;

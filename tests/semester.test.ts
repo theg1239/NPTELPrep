@@ -1,6 +1,16 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Run } from '@/lib/course-data';
-import { currentRun, runCredit, runsBySubject, usualDays } from '@/lib/semester';
+import {
+  courseLengths,
+  currentRun,
+  examDays,
+  lengthFrom,
+  lengthPath,
+  runCredit,
+  runsByExam,
+  runsBySubject,
+  usualDays,
+} from '@/lib/semester';
 import { parseSemester, parseUpdated } from '@/lib/validate';
 import { catalog, semester } from './fixtures';
 
@@ -44,7 +54,38 @@ it('groups a course that is not on this site with its department, after those wi
 
 it('takes the days most courses share', () => {
   const late = { ...run, starts: '2027-02-15' };
-  expect(usualDays({ ...semester, courses: [late, run, run] }).starts).toBe('2027-01-18');
+  expect(usualDays([late, run, run]).starts).toBe('2027-01-18');
+});
+
+it('lists the courses of one length, and every course by exam day', () => {
+  const [first, second, third] = semester.courses;
+  const mixed = {
+    ...semester,
+    courses: [first, { ...second, weeks: 8, exam: '2027-03-21' }, { ...third, weeks: 4 }],
+  };
+  const names = (sections: { rows: { name: string }[] }[]) =>
+    sections.map(({ rows }) => rows.map(row => row.name));
+  expect(courseLengths(mixed)).toEqual([4, 8, 12]);
+  expect(names(runsBySubject(mixed, catalog.courses, 8))).toEqual([['Introduction to Algorithms']]);
+  // A course that is not on this site keeps its subject, though its department is not in the list.
+  expect(runsBySubject(mixed, catalog.courses, 4)[0]?.title).toBe('Computer Science');
+  const days = runsByExam(mixed, catalog.courses);
+  expect(days.map(({ id, name, title }) => [id, name, title])).toEqual([
+    ['2027-03-21', '21 March', 'Sunday, 21 March'],
+    ['2027-04-24', '24 April', 'Saturday, 24 April'],
+  ]);
+  expect(names(days)).toEqual([
+    ['Introduction to Algorithms'],
+    ['Programming and Data Structures', 'A New Course'],
+  ]);
+  expect(examDays(mixed.courses)).toEqual(['2027-03-21', '2027-04-24']);
+});
+
+it('reads a course length from its address only', () => {
+  expect(lengthPath(8)).toBe('/semester/8-week-courses');
+  expect(lengthFrom('8-week-courses')).toBe(8);
+  for (const list of ['', '08-week-courses', '0-week-courses', 'exam-dates', '8-week-courses-x'])
+    expect(lengthFrom(list)).toBeUndefined();
 });
 
 it('separates teachers and institutes that NPTEL writes together', () => {

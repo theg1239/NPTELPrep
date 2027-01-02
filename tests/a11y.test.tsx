@@ -258,6 +258,27 @@ it('says when a course runs, with a link to enrol while that is possible', async
   }
 });
 
+it('lists the semester whole, by length and by exam day, each with what its heading leaves out', async () => {
+  const { SemesterPage } = await import('@/components/semester-page');
+  const all = await renderPage(<SemesterPage />),
+    twelve = await renderPage(<SemesterPage list="12-week-courses" />),
+    exams = await renderPage(<SemesterPage list="exam-dates" />);
+  expect(all).toContain('<h1 class="solo">NPTEL courses in January 2027</h1>');
+  expect(all).toContain('noc27-cs01 · 12 weeks · Exam 24 April');
+  expect(all).toContain('href="/semester/12-week-courses"');
+  expect(all).toContain('href="/semester/exam-dates"');
+  expect(all).not.toContain('href="/semester"');
+  expect(twelve).toContain('<h1 class="solo">NPTEL 12-week courses in January 2027</h1>');
+  expect(twelve).toContain('noc27-cs01 · Exam 24 April');
+  expect(twelve).toContain('<dt>Exams</dt><dd>24 April 2027</dd>');
+  expect(exams).toContain('<h1 class="solo">NPTEL exam dates for January 2027 courses</h1>');
+  expect(exams).toMatch(/<h2 id="2027-04-24">Saturday, 24 April/);
+  expect(exams).toContain('noc27-cs01 · 12 weeks');
+  expect(exams).not.toContain('Exam 24 April');
+  // A course that is not on this site is listed too, without a link to a page here.
+  expect(exams).toContain('<div><b>A New Course</b>');
+});
+
 it('links to lectures with a visible button when a course has no questions', async () => {
   const withLectures = renderToStaticMarkup(<Practice code="106106127" weeks={[]} hasLectures />);
   expect(withLectures).toContain('href="/courses/106106127/lectures"');

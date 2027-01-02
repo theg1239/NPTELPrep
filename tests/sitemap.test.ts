@@ -46,6 +46,8 @@ it('lists each canonical page once, with the day its own content last changed', 
     ['/', undefined],
     ['/institutes', undefined],
     ['/semester', '2026-12-31'],
+    ['/semester/exam-dates', '2026-12-31'],
+    ['/semester/12-week-courses', '2026-12-31'],
     ['/courses/106106126', '2026-12-29'],
     ['/courses/106106126/lectures', '2026-12-01'],
     ['/courses/106106126/week/1/answers', '2026-12-28'],
@@ -65,5 +67,5 @@ it('gives no day it does not know, and leaves out a semester without a list', as
   const entries = await sitemap();
   for (const path of [...groups, '/courses/106106126'])
     expect(entries, path).toContainEqual({ url: site + path });
-  expect(entries.map(e => e.url)).not.toContain(site + '/semester');
+  expect(entries.filter(e => e.url.startsWith(site + '/semester'))).toEqual([]);
 });

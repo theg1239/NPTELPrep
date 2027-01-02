@@ -7,11 +7,13 @@ import {
   courseNode,
   coursePage,
   courseTrail,
+  examDatesPage,
   graph,
   guideIndex,
   instituteIndex,
   institutePage,
   lecturesPage,
+  lengthPage,
   semesterPage,
   subjectPage,
   toolPage,
@@ -383,8 +385,28 @@ it('describes the run of this semester with its real days, and never dates the q
 it('names the semester of the course list and counts what is in it', () => {
   const about = semesterPage(semester, 1);
   expect(about.alternates?.canonical).toBe('/semester');
-  expect(about.title).toEqual({ absolute: 'NPTEL January 2027 course list with exam dates' });
+  expect(about.title).toEqual({
+    absolute: 'NPTEL January 2027 course list with codes and exam dates',
+  });
   expect(about.description).toContain('3 NPTEL courses for January 2027');
   expect(about.description).toContain('1 has past assignment answers here.');
   expect(semesterPage(semester, 0).description).not.toContain('answers');
+});
+
+it('describes the lists by length and by exam day with the days they hold', () => {
+  const [first, late] = semester.courses;
+  const courses = [first, { ...late, starts: '2027-02-15', exam: '2027-04-25' }];
+  const some = lengthPage(semester.name, 12, courses, [first]);
+  expect(some.alternates?.canonical).toBe('/semester/12-week-courses');
+  expect(some.title).toEqual({
+    absolute: 'NPTEL 12-week courses in January 2027: list and exam dates',
+  });
+  expect(some.description).toContain('2 NPTEL courses of 12 weeks in January 2027');
+  expect(some.description).toContain('Most have their exam on 24 April 2027.');
+  expect(lengthPage(semester.name, 12, courses, courses).description).toMatch(
+    /Exams are on 24[–-]25 April 2027\.$/
+  );
+  const days = examDatesPage({ ...semester, courses });
+  expect(days.alternates?.canonical).toBe('/semester/exam-dates');
+  expect(days.description).toContain('tentative');
 });
