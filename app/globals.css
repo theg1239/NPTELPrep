@@ -416,6 +416,13 @@ input::-webkit-search-cancel-button {
   margin-top: 6px;
   color: var(--dim);
 }
+/* As wide as its longest word, so the tabs below stay in place from one to the next. */
+.what {
+  display: inline-block;
+  min-width: 5.3em;
+  color: var(--dim);
+  font-weight: 400;
+}
 .title p a {
   display: inline-block;
   padding-block: 10px;
@@ -1811,6 +1818,15 @@ button {
   }
   .hasnav .title h1 {
     font-size: 1.3529rem;
+  }
+  /* The tab bar says it, and the name needs the line. */
+  .what {
+    position: absolute;
+    min-width: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .ways :is(button, a) {
     align-items: center;

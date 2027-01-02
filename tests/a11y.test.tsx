@@ -261,6 +261,27 @@ it('says when a course runs, with a link to enrol while that is possible', async
   }
 });
 
+it('says in the heading of each part of a course which part it is', async () => {
+  const heading = async (section: '' | 'lectures' | 'study-planner', course = courses[0]) =>
+    /<h1>(.*?)<\/h1>/
+      .exec(
+        await renderPage(
+          <CoursePage course={course} section={section}>
+            <div />
+          </CoursePage>
+        )
+      )?.[1]
+      ?.replace(/<[^>]+>/g, '');
+  const { name } = courses[0];
+  expect(await heading('')).toBe(name + ' assignments');
+  expect(await heading('lectures')).toBe(name + ' lectures');
+  expect(await heading('study-planner')).toBe(name + ' planner');
+  const book = courses[1].materials.filter(m => m.type === 'book');
+  expect(await heading('lectures', { ...courses[1], materials: book })).toBe(
+    courses[1].name + ' course book'
+  );
+});
+
 it('lists the semester whole, by length and by exam day, each with what its heading leaves out', async () => {
   const { SemesterPage } = await import('@/components/semester-page');
   const all = await renderPage(<SemesterPage />),
