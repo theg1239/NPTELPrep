@@ -592,6 +592,11 @@ export function questionId(question: QuizQuestion) {
   return question.week + '-' + question.number;
 }
 
+/** The blank a question asks for when its last line only names it, as in "2-A ____" under a long text. */
+export function blankName(text: string) {
+  return /\n *([^\n$\\|_<>*]{1,16}?)(?: is)?[ :=.–-]*(?:_{2,}|\.{4,})[ .?]*$/.exec(text)?.[1];
+}
+
 /**
  * What it takes to mark an answer. Only a typed number needs the wording, for the unit it asks for.
  * Of an exercise in German it is enough to know that it is one.

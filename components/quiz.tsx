@@ -12,7 +12,7 @@ import {
   type Attempt,
   type Event,
 } from '@/lib/attempt';
-import { answerText, needsContext, questionId } from '@/lib/quiz';
+import { answerText, blankName, needsContext, questionId } from '@/lib/quiz';
 import {
   closeAttempt,
   listAttempt,
@@ -572,6 +572,7 @@ export function Quiz({
   const answersPage = '/courses/' + code + '/week/' + q.week + '/answers';
   const hint = q.kind === 'choice' && q.multiple && !/all that apply/i.test(q.text);
   const correction = q.kind === 'text' ? 'Wrong, it’s ' + answerText(q) : '';
+  const asked = blankName(q.text);
   const statusNote = [eitherNote(q), q.noteWords].filter(Boolean).join(' ');
   return (
     <main
@@ -732,8 +733,8 @@ export function Quiz({
             ) : (
               <input
                 className={'typed ' + (checked ? (current.correct ? 'ok' : 'no') : '')}
-                aria-label="Your answer"
-                placeholder="Type your answer"
+                aria-label={['Your answer', asked].filter(Boolean).join(', ')}
+                placeholder={asked ? asked + ': type your answer' : 'Type your answer'}
                 enterKeyHint="done"
                 autoCapitalize="none"
                 autoComplete="off"

@@ -3,6 +3,7 @@ import type { TypedAnswer } from '@/lib/course-data';
 import { courses } from './fixtures';
 import {
   answerText,
+  blankName,
   gradable,
   grade,
   lostWeek,
@@ -676,6 +677,23 @@ it('knows a question that leans on another one from a question that quotes itsel
   ])
     expect(needsContext({ text }), text).toBe(false);
   expect(needsContext({ text: 'Find the gain of the above circuit.', figures })).toBe(false);
+});
+
+it('names the blank that the last line of a long text asks for', () => {
+  const text = '1. Ich ___A___ gern. Aber ich ___B___ nicht.\n\n';
+  expect(blankName(text + '1-B _______________')).toBe('1-B');
+  expect(blankName(text + 'Vorname:_______________')).toBe('Vorname');
+  expect(blankName(text + '3. (a) sprechen__________________')).toBe('3. (a) sprechen');
+  expect(blankName(text + 'A is _____.')).toBe('A');
+  expect(blankName(text + 'N1 value = _________ ?')).toBe('N1 value');
+  for (const other of [
+    '1-B ____',
+    text + '2. meine Oma + mein Opa = _______________',
+    text + 'Value of $\\sigma$ = ____',
+    text + '___ ihr dieses Wochenende mit mir?',
+    text + '| (1) | ____ |',
+  ])
+    expect(blankName(other), other).toBeUndefined();
 });
 
 it('keeps the address of a week whose questions are being read again', () => {
