@@ -92,8 +92,13 @@ function inGerman(question: string) {
 function germanWord(text: string) {
   return unspaced(text)
     .normalize('NFC')
-    .replace(/[äöüß]/g, letter => ({ ä: 'ae', ö: 'oe', ü: 'ue' })[letter] ?? 'ss')
+    .replace(/[äöüßé]/g, letter => ({ ä: 'ae', ö: 'oe', ü: 'ue', é: 'e' })[letter] ?? 'ss')
     .replace(/[ -]/g, '');
+}
+
+/** How a book prints a German answer: Küche rather than Kueche, der Arm rather than der-Arm. */
+function likeBook(text: string) {
+  return (/[äöüßé]/i.test(text) ? 2 : 0) + (text.includes(' ') ? 1 : 0);
 }
 
 /** Writes b), "option B", "B. 10 N" and T, F, T or 1 2 3 the way the answer does: B, TFT and 1,2,3. */
@@ -555,7 +560,10 @@ function written(value: number) {
 export function answerText(question: Question) {
   if (question.kind === 'text') {
     const forms: string[] = [];
-    const known = (text: string) => forms.some(form => form === text || sameWords(text, form));
+    const german = inGerman(question.text);
+    const place = (text: string) =>
+      forms.findIndex(form => form === text || sameWords(text, form, question.text));
+    const known = (text: string) => place(text) >= 0;
     for (const a of question.answers) {
       if (a.type === 'range')
         forms.push('any number from ' + written(a.min) + ' to ' + written(a.max));
@@ -563,6 +571,8 @@ export function answerText(question: Question) {
         const shown = a.type === 'number' ? written(a.value) : a.value;
         // 0,4,5 and 0, 4, 5 are marked alike, so one of them is enough. "A or B" adds nothing to A, B.
         if (!known(shown) && !shown.split(' or ').every(known)) forms.push(shown);
+        const at = place(shown);
+        if (german && likeBook(shown) > likeBook(forms[at] ?? shown)) forms[at] = shown;
       }
     }
     return [...new Set(forms)].join(' or ');

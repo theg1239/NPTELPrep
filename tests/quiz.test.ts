@@ -307,6 +307,22 @@ it('marks a German answer the same way in the saved progress of a course', () =>
   expect(grade(question, { selectedOptions: [], text: 'fahrt' })).toBe(false);
 });
 
+it('shows a German answer once, the way a book prints it', () => {
+  const shown = (...values: string[]) =>
+    answerText({
+      kind: 'text',
+      number: 1,
+      text: 'Ergänzen Sie mit Artikel.',
+      answers: values.map(value => ({ type: 'text', value })),
+    });
+  expect(shown('muessen', 'müssen')).toBe('müssen');
+  expect(shown('gross', 'groß')).toBe('groß');
+  expect(shown('dieStiefel', 'die Stiefel', 'die-Stiefel')).toBe('die Stiefel');
+  expect(shown('die Cafés', 'die Cafes')).toBe('die Cafés');
+  expect(shown('billig', 'guenstig', 'günstig')).toBe('billig or günstig');
+  expect(shown('fangen-an')).toBe('fangen-an');
+});
+
 it('takes letters, lists and words with other separators, and nothing in another order', () => {
   const check = (value: string, typed: string) =>
     grade(
