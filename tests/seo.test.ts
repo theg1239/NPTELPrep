@@ -14,6 +14,7 @@ import {
   institutePage,
   lecturesPage,
   lengthPage,
+  professorPage,
   semesterPage,
   subjectPage,
   toolPage,
@@ -94,6 +95,42 @@ it('puts the week, and a question only that week has, where a result still shows
   expect(answersPage(course, 3, [choice(1, 'Pick the queue')]).description).toContain(
     'Pick the queue. Free'
   );
+});
+
+it('says in the description of a teacher or an institute what its courses hold', () => {
+  const files = { ...semester, courses: semester.courses.slice(0, 1) },
+    lectures = { ...course, questionCount: 0, weeks: [], videoCount: 20 },
+    courses = [course, { ...lectures, code: '106106127' }, { ...lectures, code: '106106128' }],
+    institute = { name: 'IIT Madras', path: '/institutes/iit-madras', courses },
+    teacher = { name: 'A Rao', path: '/professors/a-rao-iit-madras', institute, courses };
+  vi.useFakeTimers({ now: new Date('2027-01-20T12:00:00+05:30'), toFake: ['Date'] });
+  expect(professorPage(teacher, files)).toMatchObject({
+    title: { absolute: 'NPTEL courses by A Rao, IIT Madras' },
+    description:
+      'Data Structures and 2 more NPTEL courses by A Rao, IIT Madras, with 12 past assignment questions and answers. 1 runs in January 2027.',
+    alternates: { canonical: '/professors/a-rao-iit-madras' },
+  });
+  expect(institutePage(institute, files).description).toBe(
+    '3 NPTEL courses from IIT Madras, 1 with past assignment questions and answers. 1 runs in January 2027.'
+  );
+  const watched = { ...teacher, courses: courses.slice(1) };
+  expect(professorPage(watched, null).description).toBe(
+    'Data Structures and 1 more NPTEL course by A Rao, IIT Madras, with 40 lecture videos.'
+  );
+  // Another page has the same list.
+  expect(professorPage(teacher, files, '/professors/b-kumar-iit-madras').alternates).toEqual({
+    canonical: '/professors/b-kumar-iit-madras',
+  });
+});
+
+it('keeps a subject with one or two courses out of search results', () => {
+  const subject = (n: number) =>
+    subjectPage(
+      '106',
+      Array.from({ length: n }, (_, i) => ({ ...course, code: String(106106126 + i) }))
+    ).robots;
+  expect(subject(2)).toEqual({ index: false, follow: true });
+  expect(subject(3)).toBeUndefined();
 });
 
 it('sends search engines to the lectures when a course has no questions', () => {
@@ -187,7 +224,7 @@ it('only promises study materials that a course or institute offers', () => {
   expect(courseNode(empty)['description']).not.toMatch(/assignment|transcript/i);
   expect(courseNode(course)['description']).not.toMatch(/lecture|transcript/i);
   expect(
-    institutePage({ name: 'IIT Madras', path: '/institutes/iit-madras', courses: [empty] })
+    institutePage({ name: 'IIT Madras', path: '/institutes/iit-madras', courses: [empty] }, null)
       .description
   ).not.toMatch(/assignment/i);
 });

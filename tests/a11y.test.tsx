@@ -282,6 +282,44 @@ it('says in the heading of each part of a course which part it is', async () => 
   );
 });
 
+it('says what each course of a teacher holds and when it runs', async () => {
+  const { Taught } = await import('@/components/taught');
+  const list = [
+    { ...courses[0], professor: 'Prof. A Rao', videoCount: 30 },
+    { ...courses[0], code: '106106130', professor: 'Prof. A Rao, Prof. B Kumar' },
+    { ...courses[1], code: '106106131', transcriptCount: 12 },
+    { ...courses[1], code: '106106132', name: 'Networks' },
+  ];
+  try {
+    vi.useFakeTimers({ now: new Date('2027-01-20T12:00:00+05:30'), toFake: ['Date'] });
+    const rows = (teacher: boolean) =>
+      renderToStaticMarkup(<Taught courses={list} semester={semester} teacher={teacher} />)
+        .split('<li>')
+        .slice(1)
+        .map(row =>
+          [...row.matchAll(/<small>(.*?)<\/small>/g)].map(([, text]) =>
+            text?.replaceAll('\u00a0', ' ')
+          )
+        );
+    expect(rows(true)).toEqual([
+      [
+        '106106126',
+        '4 questions from 2 weeks · 30 lectures · 1 transcript',
+        'Runs in January 2027 as noc27-cs01, exam 24 April',
+      ],
+      [
+        'Prof. A Rao, Prof. B Kumar · 106106130',
+        '4 questions from 2 weeks · 1 lecture · 1 transcript',
+      ],
+      ['12 transcripts'],
+      ['Course book'],
+    ]);
+    expect(rows(false)[0]?.[0]).toBe('Prof. A Rao · 106106126');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('lists the semester whole, by length and by exam day, each with what its heading leaves out', async () => {
   const { SemesterPage } = await import('@/components/semester-page');
   const all = await renderPage(<SemesterPage />),

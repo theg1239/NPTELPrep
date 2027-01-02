@@ -12,12 +12,15 @@ const files = vi.hoisted((): { semester: Semester | null; updated: Updated | nul
 vi.mock('@/lib/course-store', () => ({
   getCatalog: async () => ({
     ...catalog,
-    courses: [0, 1, 2].map(i => ({
-      ...courses[0],
-      code: String(106106126 + i),
-      professor: 'Prof. A Rao',
-      institute: i ? 'IIT(BHU) Varanasi' : 'IIT (BHU) Varanasi',
-    })),
+    courses: [
+      ...[0, 1, 2, 3].map(i => ({
+        ...courses[0],
+        code: String(106106126 + i),
+        professor: i < 3 ? 'Prof. A Rao, Prof. B Kumar' : 'Prof. C Jain',
+        institute: i ? 'IIT(BHU) Varanasi' : 'IIT (BHU) Varanasi',
+      })),
+      { ...courses[0], code: '118106001', institute: null },
+    ],
   }),
   getSemester: async () => files.semester,
   getUpdated: async () => files.updated,
@@ -62,6 +65,15 @@ it('lists each canonical page once, with the day its own content last changed', 
       url: site + path,
       ...(lastModified && { lastModified }),
     });
+});
+
+it('leaves out a second page with the same courses, and a subject with hardly any', async () => {
+  const paths = (await sitemap()).map(e => e.url.slice(site.length));
+  expect(paths.filter(p => p.startsWith('/professors/'))).toEqual([
+    '/professors/a-rao-iit-bhu-varanasi',
+  ]);
+  expect(paths.filter(p => p.startsWith('/subjects/'))).toEqual(['/subjects/computer-science']);
+  expect(paths).toContain('/courses/118106001');
 });
 
 it('gives no day it does not know, and leaves out a semester without a list', async () => {

@@ -1,11 +1,12 @@
 import type { Guide } from './guides';
-import { instructors, type Institute, type Professor } from './directory';
+import { enough, instructors, type Institute, type Professor } from './directory';
 import type { Metadata } from 'next';
 import { clean, coursePath, many, people, type Listing } from './catalog';
 import type { CourseDocument, Question, Run, Semester } from './course-data';
 import { daySpan, shortDay } from './days';
 import { answerText, untagged } from './quiz';
 import {
+  currentRun,
   examDatesPath,
   examDays,
   lengthPath,
@@ -18,6 +19,9 @@ import { textBlocks } from './text-blocks';
 import { tidy } from './tidy-question';
 
 export const site = 'https://nptelprep.in';
+
+/** For a page with too little on it to land on from a search. Its links still count. */
+const unlisted = { index: false, follow: true };
 
 const share = { url: '/share.png', width: 1200, height: 630, alt: 'NPTELPrep' };
 
@@ -38,12 +42,12 @@ function preview(url: string, title: string, description: string): Metadata {
   };
 }
 
-/** The tags every indexed page needs. The title is used whole, so the course name comes first. */
-export function page(path: string, title: string, description: string): Metadata {
-  return {
-    ...preview(path, title, description),
-    alternates: { canonical: path },
-  };
+/**
+ * The tags every indexed page needs. The title is used whole, so the course name comes first.
+ * `canonical` is the page to show in its place when another one holds the same.
+ */
+export function page(path: string, title: string, description: string, canonical = path): Metadata {
+  return { ...preview(path, title, description), alternates: { canonical } };
 }
 
 function by(course: Listing) {
@@ -141,9 +145,7 @@ export function lecturesPage(course: CourseDocument, run: CurrentRun | null = nu
           (kinds ? ': ' + counts.filter(Boolean).join(' and ') + ' in one list' : '') +
           '.') + (run ? runs(run) : '')
   );
-  return course.materials.length
-    ? metadata
-    : { ...metadata, robots: { index: false, follow: true } };
+  return course.materials.length ? metadata : { ...metadata, robots: unlisted };
 }
 
 export function answersPath(code: string, week: number) {
@@ -263,7 +265,7 @@ export function toolPage(course: CourseDocument, section: ToolSection): Metadata
       coded(name + ' ' + label, course),
       description
     ),
-    robots: { index: false, follow: true },
+    robots: unlisted,
   };
 }
 
@@ -379,31 +381,35 @@ export function subjectPage(id: Subject, courses: Listing[]) {
   const { title } = subjects[id];
   const matched = courses.filter(c => subjectOf(c.code) === id);
   const questions = matched.filter(c => c.questionCount > 0).length;
-  if (questions > 0) {
-    return page(
-      subjectPath(id),
-      'NPTEL ' + title + ' courses: assignment answers and quizzes',
-      questions === matched.length
-        ? many(matched.length, 'NPTEL ' + title + ' course') +
-            ' with past assignment questions and answers. Pick a course, take a week as a quiz or read the answers.'
-        : many(matched.length, 'NPTEL ' + title + ' course') +
-            ', including ' +
-            many(questions, 'course') +
-            ' with past assignment answers and quizzes.'
-    );
-  }
   const videos = matched.some(c => c.videoCount > 0);
   const transcripts = matched.some(c => c.transcriptCount > 0);
   const kinds = [videos && 'videos', transcripts && 'transcripts'].filter(Boolean).join(' and ');
-  return page(
-    subjectPath(id),
-    'NPTEL ' + title + ' courses: ' + (kinds ? 'lecture ' + kinds : 'lectures and course books'),
-    matched.length
-      ? many(matched.length, 'NPTEL ' + title + ' course') +
-          (kinds ? ' with lecture ' + kinds : '') +
-          '. Choose a course to open its study materials.'
-      : 'Browse NPTEL ' + title + ' courses and study materials.'
-  );
+  const metadata =
+    questions > 0
+      ? page(
+          subjectPath(id),
+          'NPTEL ' + title + ' courses: assignment answers and quizzes',
+          questions === matched.length
+            ? many(matched.length, 'NPTEL ' + title + ' course') +
+                ' with past assignment questions and answers. Pick a course, take a week as a quiz or read the answers.'
+            : many(matched.length, 'NPTEL ' + title + ' course') +
+                ', including ' +
+                many(questions, 'course') +
+                ' with past assignment answers and quizzes.'
+        )
+      : page(
+          subjectPath(id),
+          'NPTEL ' +
+            title +
+            ' courses: ' +
+            (kinds ? 'lecture ' + kinds : 'lectures and course books'),
+          matched.length
+            ? many(matched.length, 'NPTEL ' + title + ' course') +
+                (kinds ? ' with lecture ' + kinds : '') +
+                '. Choose a course to open its study materials.'
+            : 'Browse NPTEL ' + title + ' courses and study materials.'
+        );
+  return matched.length < enough ? { ...metadata, robots: unlisted } : metadata;
 }
 
 export function semesterPage({ name, courses }: Semester, past: number) {
@@ -448,26 +454,54 @@ export const instituteIndex = page(
   'Browse NPTEL courses by institute: IITs, IISc, IISERs and partner institutes.'
 );
 
-export function institutePage({ name, path, courses }: Institute) {
+function lectureTotal(courses: Listing[]) {
+  const videos = courses.reduce((sum, c) => sum + c.videoCount, 0);
+  return videos ? ', with ' + many(videos, 'lecture video') : '';
+}
+
+function running(courses: Listing[], semester: Semester | null) {
+  const n = courses.filter(c => currentRun(semester, c.code)).length;
+  return semester && n ? ` ${n} ${n === 1 ? 'runs' : 'run'} in ${semester.name}.` : '';
+}
+
+export function institutePage(
+  { name, path, courses }: Institute,
+  semester: Semester | null,
+  canonical = path
+) {
+  const past = courses.filter(c => c.questionCount > 0).length;
   return page(
     path,
     'NPTEL courses from ' + name,
-    many(courses.length, 'NPTEL course') +
-      ' from ' +
-      name +
-      '. Choose a course to see its study materials.'
+    `${many(courses.length, 'NPTEL course')} from ${name}` +
+      (past
+        ? `, ${past === courses.length ? 'all' : past} with past assignment questions and answers`
+        : lectureTotal(courses)) +
+      '.' +
+      running(courses, semester),
+    canonical
   );
 }
 
-export function professorPage({ name, path, courses, institute }: Professor) {
-  const credit = name + ' at ' + institute.name;
+export function professorPage(
+  { name, path, courses, institute }: Professor,
+  semester: Semester | null,
+  canonical = path
+) {
+  const [first, ...others] = courses,
+    questions = courses.reduce((sum, c) => sum + c.questionCount, 0);
   return page(
     path,
-    credit + ' | NPTEL courses',
-    many(courses.length, 'NPTEL course') +
-      ' listed for ' +
-      credit +
-      '. Choose a course to see its study materials.'
+    `NPTEL courses by ${name}, ${institute.name}`,
+    (first ? clean(first.name) + ' and ' : '') +
+      many(others.length, 'more NPTEL course') +
+      ` by ${name}, ${institute.name}` +
+      (questions
+        ? ', with ' + many(questions, 'past assignment question') + ' and answers'
+        : lectureTotal(courses)) +
+      '.' +
+      running(courses, semester),
+    canonical
   );
 }
 

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import type { Listing } from '@/lib/catalog';
-import { institutes, professors } from '@/lib/directory';
+import { enough, institutes, professors, sameLists } from '@/lib/directory';
 import { guides } from '@/lib/guides';
 import { getCatalog, getSemester, getUpdated } from '@/lib/course-store';
 import { courseLengths, examDatesPath, lengthPath, semesterPath } from '@/lib/semester';
@@ -24,7 +24,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const page = updated?.[code]?.page ?? '';
       return page > day ? page : day;
     }, '');
-  const groups = institutes(courses);
+  const groups = institutes(courses),
+    copies = sameLists(groups);
   return [
     entry('/'),
     entry('/about'),
@@ -38,12 +39,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         )
       : []),
     entry('/institutes'),
-    ...[...groups.values(), ...professors(groups).values()].map(group =>
-      entry(group.path, newest(group.courses))
-    ),
-    ...subjectCounts(courses).map(([id]) =>
-      entry(subjectPath(id), newest(courses.filter(c => subjectOf(c.code) === id)))
-    ),
+    ...[...groups.values(), ...professors(groups).values()]
+      .filter(({ path }) => !copies.has(path))
+      .map(group => entry(group.path, newest(group.courses))),
+    ...subjectCounts(courses)
+      .filter(([, count]) => count >= enough)
+      .map(([id]) => entry(subjectPath(id), newest(courses.filter(c => subjectOf(c.code) === id)))),
     ...courses.flatMap(({ code, weeks, videoCount, transcriptCount }) => {
       const path = '/courses/' + code,
         days = updated?.[code],
