@@ -164,8 +164,9 @@ it('spaces a leading minus as a sign and boxes only a formula that may not fit',
 it('lets a line end before a sign of a formula too long for a phone', () => {
   const pieces = (text: string) =>
     renderToStaticMarkup(<>{courseText(text)}</>)
-      .split('</span><span')
-      .map(part => part.replace(/<[^>]*>/g, '').replace(/^ class="[^"]*" translate="no">/, ''));
+      // Without this mark Firefox draws them all on one line.
+      .split('<wbr/>')
+      .map(part => part.replace(/<[^>]*>/g, ''));
   expect(
     pieces('$D_{xx} \\frac{a}{b} + 2(D_{xy} + 2D_{ss}) \\frac{c}{d} - D_{yy} \\ge -q_0(x, y)$.')
   ).toEqual(['Dxxab', '+2(Dxy+2Dss)cd', '−Dyy', '≥−q0(x,y).']);
@@ -253,8 +254,8 @@ it('keeps a formula on the line of the letters that touch it', () => {
   expect(html('Ca(OH)$_2$')).toBe(box('Ca(OH){2}'));
   expect(html('at -j$\\omega$')).toBe(`at ${box('-j{ω}')}`);
   // Words that only lack a space may still end a line.
-  expect(html('$x$and$y$')).toBe(box('{x}and') + box('{y}'));
-  expect(html('$x$,$y$')).toBe(box('{x},') + box('{y}'));
+  expect(html('$x$and$y$')).toBe(box('{x}and') + '<wbr/>' + box('{y}'));
+  expect(html('$x$,$y$')).toBe(box('{x},') + '<wbr/>' + box('{y}'));
 });
 it('keeps the indentation and line breaks of a program', () => {
   const html = renderToStaticMarkup(

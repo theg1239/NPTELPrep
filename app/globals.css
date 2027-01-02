@@ -1467,6 +1467,10 @@ dialog .none {
   text-align: center;
   white-space: nowrap;
 }
+/* Its own width would be short of a formula with an accent in Safari and Firefox, and wrap it. */
+.ro li > .t {
+  flex: 1;
+}
 .ro .good {
   background: var(--okbg);
   font-weight: 600;
@@ -1474,9 +1478,6 @@ dialog .none {
 .ro .good > .l,
 .ro .good > svg {
   color: var(--ok);
-}
-.ro .good > .t {
-  flex: 1;
 }
 .ro svg {
   flex: none;
@@ -2391,22 +2392,19 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   .math:is(.wide, .long),
   .overflow-x-auto,
   pre {
-    animation: more linear both;
+    animation: more step-end both;
     animation-timeline: scroll(self inline);
   }
   @media (max-width: 14.8em) {
     .math {
-      animation: more linear both;
+      animation: more step-end both;
       animation-timeline: scroll(self inline);
     }
   }
-  /* Firefox measures some formulas a few pixels short, which is not worth a fade. */
-  @supports (-moz-appearance: none) {
-    .math,
-    .math:is(.wide, .long) {
-      animation-timing-function: step-end;
-      animation-range: -14px calc(100% - 14px);
-    }
+  /* Safari and Firefox measure some formulas a few pixels short, which is not worth a fade. */
+  .math,
+  .math:is(.wide, .long) {
+    animation-range: -14px calc(100% - 14px);
   }
   .all {
     animation: below step-end both;
@@ -3635,6 +3633,15 @@ nav + .tools {
   .cards > .wrongs {
     display: block;
     border: 0;
+  }
+  /* In a flex box or a grid Safari ends the page too late, and cuts a line or a picture in two. */
+  .quiz,
+  .rows,
+  .ro {
+    display: block;
+  }
+  .ro > li + li {
+    margin-top: 4px;
   }
   .quiz {
     max-width: none;
