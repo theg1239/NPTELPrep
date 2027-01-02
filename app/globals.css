@@ -143,6 +143,10 @@ svg {
 b {
   font-weight: 600;
 }
+/* These are as heavy as a bold phrase, which a question may ask about. */
+:is(.ask, .rq, .good) b {
+  font-weight: 900;
+}
 small {
   font-size: 0.8824rem;
   color: var(--dim);
