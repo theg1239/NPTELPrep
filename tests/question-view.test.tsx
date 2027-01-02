@@ -347,6 +347,15 @@ it('draws rows that are split by tabs, and a table whose rule is short', () => {
   expect(html('one\ttwo\nthree')).not.toContain('<table>');
 });
 
+it('gives a column room for the length a formula is drawn at, not for its source', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  const table = html(
+    '| $R_{\\text{app}}\\ (\\Omega)$ | $a_1 + a_2 + a_3 + b_1 + b_2 + b_3$ |\n|---|---|\n| 1 | 2 |'
+  );
+  expect(table.match(/class="wraps"/g)).toHaveLength(1);
+  expect(table).toMatch(/<th><span class="math"/);
+});
+
 it('draws Markdown bold and code but leaves powers and shell quotes', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('Use **x[ (x > 1) ]** in `df` now')).toBe(

@@ -333,9 +333,16 @@ function inline(written: string, plain = styled) {
   return parts;
 }
 
+/** About how many characters a cell shows. The source of a formula is several times as long. */
+function shown(cell: string) {
+  return untagged(cell).replace(formula, (_, source: string | undefined) =>
+    source ? source.replace(/\\[A-Za-z]+/g, '-').replace(/[{}_^\s]/g, '') : '$'
+  ).length;
+}
+
 function cells(row: string[], tag: 'td' | 'th') {
   return row.map((cell, i) =>
-    createElement(tag, { key: i, className: cell.length > 16 ? 'wraps' : undefined }, inline(cell))
+    createElement(tag, { key: i, className: shown(cell) > 16 ? 'wraps' : undefined }, inline(cell))
   );
 }
 
