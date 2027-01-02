@@ -16,7 +16,14 @@ vi.mock('@/lib/actions/discussions', () => ({
   deleteReply: vi.fn(),
   updatePost: vi.fn(),
 }));
+const shared = vi.hoisted(() => ({ found: vi.fn() }));
 vi.mock('@/lib/course-store', () => ({
+  getNamesakes: async () => shared.found() ?? { others: [], apart: null },
+  getWeek: async () => ({
+    course: courses[0],
+    week: 1,
+    questions: courses[0].assignments[0]?.questions ?? [],
+  }),
   getSemester: async () => semester,
   getCatalog: async () => ({
     generatedAt: '2026-12-01T00:00:00Z',
@@ -78,6 +85,7 @@ import {
 } from '@/app/courses/[course_code]/lectures/lectures';
 import { Forum } from '@/app/courses/[course_code]/discussions/forum';
 import { Practice } from '@/app/courses/[course_code]/practice-grid';
+import Answers from '@/app/courses/[course_code]/week/[n]/answers/page';
 import { CoursePage } from '@/components/site';
 import { homeHashQuery, isHomeResetLink, isSwayamRunCode } from '@/components/home';
 import { taskHref, TaskSheet } from '@/components/tasks';
@@ -167,6 +175,46 @@ it('says on answers pages, which have no logo, what the site is and where the ot
   expect(foot).toContain('<a href="/guides">Guides</a>');
   // On a phone the home page is one screen.
   expect(renderToStaticMarkup(<Foot home />)).not.toContain('Guides');
+});
+
+it('says on the page whose course it is when another has the name, and leads to the same week of it', async () => {
+  const params = Promise.resolve({ course_code: '106106126', n: '1' });
+  const [course] = courses,
+    other = { ...course, code: '111106001', institute: 'IIT Delhi', professor: 'Prof. B Kumar' };
+  const answers = async () =>
+    (await new Response((await prerender(await Answers({ params }))).prelude).text()).replace(
+      /<!-- -->/g,
+      ''
+    );
+  const practice = async () =>
+    new Response(
+      (
+        await prerender(
+          <CoursePage course={course} section="">
+            <div />
+          </CoursePage>
+        )
+      ).prelude
+    ).text();
+  expect(await answers()).not.toContain('Not your course?');
+  try {
+    shared.found.mockReturnValue({
+      others: [other, { ...other, code: '111106002', weeks: [7] }],
+      apart: { who: 'IIT Madras', again: '' },
+    });
+    const html = await answers();
+    expect(html).toContain('<span class="apart">(IIT Madras)</span>');
+    expect(html).toContain('Programming and Data Structures (IIT Madras) </span>Week\u00a01 ');
+    expect(html).toContain('href="/courses/111106001/week/1/answers"');
+    expect(html).toContain('Week 1 · Prof. B Kumar, IIT Delhi');
+    expect(html).not.toContain('111106002');
+    // The line with the teacher and the institute says it already.
+    expect(await practice()).toContain('<p>IIT Madras</p>');
+    shared.found.mockReturnValue({ others: [other], apart: { who: '', again: '60 lectures' } });
+    expect(await practice()).toContain('<p>IIT Madras · 60\u00a0lectures</p>');
+  } finally {
+    shared.found.mockReset();
+  }
 });
 
 it('gives repeated report and lecture action buttons distinct accessible names', () => {

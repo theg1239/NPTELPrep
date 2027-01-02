@@ -1,11 +1,62 @@
-import { beforeEach, it, expect, vi } from 'vitest';
-import { getCatalog, getCourse, getSemester, getUpdated, getWeek } from '@/lib/course-store';
+import { afterEach, beforeEach, it, expect, vi } from 'vitest';
+import { lifetime, RequestLifetime } from '@/worker/lifetime';
+import {
+  getCatalog,
+  getCourse,
+  getNamesakes,
+  getSemester,
+  getUpdated,
+  getWeek,
+} from '@/lib/course-store';
 import { catalog, courses, semester, updated } from './fixtures';
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock('cloudflare:workers', () => ({ env: { COURSE_DATA: { get } } }));
 beforeEach(() => {
   get.mockReset();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+it('reads the catalogue once for the courses that share a name, and goes on without it', async () => {
+  const kept = new Map<string, Response>();
+  vi.stubGlobal('__WORKER_BUILD_ID__', 'test');
+  vi.stubGlobal('caches', {
+    open: async () => ({
+      match: async (key: string) => kept.get(key)?.clone(),
+      put: async (key: string, value: Response) => void kept.set(key, value),
+    }),
+  });
+  const [course] = catalog.courses;
+  if (!course) throw new Error('No course');
+  const twin = { ...course, code: '111106001', institute: 'IIT Delhi', weeks: [2] };
+  const visit = async (asked: typeof course) => {
+    const scope = new RequestLifetime();
+    const found = await lifetime.run(scope, async () => {
+      await getNamesakes(asked);
+      return getNamesakes(asked);
+    });
+    await scope.finish();
+    return found;
+  };
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  get.mockRejectedValueOnce(new Error('storage offline'));
+  expect(await visit(course)).toEqual({ others: [], apart: null });
+  expect(error).toHaveBeenCalled();
+  error.mockRestore();
+  get.mockReset();
+  get.mockResolvedValue({
+    json: async () => ({ ...catalog, courses: [...catalog.courses, twin] }),
+  });
+  for (let i = 0; i < 2; i++)
+    expect(await visit(course)).toMatchObject({
+      others: [{ code: '111106001', weeks: [2] }],
+      apart: { who: 'IIT Madras', again: '' },
+    });
+  expect(await visit({ ...course, name: 'A Name of Its Own' })).toEqual({
+    others: [],
+    apart: null,
+  });
+  expect(get).toHaveBeenCalledTimes(1);
 });
 
 it('reads the contract keys including a materials-only course', async () => {

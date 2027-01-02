@@ -142,11 +142,27 @@ it('ranks shared title words within the subject, ignoring repeated words and the
     { ...course, code: '106106003', name: 'Graphs and trees' },
     { ...course, code: '106106004', name: 'Programming' },
   ];
-  expect(relatedCourses(course, rows).map(c => c.code)).toEqual([
+  expect(relatedCourses(course, rows, []).map(c => c.code)).toEqual([
     '106106002',
     '106106001',
     '106106004',
   ]);
+});
+
+it('leads to every course of the same name, also in another subject, those with questions first', () => {
+  const course = courses[0],
+    other = (code: string, questionCount: number, popularity = 0) => ({
+      ...course,
+      code,
+      questionCount,
+      popularity,
+    });
+  const same = [other('111106001', 0, 9), other('111106002', 5), other('117106001', 0)],
+    close = { ...course, code: '106106002', name: 'Data structures' };
+  const codes = (namesakes: typeof same) =>
+    relatedCourses(course, [course, close, ...same], namesakes).map(c => c.code);
+  expect(codes(same)).toEqual(['111106002', '111106001', '117106001']);
+  expect(codes(same.slice(0, 1))).toEqual(['111106001', '106106002']);
 });
 
 it('capitalizes lowercase surnames without changing initials or surname particles', () => {

@@ -55,15 +55,18 @@ function loadPictures() {
 export function Reader({
   code,
   name,
+  apart,
   weeks,
   week,
   speech,
   lecturesLabel,
   cards,
   children,
+  after,
 }: {
   code: string;
   name: string;
+  apart?: string | undefined;
   weeks: number[];
   week: number;
   speech: ReturnType<typeof spoken>[];
@@ -71,6 +74,8 @@ export function Reader({
   /** The questions as flashcards. Without them the reader shows its children. */
   cards?: QuestionView[];
   children?: ReactNode;
+  /** Comes after the buttons at the end. */
+  after?: ReactNode;
 }) {
   const [at, set] = useState(0),
     [flipped, flip] = useState(false),
@@ -270,7 +275,7 @@ export function Reader({
   return (
     <main className={cards ? 'quiz cards' : 'quiz read'}>
       <header className={listened ? 'qhead along' : 'qhead'} ref={header}>
-        <Back code={code} name={name} />
+        <Back code={code} name={name} apart={apart} />
         <button
           className={speaking ? 'talk on' : 'talk'}
           onClick={() => (speaking ? stop() : speak(place()))}
@@ -283,7 +288,7 @@ export function Reader({
         {/* The title is the week menu: the menu lies over it, unseen. */}
         <div className="pick">
           <h1>
-            <span className="sr">{name} </span>
+            <span className="sr">{name + (apart ? ` (${apart}) ` : ' ')}</span>
             {/* One text, as Chrome leaves a space on its own out of the name it gives. */}
             {`Week\u00a0${week} ${cards ? 'flashcards' : ''}`}
             {!cards && (
@@ -394,6 +399,7 @@ export function Reader({
               Print or save as PDF
             </button>
           </div>
+          {after}
         </>
       )}
       <Toast message={message} clear={() => say('')} />

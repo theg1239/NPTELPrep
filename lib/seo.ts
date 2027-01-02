@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { clean, coursePath, many, people, type Listing } from './catalog';
 import type { CourseDocument, Question, Run, Semester } from './course-data';
 import { daySpan, shortDay } from './days';
+import type { Apart } from './namesakes';
 import { answerText, untagged } from './quiz';
 import {
   currentRun,
@@ -14,6 +15,7 @@ import {
   semesterPath,
   type CurrentRun,
 } from './semester';
+import { shortName } from './short-names';
 import { subjectOf, subjects, subjectPath, type Subject } from './subjects';
 import { textBlocks } from './text-blocks';
 import { tidy } from './tidy-question';
@@ -55,19 +57,72 @@ function by(course: Listing) {
   return who ? ' by ' + who : '';
 }
 
-/** Two courses can share a name. The code comes last, so a title cut short in search loses only that. */
+/** The code comes last, so a title cut short in search loses only that. */
 function coded(title: string, course: Listing) {
   return title + ' (' + course.code + ')';
 }
 
-/**
- * A search result shows about 60 characters of a title. The name comes first, as people search, with
- * the first of `endings` whose `what` is not cut off. A name too long for all of them gets `long`.
- */
-function headline(course: Listing, endings: [what: string, rest: string][], long: string) {
+/** The full name and the code, with the short name if there is one, as in "(DBMS, 106105175)". */
+function named(course: Listing) {
   const name = clean(course.name),
-    ending = endings.find(([what]) => (name + what).length <= 60);
-  return coded(ending ? name + ending.join('') : long, course);
+    short = shortName(name);
+  return name + ' (' + (short && short + ', ') + course.code + ')';
+}
+
+/** The teacher and institute, and how many lectures there are when that tells two courses apart. */
+function taught(course: Listing, apart: Apart | null) {
+  return by(course) + (apart?.again ? ', ' + apart.again : '');
+}
+
+/** How wide letters are in Arial, which Google sets titles in, in hundredths of the font size. */
+const widths: [letters: RegExp, width: number][] = [
+  [/[ijl'|]/g, 22],
+  [/[I ft.,:;/!]/g, 28],
+  [/[r()-]/g, 33],
+  [/[ckJsvxyz]/g, 50],
+  [/[FTZ]/g, 61],
+  [/[ABEKPSVXY&]/g, 67],
+  [/[CDHNRUw]/g, 72],
+  [/[GOQ]/g, 78],
+  [/[mM]/g, 83],
+  [/W/g, 94],
+];
+
+/** True if a search result shows all of this before it cuts a title, at 600 pixels less the dots. */
+function shows(title: string) {
+  const letters = widths.reduce(
+    (sum, [set, width]) => sum + (title.match(set)?.length ?? 0) * (width - 56),
+    title.length * 56
+  );
+  return letters * 0.2 <= 578;
+}
+
+/**
+ * The name comes first, as people search, with its short name and what tells it from others of the
+ * name in brackets, and then the first of `endings` whose `what` is not cut off. What does not fit
+ * is left out of the brackets. A name too long for all of it follows `opening`, after the week.
+ */
+function headline(
+  course: Listing,
+  apart: Apart | null,
+  endings: [what: string, rest: string][],
+  opening: string,
+  rest = ''
+) {
+  const name = clean(course.name),
+    short = shortName(name),
+    who = apart?.who ?? '',
+    again = apart?.again ?? '',
+    told = who || again;
+  const brackets = [[short, who, again], [who, again], [short, told], [told]].map(parts =>
+    parts.filter(Boolean).join(', ')
+  );
+  for (const inside of brackets)
+    for (const [what, more] of endings) {
+      const title = name + (inside && ' (' + inside + ')') + what;
+      if (shows(title)) return coded(title + more, course);
+    }
+  return coded(opening + (told && ', ' + told) + ': ' + name + rest, course);
 }
 
 function span(weeks: number[]) {
@@ -84,25 +139,30 @@ function runs(run: CurrentRun) {
   return ` The course runs in ${run.semester} as ${run.id}, exam ${shortDay(run.exam)}.`;
 }
 
-export function coursePage(course: CourseDocument, run: CurrentRun | null = null) {
-  const name = clean(course.name),
-    path = '/courses/' + course.code,
+export function coursePage(
+  course: CourseDocument,
+  run: CurrentRun | null = null,
+  apart: Apart | null = null
+) {
+  const path = '/courses/' + course.code,
     one = course.questionCount === 1;
   return course.weeks.length
     ? page(
         path,
         headline(
           course,
+          apart,
           [
             [': NPTEL assignment answers', ' and quizzes'],
             [': NPTEL answers', ', assignments and quizzes'],
           ],
-          'NPTEL answers: ' + name + ', assignments and quizzes'
+          'NPTEL answers',
+          ', assignments and quizzes'
         ),
-        many(course.questionCount, 'past NPTEL assignment question') +
+        many(course.questionCount, 'previous year NPTEL assignment question') +
           (one ? ' with its answer for ' : ' with answers for ') +
-          coded(name, course) +
-          by(course) +
+          named(course) +
+          taught(course, apart) +
           '. ' +
           span(course.weeks) +
           '.' +
@@ -112,13 +172,16 @@ export function coursePage(course: CourseDocument, run: CurrentRun | null = null
               ? ' Take it as a quiz or read the answer, free.'
               : ' Take them as a quiz or read the answers, free.')
       )
-    : lecturesPage(course, run);
+    : lecturesPage(course, run, apart);
 }
 
 /** A course without questions has the same content on both pages, so both name this one. */
-export function lecturesPage(course: CourseDocument, run: CurrentRun | null = null): Metadata {
-  const name = clean(course.name),
-    { videoCount: videos, transcriptCount: transcripts } = course;
+export function lecturesPage(
+  course: CourseDocument,
+  run: CurrentRun | null = null,
+  apart: Apart | null = null
+): Metadata {
+  const { videoCount: videos, transcriptCount: transcripts } = course;
   const kinds = [videos && 'videos', transcripts && 'transcripts'].filter(Boolean).join(' and '),
     counts = [videos && many(videos, 'video'), transcripts && many(transcripts, 'transcript')],
     bookOnly =
@@ -126,21 +189,20 @@ export function lecturesPage(course: CourseDocument, run: CurrentRun | null = nu
   const metadata = page(
     '/courses/' + course.code + '/lectures',
     bookOnly
-      ? headline(course, [[': NPTEL course book', '']], 'NPTEL course book: ' + name)
+      ? headline(course, apart, [[': NPTEL course book', '']], 'NPTEL course book')
       : headline(
           course,
+          apart,
           [[': NPTEL lecture', kinds ? ' ' + kinds : 's']],
-          'NPTEL lectures: ' + name + (kinds && ', ' + kinds)
+          'NPTEL lectures',
+          kinds && ', ' + kinds
         ),
     (bookOnly
-      ? 'NPTEL course book for ' +
-        coded(name, course) +
-        by(course) +
-        ': all transcripts in one file.'
+      ? 'NPTEL course book for ' + named(course) + by(course) + ': all transcripts in one file.'
       : !course.materials.length
-        ? 'No lectures are listed for ' + coded(name, course) + by(course) + ' yet.'
+        ? 'No lectures are listed for ' + named(course) + by(course) + ' yet.'
         : 'NPTEL lectures for ' +
-          coded(name, course) +
+          named(course) +
           by(course) +
           (kinds ? ': ' + counts.filter(Boolean).join(' and ') + ' in one list' : '') +
           '.') + (run ? runs(run) : '')
@@ -181,18 +243,25 @@ function ended(text: string) {
   return /[.?!:…]$/.test(text) ? text : text + '.';
 }
 
-export function answersPage(course: CourseDocument, week: number, questions: Question[]) {
-  const name = clean(course.name),
-    tidied = questions.map(tidy),
+export function answersPage(
+  course: CourseDocument,
+  week: number,
+  questions: Question[],
+  apart: Apart | null = null
+) {
+  const tidied = questions.map(tidy),
     first = tidied.find(q => q.text && !/[$|]|```/.test(q.text) && !hasBlock(q.text));
   return page(
     answersPath(course.code, week),
     headline(
       course,
+      apart,
       [[' Week ' + week + ' answers', ': NPTEL assignment']],
-      'Week ' + week + ' answers: ' + name + ', NPTEL assignment'
+      'Week ' + week + ' answers',
+      ', NPTEL assignment'
     ),
-    `Week ${week} assignment of NPTEL ${coded(name, course)}: ` +
+    // Most names are taken once, and then the first question is worth more than the teacher.
+    `Week ${week} assignment of NPTEL ${named(course)}${apart ? taught(course, apart) : ''}: ` +
       many(questions.length, 'question') +
       (questions.length === 1 ? ' with its answer.' : ' with answers.') +
       (first ? ' ' + ended(short(plain(first.text), 90)) : '') +
