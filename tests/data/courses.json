@@ -4176,5 +4176,50 @@
     46,
     0,
     0
+  ],
+  [
+    "106103842",
+    "Foundation for Virtual and Augmented Reality Systems",
+    "Prof. Samit Bhattacharya",
+    "IIT Guwahati",
+    0,
+    63,
+    0,
+    4329,
+    0
+  ],
+  [
+    "124107008",
+    "User Interface Design",
+    "Prof. Saptarshi Kolay",
+    "IIT Roorkee",
+    10,
+    20,
+    20,
+    3976,
+    2
+  ],
+  ["111106147", "Functional Analysis", "Prof. S. Kesavan", "IMSc", 0, 74, 74, 502, 0],
+  [
+    "111106151",
+    "Algebra - II",
+    "Prof. Amritanshu Prasad, Prof. S. Viswanath",
+    "IMSc",
+    0,
+    84,
+    107,
+    595,
+    0
+  ],
+  [
+    "111106158",
+    "Algebraic Combinatorics",
+    "Prof. Amritanshu Prasad, Prof. S. Viswanath",
+    "IMSc",
+    0,
+    84,
+    14,
+    324,
+    0
   ]
 ]

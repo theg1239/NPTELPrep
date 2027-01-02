@@ -272,6 +272,12 @@ const shortForms = new Map([
   ['ipr', 'intellectual property'],
   ['ann', 'neural network'],
   ['genai', 'generative ai'],
+  ['hr', 'human resource'],
+  ['hrm', 'human resource management'],
+  ['ui', 'user interface'],
+  ['ux', 'user'],
+  ['ar', 'augmented'],
+  ['vr', 'virtual'],
   ['maths', 'mathematics'],
   // Hindi names of subjects, typed in Latin or Devanagari letters.
   ['ganit', 'mathematics'],
@@ -408,6 +414,7 @@ const shortInstitutes = new Map([
   ['iiitb', 'iiit bangalore'],
   ['iiitd', 'iiit delhi'],
   ['hbni', 'homi bhabha national institute'],
+  ['imsc', 'institute of mathematical sciences'],
   ['nlsiu', 'national law school of india university'],
 ]);
 const reverseAliases = new Map<string, string[]>();
@@ -530,7 +537,10 @@ function searchText(c: Listing): SearchText {
     languages = scriptLanguages
       .filter(([native, latin]) => named.includes(native) && !named.includes(latin))
       .map(([, latin]) => latin),
-    name = [named, ...digits, ...languages].filter(Boolean).join(' '),
+    // "ai in hrm" is spelled out as a whole, where the name has "AI".
+    spelled =
+      / ai /.test(' ' + named + ' ') && !named.includes('artificial') ? shortForms.get('ai') : '',
+    name = [named, ...digits, ...languages, spelled].filter(Boolean).join(' '),
     nameWords = name.split(' '),
     pairs = nameWords
       .slice(1)
