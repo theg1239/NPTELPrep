@@ -21,6 +21,10 @@ export interface CourseSummary {
   institute: string | null;
   /** Weeks that have at least one question, ascending. */
   weeks: number[];
+  /** Those of them with too few questions to be worth finding in a search. */
+  thinWeeks?: number[];
+  /** True when it has only lectures, does not run now and nobody has come to it from a search. */
+  unsearched?: boolean;
   questionCount: number;
   videoCount: number;
   transcriptCount: number;

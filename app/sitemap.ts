@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import type { Listing } from '@/lib/catalog';
-import { enough, institutes, professors, sameLists } from '@/lib/directory';
+import { enough, institutes } from '@/lib/directory';
 import { guides } from '@/lib/guides';
 import { getCatalog, getSemester, getUpdated } from '@/lib/course-store';
 import { courseLengths, examDatesPath, lengthPath, semesterPath } from '@/lib/semester';
@@ -24,8 +24,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const page = updated?.[code]?.page ?? '';
       return page > day ? page : day;
     }, '');
-  const groups = institutes(courses),
-    copies = sameLists(groups);
   return [
     entry('/'),
     entry('/about'),
@@ -39,13 +37,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         )
       : []),
     entry('/institutes'),
-    ...[...groups.values(), ...professors(groups).values()]
-      .filter(({ path }) => !copies.has(path))
-      .map(group => entry(group.path, newest(group.courses))),
+    ...[...institutes(courses).values()].map(group => entry(group.path, newest(group.courses))),
     ...subjectCounts(courses)
       .filter(([, count]) => count >= enough)
       .map(([id]) => entry(subjectPath(id), newest(courses.filter(c => subjectOf(c.code) === id)))),
-    ...courses.flatMap(({ code, weeks, videoCount, transcriptCount }) => {
+    ...courses.flatMap(({ code, weeks, thinWeeks, unsearched, videoCount, transcriptCount }) => {
       const path = '/courses/' + code,
         days = updated?.[code],
         playable = playableWeeks && weeks.length;
@@ -53,10 +49,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...(playable
           ? [
               entry(path, days?.page),
-              ...weeks.map(week => entry(answersPath(code, week), days?.weeks[week])),
+              ...weeks
+                .filter(week => !thinWeeks?.includes(week))
+                .map(week => entry(answersPath(code, week), days?.weeks[week])),
             ]
           : []),
-        ...(videoCount || transcriptCount || !playable
+        ...((videoCount || transcriptCount || !playable) && !unsearched
           ? [entry(path + '/lectures', days?.lectures)]
           : []),
       ];

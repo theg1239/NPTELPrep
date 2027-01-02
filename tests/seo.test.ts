@@ -181,10 +181,6 @@ it('says in the description of a teacher or an institute what its courses hold',
   expect(professorPage(watched, null).description).toBe(
     'Data Structures and 1 more NPTEL course by A Rao, IIT Madras, with 40 lecture videos.'
   );
-  // Another page has the same list.
-  expect(professorPage(teacher, files, '/professors/b-kumar-iit-madras').alternates).toEqual({
-    canonical: '/professors/b-kumar-iit-madras',
-  });
 });
 
 it('keeps a subject with one or two courses out of search results', () => {
@@ -278,6 +274,28 @@ it('calls a lectures page a course book only when there is one', () => {
   expect(withBook.title).toMatchObject({ absolute: expect.stringMatching(/book/) });
   expect(withBook.description).toContain('NPTEL course book');
   expect(withBook.robots).toBeUndefined();
+});
+
+it('offers search engines only pages that answer a search', () => {
+  const unlisted = { index: false, follow: true },
+    few = [1, 2, 3, 4].map(n => choice(n, 'Which one is FIFO?')),
+    institute = { name: 'IIT Madras', path: '/institutes/iit-madras', courses: [course] };
+  expect(answersPage(course, 2, few).robots).toEqual(unlisted);
+  expect(answersPage(course, 2, [...few, choice(5, 'Which one is LIFO?')]).robots).toBeUndefined();
+  expect(weekQuizPage(course, 2, 4).robots).toEqual(unlisted);
+  expect(weekQuizPage(course, 2, 5).robots).toBeUndefined();
+  expect(
+    professorPage({ name: 'A Rao', path: '/professors/a-rao', institute, courses: [course] }, null)
+      .robots
+  ).toEqual(unlisted);
+  expect(institutePage(institute, null).robots).toBeUndefined();
+  const links = [{ language: '', url: 'https://example.org/book.pdf' }],
+    lectures: CourseDocument = {
+      ...course,
+      materials: [{ id: 'book-1', type: 'book', title: 'Book', links }],
+    };
+  expect(lecturesPage(lectures, null, null, true).robots).toEqual(unlisted);
+  expect(lecturesPage(lectures).robots).toBeUndefined();
 });
 
 it('only promises study materials that a course or institute offers', () => {

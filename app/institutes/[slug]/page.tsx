@@ -6,7 +6,7 @@ import { Listings } from '@/components/listings';
 import { Taught } from '@/components/taught';
 import { getCatalog, getSemester } from '@/lib/course-store';
 import { many, sortCourses } from '@/lib/catalog';
-import { bySubject, institutes, sameLists } from '@/lib/directory';
+import { bySubject, institutes } from '@/lib/directory';
 import { graph, institutePage, trail } from '@/lib/seo';
 import { subjectOf } from '@/lib/subjects';
 
@@ -17,12 +17,12 @@ async function read({ params }: Props) {
   const groups = institutes(courses),
     group = groups.get((await params).slug);
   if (!group) notFound();
-  return { group, semester, groups };
+  return { group, semester };
 }
 
 export async function generateMetadata(props: Props) {
-  const { group, semester, groups } = await read(props);
-  return institutePage(group, semester, sameLists(groups).get(group.path));
+  const { group, semester } = await read(props);
+  return institutePage(group, semester);
 }
 
 export default async function Institute(props: Props) {

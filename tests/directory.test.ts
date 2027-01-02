@@ -1,13 +1,6 @@
 import { expect, it } from 'vitest';
 import { people } from '@/lib/catalog';
-import {
-  bySubject,
-  courseLinks,
-  institutes,
-  professors,
-  relatedCourses,
-  sameLists,
-} from '@/lib/directory';
+import { bySubject, courseLinks, institutes, professors, relatedCourses } from '@/lib/directory';
 import { subjectOf } from '@/lib/subjects';
 import { courses } from './fixtures';
 
@@ -105,31 +98,6 @@ it('links only profiles that list this particular course', () => {
     '/professors/b-kumar-iit-madras',
   ]);
   expect(links.institute?.path).toBe('/institutes/iit-madras');
-});
-
-it('finds the pages that repeat the list of another, and keeps the first teacher', () => {
-  const copies = (credits: string[]) => [
-    ...sameLists(
-      institutes(
-        credits.map((professor, i) => ({
-          ...courses[0],
-          code: String(106106126 + i),
-          professor,
-          institute: 'IIT Madras',
-        }))
-      )
-    ),
-  ];
-  const both = 'Prof. A Rao, Prof. B Kumar',
-    first = '/professors/a-rao-iit-madras';
-  expect(copies([both, both, both])).toEqual([
-    ['/professors/b-kumar-iit-madras', first],
-    ['/institutes/iit-madras', first],
-  ]);
-  expect(copies([both, both, both, 'Prof. B Kumar'])).toEqual([
-    ['/institutes/iit-madras', '/professors/b-kumar-iit-madras'],
-  ]);
-  expect(copies([both, both, both, 'Prof. B Kumar', 'Prof. C Jain'])).toEqual([]);
 });
 
 it('ranks shared title words within the subject, ignoring repeated words and the current course', () => {

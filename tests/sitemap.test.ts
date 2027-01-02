@@ -9,6 +9,7 @@ const files = vi.hoisted((): { semester: Semester | null; updated: Updated | nul
   semester: null,
   updated: null,
 }));
+const watched = vi.hoisted(() => ({ institute: null, weeks: [], questionCount: 0, videoCount: 9 }));
 vi.mock('@/lib/course-store', () => ({
   getCatalog: async () => ({
     ...catalog,
@@ -19,18 +20,15 @@ vi.mock('@/lib/course-store', () => ({
         professor: i < 3 ? 'Prof. A Rao, Prof. B Kumar' : 'Prof. C Jain',
         institute: i ? 'IIT(BHU) Varanasi' : 'IIT (BHU) Varanasi',
       })),
-      { ...courses[0], code: '118106001', institute: null },
+      { ...courses[0], code: '118106001', institute: null, weeks: [1, 2], thinWeeks: [2] },
+      { ...courses[0], ...watched, code: '118106002' },
+      { ...courses[0], ...watched, code: '118106003', unsearched: true },
     ],
   }),
   getSemester: async () => files.semester,
   getUpdated: async () => files.updated,
 }));
-const groups = [
-  '/courses',
-  '/institutes/iit-bhu-varanasi',
-  '/professors/a-rao-iit-bhu-varanasi',
-  '/subjects/computer-science',
-];
+const groups = ['/courses', '/institutes/iit-bhu-varanasi', '/subjects/computer-science'];
 beforeEach(() => {
   files.semester = null;
   files.updated = null;
@@ -67,13 +65,15 @@ it('lists each canonical page once, with the day its own content last changed', 
     });
 });
 
-it('leaves out a second page with the same courses, and a subject with hardly any', async () => {
+it('leaves out pages with little on them', async () => {
   const paths = (await sitemap()).map(e => e.url.slice(site.length));
-  expect(paths.filter(p => p.startsWith('/professors/'))).toEqual([
-    '/professors/a-rao-iit-bhu-varanasi',
+  expect(paths.filter(p => p.startsWith('/professors/'))).toEqual([]);
+  expect(paths.filter(p => p.startsWith('/courses/118106001/week'))).toEqual([
+    '/courses/118106001/week/1/answers',
   ]);
-  expect(paths.filter(p => p.startsWith('/subjects/'))).toEqual(['/subjects/computer-science']);
   expect(paths).toContain('/courses/118106001');
+  expect(paths).toContain('/courses/118106002/lectures');
+  expect(paths).not.toContain('/courses/118106003/lectures');
 });
 
 it('gives no day it does not know, and leaves out a semester without a list', async () => {

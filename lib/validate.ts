@@ -139,6 +139,9 @@ function summary(value: unknown): value is CourseSummary {
     (value['institute'] === null || typeof value['institute'] === 'string') &&
     Array.isArray(value['weeks']) &&
     value['weeks'].every(count) &&
+    (value['thinWeeks'] === undefined ||
+      (Array.isArray(value['thinWeeks']) && value['thinWeeks'].every(count))) &&
+    (value['unsearched'] === undefined || typeof value['unsearched'] === 'boolean') &&
     count(value['popularity']) &&
     count(value['questionCount']) &&
     count(value['videoCount']) &&
@@ -182,6 +185,17 @@ export function gradable(question: Question) {
     question.answers.length > 0 &&
     (question.kind === 'text' || question.options.length >= 2)
   );
+}
+
+/** A page with fewer questions than this is not offered to search engines. */
+export const fewQuestions = 5;
+
+export function thinWeeks(course: CourseDocument) {
+  return course.assignments
+    .filter(
+      a => course.weeks.includes(a.week) && a.questions.filter(gradable).length < fewQuestions
+    )
+    .map(a => a.week);
 }
 
 export function playableWeeks(course: CourseDocument) {

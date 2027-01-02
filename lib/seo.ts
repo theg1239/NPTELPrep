@@ -16,6 +16,7 @@ import {
   type CurrentRun,
 } from './semester';
 import { shortName } from './short-names';
+import { fewQuestions } from './validate';
 import { subjectOf, subjects, subjectPath, type Subject } from './subjects';
 import { textBlocks } from './text-blocks';
 import { tidy } from './tidy-question';
@@ -179,7 +180,8 @@ export function coursePage(
 export function lecturesPage(
   course: CourseDocument,
   run: CurrentRun | null = null,
-  apart: Apart | null = null
+  apart: Apart | null = null,
+  unsearched = false
 ): Metadata {
   const { videoCount: videos, transcriptCount: transcripts } = course;
   const kinds = [videos && 'videos', transcripts && 'transcripts'].filter(Boolean).join(' and '),
@@ -207,7 +209,7 @@ export function lecturesPage(
           (kinds ? ': ' + counts.filter(Boolean).join(' and ') + ' in one list' : '') +
           '.') + (run ? runs(run) : '')
   );
-  return course.materials.length ? metadata : { ...metadata, robots: unlisted };
+  return course.materials.length && !unsearched ? metadata : { ...metadata, robots: unlisted };
 }
 
 export function answersPath(code: string, week: number) {
@@ -248,10 +250,10 @@ export function answersPage(
   week: number,
   questions: Question[],
   apart: Apart | null = null
-) {
+): Metadata {
   const tidied = questions.map(tidy),
     first = tidied.find(q => q.text && !/[$|]|```/.test(q.text) && !hasBlock(q.text));
-  return page(
+  const metadata = page(
     answersPath(course.code, week),
     headline(
       course,
@@ -267,6 +269,7 @@ export function answersPage(
       (first ? ' ' + ended(short(plain(first.text), 90)) : '') +
       ' Free to read or save as a PDF.'
   );
+  return questions.length < fewQuestions ? { ...metadata, robots: unlisted } : metadata;
 }
 
 /** The answers page holds the full text for search engines; shared links still preview the quiz. */
@@ -285,6 +288,7 @@ export function weekQuizPage(course: CourseDocument, week: number, questionCount
         ' assignment as a quiz, free.'
     ),
     alternates: { canonical: answersPath(course.code, week) },
+    ...(questionCount < fewQuestions && { robots: unlisted }),
   };
 }
 
@@ -533,11 +537,7 @@ function running(courses: Listing[], semester: Semester | null) {
   return semester && n ? ` ${n} ${n === 1 ? 'runs' : 'run'} in ${semester.name}.` : '';
 }
 
-export function institutePage(
-  { name, path, courses }: Institute,
-  semester: Semester | null,
-  canonical = path
-) {
+export function institutePage({ name, path, courses }: Institute, semester: Semester | null) {
   const past = courses.filter(c => c.questionCount > 0).length;
   return page(
     path,
@@ -547,19 +547,18 @@ export function institutePage(
         ? `, ${past === courses.length ? 'all' : past} with past assignment questions and answers`
         : lectureTotal(courses)) +
       '.' +
-      running(courses, semester),
-    canonical
+      running(courses, semester)
   );
 }
 
+/** A few links that are on the course pages too, so it is not offered to search engines. */
 export function professorPage(
   { name, path, courses, institute }: Professor,
-  semester: Semester | null,
-  canonical = path
-) {
+  semester: Semester | null
+): Metadata {
   const [first, ...others] = courses,
     questions = courses.reduce((sum, c) => sum + c.questionCount, 0);
-  return page(
+  const metadata = page(
     path,
     `NPTEL courses by ${name}, ${institute.name}`,
     (first ? clean(first.name) + ' and ' : '') +
@@ -569,9 +568,9 @@ export function professorPage(
         ? ', with ' + many(questions, 'past assignment question') + ' and answers'
         : lectureTotal(courses)) +
       '.' +
-      running(courses, semester),
-    canonical
+      running(courses, semester)
   );
+  return { ...metadata, robots: unlisted };
 }
 
 export const guideIndex = page(

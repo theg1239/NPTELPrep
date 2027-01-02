@@ -5,22 +5,21 @@ import { Go } from '@/components/go';
 import { Taught } from '@/components/taught';
 import { getCatalog, getSemester } from '@/lib/course-store';
 import { many, sortCourses } from '@/lib/catalog';
-import { institutes, professors, sameLists } from '@/lib/directory';
+import { institutes, professors } from '@/lib/directory';
 import { graph, professorPage, trail } from '@/lib/seo';
 
 type Props = { params: Promise<{ slug: string }> };
 
 async function read({ params }: Props) {
   const [{ courses }, semester] = await Promise.all([getCatalog(), getSemester()]);
-  const groups = institutes(courses),
-    group = professors(groups).get((await params).slug);
+  const group = professors(institutes(courses)).get((await params).slug);
   if (!group) notFound();
-  return { group, semester, groups };
+  return { group, semester };
 }
 
 export async function generateMetadata(props: Props) {
-  const { group, semester, groups } = await read(props);
-  return professorPage(group, semester, sameLists(groups).get(group.path));
+  const { group, semester } = await read(props);
+  return professorPage(group, semester);
 }
 
 export default async function Professor(props: Props) {
