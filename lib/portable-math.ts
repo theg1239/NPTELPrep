@@ -141,8 +141,10 @@ export function portable(math: string) {
       // browser does so in 2−, where the sign has nothing after it. An identifier gets no space.
       .replace(/<mo>([^<]+)<\/mo>(?=(?:<\/mrow>)?<\/m(?:sub|sup|subsup)>)/g, '<mi>$1</mi>')
       // A bar around a term is the character for "divides", which Chrome and Safari space as a
-      // relation: | z | ². KaTeX gives only the bars that do relate two terms no attributes.
+      // relation: | z | ². KaTeX gives only the bars that do relate two terms no attributes. For the
+      // same reason Chrome leaves the bars of a determinant as short as a letter.
       .replace(/<mo stretchy="false">([∣∥])<\/mo>/g, '<mi>$1</mi>')
+      .replace(/<mo fence="true">([∣∥])<\/mo>/g, '<mo fence="true" stretchy="true">$1</mo>')
       .replace(/<mo ([^>]+)>([∣∥])<\/mo>/g, '<mo lspace="0" rspace="0" $1>$2</mo>')
       // Two signs in a row, as in R >> r, are one operator.
       .replace(
