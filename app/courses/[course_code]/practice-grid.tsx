@@ -326,7 +326,7 @@ export function Practice({
           />
         )}
       </ul>
-      <h2>Assignment answers by week</h2>
+      <h2>Previous years’ assignment answers</h2>
       <p className="byweek">
         {weeks.map(({ week: w }) => (
           <Go key={w} href={path + '/week/' + w + '/answers'}>
