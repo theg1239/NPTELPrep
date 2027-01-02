@@ -258,6 +258,22 @@ it('omits hidden quiz notes and labels visible notes when copying a question', (
   expect(runCopy(noteOnly).plain).toBe('NPTEL’s key says 5.');
 });
 
+it('leaves out what is in the page but not on the screen when all of it is selected', () => {
+  const page = frag(
+    el('div', { classes: ['script-error'] }, 'This page didn’t finish loading.'),
+    el(
+      'main',
+      {},
+      el('h1', {}, el('span', { classes: ['sr'] }, 'Question 1 of 2. '), 'What is 2 + 2?'),
+      el('noscript', {}, 'This quiz needs JavaScript.')
+    ),
+    el('script', {}, 'self.data=[]')
+  );
+  const copied = runCopy(page);
+  expect(copied.plain).toBe('What is 2 + 2?');
+  expect(copied.html).toBe('<p>What is 2 + 2?</p>');
+});
+
 it('leaves plain selections to the browser', () => {
   const fragment = frag(el('p', {}, 'Just plain words.'));
   expect(runCopy(fragment).prevented).toBe(false);

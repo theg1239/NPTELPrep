@@ -32,6 +32,13 @@ it.each([
   expect(lineMath(drawn(source)).normalize('NFD')).toBe(line.normalize('NFD'));
 });
 
+it('writes a space as one, which a page gives back as an entity', () => {
+  const page = drawn('0 \\text{ if } x~y').replace(/\u00a0/g, '&nbsp;');
+  expect(page).toContain('&nbsp;');
+  expect(lineMath(page)).toBe('0 if x y');
+  expect(lineMathHtml(page)).toBe('0 if x y');
+});
+
 it('keeps small letters as elements for a document', () => {
   expect(lineMathHtml(drawn('V_{ab}^2 < \\frac{x_1}{y}'))).toBe(
     'V<sub>ab</sub><sup>2</sup> &lt; x<sub>1</sub>/y'

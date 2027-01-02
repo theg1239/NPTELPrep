@@ -260,6 +260,10 @@ h2 {
   appearance: none;
   -webkit-appearance: none;
 }
+/* `/#search` leads here. The page opens at its top, where the whole box is in view. */
+#search {
+  scroll-margin-top: 100vh;
+}
 input::placeholder {
   color: var(--dim);
   opacity: 1;
@@ -2354,6 +2358,10 @@ main {
 }
 [data-android] math {
   font-family: Formula, math;
+}
+/* In a fraction or a power Firefox takes wider letters and a prime that lies as low as a comma. */
+math {
+  font-feature-settings: 'ssty' 0;
 }
 /* Without this the fractions of two lines touch. */
 math:has(mfrac) {

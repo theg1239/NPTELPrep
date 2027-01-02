@@ -146,6 +146,9 @@ export function portable(math: string) {
       .replace(/<mo stretchy="false">([∣∥])<\/mo>/g, '<mi>$1</mi>')
       .replace(/<mo fence="true">([∣∥])<\/mo>/g, '<mo fence="true" stretchy="true">$1</mo>')
       .replace(/<mo ([^>]+)>([∣∥])<\/mo>/g, '<mo lspace="0" rspace="0" $1>$2</mo>')
+      // Firefox puts a thin space on both sides of what is marked as upright: n /2 and | x |. Only
+      // letters, ∂ and ∇ would slant without the mark.
+      .replace(/<mi mathvariant="normal">(&[^;]+;|[^\p{L}∂∇])<\/mi>/gu, '<mi>$1</mi>')
       // Two signs in a row, as in R >> r, are one operator.
       .replace(
         /<mo>(&[lg]t;)<\/mo><mo>\1<\/mo>/g,

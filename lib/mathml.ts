@@ -27,6 +27,7 @@ export function characters({ text, children }: Node): string {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#x27;/g, "'")
+    .replace(/&nbsp;/g, '\u00a0')
     .replace(/&amp;/g, '&')
     .replace(/[\u00ad\u200b-\u200f\u2060-\u2064]/g, '');
 }
