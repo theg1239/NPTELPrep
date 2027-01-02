@@ -553,6 +553,11 @@ it('keeps the words before a quoted question out of its table', () => {
   const table = '| Doc | Actual |\n| --- | --- |\n| 1 | Yes |';
   expect(html('From question 5: ' + table)).toBe('From question 5:<br/>' + html(table));
 });
+it('keeps the words before a quoted question out of its program', () => {
+  const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
+  const program = '```java\nclass A {\n}\n```\nWhat is printed?';
+  expect(html('From question 4: ' + program)).toBe('From question 4:<br/>' + html(program));
+});
 it('draws the first row of a matrix like the rest', () => {
   const html = (text: string) => renderToStaticMarkup(<>{courseText(text)}</>);
   expect(html('| 1 | -5 |\n| --- | --- |\n| 6 | 2.5 |')).not.toContain('<th');
