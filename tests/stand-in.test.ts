@@ -21,7 +21,7 @@ function open(firefox: boolean) {
 
 it('readies the stand-in fonts in Firefox, which would not use them while Source downloads', () => {
   expect(faces).toContain('Source');
-  expect(open(true)).toEqual(faces.filter(family => family !== 'Source'));
+  expect(open(true)).toEqual(faces.filter(family => family.startsWith('Stand-in')));
   expect(open(true)).toHaveLength(4);
 });
 

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { site } from '@/lib/seo';
 import { early } from '@/lib/early';
+import { formulaFont } from '@/lib/formula-font';
 import { standIn } from '@/lib/stand-in';
 import { retry, stay } from '@/lib/stay';
 import { textSize } from '@/lib/text-size';
@@ -56,7 +57,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: [standIn, textSize, saved, retry, stay, early].join('\n'),
+            __html: [standIn, formulaFont, textSize, saved, retry, stay, early].join('\n'),
           }}
         />
         <link
