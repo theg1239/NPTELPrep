@@ -357,6 +357,8 @@ it('keeps a minus on the same line as what it belongs to', () => {
   expect(html('{P(a), -Q(a)}')).toBe('{P(a), <span class="m">-Q</span>(a)}');
   expect(html('S -> NP')).toBe('S <span class="m">-&gt;</span> NP');
   expect(html('p->next')).toBe('p<span class="m">-&gt;</span>next');
+  expect(html('leads to ------.')).toBe('leads to <span class="m">------</span>.');
+  expect(html('- a -- b')).toBe('- a -- b');
   // A copied command has to run.
   expect(html('tar -xzf a.tar').replace(/<[^>]+>/g, '')).toBe('tar -xzf a.tar');
   expect(html('A-1, k-means, a - b, -5')).toBe('A-1, k-means, a - b, -5');
