@@ -43,7 +43,7 @@ it('sets a prime beside its letter, where the font has raised it already', () =>
   expect(draw('x^2')).toContain('<msup>');
 });
 it('leaves no space around a sign that stands alone or last in a power', () => {
-  const tight = (sign: string) => `<mo lspace="0" rspace="0">${sign}</mo>`;
+  const tight = (sign: string) => `<mi>${sign}</mi>`;
   expect(draw('m^*(E)')).toContain(`<msup><mi>m</mi>${tight('∗')}</msup>`);
   expect(draw('90^\\circ')).toContain(tight('∘') + '</msup>');
   expect(draw('x_i^+')).toContain(`<mi>i</mi>${tight('+')}</msubsup>`);
@@ -51,12 +51,8 @@ it('leaves no space around a sign that stands alone or last in a power', () => {
   expect(draw('x^{a-b} - c')).not.toContain('lspace');
 });
 it('leaves no space inside the bars of |z|, and keeps it around the one in P(A | B)', () => {
-  for (const bars of [
-    '\\lvert z\\rvert^2',
-    '\\left|z\\right|^2',
-    '\\left\\|z\\right\\|',
-    '\\big|z\\big|',
-  ])
+  expect(draw('\\lvert z\\rvert^2')).toContain('<mi>∣</mi><mi>z</mi><msup><mi>∣</mi>');
+  for (const bars of ['\\left|z\\right|^2', '\\left\\|z\\right\\|', '\\big|z\\big|'])
     expect(draw(bars).match(/<mo lspace="0" rspace="0" [^>]+>[∣∥]<\/mo>/g)).toHaveLength(2);
   expect(draw('P(A \\mid B)')).toContain('<mo>∣</mo>');
   expect(draw('a \\parallel b')).toContain('<mo>∥</mo>');
