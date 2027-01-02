@@ -22,6 +22,8 @@ function write(node: Node, html: boolean): string {
     if (name === 'math') return html ? lineMathHtml(node.outerHTML) : lineMath(node.outerHTML);
     if (name === 'button' && !label) return '';
     if (node.matches('svg,select,.l,.later,.sr:not(.was .sr):not(.note .sr)')) return '';
+    // Firefox selects these with the rest of a page, though nobody sees them.
+    if (node.matches('script,noscript,.script-error')) return '';
     if (name === 'br') return html ? '<br>' : '\n';
     if (node instanceof HTMLImageElement)
       return html
