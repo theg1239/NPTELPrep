@@ -2881,10 +2881,18 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   color: var(--hi);
   font-weight: 600;
 }
+/* Columns of a set width, as a line that only just fits would wrap anew when the font arrives. */
+.byweek.lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 156px);
+}
+.run span {
+  display: inline-block;
+}
 .dates {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 40px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 150px);
+  gap: 12px 20px;
 }
 .dates dt {
   color: var(--dim);

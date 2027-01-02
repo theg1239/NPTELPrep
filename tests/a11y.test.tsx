@@ -243,14 +243,16 @@ it('says when a course runs, with a link to enrol while that is possible', async
   try {
     vi.useFakeTimers({ now: new Date('2027-01-20T12:00:00+05:30'), toFake: ['Date'] });
     const open = text(await page('106106126'));
+    expect(open).toContain('Runs in January 2027, exam 24 April.');
     expect(open).toContain(
-      'Runs in January 2027 as noc27-cs01, exam 24 April. <a href="https://onlinecourses.nptel.ac.in/e-learning/preview/noc27_cs01">Enrol on NPTEL</a> by 25 January.'
+      '<a href="https://onlinecourses.nptel.ac.in/e-learning/preview/noc27_cs01">Enrol in noc27-cs01</a> by 25 January.'
     );
     expect(await page('106106128')).not.toContain('Runs in');
     vi.setSystemTime(new Date('2027-02-20T12:00:00+05:30'));
-    expect(text(await page('106106126'))).toContain(
-      '<p>Runs in January 2027 as noc27-cs01, exam 24 April.</p>'
-    );
+    const closed = text(await page('106106126'));
+    expect(closed).toContain('Runs in January 2027, exam 24 April.');
+    expect(closed).toContain('SWAYAM code noc27-cs01.');
+    expect(closed).not.toContain('Enrol');
     vi.setSystemTime(new Date('2027-05-01T12:00:00+05:30'));
     expect(await page('106106126')).not.toContain('Runs in');
   } finally {
@@ -270,7 +272,7 @@ it('lists the semester whole, by length and by exam day, each with what its head
   expect(all).not.toContain('href="/semester"');
   expect(twelve).toContain('<h1 class="solo">NPTEL 12-week courses in January 2027</h1>');
   expect(twelve).toContain('noc27-cs01 · Exam 24 April');
-  expect(twelve).toContain('<dt>Exams</dt><dd>24 April 2027</dd>');
+  expect(twelve).toContain('<dt>Exams</dt><dd>24 April</dd>');
   expect(exams).toContain('<h1 class="solo">NPTEL exam dates for January 2027 courses</h1>');
   expect(exams).toMatch(/<h2 id="2027-04-24">Saturday, 24 April/);
   expect(exams).toContain('noc27-cs01 · 12 weeks');

@@ -84,7 +84,7 @@ export async function SemesterPage({ list }: { list?: string }) {
           ['Courses start', fullDay(usual.starts)],
           ['Enrol by', fullDay(usual.enrolBy)],
         ]),
-    ['Register for the exam by', fullDay(usual.registerBy)],
+    ['Register for exam by', fullDay(usual.registerBy)],
     ...(exams || weeks ? [['Exams', daySpan(...examDays(exams ? courses : [...regular]))]] : []),
   ];
   return (
@@ -119,7 +119,7 @@ export async function SemesterPage({ list }: { list?: string }) {
           </>
         )}
       </p>
-      <nav className="byweek" aria-label="Course lists">
+      <nav className="byweek lists" aria-label="Course lists">
         {otherLists(semester, path).map(({ to, label }) => (
           <Go key={to} href={to}>
             {label}

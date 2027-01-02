@@ -16,9 +16,9 @@ export function fullDay(day: string) {
   return full.format(new Date(day));
 }
 
-/** "20–21 March 2027", or one day when both are the same. */
+/** "20–21 March", or one day when both are the same. */
 export function daySpan(first: string, last: string) {
-  return full.formatRange(new Date(first), new Date(last));
+  return short.formatRange(new Date(first), new Date(last));
 }
 
 /** "Saturday, 20 March". */
