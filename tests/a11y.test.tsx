@@ -162,7 +162,11 @@ it('says on answers pages, which have no logo, what the site is and where the ot
   const html = renderToStaticMarkup(<Foot answers />);
   expect(html).toContain('<a href="/#search">Find a course</a>');
   expect(html).toContain('Past NPTEL assignments, free on NPTELPrep. Not run by NPTEL.');
-  expect(renderToStaticMarkup(<Foot />)).not.toContain('Find a course');
+  const foot = renderToStaticMarkup(<Foot />);
+  expect(foot).not.toContain('Find a course');
+  expect(foot).toContain('<a href="/guides">Guides</a>');
+  // On a phone the home page is one screen.
+  expect(renderToStaticMarkup(<Foot home />)).not.toContain('Guides');
 });
 
 it('gives repeated report and lecture action buttons distinct accessible names', () => {
@@ -256,6 +260,27 @@ it('says when a course runs, with a link to enrol while that is possible', async
     expect(closed).not.toContain('Enrol');
     vi.setSystemTime(new Date('2027-05-01T12:00:00+05:30'));
     expect(await page('106106126')).not.toContain('Runs in');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('leads from a course that runs now to what its exam needs', async () => {
+  const { ExamLinks } = await import('@/components/run-line');
+  try {
+    vi.useFakeTimers({ now: new Date('2027-01-20T12:00:00+05:30'), toFake: ['Date'] });
+    const html = await renderPage(<ExamLinks code="106106126" />);
+    expect(html).toContain('January 2027 exam');
+    for (const path of [
+      '/semester/exam-dates',
+      '/score-calculator',
+      '/guides/hall-ticket',
+      '/guides/previous-year-question-papers',
+    ])
+      expect(html).toContain(`href="${path}"`);
+    expect(await renderPage(<ExamLinks code="106106128" />)).toBe('');
+    vi.setSystemTime(new Date('2027-05-01T12:00:00+05:30'));
+    expect(await renderPage(<ExamLinks code="106106126" />)).toBe('');
   } finally {
     vi.useRealTimers();
   }

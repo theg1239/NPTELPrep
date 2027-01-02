@@ -35,7 +35,7 @@ Your university has the final say on how many credits a course gets, which cours
 
 ## How to get credits approved
 
-1. Ask your department or NPTEL Local Chapter SPOC for the approved course list before you enrol.
+1. Ask your department or NPTEL Local Chapter SPOC for the approved course list before you enrol, and which of a course's [two codes](/guides/course-codes) your college form needs.
 2. Join on SWAYAM with one email ID and check if your college needs your university roll number or Academic Bank of Credits ID on the registration form.
 3. Pass the paid proctored exam. Watching lectures alone earns zero credits. The cutoffs are in [passing marks and certificate types](/guides/passing-criteria-and-certificates).
 4. Download your QR-verifiable PDF once results come out and submit it to your department or exam cell before your college deadline. At Local Chapter colleges, your SPOC also gets student marks and certificates through the SPOC login.

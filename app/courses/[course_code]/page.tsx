@@ -6,6 +6,7 @@ import { weekIndex } from '@/lib/actions/review';
 import { packWeeks } from '@/lib/progress';
 import { currentRun } from '@/lib/semester';
 import { Data } from '@/components/data';
+import { ExamLinks } from '@/components/run-line';
 import { CoursePage, type CourseParams } from '@/components/site';
 import { courseNode, coursePage, courseTrail, graph } from '@/lib/seo';
 import { Practice } from './practice-grid';
@@ -29,6 +30,7 @@ export default async function Course({ params }: CourseParams) {
         hasLectures={course.materials.length > 0}
         bookOnly={course.materials.length > 0 && course.materials.every(m => m.type === 'book')}
       />
+      <ExamLinks code={course.code} />
       <MoreCourses course={course} />
     </CoursePage>
   );
