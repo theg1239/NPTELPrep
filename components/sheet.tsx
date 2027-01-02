@@ -41,7 +41,8 @@ export function Sheet({
     const state: Record<string, unknown> = { ...history.state };
     delete state['__vinext_scrollX'];
     delete state['__vinext_scrollY'];
-    history.replaceState(state, '');
+    // `Ready` goes to this place when the sheet has led to another page and Back is pressed there.
+    history.replaceState({ ...state, place: window.scrollY }, '');
     history.pushState({ ...state, sheet: marker }, '');
     function back() {
       el?.close();

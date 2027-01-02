@@ -20,10 +20,14 @@ export function isRestoring() {
   return arriving || (typeof performance !== 'undefined' && performance.now() < restoringUntil);
 }
 
-/** How far down the router says this page was when it was left. */
+/**
+ * How far down this page was when it was left. The router saves that for a link. A sheet saves it as
+ * `place`, as Safari and Firefox lose it when the sheet leads to another page.
+ */
 export function savedPlace(state: unknown) {
-  if (typeof state !== 'object' || !state || !('__vinext_scrollY' in state)) return undefined;
-  const y = Number(state.__vinext_scrollY);
+  if (typeof state !== 'object' || !state) return undefined;
+  const { __vinext_scrollY: left, place }: { __vinext_scrollY?: unknown; place?: unknown } = state;
+  const y = Number(left ?? place);
   return Number.isFinite(y) ? y : undefined;
 }
 
@@ -52,6 +56,9 @@ export function Ready() {
     const onPop = () => {
       arriving = location.pathname !== shown.current;
       restoringUntil = performance.now() + 1000;
+      // The sheet closed again, and the page under it can be scrolled from here on.
+      if (!arriving && history.state?.place !== undefined)
+        history.replaceState({ ...history.state, place: undefined }, '');
     };
     window.addEventListener('popstate', onPop);
     window.addEventListener('beforeprint', preparePrint);

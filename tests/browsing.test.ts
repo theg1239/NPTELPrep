@@ -762,6 +762,9 @@ it('a page that differs only in its query is not fetched ahead', () => {
 });
 it('reads where a page was left from the history entry, for a Back that arrives late', () => {
   expect(savedPlace({ __vinext_scrollX: 0, __vinext_scrollY: 2728 })).toBe(2728);
+  expect(savedPlace({ place: 616 })).toBe(616);
+  expect(savedPlace({ place: 616, __vinext_scrollY: 0 })).toBe(0);
+  expect(savedPlace({ place: undefined })).toBeUndefined();
   expect(savedPlace({ __vinext_scrollY: 'x' })).toBeUndefined();
   expect(savedPlace({})).toBeUndefined();
   expect(savedPlace(null)).toBeUndefined();
