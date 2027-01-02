@@ -57,6 +57,13 @@ it('leaves no space inside the bars of |z|, and keeps it around the one in P(A |
   expect(draw('P(A \\mid B)')).toContain('<mo>∣</mo>');
   expect(draw('a \\parallel b')).toContain('<mo>∥</mo>');
 });
+it('stretches the bars of a determinant and of a fraction', () => {
+  for (const tall of [
+    '\\begin{vmatrix}a&b\\\\c&d\\end{vmatrix}',
+    '\\left\\|\\frac{a}{b}\\right\\|',
+  ])
+    expect(draw(tall).match(/<mo [^>]*stretchy="true"[^>]*>[∣∥]<\/mo>/g)).toHaveLength(2);
+});
 it('hangs the numbers of an isotope on the element, not on the sign before it', () => {
   expect(draw('_{0}^{1}n + _{1}^{2}H \\to _{1}^{3}H')).not.toMatch(/<msubsup><mo/);
   expect(draw('T^+_1')).toContain('<msubsup><mi>T</mi>');

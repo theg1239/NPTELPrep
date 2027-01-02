@@ -53,4 +53,4 @@ It is built with React, TypeScript and Cloudflare Workers. See [how it is deploy
 
 ## Credits
 
-Icons are from [Streamline Plump](https://www.streamlinehq.com) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The code is under the [GPL-3.0 licence](LICENSE). NPTELPrep is not run by NPTEL.
+Icons are from [Streamline Plump](https://www.streamlinehq.com) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Formulas on Android are drawn with part of [STIX Two Math](https://github.com/stipub/stixfonts) under the [SIL Open Font License](https://openfontlicense.org). The code is under the [GPL-3.0 licence](LICENSE). NPTELPrep is not run by NPTEL.

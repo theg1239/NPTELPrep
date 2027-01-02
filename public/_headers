@@ -8,6 +8,8 @@
 # A new font needs a new name.
 /source.woff2
   Cache-Control: public, max-age=31536000, immutable
+/formula.woff2
+  Cache-Control: public, max-age=31536000, immutable
 
 /n.svg
   Cache-Control: public, max-age=604800

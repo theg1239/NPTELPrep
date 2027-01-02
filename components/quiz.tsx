@@ -30,7 +30,7 @@ import { sameQuestion } from '@/lib/question-version';
 import type { QuestionView } from '@/lib/question-view';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
-import { scrolls, Segments } from './controls';
+import { focusWithoutRing, scrolls, Segments } from './controls';
 import { Back, eitherNote, Note, Report, Solution } from './question';
 import { Sheet, Toast } from './sheet';
 type Item = QuestionView & { week: number };
@@ -396,9 +396,12 @@ export function Quiz({
         window.scrollTo(0, 0);
       });
     } else if (grading) {
-      // After typing, a browser rings what gets the focus next, also when a phone's Done key sent it.
-      const ring = window.matchMedia('(pointer: coarse)').matches ? { focusVisible: false } : {};
-      requestAnimationFrame(() => button.current?.focus({ preventScroll: true, ...ring }));
+      requestAnimationFrame(() => {
+        if (!button.current) return;
+        // On a phone it was the Done key that sent the answer.
+        if (window.matchMedia('(pointer: coarse)').matches) focusWithoutRing(button.current);
+        else button.current.focus({ preventScroll: true });
+      });
     }
   }
   function open(next: 'list' | 'end') {

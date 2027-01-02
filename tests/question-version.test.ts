@@ -103,3 +103,22 @@ it('tells options apart by their pictures when they have no words', () => {
   expect(carried([picture('a', 'b')], [picture('a', 'b')])).toEqual([0]);
   expect(carried([picture('a', 'b')], [picture('b', 'a')])).toEqual([-1]);
 });
+
+it('tells questions with the same words apart by their pictures', () => {
+  const drawn = (question: Question, name: string): Question => ({
+    ...question,
+    figures: [{ key: 'figures/' + name + '.webp', width: 1, height: 1, alt: 'Circuit' }],
+  });
+  const reading = (min: number) => typed('Find the current in A', { type: 'range', min, max: 9 });
+  const week = [
+    drawn(choice('Find the gain', pump), 'a'),
+    drawn(choice('Find the gain', pump, ['B']), 'b'),
+    drawn(reading(3), 'c'),
+    drawn(reading(3), 'd'),
+    drawn(reading(4), 'e'),
+  ];
+  const versions = versioned(week).map(q => q.version);
+  for (const [i, version] of versions.entries())
+    expect(versions.map(other => sameVersion(version, other))).toEqual(week.map((_, j) => i === j));
+  expect(carried(week, [...week].reverse())).toEqual([4, 3, 2, 1, 0]);
+});

@@ -52,6 +52,8 @@ function ending({ text }: Question) {
     .slice(-60);
 }
 
+const pictures = (q: Question) => (q.figures ?? []).map(figure => figure.key).join('\n');
+
 const repeated = (all: string[], one: string) => all.indexOf(one) !== all.lastIndexOf(one);
 
 /**
@@ -59,6 +61,7 @@ const repeated = (all: string[], one: string) => all.indexOf(one) !== all.lastIn
  * question, which has two halves. The first changes with every word. The second stands for the
  * choices, so it stays the same when only the wording is corrected. True and False, numbers, and
  * choices that another question of the week has too say little, so they count with the last words.
+ * Questions of one week can also have the same words and differ in their pictures, which then count.
  */
 export function versioned<Q extends Question>(week: Q[]): (Q & { version: string })[] {
   const all = week.map(choices);
@@ -67,9 +70,11 @@ export function versioned<Q extends Question>(week: Q[]): (Q & { version: string
     const vague = q.kind === 'text' || own.length < 12 || repeated(all, own);
     return vague ? own + '\n' + ending(q) : own;
   });
+  const worded = week.map(wording);
   return week.map((q, i) => {
-    const words = wording(q),
-      own = asked[i] ?? '';
+    const own = asked[i] ?? '',
+      same = worded[i] ?? '';
+    const words = repeated(worded, same) ? hash(same + '\n' + pictures(q)) : same;
     return { ...q, version: short(words) + short(repeated(asked, own) ? words : hash(own)) };
   });
 }

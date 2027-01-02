@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { focusWithoutRing } from './controls';
 import { Mark } from './icon';
 export function Sheet({
   title,
@@ -60,8 +61,10 @@ export function Sheet({
       window.removeEventListener('popstate', back);
       viewport?.removeEventListener('resize', keepVisible);
       el.close();
-      if (opener instanceof HTMLElement && opener.isConnected)
-        opener.focus({ preventScroll: true, focusVisible: ringed });
+      if (opener instanceof HTMLElement && opener.isConnected) {
+        if (ringed) opener.focus({ preventScroll: true, focusVisible: true });
+        else focusWithoutRing(opener);
+      }
       if (history.state?.sheet === marker) history.back();
     };
   }, []);

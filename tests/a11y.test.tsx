@@ -67,7 +67,7 @@ vi.mock('next/link', () => ({
   useLinkStatus: () => ({ pending: false }),
 }));
 
-import { closeKeyboard } from '@/components/controls';
+import { closeKeyboard, focusWithoutRing } from '@/components/controls';
 import { Courses } from '@/components/courses';
 import { Listings } from '@/components/listings';
 import { savingData } from '@/components/go';
@@ -728,6 +728,26 @@ it('offers a retry button and offline message when a lecture video fails to load
   expect(ytEmbed).toContain('allowFullScreen=""');
 });
 
+it.each([true, false])(
+  'draws no ring where the focus is moved after typing (ringed: %s)',
+  ringed => {
+    let leave = () => {};
+    const el = {
+      focus: vi.fn(),
+      matches: () => ringed,
+      toggleAttribute: vi.fn(),
+      addEventListener: (_: string, left: () => void) => {
+        leave = left;
+      },
+    };
+    focusWithoutRing(el);
+    expect(el.focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false });
+    leave();
+    expect(el.toggleAttribute.mock.calls).toEqual(
+      ringed ? [true, false].map(on => ['data-unringed', on]) : []
+    );
+  }
+);
 it('closes the keyboard of a phone when Enter is pressed in a search box', () => {
   const press = (key: string, touch: boolean, isComposing = false) => {
     const blur = vi.fn();
