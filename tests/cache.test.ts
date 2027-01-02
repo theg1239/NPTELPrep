@@ -86,6 +86,7 @@ it('shares subject and answer pages, and not a sorted list', () => {
 
 it('shares public institute, teacher and guide pages without private query strings', () => {
   for (const path of [
+    '/score-calculator',
     '/semester',
     '/semester/exam-dates',
     '/semester/8-week-courses',

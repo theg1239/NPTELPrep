@@ -1,0 +1,223 @@
+.calc-title {
+  margin: 28px 0 16px;
+}
+.calc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.calc .seg {
+  width: 100%;
+}
+.calc .seg button {
+  flex: 1;
+  text-align: center;
+}
+.calc-marks > p {
+  margin-bottom: 4px;
+  color: var(--dim);
+  font-size: 0.8824rem;
+}
+.calc-marks > p b {
+  color: var(--no);
+}
+/* Two rows for a course of any length, so the exam box stays where it is. */
+.calc-weeks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.calc[data-length='4'] .calc-weeks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.calc[data-length='8'] .calc-weeks {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.calc[data-length='4'] .calc-weeks label:nth-child(n + 5),
+.calc[data-length='8'] .calc-weeks label:nth-child(n + 9) {
+  display: none;
+}
+.calc-weeks label {
+  color: var(--dim);
+  font-size: 0.8235rem;
+  font-weight: 600;
+  text-align: center;
+}
+.calc input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--fg);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+}
+.calc input:focus-visible {
+  outline: 0;
+  border-color: var(--hi);
+}
+.calc input[aria-invalid='true'] {
+  border-color: var(--no);
+}
+.calc-exam {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+.calc-exam label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+.calc-exam input {
+  width: 6rem;
+}
+.calc-exam button {
+  min-height: 46px;
+  margin-inline: -12px;
+  padding: 0 12px;
+  color: var(--hi);
+  font-weight: 600;
+}
+.calc-result {
+  align-self: start;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: var(--soft);
+}
+.calc-result dl {
+  display: grid;
+  grid-template-columns: 4fr 5fr;
+  gap: 12px;
+}
+.calc-result :is(dt, dd) {
+  min-height: 1.45em;
+  margin: 0;
+  color: var(--dim);
+  font-size: 0.8824rem;
+}
+.calc-result dt + dd {
+  line-height: 1.3;
+}
+.calc-result dd b {
+  color: var(--fg);
+  font-size: 1.6471rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.calc-result dd span {
+  margin-left: 2px;
+  font-weight: 600;
+}
+.calc-result .calc-pass {
+  color: var(--ok);
+}
+.calc-result .calc-fail {
+  color: var(--no);
+}
+.calc-result table {
+  width: 100%;
+  margin: 8px 0 0;
+  table-layout: fixed;
+  font-size: 1rem;
+}
+.calc-result caption {
+  font-weight: 600;
+  text-align: left;
+}
+.calc-result :is(td, th) {
+  height: 2.3rem;
+  padding: 0;
+  border: 0;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: right;
+  vertical-align: middle;
+  white-space: normal;
+}
+.calc-result thead :is(td, th) {
+  height: 1.4rem;
+  color: var(--dim);
+  font-size: 0.8235rem;
+}
+.calc-result :is(td, th):first-child {
+  width: 32%;
+  color: var(--dim);
+  font-size: 0.8235rem;
+  text-align: left;
+}
+/* Keeps its place, so that nothing moves when it comes or goes. */
+.calc-over,
+.calc[data-restored] .calc-result :is(dd, td) {
+  visibility: hidden;
+}
+.calc-result td small {
+  display: block;
+  line-height: 1.15;
+}
+.calc-note {
+  margin-top: 12px;
+  color: var(--dim);
+  font-size: 0.8824rem;
+}
+@media (min-width: 821px) {
+  .calc-more {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(40px, 5vw, 72px);
+  }
+  .calc {
+    grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
+    gap: 16px clamp(40px, 5vw, 72px);
+  }
+  .calc-result {
+    grid-area: 1 / 2 / 3 / 3;
+    padding: 20px 24px;
+  }
+  .calc-result table {
+    margin-top: 20px;
+  }
+}
+@media (max-width: 599px) {
+  .calc-title {
+    margin: 12px 0;
+  }
+}
+/* Large text. In em, so that a small phone with normal text keeps its one screen. */
+@media (max-width: 19.9em) {
+  .calc[data-length] .calc-weeks {
+    grid-template-columns: repeat(auto-fill, minmax(3.2rem, 1fr));
+  }
+  .calc-exam,
+  .calc-exam label {
+    flex-wrap: wrap;
+  }
+  .calc-result dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .calc-result tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 8px;
+  }
+  .calc-result :is(td, th) {
+    height: auto;
+  }
+  .calc-result thead th {
+    font-size: 0.7rem;
+  }
+  .calc-result thead td {
+    display: none;
+  }
+  .calc-result :is(tbody th, td[colspan]) {
+    grid-column: 1 / -1;
+    width: auto;
+    text-align: left;
+  }
+}

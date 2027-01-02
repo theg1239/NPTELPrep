@@ -1,7 +1,7 @@
 ---
 title: How NPTEL's best 8 of 12 assignment rule works
 description: NPTEL counts your best 8 assignments in a 12-week course and drops the lowest 4. Check what each week is worth and what happens if you miss one.
-updated: 2026-12-30
+updated: 2027-01-02
 sources:
   - title: NPTEL Recommendations for Credit Transfer (Pass Criteria)
     url: https://drive.google.com/open?id=1qW6zHLybZYfPo0T-rgnef5ZIdVXkWWtM
@@ -25,7 +25,7 @@ Each weekly assignment is marked out of 100. NPTEL takes the average of your bes
 | 8 weeks  | Best 6 of 8      | 4.17 / 25     |
 | 12 weeks | Best 8 of 12     | 3.125 / 25    |
 
-In a 12-week course, getting 100 in a single week adds 100 ÷ 8 × 0.25 = 3.125 to your final score out of 100.
+In a 12-week course, getting 100 in a single week adds 100 ÷ 8 × 0.25 = 3.125 to your final score out of 100. Type your marks into the [score calculator](/score-calculator) and it picks your best weeks for you.
 
 ## What happens when you miss weeks
 

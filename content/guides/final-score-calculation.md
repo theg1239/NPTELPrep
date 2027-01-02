@@ -1,7 +1,7 @@
 ---
 title: How NPTEL calculates your final score
 description: Your NPTEL final score is 25% assignments and 75% exam, with a pass cutoff in each half. Work out the exact exam mark you need for Elite or Silver.
-updated: 2026-12-30
+updated: 2027-01-02
 sources:
   - title: NPTEL FAQ
     url: https://nptel.ac.in/faq
@@ -29,7 +29,7 @@ It works the other way too. Even with a 100 average in assignments for the full 
 
 ## Finding the exam score you need
 
-Once your assignments are done, subtract your assignment score out of 25 from the final score you want, then divide by 0.75.
+The [score calculator](/score-calculator) does this from your weekly marks. To do it yourself once your assignments are done, subtract your assignment score out of 25 from the final score you want, then divide by 0.75.
 
 For example, if you have 20 out of 25 in assignments and want 75 overall for Elite + Silver, you need 55 from the exam half. Since 55 ÷ 0.75 = 73.33, you need 74 out of 100 in whole marks.
 

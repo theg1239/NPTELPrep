@@ -1,7 +1,7 @@
 ---
 title: NPTEL passing marks and certificate types
 description: You need 10/25 in assignments and 30/75 in the exam to get an NPTEL certificate. Here's how Elite, Silver, Gold, Topper, and Domain awards work.
-updated: 2026-12-30
+updated: 2027-01-02
 sources:
   - title: NPTEL FAQ
     url: https://nptel.ac.in/faq
@@ -35,6 +35,8 @@ Every passing certificate gets one of four labels based on your final score out 
 | 90 and above | Elite + Gold           |
 
 These cutoffs come from NPTEL's course announcements. Some courses, especially medical papers and courses with unproctored programming exams, have different rules, so check the Certificate Criteria section on your SWAYAM course page.
+
+For the exam mark you need for each certificate, use the [score calculator](/score-calculator).
 
 ## Toppers and internships
 

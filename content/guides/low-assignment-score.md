@@ -1,7 +1,7 @@
 ---
 title: Can you pass NPTEL with a low assignment score?
 description: You need 10 out of 25 in assignments to pass. Check if you can still get there, and what to do about the exam fee and next semester if you can't.
-updated: 2026-12-31
+updated: 2027-01-02
 sources:
   - title: NPTEL FAQ
     url: https://nptel.ac.in/faq
@@ -23,7 +23,7 @@ NPTEL only counts your best weeks, and those have to average 40.
 | 8 weeks  | Best 6           | 240            |
 | 12 weeks | Best 8           | 320            |
 
-Open the Progress tab on SWAYAM and write down your score for each week. Put 100 for any week that's still open, then add up your best ones. If even that total is too low, you can't make it this time.
+Open the Progress tab on SWAYAM and write down your score for each week. Put 100 for any week that's still open, then add up your best ones. If even that total is too low, you can't make it this time. The [score calculator](/score-calculator) does the adding for you.
 
 Say you skipped the first four weeks of a 12-week course and got 55 in Week 5. You have seven weeks left, and if you average 65 in those, your best eight add up to 510. That's well past 320, and it works out to 15.9 out of 25.
 
