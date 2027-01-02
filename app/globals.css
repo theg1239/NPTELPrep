@@ -3581,11 +3581,13 @@ nav + .tools {
     --no: #9e1c13;
     --nobg: #fdebe8;
   }
+  html {
+    font-size: 87.5%;
+  }
   html,
   body {
     background: #fff;
     color: #000;
-    font-size: 100%;
   }
   body {
     display: block;
@@ -3694,6 +3696,9 @@ nav + .tools {
   }
   .read .ro {
     margin-top: 8px;
+  }
+  .wrongs .ro li {
+    padding-block: 5px;
   }
   .ro > li,
   .rows > li,

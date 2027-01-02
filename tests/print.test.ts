@@ -17,10 +17,9 @@ it('writes the address of a printed page without what an app added to it', () =>
 });
 
 it('makes only a formula wider than the paper smaller', () => {
-  expect(paperFit(500, 16)).toBe(1);
-  expect(paperFit(1240, 16)).toBe(0.5);
-  // The same formula on a screen with text at 200%.
-  expect(paperFit(2480, 32)).toBe(0.5);
+  expect(paperFit(700)).toBe(1);
+  // 1700px on the screen, in the smaller text of the paper, is 1400px.
+  expect(paperFit(1700)).toBeCloseTo(620 / 1400);
 });
 
 it('lets only a question longer than a page go on to the next one', () => {
