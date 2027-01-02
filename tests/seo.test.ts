@@ -77,6 +77,14 @@ it('keeps the week and the word answers in the part of a title that a result sho
   expect(first('Matlab Programming for Numerical Computation')).toMatch(/^Week 3 answers: Matlab/);
 });
 
+it('puts a usual short name beside the full one', () => {
+  const dbms = { ...course, name: 'Data Base Management System' };
+  expect(answersPage(dbms, 5, []).title).toEqual({
+    absolute: 'Data Base Management System (DBMS) Week 5 answers: NPTEL assignment (106106126)',
+  });
+  expect(coursePage(dbms).description).toContain('Data Base Management System (DBMS, 106106126)');
+});
+
 it('shows the end of a course name that tells it from the next part', () => {
   const part = (name: string) => coursePage({ ...course, name }).title;
   expect(part('Principles of Communication Systems - II')).toEqual({
@@ -303,7 +311,7 @@ it('skips tables and fenced code in descriptions, tidies structured data and use
 
   const single = { ...course, weeks: [4], questionCount: 1 };
   expect(coursePage(single).description).toContain(
-    '1 past NPTEL assignment question with its answer'
+    '1 previous year NPTEL assignment question with its answer'
   );
   expect(coursePage(single).description).toContain('Take it as a quiz or read the answer, free.');
   expect(answersPage(single, 4, [messy]).description).toContain('1 question with its answer');
@@ -432,7 +440,7 @@ it('describes the run of this semester with its real days, and never dates the q
     ],
   });
   expect(coursePage(course, run).description).toBe(
-    '12 past NPTEL assignment questions with answers for Data Structures (106106126) by Prof. A Rao, IIT Madras. Weeks 1 to 2. The course runs in January 2027 as noc27-cs01, exam 24 April.'
+    '12 previous year NPTEL assignment questions with answers for Data Structures (106106126) by Prof. A Rao, IIT Madras. Weeks 1 to 2. The course runs in January 2027 as noc27-cs01, exam 24 April.'
   );
   expect(lecturesPage({ ...course, weeks: [], questionCount: 0 }, run).description).toMatch(
     /The course runs in January 2027 as noc27-cs01, exam 24 April\.$/

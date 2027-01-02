@@ -14,6 +14,7 @@ import {
   semesterPath,
   type CurrentRun,
 } from './semester';
+import { shortName } from './short-names';
 import { subjectOf, subjects, subjectPath, type Subject } from './subjects';
 import { textBlocks } from './text-blocks';
 import { tidy } from './tidy-question';
@@ -60,6 +61,13 @@ function coded(title: string, course: Listing) {
   return title + ' (' + course.code + ')';
 }
 
+/** The full name and the code, with the short name if there is one, as in "(DBMS, 106105175)". */
+function named(course: Listing) {
+  const name = clean(course.name),
+    short = shortName(name);
+  return name + ' (' + (short && short + ', ') + course.code + ')';
+}
+
 /** How wide letters are in Arial, which Google sets titles in, in hundredths of the font size. */
 const widths: [letters: RegExp, width: number][] = [
   [/[ijl'|]/g, 22],
@@ -84,13 +92,16 @@ function shows(title: string) {
 }
 
 /**
- * The name comes first, as people search, with the first of `endings` whose `what` is not cut off.
- * A name too long for all of them gets `long`.
+ * The name comes first, as people search, with its short name if that fits, and then the first of
+ * `endings` whose `what` is not cut off. A name too long for all of them gets `long`.
  */
 function headline(course: Listing, endings: [what: string, rest: string][], long: string) {
   const name = clean(course.name),
-    ending = endings.find(([what]) => shows(name + what));
-  return coded(ending ? name + ending.join('') : long, course);
+    short = shortName(name);
+  for (const start of new Set([name + (short && ' (' + short + ')'), name]))
+    for (const [what, rest] of endings)
+      if (shows(start + what)) return coded(start + what + rest, course);
+  return coded(long, course);
 }
 
 function span(weeks: number[]) {
@@ -122,9 +133,9 @@ export function coursePage(course: CourseDocument, run: CurrentRun | null = null
           ],
           'NPTEL answers: ' + name + ', assignments and quizzes'
         ),
-        many(course.questionCount, 'past NPTEL assignment question') +
+        many(course.questionCount, 'previous year NPTEL assignment question') +
           (one ? ' with its answer for ' : ' with answers for ') +
-          coded(name, course) +
+          named(course) +
           by(course) +
           '. ' +
           span(course.weeks) +
@@ -156,14 +167,11 @@ export function lecturesPage(course: CourseDocument, run: CurrentRun | null = nu
           'NPTEL lectures: ' + name + (kinds && ', ' + kinds)
         ),
     (bookOnly
-      ? 'NPTEL course book for ' +
-        coded(name, course) +
-        by(course) +
-        ': all transcripts in one file.'
+      ? 'NPTEL course book for ' + named(course) + by(course) + ': all transcripts in one file.'
       : !course.materials.length
-        ? 'No lectures are listed for ' + coded(name, course) + by(course) + ' yet.'
+        ? 'No lectures are listed for ' + named(course) + by(course) + ' yet.'
         : 'NPTEL lectures for ' +
-          coded(name, course) +
+          named(course) +
           by(course) +
           (kinds ? ': ' + counts.filter(Boolean).join(' and ') + ' in one list' : '') +
           '.') + (run ? runs(run) : '')
@@ -215,7 +223,7 @@ export function answersPage(course: CourseDocument, week: number, questions: Que
       [[' Week ' + week + ' answers', ': NPTEL assignment']],
       'Week ' + week + ' answers: ' + name + ', NPTEL assignment'
     ),
-    `Week ${week} assignment of NPTEL ${coded(name, course)}: ` +
+    `Week ${week} assignment of NPTEL ${named(course)}: ` +
       many(questions.length, 'question') +
       (questions.length === 1 ? ' with its answer.' : ' with answers.') +
       (first ? ' ' + ended(short(plain(first.text), 90)) : '') +
