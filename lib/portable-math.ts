@@ -143,6 +143,9 @@ export function portable(math: string) {
         /<mo>([^<]+)<\/mo>(?=(?:<\/mrow>)?<\/m(?:sub|sup|subsup)>)/g,
         '<mo lspace="0" rspace="0">$1</mo>'
       )
+      // A bar around a term is the character for "divides", which Chrome and Safari space as a
+      // relation: | z | ². KaTeX gives only the bars that do relate two terms no attributes.
+      .replace(/<mo ([^>]+)>([∣∥])<\/mo>/g, '<mo lspace="0" rspace="0" $1>$2</mo>')
       // Two signs in a row, as in R >> r, are one operator.
       .replace(
         /<mo>(&[lg]t;)<\/mo><mo>\1<\/mo>/g,
