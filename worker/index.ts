@@ -16,6 +16,9 @@ const quizPage = /^\/courses\/\d{9}\/quiz\/?$/;
 
 // Resolve R2 before vinext flushes its loading boundary and commits the HTTP status.
 async function checkPage(url: URL) {
+  // A link copied out of a sentence can bring along the full stop or bracket after it.
+  const clean = url.pathname.replace(/(?:[.,;:!*)\]]|%22|%3e){1,4}$/i, '');
+  if (clean !== url.pathname && !clean.startsWith('//')) return clean + url.search;
   const [, root, code, section, resource] = url.pathname.split('/');
   if (
     url.pathname === '/' ||

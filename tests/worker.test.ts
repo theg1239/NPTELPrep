@@ -187,6 +187,18 @@ it('sends capital letters and shortened addresses to a real page', async () => {
   expect(await go('/professors')).toEqual([308, '/institutes']);
 });
 
+it('opens a link that took a full stop or bracket along', async () => {
+  expect(await go('/)')).toEqual([308, '/']);
+  expect(await go('/semester.')).toEqual([308, '/semester']);
+  expect(await go('/courses/106106126).?x=1')).toEqual([308, '/courses/106106126?x=1']);
+  expect(await go('/courses/106106126/week/1/answers%22')).toEqual([
+    308,
+    '/courses/106106126/week/1/answers',
+  ]);
+  // It must not lead to another site.
+  expect((await go('//example.com)'))[1]).toBeNull();
+});
+
 it('says that courses are not loading on every page that lists them', async () => {
   storage.down = true;
   vi.spyOn(console, 'error').mockImplementation(() => {});
