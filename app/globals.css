@@ -3482,6 +3482,17 @@ nav + .tools {
   .qhead {
     column-gap: 4px;
   }
+  /* Two rows of numbers, or the question would start below the screen. */
+  .strip:not(.all):has(li:nth-child(6)) li {
+    flex-basis: calc(20% - 4px);
+    min-width: 0;
+  }
+  .strip:not(.all):has(li:nth-child(11)) li {
+    flex-basis: calc(16.66% - 5px);
+  }
+  .strip:not(.all):has(li:nth-child(6)) button {
+    min-height: 1.9rem;
+  }
   .ro li,
   .wrongs .ro li {
     gap: 6px;
