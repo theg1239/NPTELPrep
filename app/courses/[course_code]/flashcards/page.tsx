@@ -36,6 +36,7 @@ export default async function Flashcards({
     );
   }
   const { week, questions } = await getWeek(course.code, requested);
+  const printed = new Set<string>();
   return (
     <Reader
       key={course.code + '-' + week}
@@ -44,7 +45,7 @@ export default async function Flashcards({
       weeks={course.weeks}
       week={week}
       speech={questions.map(spoken)}
-      cards={questions.map((q, i) => presentQuestion(q, i === 0))}
+      cards={questions.map((q, i) => presentQuestion(q, i === 0, printed))}
     />
   );
 }

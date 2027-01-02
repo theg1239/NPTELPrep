@@ -18,7 +18,8 @@ export async function generateMetadata(props: Props) {
 }
 export default async function Answers(props: Props) {
   const { course, week, questions } = await read(props);
-  const views = questions.map((q, i) => presentQuestion(q, i === 0));
+  const printed = new Set<string>();
+  const views = questions.map((q, i) => presentQuestion(q, i === 0, printed));
   const lecturesLabel = !course.materials.length
     ? undefined
     : course.materials.every(m => m.type === 'book')

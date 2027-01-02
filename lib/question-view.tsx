@@ -334,12 +334,7 @@ function inline(written: string, plain = styled) {
       end += after.length;
     }
     // The 3 of K$_2$CO$_3$ hangs on the O, which is in the box already.
-    if (start < match.index || !/^[_^]/.test(source ?? '')) {
-      // Firefox ends no line between two formulas that touch.
-      const touching = box && start === match.index;
-      close();
-      if (touching) parts.push(<wbr key={'wbr' + match.index} />);
-    }
+    if (start < match.index || !/^[_^]/.test(source ?? '')) close();
     if (start < match.index - before.length)
       parts.push(plain(text.slice(start, match.index - before.length)));
     if (!source) parts.push('$');
@@ -404,10 +399,11 @@ export function courseText(text: string): ReactNode {
   ));
 }
 
-function image(figure: Figure, eager = false, priority = false) {
+function image(figure: Figure, eager = false, priority = false, again = false) {
   return (
     <img
       key={figure.key}
+      className={again ? 'again' : undefined}
       src={'/' + figure.key}
       width={figure.width}
       height={figure.height}
@@ -421,7 +417,9 @@ function image(figure: Figure, eager = false, priority = false) {
 
 export function presentQuestion(
   input: Question & { version?: string },
-  eager = false
+  eager = false,
+  /** The pictures of the questions before this one. Paper shows them small the next time. */
+  printed = new Set<string>()
 ): QuestionView {
   const { version } = input;
   const question = { ...inOrder(tidy(input)), ...(version !== undefined && { version }) };
@@ -434,7 +432,11 @@ export function presentQuestion(
       {prompt}
       {question.figures
         .filter((figure, i, all) => all.findIndex(({ key }) => key === figure.key) === i)
-        .map((figure, i) => image(figure, eager, eager && i === 0))}
+        .map((figure, i) => {
+          const again = printed.has(figure.key);
+          printed.add(figure.key);
+          return image(figure, eager, eager && i === 0, again);
+        })}
     </>
   ) : (
     prompt

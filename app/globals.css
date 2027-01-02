@@ -3734,6 +3734,16 @@ nav + .tools {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+  /* Ten questions in a row can come with the same pictures. */
+  img.again {
+    max-width: 48%;
+    max-height: 5cm;
+  }
+  img.again ~ img.again {
+    display: inline-block;
+    margin-right: 1%;
+    vertical-align: top;
+  }
   /* Phones do not print the address of the page. */
   body::after {
     content: attr(data-address);
