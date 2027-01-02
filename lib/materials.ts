@@ -115,6 +115,13 @@ export function materialTitle(m: Material) {
   if (m.type === 'book' && /^course book$/i.test(m.title)) return 'Course book';
   return bareTitle(m.title) || m.type;
 }
+/** What a course without questions has instead. */
+export function onlyHas(materials: Material[]) {
+  const all = (type: Material['type']) => materials.every(m => m.type === type);
+  if (all('book')) return 'No questions yet, only the course book.';
+  if (all('notes')) return 'No questions yet, only written lectures.';
+  return 'No questions yet, only lectures.';
+}
 type VideoMaterial = Extract<Material, { type: 'video' }>;
 type LinkMaterial = Exclude<Material, { type: 'video' }>;
 

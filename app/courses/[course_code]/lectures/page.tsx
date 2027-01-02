@@ -5,6 +5,7 @@ import { CoursePage, type CourseParams, type Query } from '@/components/site';
 import { clean } from '@/lib/catalog';
 import { courseNode, courseTrail, graph, lecturesPage } from '@/lib/seo';
 import { getCatalog, getCourse, getNamesakes, getSemester } from '@/lib/course-store';
+import { onlyHas } from '@/lib/materials';
 import { currentRun } from '@/lib/semester';
 import { Lectures } from './lectures';
 export async function generateMetadata({ params }: CourseParams) {
@@ -42,11 +43,7 @@ export default async function Page({
       />
       {!course.weeks.length && course.materials.length > 0 && (
         <div className="prog">
-          <p>
-            {bookOnly
-              ? 'No questions yet, only the course book.'
-              : 'No questions yet, only lectures.'}
-          </p>
+          <p>{onlyHas(course.materials)}</p>
         </div>
       )}
       <Lectures

@@ -18,10 +18,21 @@ import {
   languageLabel,
   lectures,
   lectureMaterial,
+  onlyHas,
   searchLectures,
   taskSources,
 } from '@/lib/materials';
 import { dueLabel, loadTasks, saveTasks, summarizeTasks } from '@/lib/study-plan';
+
+it('says what a course without questions has', () => {
+  const link = { language: 'English', url: 'https://example.org/1' };
+  const notes = { id: 'notes-1', title: 'Singeing', type: 'notes' as const, links: [link] };
+  const book = { id: 'book', title: 'Course book', type: 'book' as const, links: [link] };
+  const video = { id: 'lecture-1', title: 'Singeing', type: 'video' as const, url: link.url };
+  expect(onlyHas([notes])).toBe('No questions yet, only written lectures.');
+  expect(onlyHas([book])).toBe('No questions yet, only the course book.');
+  expect(onlyHas([video, notes])).toBe('No questions yet, only lectures.');
+});
 
 it('finds materials-only courses and sorts catalog without mutating it', () => {
   expect(searchCatalog(catalog.courses, 'ALGORITHMS')[0]?.code).toBe('106106127');
