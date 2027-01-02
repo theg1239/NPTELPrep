@@ -321,6 +321,10 @@ function reveal(item: Element) {
   const delta = revealOffset(top, bottom, visibleBottom());
   if (delta) window.scrollBy(0, delta);
 }
+/** True after a reload, Back or Forward, when the browser itself returns to the place that was left. */
+export function keepsPlace(entry: object | undefined) {
+  return !!entry && 'type' in entry && (entry.type === 'reload' || entry.type === 'back_forward');
+}
 export function Lectures({
   code,
   name = '',
@@ -403,6 +407,8 @@ export function Lectures({
     if (target === opened.current) return;
     const item = target ? list.current?.querySelector('[data-active],[aria-expanded=true]') : null;
     if (!item) return;
+    // Safari and Firefox are there already, and this would pull the page away again.
+    if (!isHydrated() && keepsPlace(performance.getEntriesByType('navigation')[0])) return;
     reveal(item);
     // The router goes to the top of a page it has just opened, right after this and before the
     // next frame. After Back it returns to the place that was left, which must stay.
