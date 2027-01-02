@@ -61,7 +61,9 @@ export default async function Answers(props: Props) {
                   number={item.number}
                   version={item.version}
                 />
-                <div className="t">{item.content}</div>
+                <div className="t" data-number={item.number}>
+                  {item.content}
+                </div>
               </div>
               {item.kind === 'choice' ? (
                 <ul className="ro">

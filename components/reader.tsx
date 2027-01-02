@@ -22,7 +22,9 @@ import { Back, Solution } from './question';
 function Asked({ q }: { q: QuestionView }) {
   return (
     <>
-      <span className="t">{q.content}</span>
+      <span className="t" data-number={q.number}>
+        {q.content}
+      </span>
       {q.kind === 'choice' && (
         <span className="co">
           {q.options.map((o, i) => (
