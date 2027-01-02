@@ -361,6 +361,7 @@ it('describes the run of this semester with its real days, and never dates the q
     '@type': 'CourseInstance',
     name: 'Programming and Data Structures, January 2027',
     courseMode: 'online',
+    identifier: 'noc27-cs01',
     startDate: '2027-01-18',
     endDate: '2027-04-09',
     url: 'https://onlinecourses.nptel.ac.in/e-learning/preview/noc27_cs01',
@@ -370,10 +371,10 @@ it('describes the run of this semester with its real days, and never dates the q
     ],
   });
   expect(coursePage(course, run).description).toBe(
-    '12 past NPTEL assignment questions with answers for Data Structures (106106126) by Prof. A Rao, IIT Madras. Weeks 1 to 2. The course runs in January 2027, exam 24 April.'
+    '12 past NPTEL assignment questions with answers for Data Structures (106106126) by Prof. A Rao, IIT Madras. Weeks 1 to 2. The course runs in January 2027 as noc27-cs01, exam 24 April.'
   );
   expect(lecturesPage({ ...course, weeks: [], questionCount: 0 }, run).description).toMatch(
-    /The course runs in January 2027, exam 24 April\.$/
+    /The course runs in January 2027 as noc27-cs01, exam 24 April\.$/
   );
   for (const metadata of [coursePage(course, run), answersPage(course, 2, [])])
     expect(JSON.stringify(metadata.title)).not.toMatch(/20\d\d/);

@@ -69,7 +69,7 @@ function span(weeks: number[]) {
 }
 
 function runs(run: CurrentRun) {
-  return ' The course runs in ' + run.semester + ', exam ' + shortDay(run.exam) + '.';
+  return ` The course runs in ${run.semester} as ${run.id}, exam ${shortDay(run.exam)}.`;
 }
 
 export function coursePage(course: CourseDocument, run: CurrentRun | null = null) {
@@ -310,6 +310,7 @@ export function courseNode(course: Listing, run: CurrentRun | null = null): Node
         ...(run && {
           name: clean(run.name) + ', ' + run.semester,
           courseMode: 'online',
+          identifier: run.id,
           startDate: run.starts,
           endDate: run.ends,
           url: run.url,

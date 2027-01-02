@@ -8,7 +8,7 @@ export async function RunLine({ code }: { code: string }) {
   if (!run) return null;
   return (
     <p>
-      Runs in {run.semester}, exam {shortDay(run.exam)}.
+      Runs in {run.semester} as {run.id}, exam {shortDay(run.exam)}.
       {run.enrolling && (
         <>
           {' '}

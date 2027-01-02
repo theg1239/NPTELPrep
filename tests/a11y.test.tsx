@@ -244,11 +244,13 @@ it('says when a course runs, with a link to enrol while that is possible', async
     vi.useFakeTimers({ now: new Date('2027-01-20T12:00:00+05:30'), toFake: ['Date'] });
     const open = text(await page('106106126'));
     expect(open).toContain(
-      'Runs in January 2027, exam 24 April. <a href="https://onlinecourses.nptel.ac.in/e-learning/preview/noc27_cs01">Enrol on NPTEL</a> by 25 January.'
+      'Runs in January 2027 as noc27-cs01, exam 24 April. <a href="https://onlinecourses.nptel.ac.in/e-learning/preview/noc27_cs01">Enrol on NPTEL</a> by 25 January.'
     );
     expect(await page('106106128')).not.toContain('Runs in');
     vi.setSystemTime(new Date('2027-02-20T12:00:00+05:30'));
-    expect(text(await page('106106126'))).toContain('<p>Runs in January 2027, exam 24 April.</p>');
+    expect(text(await page('106106126'))).toContain(
+      '<p>Runs in January 2027 as noc27-cs01, exam 24 April.</p>'
+    );
     vi.setSystemTime(new Date('2027-05-01T12:00:00+05:30'));
     expect(await page('106106126')).not.toContain('Runs in');
   } finally {
