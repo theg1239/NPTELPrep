@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { site } from '@/lib/seo';
 import { early } from '@/lib/early';
+import { standIn } from '@/lib/stand-in';
 import { retry, stay } from '@/lib/stay';
 import { textSize } from '@/lib/text-size';
 import { Ready } from '@/components/ready';
@@ -54,7 +55,9 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <script
-          dangerouslySetInnerHTML={{ __html: [textSize, saved, retry, stay, early].join('\n') }}
+          dangerouslySetInnerHTML={{
+            __html: [standIn, textSize, saved, retry, stay, early].join('\n'),
+          }}
         />
         <link
           rel="preload"
