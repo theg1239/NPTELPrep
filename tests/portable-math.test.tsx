@@ -42,6 +42,21 @@ it('sets a prime beside its letter, where the font has raised it already', () =>
   expect(draw("\\left(\\frac{a}{b}\\right)'")).toContain('<msup>');
   expect(draw('x^2')).toContain('<msup>');
 });
+it('leaves no space around a sign that stands alone or last in a power', () => {
+  const tight = (sign: string) => `<mi>${sign}</mi>`;
+  expect(draw('m^*(E)')).toContain(`<msup><mi>m</mi>${tight('∗')}</msup>`);
+  expect(draw('90^\\circ')).toContain(tight('∘') + '</msup>');
+  expect(draw('x_i^+')).toContain(`<mi>i</mi>${tight('+')}</msubsup>`);
+  expect(draw('SO_4^{2-}')).toContain(`<mn>2</mn>${tight('−')}</mrow></msubsup>`);
+  expect(draw('x^{a-b} - c')).not.toContain('lspace');
+});
+it('leaves no space inside the bars of |z|, and keeps it around the one in P(A | B)', () => {
+  expect(draw('\\lvert z\\rvert^2')).toContain('<mi>∣</mi><mi>z</mi><msup><mi>∣</mi>');
+  for (const bars of ['\\left|z\\right|^2', '\\left\\|z\\right\\|', '\\big|z\\big|'])
+    expect(draw(bars).match(/<mo lspace="0" rspace="0" [^>]+>[∣∥]<\/mo>/g)).toHaveLength(2);
+  expect(draw('P(A \\mid B)')).toContain('<mo>∣</mo>');
+  expect(draw('a \\parallel b')).toContain('<mo>∥</mo>');
+});
 it('hangs the numbers of an isotope on the element, not on the sign before it', () => {
   expect(draw('_{0}^{1}n + _{1}^{2}H \\to _{1}^{3}H')).not.toMatch(/<msubsup><mo/);
   expect(draw('T^+_1')).toContain('<msubsup><mi>T</mi>');

@@ -70,6 +70,7 @@ import { Report } from '@/components/question';
 import {
   firstRows,
   keepOffset,
+  keepsPlace,
   Lectures,
   narrowed,
   revealOffset,
@@ -634,6 +635,13 @@ it('scrolls an opened lecture player into view without pushing its title off the
   expect(keepOffset(484, 810, 390)).toBe(436);
   expect(keepOffset(-120, 200, 390)).toBe(-136);
   expect(keepOffset(40, 350, 390)).toBe(0);
+});
+
+it('goes to the open lecture from a link, but stays at the old place after a reload', () => {
+  expect(keepsPlace({ type: 'navigate' })).toBe(false);
+  expect(keepsPlace({ type: 'reload' })).toBe(true);
+  expect(keepsPlace({ type: 'back_forward' })).toBe(true);
+  expect(keepsPlace(undefined)).toBe(false);
 });
 
 it('starts a list with the row of the open lecture, so that its video plays on', () => {
