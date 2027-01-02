@@ -20,6 +20,7 @@ const empty = new RegExp(
   `^(?:none|neither)\\b|\\bstatements? *[-–]? *${quote}[a-l]\\b|^(?:only +)?${letter}(?: +only)?[\\s.]*$`,
   'i'
 );
+const bare = new RegExp(`^${letter}[\\s.]*$`, 'i');
 
 function says({ text }: Option) {
   return ![every, letters, empty].some(pattern => pattern.test(text.trim()));
@@ -32,7 +33,9 @@ function says({ text }: Option) {
 export function namedOptions({ options }: Pick<ChoiceQuestion, 'options'>, option: Option) {
   const text = option.text.trim();
   if (every.test(text)) {
-    const above = options.slice(0, options.indexOf(option)).filter(says);
+    const before = options.slice(0, options.indexOf(option));
+    // Beside "an" and "the", "a" is a word and not the name of an option.
+    const above = before.some(says) ? before.filter(o => says(o) || bare.test(o.text.trim())) : [];
     return above.length === 2 || (above.length > 2 && !/^both/i.test(text)) ? above : [];
   }
   if (!letters.test(text)) return [];

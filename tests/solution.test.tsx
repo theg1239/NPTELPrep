@@ -156,6 +156,9 @@ it('says what the options are that the right one refers to', () => {
   expect(review(['Apple', 'Pear', 'Both A and B', 'All of these'], ['D'])).toBe(
     'Right answer: D. All of theseA. AppleB. Pear'
   );
+  expect(review(['a', 'an', 'the', 'All of these'], ['D'])).toBe(
+    'Right answer: D. All of theseA. aB. anC. the'
+  );
 });
 
 it('keeps the review short when an option needs no explaining', () => {

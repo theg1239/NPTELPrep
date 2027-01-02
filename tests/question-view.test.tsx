@@ -364,6 +364,8 @@ it('knows MATLAB, assembly, numbered lines and a bare main as programs', () => {
     '1) N=200;\n2) X=2*N;',
     'main() {\n    main();\n}',
     'f <- function(a,b){\na*2\na+b\n}',
+    'class Demo<T>\n{\n    T t;\n}\n\n\npublic class Main\n{\n    int x;\n}',
+    'struct node\n{\n    int data;\n};',
     'Return_type fn(int12 a)\n{\n    b = a + 1;\n    c = b * 2;\n    return c;\n}',
   ])
     expect(html('Run\n' + code + '\nWhat is it?').replace(/&amp;/g, '&')).toBe(
