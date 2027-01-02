@@ -1,18 +1,17 @@
 import { attemptSeed, questionId, type QuizQuestion } from './quiz';
 import {
-  answered,
-  changed,
+  answerNow,
   examTime,
   filled,
   keep,
   marked,
   remark,
+  renewAnswers,
   slot,
-  validResponse,
   type Attempt,
   type Marks,
 } from './attempt';
-import { sameVersion } from './question-version';
+import { findAgain, sameQuestion } from './question-version';
 import { count, isCourseCode, record } from './validate';
 import { missedIds, readStorage, saveStorage } from './storage';
 
@@ -107,7 +106,7 @@ export function closeResolvedMistakes(
       const version = known[i];
       if (
         finished.some(
-          q => questionId(q) === id || (q.week === Number(w) && sameVersion(version, q.version))
+          q => questionId(q) === id || (q.week === Number(w) && sameQuestion(version, q))
         )
       )
         return true;
@@ -268,15 +267,25 @@ export function saveDrafts(
   return !edited || saveStorage('drafts_' + code, drafts);
 }
 
+export function renewDrafts(code: string, questions: QuizQuestion[]) {
+  const drafts = loadDrafts(code);
+  if (renewAnswers(drafts, questions, answerNow)) saveStorage('drafts_' + code, drafts);
+}
+
 export function withDrafts<Q extends QuizQuestion>(code: string, week: Attempt<Q>): Attempt<Q> {
   const drafts = loadDrafts(code);
   const answers = { ...week.answers };
   for (const q of week.questions) {
     const id = questionId(q),
       draft = drafts[slot(drafts, q) ?? ''];
-    if (answers[id] || !draft || !validResponse(q, draft)) continue;
-    const { selectedOptions, text } = draft;
-    answers[id] = answered(q, { selectedOptions, text });
+    if (answers[id] || !draft) continue;
+    const { selectedOptions, text, version } = draft;
+    const entry = answerNow(q, {
+      selectedOptions,
+      text,
+      ...(version !== undefined && { version }),
+    });
+    if (entry) answers[id] = entry;
   }
   return { ...week, answers };
 }
@@ -315,18 +324,13 @@ export function restoreAttempt<Q extends QuizQuestion>(
     return;
   if (mode !== initial.mode && mode !== 'mistakes') return;
   const known = versionsOf(saved);
-  const placeOf = (q: Q) => {
-    const own = ids.indexOf(questionId(q));
-    if (q.version === undefined || (own >= 0 && sameVersion(known[own], q.version))) return own;
-    const moved = ids.findIndex(
-      (id, i) => sameVersion(known[i], q.version) && id.startsWith(q.week + '-')
-    );
-    return moved < 0 ? own : moved;
-  };
-  let questions =
-    mode === 'mistakes' ? initial.questions.filter(q => placeOf(q) >= 0) : initial.questions;
+  const found = findAgain(
+    ids.map((id, i) => ({ id, version: known[i] })),
+    initial.questions
+  ).map(({ question }) => question);
+  let questions = mode === 'mistakes' ? found.flatMap(q => q ?? []) : initial.questions;
   // A question may have been taken out of the course since. The others must be in the same order.
-  const places = questions.map(placeOf);
+  const places = questions.map(q => found.indexOf(q));
   if (!places.length || places.some((place, i) => place <= (places[i - 1] ?? -1))) return;
   const next = places.findIndex(place => place >= at);
   const ended = phase['kind'] === 'result';
@@ -363,13 +367,11 @@ export function restoreAttempt<Q extends QuizQuestion>(
 
   for (const q of questions) {
     const id = questionId(q),
-      entry = answers[ids[placeOf(q)] ?? ''];
+      entry = answers[ids[found.indexOf(q)] ?? ''];
     if (result.answers[id] || !response(entry)) continue;
-    if (changed(q, entry) || !validResponse(q, entry)) continue;
-    const { selectedOptions, text, correct } = entry;
+    const { correct, ...draft } = entry;
     const checked = ended || (result.phase.kind === 'practice' && correct !== undefined);
-    const answer =
-      checked && filled(entry) ? remark(q, entry) : answered(q, { selectedOptions, text });
+    const answer = checked && filled(entry) ? remark(q, entry) : answerNow(q, draft);
     if (answer) result.answers[id] = answer;
   }
   if (mode === 'week' && initial.phase.kind === 'result') return initial;

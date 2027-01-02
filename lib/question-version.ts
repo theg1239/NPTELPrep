@@ -85,3 +85,39 @@ export function sameVersion(saved: string | undefined, now: string | undefined) 
     (whole(saved) && whole(now) && saved.slice(half) === now.slice(half))
   );
 }
+
+/** A question as it is asked now. */
+export type Current = { version?: string | undefined };
+
+/** Whether something saved with this version belongs to the question. */
+export function sameQuestion(saved: string | undefined, now: Current | undefined) {
+  return sameVersion(saved, now?.version);
+}
+
+type Saved = { id: string; version?: string | undefined };
+type Placed = Current & { week: number; number: number };
+/**
+ * The question each saved one is now. It can have another number, or be in another week. One that is
+ * not in the course any more gives way to the question with its number, unless that is another of them.
+ */
+export function findAgain<Q extends Placed>(saved: readonly Saved[], questions: readonly Q[]) {
+  const taken = new Set<Q>();
+  const take = (q: Q | undefined) => {
+    if (q) taken.add(q);
+    return q;
+  };
+  const byId = new Map(questions.map(q => [q.week + '-' + q.number, q]));
+  const found = saved.map(({ id, version }) => {
+    const own = byId.get(id);
+    return version === undefined || sameQuestion(version, own) ? take(own) : undefined;
+  });
+  for (const [i, { id, version }] of saved.entries()) {
+    if (found[i] || version === undefined) continue;
+    const same = questions.filter(q => !taken.has(q) && sameQuestion(version, q));
+    found[i] = take(same.find(q => id.startsWith(q.week + '-')) ?? same[0]);
+  }
+  return saved.map(({ id }, i) => {
+    const own = byId.get(id);
+    return { question: found[i] ?? (own && !taken.has(own) ? own : undefined), exact: !!found[i] };
+  });
+}

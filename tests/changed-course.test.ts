@@ -9,7 +9,7 @@ import {
   withDrafts,
 } from '@/lib/saved-attempt';
 import { advance, start, type Attempt } from '@/lib/attempt';
-import { markable, questionId, selectQuiz, type QuizQuestion } from '@/lib/quiz';
+import { markable, questionId, selectQuiz, weekQuestions, type QuizQuestion } from '@/lib/quiz';
 import { versioned, wording } from '@/lib/question-version';
 import { presentQuestion } from '@/lib/question-view';
 import {
@@ -21,11 +21,18 @@ import {
   persist,
   recent,
   rememberWeek,
-  renewMarks,
+  renewSaved,
   resumeAt,
   resumeWeek,
 } from '@/lib/progress';
-import { loadBookmarks, quizProgress, readStorage, saveBookmarks } from '@/lib/storage';
+import {
+  loadBookmarks,
+  quizProgress,
+  readStorage,
+  reviewIds,
+  saveBookmarks,
+  saveStorage,
+} from '@/lib/storage';
 import type { Material } from '@/lib/course-data';
 
 const code = '106106126';
@@ -313,11 +320,11 @@ it('teaches answers saved before 2027 the whole version when the course page ope
   localStorage.setItem('answers_' + code, JSON.stringify(early));
   const reworded = week({ ...a, text: 'a?' }, { ...b, text: 'b?' }, c, d);
   expect(currentMarks(code, index(reworded))).toEqual({});
-  renewMarks(code, index(old));
+  renewSaved(code, index(old));
   expect(right(currentMarks(code, index(reworded)))).toEqual(['1-1 right', '1-2 wrong']);
   // One that fits no question stays as it is.
   localStorage.setItem('answers_' + code, JSON.stringify(early));
-  renewMarks(code, index(reworded));
+  renewSaved(code, index(reworded));
   expect(loadMarks(code)).toEqual(early);
 });
 
@@ -334,17 +341,88 @@ it('takes answers along when a week gets another number', () => {
   // Week 1 is week 2 now, and other questions were found for week 1.
   const course = [...at(1, second), ...at(2, first)];
   expect(currentMarks(code, course)).toEqual({});
-  renewMarks(code, course);
+  renewSaved(code, course);
   expect(right(currentMarks(code, course))).toEqual(['2-1 right', '2-2 wrong']);
   // A week that repeats a question does not take the answer from the week it was given in.
   localStorage.setItem('answers_' + code, JSON.stringify(saved));
-  renewMarks(code, [...at(1, first), ...at(2, first)]);
+  renewSaved(code, [...at(1, first), ...at(2, first)]);
   expect(loadMarks(code)).toEqual(saved);
   // An answer that is already in the new week stays.
   const own = { selectedOptions: [2], text: '', correct: false, version: first[0]?.version };
   localStorage.setItem('answers_' + code, JSON.stringify({ ...saved, '2-1': own }));
-  renewMarks(code, course);
+  renewSaved(code, course);
   expect(loadMarks(code)['2-1']).toEqual(own);
+});
+
+/** The assignments of a course by week, each numbered from 1. */
+const course = (weeks: Record<number, ReturnType<typeof ask>[]>) =>
+  Object.entries(weeks).map(([week, questions]) => ({
+    week: Number(week),
+    title: '',
+    questions: questions.map((q, i) => ({ ...q, number: i + 1 })),
+  }));
+const indexed = (assignments: ReturnType<typeof course>) =>
+  assignments.map(({ week }) => {
+    const questions = weekQuestions(assignments, week).map(q => markable(q, week));
+    return { week, ids: questions.map(questionId), questions };
+  });
+const asked = (assignments: ReturnType<typeof course>, week: number) =>
+  weekQuestions(assignments, week).map(q => ({ ...q, week }));
+
+it('goes on with a half-done exam, its answers and its clock when its weeks are renumbered', () => {
+  const key = code + ':0000abcd',
+    earlier = course({ 2: [a, b], 3: [c, d] }),
+    later = course({ 1: [a, b], 2: [c, d] }),
+    exam = start([...asked(earlier, 3), ...asked(earlier, 2)], 'exam', Date.now() - 9000);
+  const picked = advance(exam, { type: 'pick', index: 1 }, Date.now());
+  const half = advance(picked, { type: 'go', at: 1 }, Date.now());
+  saveAttempt(key, half, 'Course');
+  const query = new URL(savedQuiz(key)?.href ?? '', 'https://x').searchParams;
+  const { mode, questions } = selectQuiz(later, Object.fromEntries(query));
+  expect(questions.map(questionId)).toEqual(['2-1', '2-2', '1-1', '1-2']);
+  const back = restoreAttempt(key, start(questions, mode, Date.now()));
+  expect(back?.at).toBe(1);
+  expect(back?.phase).toEqual(half.phase);
+  expect(back?.answers['2-1']?.selectedOptions).toEqual([1]);
+});
+
+it('goes on with a retry of mistakes when its week has got a question in the middle', () => {
+  vi.stubGlobal('history', {
+    state: {},
+    replaceState(this: { state: object }, state: object) {
+      this.state = state;
+    },
+  });
+  const retried = advance(start(old.slice(1, 3), 'mistakes', 0), { type: 'pick', index: 1 }, 1);
+  saveAttempt(undefined, advance(retried, { type: 'go', at: 1 }, 2));
+  const back = restoreAttempt(undefined, resumeWeek(code, week(a, ask('new'), b, c, d)));
+  expect(back?.mode).toBe('mistakes');
+  expect(back?.questions.map(questionId)).toEqual(['1-3', '1-4']);
+  expect(back?.at).toBe(1);
+  expect(right(back?.answers ?? {})).toEqual(['1-3 wrong']);
+});
+
+it('takes mistakes along when a week gets another number, also those of the old site', async () => {
+  const earlier = course({ 1: [a, b], 2: [c, d] }),
+    later = course({ 1: [c, d], 2: [ask('new'), a, b] }),
+    left = (now: ReturnType<typeof course>, ids: string[]) =>
+      currentMissed(code, indexed(now), ids);
+  saveStorage('quizProgress', { [code]: { incorrectQuestions: ['b'] } });
+  const load = async () =>
+    [1, 2].flatMap(n =>
+      asked(earlier, n).map(q => ({ id: questionId(q), text: q.text, version: q.version }))
+    );
+  expect(await reviewIds(code, load)).toEqual(['1-2']);
+  expect(left(later, ['1-2'])).toEqual(['2-3']);
+  renewSaved(code, indexed(later));
+  expect(await reviewIds(code, load)).toEqual(['2-3']);
+  expect(left(later, ['2-3'])).toEqual(['2-3']);
+});
+
+it('gives a mistake saved before versions one before its question can move', async () => {
+  saveStorage('quizProgress', { [code]: { missed: ['1-2'] } });
+  renewSaved(code, index(old));
+  expect(currentMissed(code, index(week(ask('new'), a, b)), ['1-2'])).toEqual(['1-3']);
 });
 
 it('keeps answers saved before versions with their number', () => {

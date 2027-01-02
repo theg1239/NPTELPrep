@@ -1,6 +1,6 @@
 import type { Assignment, CourseDocument, Question, TypedAnswer } from './course-data';
 
-import { plain, sameVersion, versioned } from './question-version';
+import { findAgain, plain, versioned } from './question-version';
 import { inOrder } from './tidy-question';
 import { gradable, playableWeeks } from './validate';
 export { gradable };
@@ -632,19 +632,11 @@ function listed<Q extends QuizQuestion & { version: string }>(
   const id = '\\d{1,9}-\\d{1,9}(?:\\.[a-z0-9]{1,9})?';
   if (typeof value !== 'string' || value.length > 16000) return [];
   if (!new RegExp(`^${id}(?:,${id})*$`).test(value)) return [];
-  const byId = new Map(questions.map(q => [questionId(q), q]));
   const items = value.split(',').map(item => {
-    const [number = '', version] = item.split('.');
-    const own = byId.get(number);
-    if (version === undefined) return { own, exact: own };
-    const same = (q: Q) => sameVersion(version, q.version);
-    const exact =
-      own && same(own) ? own : questions.find(q => number.startsWith(q.week + '-') && same(q));
-    return { own, exact };
+    const [id = '', version] = item.split('.');
+    return { id, version };
   });
-  const claimed = new Set(items.flatMap(({ exact }) => exact ?? []));
-  const found = items.flatMap(({ own, exact }) => exact ?? (own && !claimed.has(own) ? own : []));
-  return [...new Set(found)];
+  return [...new Set(findAgain(items, questions).flatMap(({ question }) => question ?? []))];
 }
 
 /** The same for two copies of a question, which some courses set again in a later week. */

@@ -1,4 +1,4 @@
-import { sameVersion } from './question-version';
+import { sameQuestion, type Current } from './question-version';
 import { grade, questionId, toggleOption, type QuizQuestion } from './quiz';
 
 export type ResponseValue = { selectedOptions: number[]; text: string };
@@ -69,24 +69,28 @@ export function filled(answer?: ResponseValue) {
   return Boolean(answer?.text.trim() || answer?.selectedOptions.length);
 }
 export function changed(q: QuizQuestion, saved: { version?: string }) {
-  return saved.version !== undefined && !sameVersion(saved.version, q.version);
+  return saved.version !== undefined && !sameQuestion(saved.version, q);
 }
 export function answered<E extends Entry>(q: QuizQuestion, entry: E): E {
   return q.version === undefined ? entry : { ...entry, version: q.version };
+}
+/** A saved answer to the question as it is now. Nothing when it no longer fits. */
+export function answerNow<E extends Entry>(q: QuizQuestion, saved: E): E | undefined {
+  if (!changed(q, saved) && validResponse(q, saved)) return answered(q, saved);
 }
 type Saved = Record<string, { version?: string }>;
 /**
  * The number an answer is saved under. A corrected set can number its questions again, so that may
  * be another number of the same week.
  */
-export function slot(saved: Saved, q: { week: number; number: number; version?: string }) {
+export function slot(saved: Saved, q: Current & { week: number; number: number }) {
   const id = q.week + '-' + q.number,
     own = saved[id],
     { version } = q;
   if (version === undefined) return own && id;
-  if (own && (own.version === undefined || sameVersion(own.version, version))) return id;
+  if (own && (own.version === undefined || sameQuestion(own.version, q))) return id;
   return Object.keys(saved).find(
-    key => key.startsWith(q.week + '-') && sameVersion(saved[key]?.version, version)
+    key => key.startsWith(q.week + '-') && sameQuestion(saved[key]?.version, q)
   );
 }
 /** The number itself, or one no question has when another question's entry is there. */
@@ -104,14 +108,46 @@ export function keep<E extends Entry>(saved: Record<string, E>, q: QuizQuestion,
 }
 /** Marks a saved answer again, or gives nothing when it no longer fits the question. */
 export function remark(q: QuizQuestion, saved: Entry): Mark | undefined {
-  if (!filled(saved) || changed(q, saved) || !validResponse(q, saved)) return;
-  const correct = grade(q, saved);
+  const entry = answerNow(q, saved);
+  if (!entry || !filled(entry)) return;
+  const correct = grade(q, entry);
   // It may belong to an earlier question under this number, or only one option could be picked then.
   const outdated =
     saved.version === undefined ||
     (q.kind === 'choice' && q.multiple && saved.selectedOptions.length === 1);
   if (saved.correct && !correct && outdated) return;
-  return answered(q, { ...saved, correct });
+  return { ...entry, correct };
+}
+/**
+ * Saves answers again under the numbers and versions their questions have now, each written by `now`.
+ * True when that changed any.
+ */
+export function renewAnswers<E extends Entry>(
+  saved: Record<string, E>,
+  questions: QuizQuestion[],
+  now: (q: QuizQuestion, entry: E) => E | undefined
+) {
+  let edited = false;
+  for (const [id, entry] of Object.entries(saved)) {
+    const matches = questions.filter(q => sameQuestion(entry.version, q));
+    if (matches.some(q => id.startsWith(q.week + '-'))) continue;
+    const q = matches.find(q => !slot(saved, q)),
+      moved = q && now(q, entry);
+    if (!moved) continue;
+    delete saved[id];
+    keep(saved, q, moved);
+    edited = true;
+  }
+  for (const q of questions) {
+    const id = slot(saved, q),
+      entry = id === undefined ? undefined : saved[id];
+    if (!id || !entry || entry.version === q.version) continue;
+    const same = now(q, entry);
+    if (!same) continue;
+    saved[id] = same;
+    edited = true;
+  }
+  return edited;
 }
 export function savedMark(q: QuizQuestion, marks: Marks) {
   const at = slot(marks, q),

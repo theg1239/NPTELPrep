@@ -8,22 +8,22 @@ import {
   missedVersions,
 } from './storage';
 import {
-  answered,
   filled,
   free,
   keep,
   marked,
   remark,
+  renewAnswers,
   savedMark,
   slot,
   start,
   type Attempt,
   type Marks,
 } from './attempt';
-import { sameVersion, whole } from './question-version';
+import { findAgain, sameVersion } from './question-version';
 import type { TypedAnswer } from './course-data';
 import { questionId, type QuizQuestion } from './quiz';
-import { closeResolvedMistakes, recordRestart, weekKey } from './saved-attempt';
+import { closeResolvedMistakes, recordRestart, renewDrafts, weekKey } from './saved-attempt';
 
 export type Week = { week: number; ids: string[] };
 type Opened = Week & { versions?: (string | undefined)[] };
@@ -125,31 +125,27 @@ export function loadMarks(code: string) {
   return marks;
 }
 /**
- * Brings saved answers up to the course as it is now. Those to questions that were moved to another
- * week go with them, and those saved before 2027 get the whole version.
+ * Brings what is saved for a course up to its questions as they are now: their numbers, the weeks
+ * they are in, their versions and the places of their options. What fits no question stays as it is.
  */
-export function renewMarks(code: string, weeks: IndexedWeek[]) {
+export function renewSaved(code: string, weeks: IndexedWeek[]) {
   const marks = loadMarks(code),
     questions = weeks.flatMap(w => w.questions);
-  let edited = false;
-  for (const [id, mark] of Object.entries(marks)) {
-    const matches = questions.filter(q => sameVersion(mark.version, q.version));
-    if (matches.some(q => id.startsWith(q.week + '-'))) continue;
-    const q = matches.find(q => !slot(marks, q)),
-      moved = q && remark(q, mark);
-    if (!moved) continue;
-    delete marks[id];
-    keep(marks, q, moved);
-    edited = true;
-  }
-  for (const q of questions) {
-    const id = slot(marks, q),
-      mark = id === undefined ? undefined : marks[id];
-    if (!id || !mark?.version || whole(mark.version)) continue;
-    marks[id] = answered(q, mark);
-    edited = true;
-  }
-  if (edited) saveStorage('answers_' + code, marks);
+  if (renewAnswers(marks, questions, remark)) saveStorage('answers_' + code, marks);
+  renewDrafts(code, questions);
+  const missed = savedMissed(code),
+    found = findAgain(missed, questions),
+    left = new Map<string, string | undefined>();
+  const kept = found.flatMap(({ question, exact }, i) => {
+    const old = missed[i];
+    if (!old) return [];
+    if (!question || !exact || replaced(old, question, marks)) return [old];
+    left.set(questionId(question), question.version);
+    return [];
+  });
+  for (const { id, version } of kept) left.set(free(id, Object.fromEntries(left)), version);
+  if (missed.some(({ id, version }) => !left.has(id) || left.get(id) !== version))
+    recordMissed(code, listMissed(left));
 }
 /** The saved answers by the numbers and answer keys the questions have now. */
 export function currentMarks(code: string, weeks: IndexedWeek[]) {
@@ -162,20 +158,23 @@ export function currentMarks(code: string, weeks: IndexedWeek[]) {
     }
   return marks;
 }
+/** Saved before versions, when another question had this number. */
+function replaced({ id, version }: Missed, q: QuizQuestion, marks: Marks) {
+  return version === undefined && !!marks[id] && !savedMark(q, marks);
+}
 /** The mistakes kept apart from the answers, by the numbers the questions have now. */
-export function currentMissed(code: string, weeks: IndexedWeek[], missed: string[]) {
-  const saved = loadMarks(code),
+export function currentMissed(code: string, weeks: IndexedWeek[], ids: string[]) {
+  const marks = loadMarks(code),
     versions = missedVersions(code),
-    questions = weeks.flatMap(w => w.questions);
-  return missed.flatMap(id => {
-    const version = versions[id];
-    const q = questions.find(q =>
-      version === undefined
-        ? questionId(q) === id
-        : sameVersion(version, q.version) && id.startsWith(q.week + '-')
-    );
-    if (!q || (version === undefined && saved[id] && !savedMark(q, saved))) return [];
-    return [questionId(q)];
+    missed = ids.map(id => ({ id, version: versions[id] }));
+  return findAgain(
+    missed,
+    weeks.flatMap(w => w.questions)
+  ).flatMap(({ question, exact }, i) => {
+    const old = missed[i];
+    return old && question && exact && !replaced(old, question, marks)
+      ? [questionId(question)]
+      : [];
   });
 }
 export function resumeWeek<Q extends QuizQuestion>(code: string, questions: Q[]) {
@@ -307,13 +306,24 @@ export function misses(marks: Marks, legacy: string[]) {
     else ids.add(id);
   return [...ids];
 }
-/** What is still to retry, with the version of each question so that it can be found again. */
-function missedNow(code: string, marks: Marks) {
+type Missed = { id: string; version: string | undefined };
+function savedMissed(code: string): Missed[] {
   const saved = readStorage('quizProgress'),
     entry = record(saved) ? saved[code] : null,
-    prior = record(entry) ? entry['missed'] : null,
-    known = missedVersions(code);
-  const left = new Map((missedIds(prior) ? prior : []).map(id => [id, known[id]]));
+    ids = record(entry) ? entry['missed'] : null,
+    versions = missedVersions(code);
+  return missedIds(ids) ? ids.map(id => ({ id, version: versions[id] })) : [];
+}
+/** With the version of each question, so that it can be found again. */
+function listMissed(left: Map<string, string | undefined>) {
+  return {
+    missed: [...left.keys()],
+    versions: Object.fromEntries([...left].filter(([, version]) => version !== undefined)),
+  };
+}
+/** What is still to retry. */
+function missedNow(code: string, marks: Marks) {
+  const left = new Map(savedMissed(code).map(({ id, version }) => [id, version]));
   for (const [id, { correct, version }] of Object.entries(marks)) {
     const [week] = id.split('-');
     for (const [other, old] of left)
@@ -325,10 +335,7 @@ function missedNow(code: string, marks: Marks) {
         left.delete(other);
     if (!correct) left.set(free(id, Object.fromEntries(left)), version);
   }
-  return {
-    missed: [...left.keys()],
-    versions: Object.fromEntries([...left].filter(([, version]) => version !== undefined)),
-  };
+  return listMissed(left);
 }
 export function persist(
   code: string,

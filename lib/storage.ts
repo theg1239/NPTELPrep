@@ -1,7 +1,7 @@
 import type { Material } from './course-data';
 import { videoId } from './materials';
 import { record, count, isCourseCode } from './validate';
-import { sameVersion } from './question-version';
+import { sameQuestion, type Current } from './question-version';
 
 type Area = 'localStorage' | 'sessionStorage';
 
@@ -94,7 +94,7 @@ function quizRecord(course: string) {
 
 export async function reviewIds(
   course: string,
-  load: (code: string) => Promise<{ id: string; text: string }[]>
+  load: (code: string) => Promise<{ id: string; text: string; version?: string }[]>
 ) {
   const { entry } = quizRecord(course);
   const previous = entry['incorrectQuestions'];
@@ -103,22 +103,29 @@ export async function reviewIds(
     return missedIds(missed) ? missed : [];
   }
   const index = await load(course);
-  const byText = new Map<string, string[]>();
-  for (const { id, text } of index) {
+  const byText = new Map<string, string[]>(),
+    versions: Record<string, string> = {};
+  for (const { id, text, version } of index) {
     const key = normalize(text);
     if (key) byText.set(key, [...(byText.get(key) ?? []), id]);
+    if (version) versions[id] = version;
   }
   const { all, entry: current } = quizRecord(course);
   const stored = current['missed'];
-  const missed = new Set(missedIds(stored) ? stored : []);
+  const missed = new Set(missedIds(stored) ? stored : []),
+    known: Record<string, unknown> = record(current['versions']) ? current['versions'] : {};
   const unmatched = previous.filter((text: unknown) => {
     const ids = typeof text === 'string' ? byText.get(normalize(text)) : undefined;
     if (!ids) return true;
-    for (const id of ids) missed.add(id);
+    for (const id of ids) {
+      if (!missed.has(id) && versions[id]) known[id] = versions[id];
+      missed.add(id);
+    }
     return false;
   });
   delete current['incorrectQuestions'];
   current['missed'] = [...missed];
+  current['versions'] = known;
   if (unmatched.length) current['unmatchedQuestions'] = unmatched;
   saveStorage('quizProgress', { ...all, [course]: current });
   return [...missed];
@@ -263,15 +270,14 @@ export function saveBookmarks(course: string, ids: string[], materials: Material
   return true;
 }
 
-type Card = { version?: string | undefined };
 /** Where a card is now. A corrected week can have more or fewer questions before it. */
-export function cardPlace(cards: Card[], at: number, version: unknown) {
-  if (typeof version !== 'string' || sameVersion(version, cards[at]?.version)) return at;
-  const moved = cards.findIndex(card => sameVersion(version, card.version));
+export function cardPlace(cards: Current[], at: number, version: unknown) {
+  if (typeof version !== 'string' || sameQuestion(version, cards[at])) return at;
+  const moved = cards.findIndex(card => sameQuestion(version, card));
   return moved < 0 ? at : moved;
 }
 
-export function flashcardAt(course: string, week: number, cards: Card[] = []) {
+export function flashcardAt(course: string, week: number, cards: Current[] = []) {
   const saved = readStorage('flashcards_' + course);
   if (!record(saved)) return;
   const { [String(week)]: at, versions } = saved;

@@ -21,7 +21,15 @@ import {
 import { useQuestions } from './use-questions';
 import { weekIndex } from '@/lib/actions/review';
 import { recentLecture, watchStorage } from '@/lib/storage';
-import { recent, resumeAt, currentMarks, continuation, opened, rememberWeek } from '@/lib/progress';
+import {
+  recent,
+  renewSaved,
+  resumeAt,
+  currentMarks,
+  continuation,
+  opened,
+  rememberWeek,
+} from '@/lib/progress';
 import { unfinished } from '@/lib/saved-attempt';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
@@ -222,6 +230,7 @@ export function Search({ side, children }: { side: ReactNode; children: ReactNod
       if (left && Math.abs(Date.now() - item.opened) < 3_600_000) return;
       const weeks = await weekIndex(course).catch(() => undefined);
       if (left && !weeks) return;
+      if (weeks) renewSaved(course, weeks);
       const next = weeks && continuation(weeks, week, currentMarks(course, weeks));
       const done = !weeks
         ? 'Week ' + week + ' done'

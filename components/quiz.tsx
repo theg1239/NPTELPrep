@@ -26,7 +26,7 @@ import {
 } from '@/lib/saved-attempt';
 import { many } from '@/lib/catalog';
 import { opened, persist, rememberWeek, resumeWeek, syncWeek, watchWeek } from '@/lib/progress';
-import { sameVersion } from '@/lib/question-version';
+import { sameQuestion } from '@/lib/question-version';
 import type { QuestionView } from '@/lib/question-view';
 import { Go, savingData } from './go';
 import { Mark } from './icon';
@@ -333,7 +333,7 @@ export function Quiz({
     const weekRetryKey = !attemptKey && mode === 'week' ? weekKey(code, week.week) : undefined;
     const restored = restoreAttempt(attemptKey, initial, weekRetryKey);
     // After a change to the course, this address picks other questions than the ones being answered.
-    const here = (version: string) => questions.some(q => sameVersion(version, q.version));
+    const here = (version: string) => questions.some(q => sameQuestion(version, q));
     if (elsewhere && (!restored || !left?.versions.every(here))) return router.replace(elsewhere);
     const saved = restored ?? initial;
     const resumed = advance(saved, { type: 'tick' }, now);
