@@ -402,9 +402,9 @@ it('describes the lists by length and by exam day with the days they hold', () =
     absolute: 'NPTEL 12-week courses in January 2027: list and exam dates',
   });
   expect(some.description).toContain('2 NPTEL courses of 12 weeks in January 2027');
-  expect(some.description).toContain('Most have their exam on 24 April.');
+  expect(some.description).toContain('Most exams: 24 April.');
   expect(lengthPage(semester.name, 12, courses, courses).description).toMatch(
-    /Exams are on 24[–-]25 April\.$/
+    /Exams: 24[–-]25 April\.$/
   );
   const days = examDatesPage({ ...semester, courses });
   expect(days.alternates?.canonical).toBe('/semester/exam-dates');

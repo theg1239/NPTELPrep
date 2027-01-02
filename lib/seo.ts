@@ -427,8 +427,8 @@ export function lengthPage(name: string, weeks: number, courses: Run[], regular:
     lengthPath(weeks),
     `NPTEL ${weeks}-week courses in ${name}: list and exam dates`,
     `${many(courses.length, 'NPTEL course')} of ${weeks} weeks in ${name} by subject, with course codes, teachers and links to enrol. ` +
-      (regular.length === courses.length ? 'Exams are' : 'Most have their exam') +
-      ` on ${daySpan(...examDays(regular))}.`
+      (regular.length === courses.length ? 'Exams' : 'Most exams') +
+      `: ${daySpan(...examDays(regular))}.`
   );
 }
 
@@ -436,7 +436,7 @@ export function examDatesPage({ name, courses }: Semester) {
   return page(
     examDatesPath,
     `NPTEL exam dates for ${name} courses, day by day`,
-    `Exam days of ${many(courses.length, 'NPTEL course')} in ${name}, from ${daySpan(...examDays(courses))}, with course codes. From NPTEL’s tentative list.`
+    `Exam days of ${many(courses.length, 'NPTEL course')} in ${name} (${daySpan(...examDays(courses))}), with course codes. From NPTEL’s tentative list.`
   );
 }
 
