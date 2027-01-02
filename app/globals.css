@@ -1464,7 +1464,9 @@ dialog .none {
 /* Text runs around the flag. A table or program too wide to sit beside it starts below it. */
 .rq .ib {
   float: right;
-  margin: -8px -10px 0 12px;
+  /* Rows far from the screen cut off whatever reaches past their edge, also from a touch. */
+  justify-items: end;
+  margin: -8px 0 0 2px;
 }
 .ro {
   display: grid;
