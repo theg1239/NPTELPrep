@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import type { Metadata } from 'next';
 import type { CourseDocument, Question } from '@/lib/course-data';
 import {
   answersPage,
@@ -53,6 +54,23 @@ it('names the course and week, and points to one address', () => {
   });
   expect(about.description).toContain('Which one is FIFO?');
   expect(about.alternates?.canonical).toBe('/courses/106106126/week/2/answers');
+});
+
+it('keeps the week and the word answers in the part of a title that a result shows', () => {
+  const shown = ({ title }: Metadata) =>
+    title && typeof title === 'object' && 'absolute' in title ? title.absolute.slice(0, 60) : '';
+  const long = {
+    ...course,
+    videoCount: 3,
+    name: 'Legal and Regulatory Compliance for Small and Medium Enterprises',
+  };
+  expect(shown(answersPage(long, 12, []))).toMatch(/^Week 12 answers: Legal and Regulatory/);
+  expect(shown(coursePage(long))).toMatch(/^NPTEL assignment answers: Legal and Regulatory/);
+  expect(shown(lecturesPage(long))).toMatch(/^NPTEL lectures: Legal and Regulatory/);
+  // 45 letters, a space and "Week 3 answers" are exactly 60.
+  const fits = { ...course, name: 'a'.repeat(45) };
+  expect(shown(answersPage(fits, 3, []))).toBe('a'.repeat(45) + ' Week 3 answers');
+  expect(shown(answersPage(fits, 10, []))).toMatch(/^Week 10 answers: a/);
 });
 
 it('sends search engines to the lectures when a course has no questions', () => {

@@ -49,6 +49,15 @@ function coded(title: string, course: Listing) {
   return title + ' (' + course.code + ')';
 }
 
+/**
+ * A search result shows about 60 characters of a title. The name comes first, as people search, unless
+ * it is so long that `what` would be cut off. Then `long` is the title.
+ */
+function headline(course: Listing, what: string, rest: string, long: string) {
+  const name = clean(course.name);
+  return coded((name + what).length <= 60 ? name + what + rest : long, course);
+}
+
 function span(weeks: number[]) {
   const first = weeks[0],
     last = weeks.at(-1);
@@ -70,7 +79,12 @@ export function coursePage(course: CourseDocument, run: CurrentRun | null = null
   return course.weeks.length
     ? page(
         path,
-        coded(name + ': NPTEL assignment answers and quizzes', course),
+        headline(
+          course,
+          ': NPTEL assignment answers',
+          ' and quizzes',
+          'NPTEL assignment answers: ' + name + ', with quizzes'
+        ),
         many(course.questionCount, 'past NPTEL assignment question') +
           (one ? ' with its answer for ' : ' with answers for ') +
           coded(name, course) +
@@ -97,10 +111,14 @@ export function lecturesPage(course: CourseDocument, run: CurrentRun | null = nu
       !kinds && course.materials.length > 0 && course.materials.every(m => m.type === 'book');
   const metadata = page(
     '/courses/' + course.code + '/lectures',
-    coded(
-      name + ': NPTEL ' + (kinds ? 'lecture ' + kinds : bookOnly ? 'course book' : 'lectures'),
-      course
-    ),
+    bookOnly
+      ? headline(course, ': NPTEL course book', '', 'NPTEL course book: ' + name)
+      : headline(
+          course,
+          ': NPTEL lecture',
+          kinds ? ' ' + kinds : 's',
+          'NPTEL lectures: ' + name + (kinds && ', ' + kinds)
+        ),
     (bookOnly
       ? 'NPTEL course book for ' +
         coded(name, course) +
@@ -153,8 +171,12 @@ export function answersPage(course: CourseDocument, week: number, questions: Que
     first = tidied.find(q => q.text && !/[$|]|```/.test(q.text) && !hasBlock(q.text));
   return page(
     answersPath(course.code, week),
-    // The words people search for come first, as a long name leaves room for few of them.
-    coded(name + ' Week ' + week + ' answers: NPTEL assignment', course),
+    headline(
+      course,
+      ' Week ' + week + ' answers',
+      ': NPTEL assignment',
+      'Week ' + week + ' answers: ' + name + ', NPTEL assignment'
+    ),
     many(questions.length, 'question') +
       (questions.length === 1
         ? ' with its answer from the NPTEL '
