@@ -11,7 +11,7 @@ it('writes the address of a printed page without what an app added to it', () =>
   expect(printedAddress(site + '/courses/106106126/flashcards?week=2&utm_source=whatsapp')).toBe(
     'nptelprep.in/courses/106106126/flashcards?week=2'
   );
-  expect(printedAddress(site + '/courses/106106126/quiz?weeks=1%2C2&count=10')).toBe(
+  expect(printedAddress(site + '/courses/106106126/quiz?weeks=1%2C2&count=10&attempt=0b09')).toBe(
     'nptelprep.in/courses/106106126/quiz?weeks=1,2&count=10'
   );
 });

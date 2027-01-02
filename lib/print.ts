@@ -7,6 +7,8 @@ export const tracking =
 /** The address to write on paper, which phones leave out. */
 export function printedAddress(href: string) {
   const { host, pathname, searchParams } = new URL(href);
+  // An attempt is saved on this device only.
+  searchParams.delete('attempt');
   for (const name of [...searchParams.keys()]) if (tracking.test(name)) searchParams.delete(name);
   const query = decodeURIComponent(searchParams.toString());
   return host + (pathname === '/' ? '' : pathname) + (query && '?' + query);
