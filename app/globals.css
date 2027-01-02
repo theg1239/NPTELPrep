@@ -2864,8 +2864,7 @@ mtable[columnalign^='right left'] mtd:nth-child(even) {
   }
 }
 @media (min-width: 600px) {
-  .acts .following-mobile,
-  .acts:has(> :only-child.following-mobile) {
+  .acts .following-mobile {
     display: none;
   }
 }

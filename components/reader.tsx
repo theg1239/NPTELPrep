@@ -342,28 +342,37 @@ export function Reader({
       ) : (
         <>
           {children}
-          {(speech.length > 3 || next !== undefined || Boolean(lecturesLabel)) && (
-            <div className="acts">
-              {speech.length > 3 && (
-                <Go soon className="btn" href={base + '/week/' + week}>
-                  Take week {week} as a quiz
-                </Go>
-              )}
-              {next !== undefined && (
-                <Go
-                  className={speech.length > 3 ? 'btn quiet' : 'btn quiet following-mobile'}
-                  href={path(next)}
-                >
-                  Next week
-                </Go>
-              )}
-              {lecturesLabel && (
-                <Go className="btn quiet" href={base + '/lectures'}>
-                  {lecturesLabel}
-                </Go>
-              )}
-            </div>
-          )}
+          <div className="acts">
+            {speech.length > 3 && (
+              <Go soon className="btn" href={base + '/week/' + week}>
+                Take week {week} as a quiz
+              </Go>
+            )}
+            {next !== undefined && (
+              <Go
+                className={speech.length > 3 ? 'btn quiet' : 'btn quiet following-mobile'}
+                href={path(next)}
+              >
+                Next week
+              </Go>
+            )}
+            {lecturesLabel && (
+              <Go className="btn quiet" href={base + '/lectures'}>
+                {lecturesLabel}
+              </Go>
+            )}
+            <button
+              className="btn quiet"
+              onClick={() =>
+                // Browsers inside other apps often cannot print.
+                typeof window.print === 'function'
+                  ? window.print()
+                  : say('This browser cannot print. Open the page in Chrome or Safari.')
+              }
+            >
+              Print or save as PDF
+            </button>
+          </div>
         </>
       )}
       <Toast message={message} clear={() => say('')} />

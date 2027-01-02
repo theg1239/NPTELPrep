@@ -162,7 +162,7 @@ export function answersPage(course: CourseDocument, week: number, questions: Que
       coded(name, course) +
       ' Week ' +
       week +
-      ' assignment.' +
+      ' assignment. Free to read or save as a PDF.' +
       (first ? ' ' + short(plain(first.text), 90) : '')
   );
 }

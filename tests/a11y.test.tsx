@@ -136,6 +136,7 @@ it('gives answers pages a quiz link in the top toolbar and avoids repeated contr
   expect(rest).not.toContain('Take week 1 as a quiz');
   expect(rest).toContain(`href="/courses/${course.code}/lectures"`);
   expect(rest).toContain('>Lectures<');
+  expect(rest).toContain('>Print or save as PDF</button>');
 
   const longSpeech = [...week.questions, ...week.questions].map(spoken);
   const longHtml = renderToStaticMarkup(
