@@ -233,8 +233,9 @@ function rowsFrom(lines: string[], from: number, columns: number, cells: typeof 
 
 /** Splits text into lines, tables and programs. The code and tables of old scans are not marked. */
 export function textBlocks(text: string): Block[] {
-  // A question that quotes one which opens with a table has "From question 5:" on its first row.
-  const apart = text.replace(/^(From question \d+:) (?=\|)/, '$1\n');
+  // A question that quotes one which opens with a table or a program has "From question 5:" on its
+  // first row.
+  const apart = text.replace(/^(From question \d+:) (?=\||```)/, '$1\n');
   // A database prints its tables between lines such as +----+------+.
   const lines = splitOutsideMath(apart, /\r?\n/g).filter(
     line => !/^\+(?:-+\+)+$/.test(line.trim())
@@ -253,7 +254,9 @@ export function textBlocks(text: string): Block[] {
     }
     if (line.includes('|') && next.includes('|') && /^[\s|:-]*-[\s|:-]*$/.test(next)) {
       const header = pipeCells(line);
-      const rows = rowsFrom(lines, i + 2, header.length, pipeCells);
+      const rows = rowsFrom(lines, i + 2, header.length, l =>
+        l.includes('|') ? pipeCells(l) : []
+      );
       i += 2 + rows.length;
       const listed =
         startsList(header[0], rows[0]?.[0]) || startsQuantities(header, rows) || isData(header);
