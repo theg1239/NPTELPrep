@@ -3,6 +3,8 @@
   src: url(/source.woff2) format('woff2');
   font-weight: 200 900;
   font-display: swap;
+  /* It has no place for an accent over or under a letter, so ḥ and x̂ come from the phone's own font. */
+  unicode-range: U+0-2FF, U+370-10FFFF;
 }
 /* Same width and line box as Source, so nothing moves when it arrives. */
 @font-face {

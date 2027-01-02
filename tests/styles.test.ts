@@ -76,3 +76,19 @@ it('gives page stylesheets names that no other page uses', () => {
     }
   }
 });
+
+// The font draws them beside the letter, so that saḥ reads as sah.
+it('leaves letters with a separate accent to the font of the device', () => {
+  const [face = ''] = readFileSync('app/globals.css', 'utf8').match(/@font-face[^}]*/) ?? [];
+  const ranges = Array.from(
+    face.matchAll(/U\+([\dA-F]+)-([\dA-F]+)/g),
+    ([, from = '', to = '']) => [parseInt(from, 16), parseInt(to, 16)]
+  );
+  const covers = (letter: string) =>
+    ranges.some(([from = 0, to = 0]) => {
+      const code = letter.codePointAt(0) ?? 0;
+      return code >= from && code <= to;
+    });
+  expect(['a', 'é', 'π', '’', '₹'].every(covers)).toBe(true);
+  expect(['\u0302', '\u0323', '\u0307'].some(covers)).toBe(false);
+});
