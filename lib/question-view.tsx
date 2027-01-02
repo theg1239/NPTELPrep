@@ -126,13 +126,15 @@ function signed(text: string): ReactNode {
 const asWritten = (text: string) => marked(text, part => part);
 
 // Some questions carry Markdown. In f**2 + d**2, int *a and *NOTE* the stars are part of the question.
+// The bold half of con**sent** is the stressed one.
 function styled(text: string): ReactNode {
   const parts: ReactNode[] = [];
   let start = 0;
   for (const match of text.matchAll(
-    /(?<![\w*)\]])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*])|(?<=^|[\s(])`([^`\n]+)`(?![\w`])|(?<=^|[\s([{])\*(?![A-Z]{3,}\*)([A-Za-z](?:[^*\n]*[^\s*])?)\*(?=$|[\s.,;:?!()\]}<'’])/g
+    /(?<![\w*)\]%])\*\*(?=[^\s*])((?:[^*]|\*(?!\*))*?[^\s*])\*\*(?![\w*%])|(?<=[a-z]{2})\*\*([a-z]{2,})\*\*(?!\w)|(?<![\w*])\*\*([A-Za-z]{2,})\*\*(?=[a-z]{2})|(?<=^|[\s(])`([^`\n]+)`(?![\w`])|(?<=^|[\s([{])\*(?![A-Z]{3,}\*)([A-Za-z](?:[^*\n]*[^\s*])?)\*(?=$|[\s.,;:?!()\]}<'’])/g
   )) {
-    const [whole, bold, code, italic = ''] = match;
+    const [whole, phrase, end, beginning, code, italic = ''] = match;
+    const bold = phrase ?? end ?? beginning;
     // In int *a = (int*) x the stars are pointers.
     if (italic.split('(').length !== italic.split(')').length) continue;
     parts.push(
