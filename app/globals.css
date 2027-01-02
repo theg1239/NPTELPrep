@@ -3581,11 +3581,13 @@ nav + .tools {
     --no: #9e1c13;
     --nobg: #fdebe8;
   }
+  html {
+    font-size: 87.5%;
+  }
   html,
   body {
     background: #fff;
     color: #000;
-    font-size: 100%;
   }
   body {
     display: block;
@@ -3634,6 +3636,19 @@ nav + .tools {
     display: block;
     border: 0;
   }
+  /* In a flex box or a grid Safari ends the page too late, and cuts a line or a picture in two. */
+  .quiz,
+  .rows,
+  .ro,
+  .co {
+    display: block;
+  }
+  .ro > li + li {
+    margin-top: 4px;
+  }
+  .co > span {
+    margin-top: 8px;
+  }
   .quiz {
     max-width: none;
     min-height: 0;
@@ -3672,15 +3687,31 @@ nav + .tools {
     padding: 14px 0;
     border-bottom: 1px solid #ccc;
   }
-  /* A long first question would otherwise leave the title alone on its page. */
-  :is(.read, .cards) .wrongs > li:first-child {
+  /* A question longer than a page would otherwise leave the rest of two pages empty, and as the first
+     one it would leave the title alone. */
+  :is(.read, .cards) .wrongs > :is(li:first-child, .long) {
     break-inside: auto;
+  }
+  .ro {
+    break-before: avoid;
+  }
+  .ro:not(:has(img)) {
+    break-inside: avoid;
+  }
+  /* Questions name each other by number. */
+  .wrongs [data-number]::before {
+    content: attr(data-number) '. ';
   }
   .read .ro {
     margin-top: 8px;
   }
+  .wrongs .ro li {
+    padding-block: 5px;
+  }
   .ro > li,
   .rows > li,
+  .co > span,
+  .was,
   .opt,
   tr {
     break-inside: avoid;
@@ -3706,6 +3737,11 @@ nav + .tools {
     white-space: normal;
     overflow-wrap: break-word;
   }
+  /* Chrome and Safari print the whole document smaller to make room for one table. */
+  table:has(:is(td, th):nth-child(13)) :is(td, th) {
+    padding-right: 5px;
+    font-size: 0.8em;
+  }
   .math:is(.wide, .long),
   .overflow-x-auto,
   pre {
@@ -3721,16 +3757,34 @@ nav + .tools {
   pre {
     display: block;
   }
+  /* The line they no longer stand on would stay empty. */
+  :is(.overflow-x-auto, pre) + br {
+    display: none;
+  }
   pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  /* Phones do not print the address of the page. */
-  body::after {
+  /* A taller picture is cut in two, or leaves its question on the page before. */
+  img {
+    width: auto;
+    max-height: 20cm;
+  }
+  /* Ten questions in a row can come with the same pictures. */
+  img.again {
+    max-width: 48%;
+    max-height: 5cm;
+  }
+  img.again ~ img.again {
+    display: inline-block;
+    margin-right: 1%;
+    vertical-align: top;
+  }
+  /* Phones do not print the address of the page. At the end it could take a page of its own. */
+  body::before {
     content: attr(data-address);
     display: block;
-    break-before: avoid;
-    margin-top: 16px;
+    margin-bottom: 12px;
     color: #444;
     font-size: 0.8rem;
     overflow-wrap: anywhere;

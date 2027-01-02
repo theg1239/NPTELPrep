@@ -111,6 +111,18 @@ it('draws a picture once when a question and the one it quotes both list it', ()
   expect(renderToStaticMarkup(<div>{content}</div>).match(/<img/g)).toHaveLength(2);
 });
 
+it('marks a picture that an earlier question of the week came with', () => {
+  const figure = { key: 'figures/' + 'a'.repeat(64) + '.webp', alt: '', width: 400, height: 300 };
+  const printed = new Set<string>();
+  const [first, second] = [1, 2].map(number => {
+    const question = { kind: 'text' as const, number, text: 'Find it.', figures: [figure] };
+    const { content } = presentQuestion({ ...question, answers: [] }, false, printed);
+    return renderToStaticMarkup(<div>{content}</div>);
+  });
+  expect(first).not.toContain('class="again"');
+  expect(second).toContain('class="again"');
+});
+
 it('keeps multiline formulas and absolute values inside table cells', () => {
   const html = renderToStaticMarkup(
     <div>{courseText('Solve $a +\nb$ now\n| $|a|$ | y |\n|---|---|\n| $|x|$ | a\\|b |')}</div>

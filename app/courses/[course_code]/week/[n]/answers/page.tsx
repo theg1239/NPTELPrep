@@ -5,6 +5,7 @@ import { Reader } from '@/components/reader';
 import { Foot } from '@/components/shell';
 import { clean } from '@/lib/catalog';
 import { getWeek } from '@/lib/course-store';
+import { overPage } from '@/lib/print';
 import { presentQuestion, spoken } from '@/lib/question-view';
 import { answersPage, answersPath, courseTrail, graph, answersNode } from '@/lib/seo';
 type Props = { params: Promise<{ course_code: string; n: string }> };
@@ -18,7 +19,11 @@ export async function generateMetadata(props: Props) {
 }
 export default async function Answers(props: Props) {
   const { course, week, questions } = await read(props);
-  const views = questions.map((q, i) => presentQuestion(q, i === 0));
+  const printed = new Set<string>();
+  const views = questions.map((q, i) => ({
+    long: overPage(q, printed),
+    ...presentQuestion(q, i === 0, printed),
+  }));
   const lecturesLabel = !course.materials.length
     ? undefined
     : course.materials.every(m => m.type === 'book')
@@ -43,7 +48,12 @@ export default async function Answers(props: Props) {
       >
         <ol className="wrongs">
           {views.map(item => (
-            <li key={item.number} id={'q' + item.number} lang={item.lang}>
+            <li
+              key={item.number}
+              id={'q' + item.number}
+              lang={item.lang}
+              className={item.long ? 'long' : undefined}
+            >
               <div className="rq">
                 <Report
                   code={course.code}
@@ -51,7 +61,9 @@ export default async function Answers(props: Props) {
                   number={item.number}
                   version={item.version}
                 />
-                <div className="t">{item.content}</div>
+                <div className="t" data-number={item.number}>
+                  {item.content}
+                </div>
               </div>
               {item.kind === 'choice' ? (
                 <ul className="ro">

@@ -404,10 +404,11 @@ export function courseText(text: string): ReactNode {
   ));
 }
 
-function image(figure: Figure, eager = false, priority = false) {
+function image(figure: Figure, eager = false, priority = false, again = false) {
   return (
     <img
       key={figure.key}
+      className={again ? 'again' : undefined}
       src={'/' + figure.key}
       width={figure.width}
       height={figure.height}
@@ -421,7 +422,9 @@ function image(figure: Figure, eager = false, priority = false) {
 
 export function presentQuestion(
   input: Question & { version?: string },
-  eager = false
+  eager = false,
+  /** The pictures of the questions before this one. Paper shows them small the next time. */
+  printed = new Set<string>()
 ): QuestionView {
   const { version } = input;
   const question = { ...inOrder(tidy(input)), ...(version !== undefined && { version }) };
@@ -434,7 +437,11 @@ export function presentQuestion(
       {prompt}
       {question.figures
         .filter((figure, i, all) => all.findIndex(({ key }) => key === figure.key) === i)
-        .map((figure, i) => image(figure, eager, eager && i === 0))}
+        .map((figure, i) => {
+          const again = printed.has(figure.key);
+          printed.add(figure.key);
+          return image(figure, eager, eager && i === 0, again);
+        })}
     </>
   ) : (
     prompt
