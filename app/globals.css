@@ -3641,11 +3641,15 @@ nav + .tools {
   /* In a flex box or a grid Safari ends the page too late, and cuts a line or a picture in two. */
   .quiz,
   .rows,
-  .ro {
+  .ro,
+  .co {
     display: block;
   }
   .ro > li + li {
     margin-top: 4px;
+  }
+  .co > span {
+    margin-top: 8px;
   }
   .quiz {
     max-width: none;
@@ -3708,6 +3712,8 @@ nav + .tools {
   }
   .ro > li,
   .rows > li,
+  .co > span,
+  .was,
   .opt,
   tr {
     break-inside: avoid;
