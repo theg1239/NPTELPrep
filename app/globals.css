@@ -1467,6 +1467,10 @@ dialog .none {
   text-align: center;
   white-space: nowrap;
 }
+/* Its own width would be short of a formula with an accent in Safari and Firefox, and wrap it. */
+.ro li > .t {
+  flex: 1;
+}
 .ro .good {
   background: var(--okbg);
   font-weight: 600;
@@ -1474,9 +1478,6 @@ dialog .none {
 .ro .good > .l,
 .ro .good > svg {
   color: var(--ok);
-}
-.ro .good > .t {
-  flex: 1;
 }
 .ro svg {
   flex: none;
