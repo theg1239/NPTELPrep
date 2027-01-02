@@ -227,22 +227,28 @@ function equations(source: string) {
 }
 
 const joint =
-  /^(?:[+-]|:=|\\(?:pm|mp|wedge|vee|land|lor|cup|cap|implies|iff|rightleftharpoons|x?(?:long)?(?:left|right|leftright)arrow))$/i;
+  /^(?:[+-]|:=|\\(?:pm|mp|wedge|vee|land|lor|cup|cap|su[bp]set(?:n?eq)?|notin|oplus|implies|iff|rightleftharpoons|x?(?:long)?(?:left|right|leftright)arrow))$/i;
 // After one of these a + or a - is a sign, and a second = or > is part of the first.
 const signNext =
-  /(?:^|[=<>+\-*/,;:^_&|]|\\(?:\{|not|pm|mp|times|cdot|div|wedge|vee|land|lor|cup|cap|implies|iff|[lg]eq?|[lg]eqslant|[lg]t|neq?|approx|equiv|sim(?:eq)?|cong|propto|in|to|[rR]ightarrow))\s*$/;
+  /(?:^|[=<>+\-*/,;:^_&|]|\\(?:\{|not|pm|mp|times|cdot|div|wedge|vee|land|lor|cup|cap|su[bp]set(?:n?eq)?|notin|oplus|implies|iff|[lg]eq?|[lg]eqslant|[lg]t|neq?|approx|equiv|sim(?:eq)?|cong|propto|in|to|[rR]ightarrow))\s*$/;
 
 // What stands before the second bracket of (a)(b), (a)^2(b) and (a)/(b).
 const factor = /[)\]](?:\^(?:\{[^{}]*\}|\w))?(\s*\/?\s*)$/;
 // Here a sign has nothing after it, or something that belongs to it, as in <= and =^{2}.
 const unfinished = /^\s*(?:$|[=<>^_]|\\(?:no)?limits(?![A-Za-z]))/;
 
+const joining = (sign: string) => joint.test(sign) || relation.test(sign);
+// A last resort, and never inside a number such as 3 × 10^8.
+const multiplying = (sign: string, next: string) =>
+  /^\\(?:times|cdot)$/.test(sign) && !/^\s*\d/.test(next);
+const joints = [joining, multiplying];
+
 /**
  * One formula cut before each =, + and -, after each comma, and between two brackets as in (a)(b)
  * and (a)/(b), where these stand outside all other brackets. The first = stays with its left side, or
  * A = (1, 2) B = (3, 4) could end its line after the B and read as a product.
  */
-function terms(source: string) {
+function terms(source: string, joins: (sign: string, next: string) => boolean = joining) {
   const list: string[] = [];
   let depth = 0;
   let start = 0;
@@ -269,7 +275,7 @@ function terms(source: string) {
       if (
         comma
           ? /^(?:\d|\s*$)/.test(source.slice(cut))
-          : !(joint.test(sign) || relation.test(sign)) || signNext.test(source.slice(start, cut))
+          : !joins(sign, source.slice(end)) || signNext.test(source.slice(start, cut))
       )
         continue;
       if (start === 0 && relation.test(sign) && !unfinished.test(source.slice(end))) {
@@ -290,13 +296,17 @@ function separated(text: string) {
   return text.replace(formula, (whole: string, _, source: string | undefined) => {
     if (!source) return whole;
     const list = equations(source);
-    if (list.length < 2 && terms(source).length < 2) return whole;
+    if (list.length < 2 && !joints.some(joins => terms(source, joins).length > 1)) return whole;
     try {
       if (width(mathml(source)) === 'math') return whole;
       return (list.length < 2 ? [source] : list)
         .map(part => part.replace(/^(?:\s|\\[,;: ]|\\q?quad(?![A-Za-z]))+/, ''))
         .map(part => {
-          const pieces = room(mathml(part)) > 22 ? terms(part) : [part];
+          const pieces = joints.reduce(
+            (list, joins) =>
+              list.flatMap(piece => (room(mathml(piece)) > 22 ? terms(piece, joins) : [piece])),
+            [part]
+          );
           pieces.forEach(mathml);
           return '$' + pieces.join('$$') + '$';
         })
