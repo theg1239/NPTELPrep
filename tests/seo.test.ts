@@ -70,10 +70,11 @@ it('keeps the week and the word answers in the part of a title that a result sho
   expect(shown(answersPage(long, 12, []))).toMatch(/^Week 12 answers: Legal and Regulatory/);
   expect(shown(coursePage(long))).toMatch(/^NPTEL answers: Legal and Regulatory/);
   expect(shown(lecturesPage(long))).toMatch(/^NPTEL lectures: Legal and Regulatory/);
-  // 45 letters, a space and "Week 3 answers" are exactly 60.
-  const fits = { ...course, name: 'a'.repeat(45) };
-  expect(shown(answersPage(fits, 3, []))).toBe('a'.repeat(45) + ' Week 3 answers');
-  expect(shown(answersPage(fits, 10, []))).toMatch(/^Week 10 answers: a/);
+  // Results cut a title by its width, and an "M" is as wide as four of "i".
+  const first = (name: string) => shown(answersPage({ ...course, name }, 3, []));
+  expect(first('i'.repeat(45))).toBe('i'.repeat(45) + ' Week 3 answers');
+  expect(first('M'.repeat(27))).toMatch(/^Week 3 answers: M/);
+  expect(first('Matlab Programming for Numerical Computation')).toMatch(/^Week 3 answers: Matlab/);
 });
 
 it('shows the end of a course name that tells it from the next part', () => {

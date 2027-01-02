@@ -60,13 +60,36 @@ function coded(title: string, course: Listing) {
   return title + ' (' + course.code + ')';
 }
 
+/** How wide letters are in Arial, which Google sets titles in, in hundredths of the font size. */
+const widths: [letters: RegExp, width: number][] = [
+  [/[ijl'|]/g, 22],
+  [/[I ft.,:;/!]/g, 28],
+  [/[r()-]/g, 33],
+  [/[ckJsvxyz]/g, 50],
+  [/[FTZ]/g, 61],
+  [/[ABEKPSVXY&]/g, 67],
+  [/[CDHNRUw]/g, 72],
+  [/[GOQ]/g, 78],
+  [/[mM]/g, 83],
+  [/W/g, 94],
+];
+
+/** True if a search result shows all of this before it cuts a title, at 600 pixels less the dots. */
+function shows(title: string) {
+  const letters = widths.reduce(
+    (sum, [set, width]) => sum + (title.match(set)?.length ?? 0) * (width - 56),
+    title.length * 56
+  );
+  return letters * 0.2 <= 578;
+}
+
 /**
- * A search result shows about 60 characters of a title. The name comes first, as people search, with
- * the first of `endings` whose `what` is not cut off. A name too long for all of them gets `long`.
+ * The name comes first, as people search, with the first of `endings` whose `what` is not cut off.
+ * A name too long for all of them gets `long`.
  */
 function headline(course: Listing, endings: [what: string, rest: string][], long: string) {
   const name = clean(course.name),
-    ending = endings.find(([what]) => (name + what).length <= 60);
+    ending = endings.find(([what]) => shows(name + what));
   return coded(ending ? name + ending.join('') : long, course);
 }
 
