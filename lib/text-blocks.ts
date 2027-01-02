@@ -254,7 +254,9 @@ export function textBlocks(text: string): Block[] {
     }
     if (line.includes('|') && next.includes('|') && /^[\s|:-]*-[\s|:-]*$/.test(next)) {
       const header = pipeCells(line);
-      const rows = rowsFrom(lines, i + 2, header.length, pipeCells);
+      const rows = rowsFrom(lines, i + 2, header.length, l =>
+        l.includes('|') ? pipeCells(l) : []
+      );
       i += 2 + rows.length;
       const listed =
         startsList(header[0], rows[0]?.[0]) || startsQuantities(header, rows) || isData(header);
