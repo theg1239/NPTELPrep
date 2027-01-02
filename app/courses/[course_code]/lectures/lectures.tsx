@@ -282,6 +282,10 @@ export function revealOffset(top: number, bottom: number, viewportHeight: number
 export function keepOffset(top: number, bottom: number, viewportHeight: number, margin = 16) {
   return top < margin ? top - margin : revealOffset(top, bottom, viewportHeight, margin);
 }
+/** How many rows a new list starts with. Without its row for a moment, an open video starts again. */
+export function firstRows(open: number) {
+  return Math.max(initialStep, open + 1);
+}
 type Filter = 'all' | 'docs' | 'saved';
 /** The search and filter a list had when it was left. Back needs the same rows to find the place. */
 export function narrowed(state: unknown, code: string): { query: string; filter: Filter } {
@@ -311,6 +315,12 @@ function visibleBottom() {
     ? nav.getBoundingClientRect().top
     : window.innerHeight;
 }
+function reveal(item: Element) {
+  item.scrollIntoView();
+  const { top, bottom } = item.getBoundingClientRect();
+  const delta = revealOffset(top, bottom, visibleBottom());
+  if (delta) window.scrollBy(0, delta);
+}
 export function Lectures({
   code,
   name = '',
@@ -338,6 +348,7 @@ export function Lectures({
     deferredFilter = useDeferredValue(filter);
   const [saved, set] = useState<string[]>([]),
     [last, setLast] = useState<RecentLecture>(),
+    [below, setBelow] = useState(''),
     [task, add] = useState(''),
     [message, say] = useState('');
   const list = useRef<HTMLUListElement>(null),
@@ -392,12 +403,6 @@ export function Lectures({
     if (target === opened.current) return;
     const item = target ? list.current?.querySelector('[data-active],[aria-expanded=true]') : null;
     if (!item) return;
-    function reveal(item: Element) {
-      item.scrollIntoView();
-      const { top, bottom } = item.getBoundingClientRect();
-      const delta = revealOffset(top, bottom, visibleBottom());
-      if (delta) window.scrollBy(0, delta);
-    }
     reveal(item);
     // The router goes to the top of a page it has just opened, right after this and before the
     // next frame. After Back it returns to the place that was left, which must stay.
@@ -469,12 +474,13 @@ export function Lectures({
         number: active.number,
       });
   }, [code, name, active]);
-  const resumeRow = useMemo(
+  const lastRow = useMemo(
     () =>
       last ? rows.find(r => r.item.id === last.id || r.transcript?.id === last.id) : undefined,
     [rows, last]
   );
-  const showResume = !!resumeRow && !current && !deferredQuery && deferredFilter === 'all';
+  const resumeRow = !current ? lastRow : current === below ? active : undefined;
+  const showResume = !!resumeRow && !deferredQuery && deferredFilter === 'all';
   useLayoutEffect(() => {
     if (showResume) document.documentElement.dataset['resumeLecture'] = '';
     else delete document.documentElement.dataset['resumeLecture'];
@@ -518,7 +524,7 @@ export function Lectures({
   const nextListKey = deferredFilter + '\0' + deferredQuery;
   if (listKey !== nextListKey) {
     setListKey(nextListKey);
-    if (!whole) grow(initialStep);
+    if (!whole) grow(firstRows(show.findIndex(({ row }) => row === active)));
   }
   const visibleCount = target ? show.length : Math.min(show.length, shown);
   const complete = visibleCount >= show.length;
@@ -527,11 +533,17 @@ export function Lectures({
     const item = list.current?.querySelector('[data-active],[aria-expanded=true]');
     if (!item) return;
     scrollTarget.current = '';
-    item.scrollIntoView();
-    const { top, bottom } = item.getBoundingClientRect();
-    const delta = revealOffset(top, bottom, visibleBottom());
-    if (delta) window.scrollBy(0, delta);
+    reveal(item);
   }, [current, visibleCount]);
+  // Without its search the list can put the open lecture far below the screen. Scrolling to it would
+  // take the search box away from whoever types the next search, so Continue leads there.
+  const measured = useRef(listKey);
+  useLayoutEffect(() => {
+    if (measured.current === listKey) return;
+    measured.current = listKey;
+    const item = list.current?.querySelector('[data-active]');
+    setBelow(item && item.getBoundingClientRect().top > visibleBottom() ? current : '');
+  }, [listKey, current]);
   useEffect(() => {
     if (complete) return;
     const timer = setTimeout(() => grow(n => Math.min(show.length, n + growStep)), 0);
@@ -600,6 +612,8 @@ export function Lectures({
             type="button"
             className="resume"
             onClick={() => {
+              const open = list.current?.querySelector('[data-active]');
+              if (open) return reveal(open);
               scrollTarget.current = resumeRow.item.id;
               grow(rows.length);
               play(resumeRow.item.id);
