@@ -222,11 +222,32 @@ it('lets a line end before a sign of a formula too long for a phone', () => {
     '+cccccccc',
     '=',
   ]);
+  const names = '\\Pi_{name}(relation1) SIGN \\Pi_{name}(relation2)';
+  for (const [sign, drawn] of [
+    ['\\subset', '⊂'],
+    ['\\supseteq', '⊇'],
+    ['\\notin', '∉'],
+    ['\\times', '×'],
+  ] as const)
+    expect(pieces('$' + names.replace('SIGN', sign) + '$')).toEqual([
+      'Πname(relation1)',
+      drawn + 'Πname(relation2)',
+    ]);
+  // A line ends before a × only when the rest is still too long, and never inside a number.
+  expect(pieces('$F = \\vec{V} \\times \\nabla f + aaaaaaaaaaaaaaaa$')).toEqual([
+    'F=',
+    'V→×∇f',
+    '+aaaaaaaaaaaaaaaa',
+  ]);
+  expect(pieces('$aaaa \\times -bbbbbbbbbbbbbbbbbbbbbbbbbbbb$')).toEqual([
+    'aaaa',
+    '×−bbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+  ]);
   for (const whole of [
+    '$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \\times 10^{8}$',
     '$a + b = c - d$',
     '$\\left[ aaaa + bbbb + cccc + dddd + eeee + ffff \\right]$',
     '$e^{aaaa + bbbb + cccc + dddd + eeee + ffff}$',
-    '$aaaa \\times -bbbbbbbbbbbbbbbbbbbbbbbbbbbb$',
     '$\\displaystyle aaaa + bbbb + cccc + dddd + eeee + ffff$',
   ])
     expect(pieces(whole)).toHaveLength(1);
