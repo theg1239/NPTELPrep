@@ -57,6 +57,13 @@ it('leaves no space inside the bars of |z|, and keeps it around the one in P(A |
   expect(draw('P(A \\mid B)')).toContain('<mo>∣</mo>');
   expect(draw('a \\parallel b')).toContain('<mo>∥</mo>');
 });
+it('marks only letters as upright, since Firefox sets a space beside the mark', () => {
+  expect(draw('n/2')).toContain('<mi>n</mi><mi>/</mi><mn>2</mn>');
+  expect(draw('|x|.')).toContain('<mi>∣</mi><mi>x</mi><mi>∣</mi><mi>.</mi>');
+  expect(draw('\\infty')).toContain('<mi>∞</mi>');
+  expect(draw('\\partial x')).toContain('<mi mathvariant="normal">∂</mi>');
+  expect(draw('\\Delta x')).toContain('<mi mathvariant="normal">Δ</mi>');
+});
 it('stretches the bars of a determinant and of a fraction', () => {
   for (const tall of [
     '\\begin{vmatrix}a&b\\\\c&d\\end{vmatrix}',
